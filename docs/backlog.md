@@ -3,6 +3,44 @@
 What was raised and not finished. A changelog says what shipped; this says what
 did not, and why. Delete an entry when it ships — `git log` is the history.
 
+## Requested by infr: `crcbl-image` features for image generation (2026-12-06)
+
+infr's plan 30 (image generation: FLUX.2 Klein / Bonsai Image first) turns a VAE
+decoder's output into a picture and serves it from `infr run --image-out` and an
+OpenAI-style `/v1/images/generations` route. infr already decodes input images
+through `crcbl-image` (plan 29), so it would encode output through it too.
+Checked against `crcbl-image` at dd8833a3: decoding, `png::encode` (RGBA8) and
+`data_url::parse` are there; these are missing, most needed first:
+
+1. **Floats to pixels, the reverse of `tensor::normalised_rgb`.** f32 RGB, both
+   planar (CHW, how a VAE writes it) and interleaved, in [-1, 1], to an opaque
+   `Rgba8Image`, by diffusers' recipe
+   (`ref/diffusers/src/diffusers/image_processor.py`: `denormalize` is
+   `(x * 0.5 + 0.5).clamp(0, 1)`, then `numpy_to_pil` is
+   `(x * 255).round().astype("uint8")`): each step in f32 in that order, and
+   NumPy's round, which is half to even, so the bytes equal diffusers' for the
+   same floats. NaN needs a stated rule (refuse, or map to 0); diffusers leaves
+   it to `astype`. Tested against values computed by diffusers.
+2. **PNG encode without alpha.** `png::encode` writes RGBA only; a generated
+   image is opaque, and PIL saves diffusers' output as RGB, a quarter less raw
+   data. Either an RGB8 encode or `encode` choosing RGB when every alpha is 255.
+3. **Base64 encoding** for the API's `b64_json` field and data URLs:
+   `data_url.rs` has a private `base64_decode` and no encoder. A public
+   `base64_encode` (or `data_url::encode`) beside it, held to the same RFC 4648
+   vectors.
+4. **Encoder size and speed.** Each request encodes a 1024×1024 or larger image
+   and sends it base64 in the response body, so compressed size and encode time
+   both show up per request. This is an input to plan 61's decision 3 (the own
+   encoder's quality bar): stored-only deflate would send every pixel
+   uncompressed.
+5. **Later, lower priority:** lossy JPEG and WebP encoders, for the API's
+   `output_format: jpeg | webp` (infr can refuse anything but PNG until then),
+   and writing `tEXt` / `iTXt` chunks, for the generator's name and parameters
+   or a note that the image is AI-generated.
+
+Not needed: resizing the output (the pipeline generates at the requested size)
+and EXIF (generated images carry none).
+
 ## `decode_as_stb_image` pays for its work accounting on noisy files (2026-11-26)
 
 Quiet-window A/B, 2026-11-26 (load 1.3, other sessions paused, minimum of 7
