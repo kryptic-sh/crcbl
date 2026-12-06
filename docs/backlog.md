@@ -38,6 +38,11 @@ Checked against `crcbl-image` at dd8833a3: decoding, `png::encode` (RGBA8) and
    and writing `tEXt` / `iTXt` chunks, for the generator's name and parameters
    or a note that the image is AI-generated.
 
+**Order: after the in-house PNG (topic 61).** `crcbl-image` is to drop the `png`
+crate for its own decoder and encoder (topic 61), so items 2 and 4 are built on
+that encoder rather than added to the `png`-crate one, and item 2 is part of its
+scope. Items 1 and 3 do not depend on it and can come first.
+
 Not needed: resizing the output (the pipeline generates at the requested size)
 and EXIF (generated images carry none).
 
