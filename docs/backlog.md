@@ -37365,3 +37365,38 @@ there: 17, 8 and 10 call sites). The rest:
 Order agreed with EW: the Windows backlog goal in progress first, then P1 in the
 order listed, then P2. The EW sources named here are EW's, not crcbl's; read
 them in EW before porting.
+
+## `curve25519-dalek` 5.1.0 fails to compile on its avx512 backend (2026-12-14)
+
+Found while moving past RUSTSEC-2026-0620. Source-read only; no build was run.
+
+`src/backend/vector/scalar_mul/vartime_triple_base.rs` (new in 5.1.0, upstream
+PR #858) imports `ifma::constants::BASEPOINT_ODD_LOOKUP_TABLE` under
+`#[for_target_feature("avx512ifma")]` with no
+`#[cfg(feature = "precomputed-tables")]`; the sibling `vartime_double_base.rs`
+gates it. The derive macro keeps the `use` in the `spec_avx512ifma_avx512vl`
+module, so a build without the feature fails with E0432.
+
+`build.rs` picks the avx512 backend on x86_64 with rustc 1.89 or newer when the
+compile-time target features include `avx512ifma` and `avx512vl` (for example
+`-C target-cpu=native` on such a CPU), or with
+`--cfg curve25519_dalek_backend="avx512"`. The workspace deliberately drops
+`precomputed-tables` (`x25519-dalek` has `default-features = false`).
+
+- CI is not affected: no `target-cpu` or avx512 flags anywhere.
+- Affected: a developer `target-cpu=native` build on an avx512ifma CPU, and
+  downstream users of the published crates. Fresh resolves already pick 5.1.0,
+  so the lockfile bump did not introduce it.
+
+Options, the owner's call:
+
+- (a) Enable `x25519-dalek`'s `precomputed-tables` feature. Reverses the
+  documented size trade-off in the workspace `Cargo.toml`.
+- (b) Document "no `target-cpu=native` until upstream gates the import", and
+  optionally add a CI build of `crcbl-net` with
+  `-C target-feature=+avx512ifma,+avx512vl` to catch it.
+- (c) Report upstream (a one-line cfg fix) and take 5.1.1 when released.
+
+Also: the workspace version floors (`serde_json` "1.0.154", `sha2` "0.11.2")
+still let a downstream resolve a vulnerable or yanked version. Raising them is
+optional and the owner's call.

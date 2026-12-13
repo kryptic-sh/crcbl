@@ -13,6 +13,20 @@ effect, test-only and docs-only changes, CI repairs — is deliberately left out
 
 ## [Unreleased]
 
+### Security
+
+- **Dependencies moved past new advisories.** `curve25519-dalek` 5.0.0 to 5.1.0
+  (RUSTSEC-2026-0620, an arithmetic bug in the AVX-512 backend's scalar
+  multiplication): it is in the tree through `x25519-dalek` in `crcbl-net`,
+  whose x-only path the advisory says is unaffected, and the bump clears the
+  audit. `serde_json` 1.0.154 to 1.0.157 (RUSTSEC-2026-0649, -0650 and -0659:
+  `RawValue` skipping validation, a stack overflow parsing untrusted `Value`s,
+  and a `bool` map key producing a non-UTF-8 `String` in an error message, which
+  the advisory classifies as undefined behaviour). The yanked
+  `pin-project-lite`, `serde`, `serde_core`, `serde_derive` and `sha2` moved to
+  their next releases. Both `Cargo.lock` and the `crcbl-net` fuzz crate's
+  lockfile are updated.
+
 ## [0.22.0] - 2026-11-29
 
 ### Added
