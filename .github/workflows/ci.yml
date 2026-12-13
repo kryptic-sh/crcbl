@@ -17,7 +17,9 @@ on:
   #
   # Left empty, a dispatch runs everything, as a push does. `install-packages`
   # brings `build` along, which it needs. Push, pull request and tag runs
-  # ignore the input entirely, and the release jobs never run on a dispatch.
+  # ignore the input entirely. The release jobs have no name to select: they
+  # run on a `v*` ref once every job has passed, so a dispatch from a branch
+  # publishes nothing and a selection leaves them skipped.
   # `dispatch-selection` fails the run on a name that selects nothing, so a
   # typo cannot pass as a green run that tested nothing.
   workflow_dispatch:
@@ -105,9 +107,9 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      - uses: actions-rust-lang/setup-rust-toolchain@v2
+      - uses: kryptic-sh/actions/rust-setup@v0.5.0
         with:
-          cache: false
+          cache: 'false'
       - run: cargo fmt --all --check
       # `--all` covers the workspace, and `crates/crcbl-net/fuzz` is its own
       # workspace, so it is invisible to the line above. The check used to live
@@ -229,10 +231,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
-      - uses: actions-rust-lang/setup-rust-toolchain@v2
-        with:
-          cache: false
-      - uses: Swatinem/rust-cache@v2
+      - uses: kryptic-sh/actions/rust-setup@v0.5.0
         with:
           # **Every `rust-cache` step here saves on main and nowhere else.**
           # GitHub keeps 10 GB of caches per repository and evicts the least
@@ -241,11 +240,12 @@ jobs:
           # dispatches and dependabot runs saving caches no later run on main
           # can restore, and pushing main's own out. Every ref can still
           # restore main's caches, so a branch run starts as warm as before.
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          # `rust-setup` passes `cache-save-if` on to `rust-cache`.
+          cache-save-if: ${{ github.ref == 'refs/heads/main' }}
           # Explicit scopes so it is visible which jobs share a cache. Coverage
           # can never share (llvm-cov injects `-C instrument-coverage`); the
           # cross-platform legs are keyed by runner OS automatically.
-          shared-key: lint
+          cache-shared-key: lint
       # `cpal` — `crcbl-audio`'s native output — links ALSA through `alsa-sys`,
       # whose build script shells out to `pkg-config alsa`. The runner image
       # does not carry `libasound2-dev`, so every linux job that compiles the
@@ -344,13 +344,10 @@ jobs:
       RUSTDOCFLAGS: -D warnings
     steps:
       - uses: actions/checkout@v7
-      - uses: actions-rust-lang/setup-rust-toolchain@v2
+      - uses: kryptic-sh/actions/rust-setup@v0.5.0
         with:
-          cache: false
-      - uses: Swatinem/rust-cache@v2
-        with:
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-          shared-key: docs
+          cache-save-if: ${{ github.ref == 'refs/heads/main' }}
+          cache-shared-key: docs
       # ALSA headers for `cpal`; see the action for why it retries.
       - name: Install the ALSA headers cpal links against
         timeout-minutes: 8
@@ -418,11 +415,11 @@ jobs:
       # Pinned, like `cargo-fuzz@0.13.2` and `SLANG_VERSION` below: a tool
       # installed as "latest" changes what CI enforces without a commit, and a
       # new `cargo-machete` heuristic turning a green repo red is indistinguish-
-      # able from a regression.
-      - uses: ./.github/actions/cargo-tool
+      # able from a regression. The version is the one this job ran before the
+      # shared action, not the action's default.
+      - uses: kryptic-sh/actions/machete@v0.5.0
         with:
-          tool: cargo-machete@0.9.2
-      - run: cargo machete
+          version: '0.9.2'
 
   prettier:
     name: prettier (markdown, web, workflows)
@@ -474,10 +471,9 @@ jobs:
       # Pinned: `deny.toml`'s `skip` list is written against this version's
       # `crate = "name@version"` spelling, and its `multiple-versions = "deny"`
       # gate is calibrated against what this version reports.
-      - uses: ./.github/actions/cargo-tool
+      - uses: kryptic-sh/actions/cargo-deny@v0.5.0
         with:
-          tool: cargo-deny@0.20.2
-      - run: cargo deny --all-features check
+          version: '0.20.2'
       # The other policy on the dependency graph, and so in the job that
       # already reads it. `crcbl-ui` produces draw lists and `crcbl-server`
       # runs on a box with no GPU; both named no renderer only in their
@@ -495,7 +491,7 @@ jobs:
   # Plain `cargo audit` fails only on a vulnerability; an unmaintained or
   # yanked crate is a warning, and `deny.toml` is where those are judged. The
   # fuzz target is its own workspace with its own lockfile, which the first
-  # line does not read.
+  # step does not read.
   audit:
     name: cargo-audit
     if:
@@ -505,11 +501,10 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      - uses: ./.github/actions/cargo-tool
+      - uses: kryptic-sh/actions/cargo-audit@v0.5.0
+      - uses: kryptic-sh/actions/cargo-audit@v0.5.0
         with:
-          tool: cargo-audit@0.23.0
-      - run: cargo audit
-      - run: cargo audit --file crates/crcbl-net/fuzz/Cargo.lock
+          working-directory: crates/crcbl-net/fuzz
 
   # The only job that compiles the `cfg(target_arch = "wasm32")` code at all.
   #
@@ -556,14 +551,11 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
-      - uses: actions-rust-lang/setup-rust-toolchain@v2
+      - uses: kryptic-sh/actions/rust-setup@v0.5.0
         with:
-          target: wasm32-unknown-unknown
-          cache: false
-      - uses: Swatinem/rust-cache@v2
-        with:
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-          shared-key: wasm32
+          targets: wasm32-unknown-unknown
+          cache-save-if: ${{ github.ref == 'refs/heads/main' }}
+          cache-shared-key: wasm32
       # The P5 deliverable, named on its own so a failure says which half broke
       # before the workspace sweep buries it in a hundred other crates.
       - run: cargo check --locked --target wasm32-unknown-unknown -p breakout
@@ -632,14 +624,11 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
-      - uses: actions-rust-lang/setup-rust-toolchain@v2
+      - uses: kryptic-sh/actions/rust-setup@v0.5.0
         with:
-          target: x86_64-unknown-freebsd
-          cache: false
-      - uses: Swatinem/rust-cache@v2
-        with:
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-          shared-key: freebsd
+          targets: x86_64-unknown-freebsd
+          cache-save-if: ${{ github.ref == 'refs/heads/main' }}
+          cache-shared-key: freebsd
       - run: >-
           cargo clippy --locked --all-features --all-targets -p crcbl-shell -p
           crcbl-wayland -p crcbl-x11 -p crcbl-font --target
@@ -3811,13 +3800,10 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
-      - uses: actions-rust-lang/setup-rust-toolchain@v2
+      - uses: kryptic-sh/actions/rust-setup@v0.5.0
         with:
-          cache: false
-      - uses: Swatinem/rust-cache@v2
-        with:
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-          shared-key: package
+          cache-save-if: ${{ github.ref == 'refs/heads/main' }}
+          cache-shared-key: package
       - name: Install the ALSA headers cpal links against
         timeout-minutes: 8
         uses: ./.github/actions/apt-packages
@@ -3853,8 +3839,49 @@ jobs:
           done
           cargo package --locked "${args[@]}"
 
+  # A bad tag must fail before anything is public, and the github-release job
+  # makes the release public. On a v* ref this checks the tag against the
+  # workspace version and that the changelog has the tag's section; elsewhere
+  # it succeeds without doing anything, so `build` still runs on main. It runs
+  # whenever `build` does.
+  preflight:
+    name: check the tag
+    if:
+      github.event_name != 'pull_request' && (github.event_name !=
+      'workflow_dispatch' || inputs.jobs == '' || contains(format(',{0},',
+      inputs.jobs), ',build,') || contains(format(',{0},', inputs.jobs),
+      ',install-packages,'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - if: startsWith(github.ref, 'refs/tags/v')
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Verify the tag matches Cargo.toml's version
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          CARGO_VERSION=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
+          if [ "v$CARGO_VERSION" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::tag $GITHUB_REF_NAME != Cargo.toml version $CARGO_VERSION"
+            exit 1
+          fi
+      - if: startsWith(github.ref, 'refs/tags/v')
+        uses: kryptic-sh/actions/github-release@v0.5.0
+        with:
+          dry-run: 'true'
+
+  # Builds the release binaries and packages on every push to main, so a
+  # packaging bug surfaces before a tag is cut; a pull request skips it. Each
+  # leg only uploads workflow artifacts: github-release attaches them all to
+  # the release in one step once every leg has passed, so every build leg's
+  # files go public together.
   build:
     name: build ${{ matrix.target }}
+    needs: [preflight]
     if:
       github.event_name != 'pull_request' && (github.event_name !=
       'workflow_dispatch' || inputs.jobs == '' || contains(format(',{0},',
@@ -3889,15 +3916,6 @@ jobs:
       MACOSX_DEPLOYMENT_TARGET: '11.0'
     steps:
       - uses: actions/checkout@v7
-      - name: Verify the tag matches Cargo.toml's version
-        if: startsWith(github.ref, 'refs/tags/v')
-        shell: bash
-        run: |
-          CARGO_VERSION=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
-          if [ "v$CARGO_VERSION" != "$GITHUB_REF_NAME" ]; then
-            echo "::error::tag $GITHUB_REF_NAME != Cargo.toml version $CARGO_VERSION"
-            exit 1
-          fi
       - uses: actions-rust-lang/setup-rust-toolchain@v2
         with:
           target: ${{ matrix.target }}
@@ -4035,10 +4053,26 @@ jobs:
           docker run --rm -v "$PWD/dist:/dist:ro" \
             -v "$PWD/check.sh:/check.sh:ro" ${{ matrix.image }} sh /check.sh
 
-  publish-github-release:
+  # Creates the release, with the changelog's notes and every asset, once
+  # every check, the build legs and the package install tests have passed: a
+  # failure in any of those leaves no release behind. It never overwrites
+  # assets, so once it has succeeded a full re-run or dispatch fails here, on
+  # purpose, before anything else publishes and before published binaries and
+  # checksums can be replaced by rebuilt ones. A failure part-way through this
+  # job is different: "Re-run failed jobs" will not finish it, because the
+  # partial release is left and the assets already on it are refused without
+  # overwrite. Delete the partial release, then re-run. The crates and the
+  # package channels come after it by choice, so a release that fails leaves
+  # nothing irreversible on crates.io. These jobs run on a v* ref only; a
+  # workflow_dispatch from a branch publishes nothing.
+  #
+  # `install-packages` gates it because the release never overwrites: a .deb or
+  # .rpm that does not install would stay public.
+  github-release:
     name: publish GitHub Release
     needs:
       [
+        preflight,
         fmt,
         shell,
         clippy,
@@ -4070,42 +4104,50 @@ jobs:
         mtl-e2e-mesh,
         shaders,
         decoder-fuzz,
+        svg-corpus,
         coverage,
         package,
         build,
         install-packages,
       ]
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@v8
         with:
           pattern: crcbl-*
           merge-multiple: true
           path: dist
-      - uses: softprops/action-gh-release@v3
+      - uses: kryptic-sh/actions/github-release@v0.5.0
         with:
           files: dist/*
-          fail_on_unmatched_files: true
-          generate_release_notes: true
-          prerelease: ${{ contains(github.ref_name, '-') }}
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+  # `needs: [github-release]` carries every check, which that job already
+  # needs. The crates come after the release by choice: a release that fails
+  # leaves nothing irreversible on crates.io.
   publish-crates:
     name: publish to crates.io
-    needs: [publish-github-release]
+    needs: [github-release]
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     # The longest a hosted runner allows. crates.io rate-limits *new* crates
     # far harder than new versions, so the first release, which creates every
     # crate, can outlast it; the job is idempotent, and a re-run picks up where
     # the last one stopped. `docs/notes/ci.md` has the numbers.
     timeout-minutes: 360
+    environment: release
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions-rust-lang/setup-rust-toolchain@v2
         with:
           cache: false
@@ -4113,10 +4155,36 @@ jobs:
         env:
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
         run: tools/publish-crates.sh
+      # Reads the registry API for the umbrella crate `crcbl`, so a script that
+      # returned without uploading it fails the run. It says nothing about the
+      # other crates.
+      - name: Confirm the version is on crates.io
+        env:
+          TAG: ${{ github.ref_name }}
+        shell: bash
+        run: |
+          version="${TAG#v}"
+          url="https://crates.io/api/v1/crates/crcbl/$version"
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            if curl -fsS -A 'kryptic-sh-crcbl-ci (https://github.com/kryptic-sh/crcbl)' "$url" | jq -e --arg v "$version" '.version.num == $v and (.version.yanked | not)'; then
+              echo "crcbl $version is on crates.io"
+              exit 0
+            fi
+            echo "attempt $attempt: crcbl $version not visible yet"
+            sleep 15
+          done
+          echo "::error::crcbl $version did not appear on crates.io"
+          exit 1
 
+  # The AUR, Homebrew and Scoop jobs read the release's .sha256 files and push
+  # over SSH, so they run last, once the crates are on crates.io. Their steps
+  # are not yet in a released shared action (kryptic-sh/actions, phase 03); see
+  # docs/backlog.md.
   aur-bin:
     name: publish AUR (crcbl-bin)
-    needs: [publish-github-release]
+    needs: [publish-crates]
+    if: startsWith(github.ref, 'refs/tags/v')
+    environment: release
     runs-on: ubuntu-latest
     timeout-minutes: 15
     container: archlinux:latest
@@ -4176,7 +4244,9 @@ jobs:
 
   brew-tap:
     name: publish Homebrew formula
-    needs: [publish-github-release]
+    needs: [publish-crates]
+    if: startsWith(github.ref, 'refs/tags/v')
+    environment: release
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -4225,7 +4295,9 @@ jobs:
 
   scoop-bucket:
     name: publish Scoop manifest
-    needs: [publish-github-release]
+    needs: [publish-crates]
+    if: startsWith(github.ref, 'refs/tags/v')
+    environment: release
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -4270,25 +4342,89 @@ jobs:
           git commit -m "crcbl ${{ steps.tag.outputs.version }}"
           git push origin HEAD:main
 
-  # Fails a tag's run unless every publish job succeeded. A job whose gate
-  # failed is *skipped*, not failed, so a release that published nothing
-  # otherwise reads green. Every check job gates `publish-github-release`, so a
-  # failed check shows here as that job skipped.
+  # Rehearses the GitHub release on every push to main: the changelog must hold
+  # the section for the workspace version, or the next cut would fail in
+  # `preflight`. It needs no token and no `release` environment. `package`
+  # already packs every crate; a crates.io dry run waits for the shared action
+  # (see docs/backlog.md).
+  rehearse-release:
+    name: rehearse the release
+    if:
+      github.ref == 'refs/heads/main' && (github.event_name !=
+      'workflow_dispatch' || inputs.jobs == '')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - id: version
+        shell: bash
+        run: |
+          version=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+      - uses: kryptic-sh/actions/github-release@v0.5.0
+        with:
+          tag: ${{ steps.version.outputs.tag }}
+          dry-run: 'true'
+
+  # The release's own verdict: every check and release job must succeed on a
+  # tag. A job whose gate failed is *skipped*, not failed, and ci-verdict counts
+  # a skipped job as a failure, so a release that published nothing cannot read
+  # green. Nothing is allowed to skip: a tag runs every job.
   tag-release-status:
     name: tag-release status
     needs:
-      [publish-github-release, publish-crates, aur-bin, brew-tap, scoop-bucket]
-    if:
-      always() && github.event_name == 'push' && startsWith(github.ref,
-      'refs/tags/v')
+      [
+        preflight,
+        fmt,
+        shell,
+        clippy,
+        docs,
+        machete,
+        prettier,
+        deny,
+        audit,
+        wasm32,
+        freebsd,
+        miri-jobs,
+        miri-steam,
+        jobs-worker-e2e,
+        test-linux,
+        test-cross-platform,
+        wayland-e2e,
+        hyprland-e2e,
+        x11-e2e,
+        samples-windowed,
+        windowed-e2e,
+        win32-e2e,
+        dx12-e2e,
+        cli-e2e,
+        vk-e2e,
+        vk-e2e-mesh,
+        vk-e2e-windows,
+        mtl-hardware-e2e,
+        mtl-e2e,
+        mtl-e2e-mesh,
+        shaders,
+        decoder-fuzz,
+        svg-corpus,
+        coverage,
+        package,
+        build,
+        install-packages,
+        github-release,
+        publish-crates,
+        aur-bin,
+        brew-tap,
+        scoop-bucket,
+      ]
+    if: always() && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - env:
-          RESULTS: ${{ toJSON(needs.*.result) }}
-        run: |
-          echo "Release job results: $RESULTS"
-          if ! jq -e 'all(. == "success")' <<<"$RESULTS" >/dev/null; then
-            echo "::error::every release job must succeed on a tag"
-            exit 1
-          fi
+      - uses: kryptic-sh/actions/ci-verdict@v0.5.0
+        with:
+          needs: ${{ toJSON(needs) }}

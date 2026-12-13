@@ -13,6 +13,15 @@ effect, test-only and docs-only changes, CI repairs — is deliberately left out
 
 ## [Unreleased]
 
+### Changed
+
+- **A release's GitHub notes are this changelog's section for the tag**, not
+  notes GitHub generates from the commits. A `v*` tag now fails before the
+  release binaries are built when the changelog has no `## [X.Y.Z]` section for
+  it. The release also waits for the `svg-corpus` check, and the AUR, Homebrew
+  and Scoop packages are pushed after the crates are on crates.io rather than
+  beside them.
+
 ### Security
 
 - **Dependencies moved past new advisories.** `curve25519-dalek` 5.0.0 to 5.1.0

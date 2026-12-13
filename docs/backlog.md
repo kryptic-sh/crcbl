@@ -3,6 +3,63 @@
 What was raised and not finished. A changelog says what shipped; this says what
 did not, and why. Delete an entry when it ships — `git log` is the history.
 
+## The shared release actions: what is left, and what changed (2026-12-14)
+
+`ci.yml` now uses `kryptic-sh/actions` v0.5.0 for the GitHub release, the
+dependency checks and the toolchain of the Linux check jobs. Nothing below has
+run: the workflow was edited and checked statically only, so the first push to
+main (`rehearse-release`) and the next tag are its tests.
+
+- **The owner's step: put the publish secrets in the `release` environment.**
+  The environment exists, with a `v*` tag policy and no secrets. Run
+  `gh secret set <NAME> --env release -R kryptic-sh/crcbl` for
+  `CARGO_REGISTRY_TOKEN`, `AUR_SSH_KEY`, `BREW_SSH_KEY` and `SCOOP_SSH_KEY`.
+  Until then the jobs read the org's and the repository's secrets of the same
+  names, which an environment's secrets override, so nothing needs to change in
+  the workflow. Delete the wider copies once the environment holds them.
+- **Switch `publish-crates`, and give the rehearsal a crates dry run, once
+  `kryptic-sh/actions`' `crates-publish` has** a configurable index wait, a 5xx
+  retry with a landed-anyway check, a no-verify option and correct handling of a
+  crate added mid-cycle. `publish-crates` still runs `tools/publish-crates.sh`
+  because the action lacks them today (read from both scripts, not run):
+  - The action waits 600 s for the sparse index; the script waits 7200 s, raised
+    after 2026-10-26, when the index lagged the API by hours and v0.10.0 and
+    v0.11.0 stopped at the first dependent crate.
+  - The action does not retry a crates.io server error (a 5xx, or the
+    "Application Error" page) or ask whether the upload landed anyway. 0.1.0's
+    second `publish-crates` run stopped on one (`crcbl-mtl`).
+  - The script uploads `--no-verify`, since `package` already built every crate;
+    the action verifies each one, compiling the engine again.
+  - crcbl adds crates between cuts, which would turn a dry run of the action red
+    on main until the cut, so `rehearse-release` rehearses only the GitHub
+    release. `package` still packs every crate.
+- **AUR, Homebrew and Scoop still carry their own steps.** They only moved
+  behind `publish-crates`, into `environment: release` and the tag gate.
+  `aur-bin` and `brew-tap` already exist on `kryptic-sh/actions`' main,
+  unreleased; `scoop-bucket` is planned in its phase 03 and not built yet.
+  Switch each once a tag ships it.
+- **The shared check actions download their tool on every run**
+  (`fallback: none`, no cache), so `cargo-deny`, `cargo-audit` and
+  `cargo-machete` lose the protection `.github/actions/cargo-tool` gave against
+  a flaky download: it restored the binary from a cache. The local action stays
+  for the other jobs.
+- **`svg-corpus` now gates the release.** The old `publish-github-release` list
+  never named it, most likely because the job came later. It fetches three icon
+  themes, so a network failure holds a release back; re-run the job.
+- **`cargo-deny` and `cargo-machete` keep their own pins** (0.20.2 and 0.9.2),
+  where the shared actions default to newer versions, because `deny.toml` is
+  calibrated against 0.20.2 and a newer machete may flag something new. Move to
+  the actions' defaults once a run on them has been read.
+- **Left as they were, deliberately:** the two `miri` jobs (the shared `miri`
+  action cannot save its cache on main only, which this file's `rust-cache`
+  comments say a 10 GB cache limit requires), and every job's own toolchain
+  setup outside the Linux check jobs. Moving the e2e, GPU, coverage and fuzz
+  jobs to `rust-setup` is a change of its own.
+- **No `CI result` job.** The workflow has none, and the entry "Scope PR CI runs
+  to the jobs a change needs" below is where it belongs: it needs the scoping
+  first. `github-release` and `tag-release-status` each list every check job, so
+  a new job has to be added to both.
+
 ## Requested by infr: `crcbl-image` features for image generation (2026-12-06)
 
 infr's plan 30 (image generation: FLUX.2 Klein / Bonsai Image first) turns a VAE
