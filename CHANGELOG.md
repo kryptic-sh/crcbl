@@ -21,6 +21,12 @@ effect, test-only and docs-only changes, CI repairs — is deliberately left out
   it. The release also waits for the `svg-corpus` check, and the AUR, Homebrew
   and Scoop packages are pushed after the crates are on crates.io rather than
   beside them.
+- **A prerelease tag no longer publishes to the AUR, the Homebrew tap or the
+  Scoop bucket.** makepkg rejects a hyphenated version, and the stable tap and
+  bucket should not hold a prerelease. The GitHub release and crates.io are
+  unchanged. The Homebrew formula now picks its archive with
+  `Hardware::CPU.arm?` instead of `on_arm` and `on_intel` blocks, the layout
+  `brew style` accepts.
 
 ### Security
 

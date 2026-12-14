@@ -5,10 +5,11 @@ did not, and why. Delete an entry when it ships — `git log` is the history.
 
 ## The shared release actions: what is left, and what changed (2026-12-14)
 
-`ci.yml` now uses `kryptic-sh/actions` v0.5.0 for the GitHub release, the
-dependency checks and the toolchain of the Linux check jobs. Nothing below has
-run: the workflow was edited and checked statically only, so the first push to
-main (`rehearse-release`) and the next tag are its tests.
+`ci.yml` now uses `kryptic-sh/actions` v0.6.0 for the GitHub release, the
+dependency checks, the toolchain of the Linux check jobs and the AUR, Homebrew
+and Scoop channels. Nothing below has run: the workflow was edited and checked
+statically only, so the first push to main (`rehearse-release`) and the next tag
+are its tests.
 
 - **The owner's step: put the publish secrets in the `release` environment.**
   The environment exists, with a `v*` tag policy and no secrets. Run
@@ -31,13 +32,13 @@ main (`rehearse-release`) and the next tag are its tests.
   - The script uploads `--no-verify`, since `package` already built every crate;
     the action verifies each one, compiling the engine again.
   - crcbl adds crates between cuts, which would turn a dry run of the action red
-    on main until the cut, so `rehearse-release` rehearses only the GitHub
-    release. `package` still packs every crate.
-- **AUR, Homebrew and Scoop still carry their own steps.** They only moved
-  behind `publish-crates`, into `environment: release` and the tag gate.
-  `aur-bin` and `brew-tap` already exist on `kryptic-sh/actions`' main,
-  unreleased; `scoop-bucket` is planned in its phase 03 and not built yet.
-  Switch each once a tag ships it.
+    on main until the cut, so `rehearse-release` does not dry-run the crates.
+    `package` still packs every crate.
+- **The bump commit's `rehearse-release` run skips the `aur-bin`, `brew-tap` and
+  `scoop-bucket` dry runs** (2026-12-14): they read the `.sha256` files of the
+  release of the current version, which does not exist until the tag, so the
+  step that finds no release skips them with a notice. The first run of those
+  channels against a new version is the real one.
 - **The shared check actions download their tool on every run**
   (`fallback: none`, no cache), so `cargo-deny`, `cargo-audit` and
   `cargo-machete` lose the protection `.github/actions/cargo-tool` gave against
