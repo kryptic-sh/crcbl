@@ -261,6 +261,17 @@ inputs changed, judged from the PR's changed files. Not started.
   job's `needs` list has to tolerate that, or the PR gate needs one summary job
   to require instead of each job.
 
+## The Hyprland e2e Caps Lock test fails intermittently on CI (2026-12-14)
+
+`wayland e2e (hyprland)` failed once on the release-actions migration branch
+(run 49163054124, first attempt; the commit touched only CI and packaging) in
+`caps_lock_changes_the_keysym_and_not_the_shortcut_keysym`: "timed out after 10s
+waiting for the A with Caps Lock on; events so far: [Key, Key, Key]". Re-running
+only the failed job passed, and an earlier main run had a similar Wayland e2e
+flake. Not investigated: whether the Caps Lock press reaches the window late or
+is lost under load, so the cause is unknown. Until it is, re-run only the failed
+job, and treat a second failure on the same commit as real.
+
 ## The sway e2e F11 step fails intermittently on CI (2026-11-27)
 
 `wayland e2e (nested sway)` failed with "F11 did not leave the sandbox
