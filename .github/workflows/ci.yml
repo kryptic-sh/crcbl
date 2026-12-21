@@ -66,13 +66,22 @@ env:
   # opened at run time and are not dependencies.
   AUR_DEPENDS: alsa-lib gcc-libs glibc
 
+# A superseded run is cancelled only where that is safe. Each pull request has
+# one group and pushes to a branch share another, so a newer push cancels the
+# older queued or running one: superseded pushes held the org's shared runners
+# for hours. A newer push to main cancels the bump commit's run too, so push
+# nothing to main between a release's bump commit and its tag. A tag push is
+# the release and must finish, and a workflow_dispatch is started by hand, so
+# both keep their own group per ref and sha and are never cancelled.
 concurrency:
-  group:
-    ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref
-    }}
-  # Never cancel a tag run mid-flight — a half-cancelled release is worse than a
-  # slow one.
-  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+  group: >-
+    ci-${{ github.workflow }}-${{ github.event_name == 'pull_request' &&
+    github.event.pull_request.number || (github.event_name == 'push' &&
+    github.ref_type == 'branch' && github.ref) || format('{0}-{1}', github.ref,
+    github.sha) }}
+  cancel-in-progress: >-
+    ${{ github.event_name == 'pull_request' || (github.event_name == 'push' &&
+    github.ref_type == 'branch') }}
 
 # Every job carries `timeout-minutes`. A wedged step otherwise burns the full
 # 6-hour runner budget silently; the nextest `slow-timeout` in
@@ -82,7 +91,7 @@ jobs:
   # passes only if some job's `if:` selects it by that exact name, so a typo,
   # a space after a comma or a release job each fail here instead of skipping
   # everything quietly. Not in any `needs:` list: it never runs on a push, and
-  # a skipped need would skip the release.
+  # a skipped need would skip the release. Only `ci-result` waits for it.
   dispatch-selection:
     name: dispatch job selection
     if: github.event_name == 'workflow_dispatch' && inputs.jobs != ''
@@ -115,7 +124,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      - uses: kryptic-sh/actions/rust-setup@v0.6.0
+      - uses: kryptic-sh/actions/rust-setup@70a74f0c11e1d292a9f60511fd4e47a1ee1da217 # v0.6.4
         with:
           cache: 'false'
       - run: cargo fmt --all --check
@@ -239,7 +248,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
-      - uses: kryptic-sh/actions/rust-setup@v0.6.0
+      - uses: kryptic-sh/actions/rust-setup@70a74f0c11e1d292a9f60511fd4e47a1ee1da217 # v0.6.4
         with:
           # **Every `rust-cache` step here saves on main and nowhere else.**
           # GitHub keeps 10 GB of caches per repository and evicts the least
@@ -352,7 +361,7 @@ jobs:
       RUSTDOCFLAGS: -D warnings
     steps:
       - uses: actions/checkout@v7
-      - uses: kryptic-sh/actions/rust-setup@v0.6.0
+      - uses: kryptic-sh/actions/rust-setup@70a74f0c11e1d292a9f60511fd4e47a1ee1da217 # v0.6.4
         with:
           cache-save-if: ${{ github.ref == 'refs/heads/main' }}
           cache-shared-key: docs
@@ -425,7 +434,7 @@ jobs:
       # new `cargo-machete` heuristic turning a green repo red is indistinguish-
       # able from a regression. The version is the one this job ran before the
       # shared action, not the action's default.
-      - uses: kryptic-sh/actions/machete@v0.6.0
+      - uses: kryptic-sh/actions/machete@70a74f0c11e1d292a9f60511fd4e47a1ee1da217 # v0.6.4
         with:
           version: '0.9.2'
 
@@ -479,7 +488,7 @@ jobs:
       # Pinned: `deny.toml`'s `skip` list is written against this version's
       # `crate = "name@version"` spelling, and its `multiple-versions = "deny"`
       # gate is calibrated against what this version reports.
-      - uses: kryptic-sh/actions/cargo-deny@v0.6.0
+      - uses: kryptic-sh/actions/cargo-deny@70a74f0c11e1d292a9f60511fd4e47a1ee1da217 # v0.6.4
         with:
           version: '0.20.2'
       # The other policy on the dependency graph, and so in the job that
@@ -509,8 +518,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      - uses: kryptic-sh/actions/cargo-audit@v0.6.0
-      - uses: kryptic-sh/actions/cargo-audit@v0.6.0
+      - uses: kryptic-sh/actions/cargo-audit@70a74f0c11e1d292a9f60511fd4e47a1ee1da217 # v0.6.4
+      - uses: kryptic-sh/actions/cargo-audit@70a74f0c11e1d292a9f60511fd4e47a1ee1da217 # v0.6.4
         with:
           working-directory: crates/crcbl-net/fuzz
 
@@ -559,7 +568,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
-      - uses: kryptic-sh/actions/rust-setup@v0.6.0
+      - uses: kryptic-sh/actions/rust-setup@70a74f0c11e1d292a9f60511fd4e47a1ee1da217 # v0.6.4
         with:
           targets: wasm32-unknown-unknown
           cache-save-if: ${{ github.ref == 'refs/heads/main' }}
@@ -632,7 +641,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
-      - uses: kryptic-sh/actions/rust-setup@v0.6.0
+      - uses: kryptic-sh/actions/rust-setup@70a74f0c11e1d292a9f60511fd4e47a1ee1da217 # v0.6.4
         with:
           targets: x86_64-unknown-freebsd
           cache-save-if: ${{ github.ref == 'refs/heads/main' }}
@@ -1231,7 +1240,8 @@ jobs:
             -v "$HOME/.rustup:$HOME/.rustup" \
             -w "$GITHUB_WORKSPACE" \
             -e CI_USER_UID="$(id -u)" -e CI_USER_HOME="$HOME" -e RUSTFLAGS \
-            archlinux:latest crates/crcbl-shell/tests/hyprland-ci.sh \
+            mirror.gcr.io/library/archlinux:latest@sha256:41533ff3bb032b592d715e3b9cb77853bb2135778af096eb618cec6e80eac08c \
+            crates/crcbl-shell/tests/hyprland-ci.sh \
             --no-fail-fast
       - name: Save the Arch packages
         if: always() && steps.pacman-cache.outputs.cache-hit != 'true'
@@ -3798,19 +3808,24 @@ jobs:
   # What a first tag still needs set up outside this repository is in
   # `docs/backlog.md`, under the release pipeline.
   #
-  # `package` and `build` also run on every push to main, so a manifest or a
-  # target that stopped packaging is a red main rather than a red release day.
+  # `package` runs on every pull request, push to main, tag and dispatch that
+  # selects it; `build` and `install-packages` run on every push to main, tag
+  # and dispatch that selects them, but not on a pull request. So a manifest or
+  # a target that stopped packaging is a red main rather than a red release
+  # day. Only the publish jobs after them wait for a `v*` tag.
 
   package:
-    name: package (crates.io dry run)
+    name: package (crates.io dry run; publishes on v* tags)
     if:
       github.event_name != 'workflow_dispatch' || inputs.jobs == '' ||
       contains(format(',{0},', inputs.jobs), ',package,')
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v7
-      - uses: kryptic-sh/actions/rust-setup@v0.6.0
+      - uses: kryptic-sh/actions/rust-setup@70a74f0c11e1d292a9f60511fd4e47a1ee1da217 # v0.6.4
         with:
           cache-save-if: ${{ github.ref == 'refs/heads/main' }}
           cache-shared-key: package
@@ -3880,17 +3895,19 @@ jobs:
             exit 1
           fi
       - if: startsWith(github.ref, 'refs/tags/v')
-        uses: kryptic-sh/actions/github-release@v0.6.0
+        uses: kryptic-sh/actions/github-release@70a74f0c11e1d292a9f60511fd4e47a1ee1da217 # v0.6.4
         with:
           dry-run: 'true'
 
-  # Builds the release binaries and packages on every push to main, so a
-  # packaging bug surfaces before a tag is cut; a pull request skips it. Each
+  # Builds the release binaries and packages on every push to main, every tag
+  # and every dispatch that selects it, so a packaging bug surfaces before a
+  # tag is cut; a pull request skips it. It is a dry run until a `v*` tag: the
+  # publish jobs below are what put the files anywhere public. Each
   # leg only uploads workflow artifacts: github-release attaches them all to
   # the release in one step once every leg has passed, so every build leg's
   # files go public together.
   build:
-    name: build ${{ matrix.target }}
+    name: build ${{ matrix.target }} (dry run; publishes on v* tags)
     needs: [preflight]
     if:
       github.event_name != 'pull_request' && (github.event_name !=
@@ -3899,6 +3916,8 @@ jobs:
       ',install-packages,'))
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
+    permissions:
+      contents: read
     strategy:
       fail-fast: false
       matrix:
@@ -4013,7 +4032,7 @@ jobs:
             crcbl-*.rpm.sha256
 
   install-packages:
-    name: install the ${{ matrix.image }} ${{ matrix.arch }} package
+    name: install the ${{ matrix.distro }} ${{ matrix.arch }} package
     needs: [build]
     if:
       github.event_name != 'pull_request' && (github.event_name !=
@@ -4021,23 +4040,29 @@ jobs:
       inputs.jobs), ',install-packages,'))
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 15
+    permissions:
+      contents: read
     strategy:
       fail-fast: false
       matrix:
         include:
-          - image: debian:stable-slim
+          - distro: debian:stable-slim
+            image: mirror.gcr.io/library/debian:stable-slim@sha256:09afc6087a444deec19abd798c3329eb75ced50e45e37455e4fe638ef4bc84db
             arch: amd64
             runner: ubuntu-latest
             target: x86_64-unknown-linux-gnu
-          - image: fedora:latest
+          - distro: fedora:latest
+            image: mirror.gcr.io/library/fedora:latest@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c
             arch: x86_64
             runner: ubuntu-latest
             target: x86_64-unknown-linux-gnu
-          - image: debian:stable-slim
+          - distro: debian:stable-slim
+            image: mirror.gcr.io/library/debian:stable-slim@sha256:09afc6087a444deec19abd798c3329eb75ced50e45e37455e4fe638ef4bc84db
             arch: arm64
             runner: ubuntu-24.04-arm
             target: aarch64-unknown-linux-gnu
-          - image: fedora:latest
+          - distro: fedora:latest
+            image: mirror.gcr.io/library/fedora:latest@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c
             arch: aarch64
             runner: ubuntu-24.04-arm
             target: aarch64-unknown-linux-gnu
@@ -4134,7 +4159,7 @@ jobs:
           pattern: crcbl-*
           merge-multiple: true
           path: dist
-      - uses: kryptic-sh/actions/github-release@v0.6.0
+      - uses: kryptic-sh/actions/github-release@70a74f0c11e1d292a9f60511fd4e47a1ee1da217 # v0.6.4
         with:
           files: dist/*
 
@@ -4205,7 +4230,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: kryptic-sh/actions/aur-bin@v0.6.0
+      - uses: kryptic-sh/actions/aur-bin@70a74f0c11e1d292a9f60511fd4e47a1ee1da217 # v0.6.4
         with:
           ssh-key: ${{ secrets.AUR_SSH_KEY }}
           description: ${{ env.PKG_DESCRIPTION }} (binary release)
@@ -4223,7 +4248,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: kryptic-sh/actions/brew-tap@v0.6.0
+      - uses: kryptic-sh/actions/brew-tap@70a74f0c11e1d292a9f60511fd4e47a1ee1da217 # v0.6.4
         with:
           ssh-key: ${{ secrets.BREW_SSH_KEY }}
           description: ${{ env.PKG_DESCRIPTION }}
@@ -4240,15 +4265,16 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: kryptic-sh/actions/scoop-bucket@v0.6.0
+      - uses: kryptic-sh/actions/scoop-bucket@70a74f0c11e1d292a9f60511fd4e47a1ee1da217 # v0.6.4
         with:
           ssh-key: ${{ secrets.SCOOP_SSH_KEY }}
           description: ${{ env.PKG_DESCRIPTION }}
           homepage: ${{ env.PKG_HOMEPAGE }}
           license: ${{ env.PKG_LICENSE }}
 
-  # Rehearses the GitHub release on every push to main: the changelog must hold
-  # the section for the workspace version, or the next cut would fail in
+  # Rehearses the GitHub release on every push to main and on a dispatch from
+  # main that selects everything: the changelog must hold the section for the
+  # workspace version, or the next cut would fail in
   # `preflight`. The aur-bin, brew-tap and scoop-bucket dry runs render and
   # check each channel's file against the current version's release, once it
   # exists. It needs no token and no `release` environment; the dry runs read
@@ -4256,7 +4282,7 @@ jobs:
   # packs every crate; a crates.io dry run waits for the shared action (see
   # docs/backlog.md).
   rehearse-release:
-    name: rehearse the release
+    name: rehearse the release (dry run; publishes on v* tags)
     if:
       github.ref == 'refs/heads/main' && (github.event_name !=
       'workflow_dispatch' || inputs.jobs == '')
@@ -4273,7 +4299,7 @@ jobs:
         run: |
           version=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
           echo "tag=v$version" >> "$GITHUB_OUTPUT"
-      - uses: kryptic-sh/actions/github-release@v0.6.0
+      - uses: kryptic-sh/actions/github-release@70a74f0c11e1d292a9f60511fd4e47a1ee1da217 # v0.6.4
         with:
           tag: ${{ steps.version.outputs.tag }}
           dry-run: 'true'
@@ -4306,7 +4332,7 @@ jobs:
               ;;
           esac
       - if: steps.released.outputs.exists == 'true'
-        uses: kryptic-sh/actions/aur-bin@v0.6.0
+        uses: kryptic-sh/actions/aur-bin@70a74f0c11e1d292a9f60511fd4e47a1ee1da217 # v0.6.4
         with:
           dry-run: 'true'
           tag: ${{ steps.version.outputs.tag }}
@@ -4315,7 +4341,7 @@ jobs:
           depends: ${{ env.AUR_DEPENDS }}
           files: pkg/aur/LICENSE pkg/aur/.gitignore
       - if: steps.released.outputs.exists == 'true'
-        uses: kryptic-sh/actions/brew-tap@v0.6.0
+        uses: kryptic-sh/actions/brew-tap@70a74f0c11e1d292a9f60511fd4e47a1ee1da217 # v0.6.4
         with:
           dry-run: 'true'
           tag: ${{ steps.version.outputs.tag }}
@@ -4323,7 +4349,7 @@ jobs:
           homepage: ${{ env.PKG_HOMEPAGE }}
           license: ${{ env.PKG_LICENSE }}
       - if: steps.released.outputs.exists == 'true'
-        uses: kryptic-sh/actions/scoop-bucket@v0.6.0
+        uses: kryptic-sh/actions/scoop-bucket@70a74f0c11e1d292a9f60511fd4e47a1ee1da217 # v0.6.4
         with:
           dry-run: 'true'
           tag: ${{ steps.version.outputs.tag }}
@@ -4387,7 +4413,75 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: kryptic-sh/actions/ci-verdict@v0.6.0
+      - uses: kryptic-sh/actions/ci-verdict@70a74f0c11e1d292a9f60511fd4e47a1ee1da217 # v0.6.4
         with:
           needs: ${{ toJSON(needs) }}
           allow-skipped: aur-bin brew-tap scoop-bucket
+
+  # The workflow's verdict, the one check to require on a pull request: every
+  # check job must succeed, and the publish jobs, which run on a `v*` tag only,
+  # are not part of it (`tag-release-status` covers those). A job that failed or
+  # was cancelled turns it red. Only a job skipped by design may be skipped:
+  # `preflight`, `build`, `install-packages` and `rehearse-release` do not run
+  # on a pull request, and `rehearse-release` runs on main only. A dispatch that
+  # names jobs skips the rest on purpose, so there any job may be skipped, but
+  # `dispatch-selection` must have succeeded, since it is what stops a typo
+  # from selecting nothing.
+  ci-result:
+    name: CI result
+    needs:
+      [
+        dispatch-selection,
+        fmt,
+        shell,
+        clippy,
+        docs,
+        machete,
+        prettier,
+        deny,
+        audit,
+        wasm32,
+        freebsd,
+        miri-jobs,
+        miri-steam,
+        jobs-worker-e2e,
+        test-linux,
+        test-cross-platform,
+        wayland-e2e,
+        hyprland-e2e,
+        x11-e2e,
+        samples-windowed,
+        windowed-e2e,
+        win32-e2e,
+        dx12-e2e,
+        cli-e2e,
+        vk-e2e,
+        vk-e2e-mesh,
+        vk-e2e-windows,
+        mtl-hardware-e2e,
+        mtl-e2e,
+        mtl-e2e-mesh,
+        shaders,
+        decoder-fuzz,
+        svg-corpus,
+        coverage,
+        package,
+        preflight,
+        build,
+        install-packages,
+        rehearse-release,
+      ]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: kryptic-sh/actions/ci-verdict@70a74f0c11e1d292a9f60511fd4e47a1ee1da217 # v0.6.4
+        with:
+          needs: ${{ toJSON(needs) }}
+          allow-skipped: >-
+            ${{ github.event_name == 'workflow_dispatch' && inputs.jobs != '' &&
+            '*' || 'dispatch-selection preflight build install-packages
+            rehearse-release' }}
+          require-success: >-
+            ${{ github.event_name == 'workflow_dispatch' && inputs.jobs != '' &&
+            'dispatch-selection' || '' }}

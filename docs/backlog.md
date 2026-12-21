@@ -5,11 +5,11 @@ did not, and why. Delete an entry when it ships — `git log` is the history.
 
 ## The shared release actions: what is left, and what changed (2026-12-14)
 
-`ci.yml` now uses `kryptic-sh/actions` v0.6.0 for the GitHub release, the
-dependency checks, the toolchain of the Linux check jobs and the AUR, Homebrew
-and Scoop channels. Nothing below has run: the workflow was edited and checked
-statically only, so the first push to main (`rehearse-release`) and the next tag
-are its tests.
+`ci.yml` now uses `kryptic-sh/actions` v0.6.4, pinned by commit, for the GitHub
+release, the dependency checks, the toolchain of the Linux check jobs and the
+AUR, Homebrew and Scoop channels. Nothing below has run: the workflow was edited
+and checked statically only, so the first push to main (`rehearse-release`) and
+the next tag are its tests.
 
 - **The owner's step: put the publish secrets in the `release` environment.**
   The environment exists, with a `v*` tag policy and no secrets. Run
@@ -56,10 +56,12 @@ are its tests.
   comments say a 10 GB cache limit requires), and every job's own toolchain
   setup outside the Linux check jobs. Moving the e2e, GPU, coverage and fuzz
   jobs to `rust-setup` is a change of its own.
-- **No `CI result` job.** The workflow has none, and the entry "Scope PR CI runs
-  to the jobs a change needs" below is where it belongs: it needs the scoping
-  first. `github-release` and `tag-release-status` each list every check job, so
-  a new job has to be added to both.
+- **`CI result` (job `ci-result`) is the verdict to require on a pull request.**
+  It needs every check job and not the tag-only publish jobs, so a new check job
+  has to be added to its `needs`, to `github-release` and to
+  `tag-release-status`. Scoping PR CI runs (the entry "Scope PR CI runs to the
+  jobs a change needs" below) has to add the jobs it skips to its
+  `allow-skipped`.
 
 ## Requested by infr: `crcbl-image` features for image generation (2026-12-06)
 
@@ -258,8 +260,8 @@ inputs changed, judged from the PR's changed files. Not started.
   what EW pins and releases build from. A skipped job must say why in the run
   summary: `docs/notes/process.md` calls a silently skipped job a known trap. A
   job that is skipped by `if:` reports as skipped, not failed, so the release
-  job's `needs` list has to tolerate that, or the PR gate needs one summary job
-  to require instead of each job.
+  job's `needs` list has to tolerate that, and `ci-result`'s `allow-skipped` has
+  to name the jobs the scoping skips.
 
 ## The Hyprland e2e Caps Lock test fails intermittently on CI (2026-12-14)
 
