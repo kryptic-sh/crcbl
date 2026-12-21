@@ -24,9 +24,16 @@ effect, test-only and docs-only changes, CI repairs — is deliberately left out
 - **A prerelease tag no longer publishes to the AUR, the Homebrew tap or the
   Scoop bucket.** makepkg rejects a hyphenated version, and the stable tap and
   bucket should not hold a prerelease. The GitHub release and crates.io are
-  unchanged. The Homebrew formula now picks its archive with
-  `Hardware::CPU.arm?` instead of `on_arm` and `on_intel` blocks, the layout
-  `brew style` accepts.
+  unchanged.
+
+### Removed
+
+- **Intel macOS (`x86_64-apple-darwin`) is no longer built or published.** From
+  the next release the GitHub release has no `x86_64-apple-darwin` archive, and
+  the Homebrew formula installs the Apple Silicon binary only: it has one
+  archive, no `on_arm` and `on_intel` blocks, and `depends_on arch: :arm64`, so
+  `brew install` refuses an Intel Mac rather than fetch a binary for it. Linux,
+  Windows and Apple Silicon macOS are unchanged.
 
 ### Security
 
