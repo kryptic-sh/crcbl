@@ -48,7 +48,7 @@ rust-version.workspace = true
 # `&GltfScene`, so the hand-authored precedence topic 25 locked
 # is a glTF reading and cannot compile without the parser.
 default = ["gltf"]
-gltf = ["dep:gltf"]
+gltf = ["dep:gltf", "dep:serde_json"]
 
 render = ["gltf", "dep:crcbl-image", "dep:crcbl-render", "dep:crcbl-sprite"]
 
@@ -106,6 +106,9 @@ glam = { workspace = true }
 # `extensions` feature list is empty, and the `serde_json` the map is made of is
 # already a non-optional dependency of both.
 gltf = { workspace = true, features = ["extensions"], optional = true }
+# No code here names it: `gltf` parses with it, and naming it is what carries
+# the workspace's version floor to a project that depends on this crate.
+serde_json = { workspace = true, optional = true }
 # The scene vocabulary `gltf_render` converts *into* — `SceneDesc`, `MeshDesc`,
 # `PageDesc`, `InstanceDesc` — behind the `render` feature above.
 crcbl-render = { workspace = true, optional = true }
@@ -139,6 +142,10 @@ crcbl-error = { workspace = true }
 [[example]]
 name = "write-triangle-glb"
 required-features = ["gltf-fixture"]
+
+# `serde_json` is named only for its version floor; see `[dependencies]`.
+[package.metadata.cargo-machete]
+ignored = ["serde_json"]
 
 [lints]
 workspace = true

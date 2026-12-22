@@ -141,8 +141,10 @@ unicode-segmentation = "1.13.3"
 # Storage and persistence: serde for settings/save schemas, toml for settings
 # files, dirs for platform-standard config/data paths.
 serde = { version = "1", features = ["derive"] }
-# Vulkan ICD manifests, which `crcbl-vk` reads to load a driver directly.
-serde_json = "1.0.154"
+# Vulkan ICD manifests, which `crcbl-vk` reads to load a driver directly. The
+# floor is the release that fixes RUSTSEC-2026-0650, which a crafted glTF file
+# reaches through `gltf`, so `crcbl-scene` names it too.
+serde_json = "1.0.157"
 toml = "1.2"
 dirs = "7.0"
 # The CLI's completions and man pages are generated from these, and nothing is

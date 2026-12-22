@@ -89,9 +89,9 @@ mod tests {
         out
     }
 
-    /// **The cut is UAX #29's**: cases from Unicode 17.0's
+    /// **The cut is UAX #29's**: cases from Unicode 18.0's
     /// `GraphemeBreakTest.txt` (checked against `unicode-segmentation`
-    /// 1.13.3's transcription of it), each with the rule that decides it.
+    /// 1.14.0's transcription of it), each with the rule that decides it.
     #[test]
     fn the_cut_matches_the_grapheme_break_tests() {
         let cases = [
