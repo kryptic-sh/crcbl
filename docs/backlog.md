@@ -231,15 +231,61 @@ feasibility write-up is [topic 61](plan/61-image-without-crates.md)
 three `png` decisions (where CRC-32 lives, whether the other `png` users move,
 and the encoder's quality bar) and on the text stack.
 
-## `windows-core` 0.100 waits for `windows` (2026-11-27)
+## `windows` and `windows-core` 0.101 wait for `cpal` (2026-11-27)
 
-Every other dependency is on its newest release. `crcbl-mixer` names
-`windows-core` beside `windows` because `#[implement]` and `#[interface]` expand
-to paths in it, so it has to stay on the line `windows` itself uses, and
-`windows` 0.62.2 is still the newest release (checked 2026-11-27). `cpal` 0.18.2
-also resolves `windows-core` 0.62. Moving `crcbl-mixer` alone would put two
-copies in the tree, which `cargo deny` refuses, and would mix 0.62 interfaces
-with 0.100 traits. Move it when `windows` (and `cpal`) do.
+`crcbl-mixer` names `windows-core` beside `windows` because `#[implement]` and
+`#[interface]` expand to paths in it, so it has to stay on the line `windows`
+itself uses. `windows` 0.101 is out (seen 2026-12-23 in
+`cargo update --verbose`), and the hold stands because `cpal` 0.18.2 is on
+`windows-core` 0.62, as is `accesskit_windows` 0.35.3. Moving ours alone would
+put two copies in the tree, which `cargo deny` refuses, and would mix 0.62
+interfaces with 0.101 traits. Move when `cpal` and `accesskit_windows` do.
+
+## Pages: no WebGPU adapter in the Linux browser goldens (2026-12-23)
+
+`pages.yml`'s "hold the browser's pixels against the goldens (linux)" job has
+failed on every push to `main` since `5bf7b0f` (2026-12-21):
+`navigator.gpu.requestAdapter() returned no adapter`, before any scene renders.
+The Windows and macOS comparisons, the site build and its deploy pass.
+
+Between the last green run (49190348329, `9a36eb3`) and the first red one, the
+`ubuntu-26.04` runner image moved from Chrome 158.0.8127.88 to 159.0.8154.58,
+and nothing crcbl renders with changed. So the browser is the likely cause; that
+is not proven. To settle it: run the job with Chrome 158, then find what 159
+needs to offer its software (SwiftShader) adapter, starting from the flags that
+`web/run-render-harness-e2e.sh` passes. Until then no Linux browser output is
+compared, and the job doesn't gate a release.
+
+## Dependencies held back at the 0.23.0 cut (2026-12-23)
+
+**Compatible releases held**, each because it asks for a second copy of a
+Windows crate, which `deny.toml`'s `multiple-versions` ban should refuse (from
+reading the lockfile; `cargo deny` was not run): `async-io` at 2.6.0,
+`async-signal` at 0.2.14 and `polling` at 3.11.0, whose next releases require
+`windows-sys` 0.101 while `errno`, `tempfile`, `uds_windows` and `zbus` resolve
+0.61; and `jni` with `jni-macros` at 0.22.4, since 0.22.5 requires
+`windows-link` 0.100. `rustix` and `dirs-sys` accept 0.101 by range, so
+`windows-sys` was pointed back to 0.61.2 with
+`cargo update -p windows-sys@0.101.0 --precise 0.61.2`. **A plain `cargo update`
+brings all of it back**: repeat the `--precise` downgrades until the crates on
+0.61 move, or skip the duplicate in `deny.toml`.
+
+**Major releases waiting**: `naga` 31 (`crcbl-shaders`), `taffy` 0.17
+(`crcbl-ui`), and `windows` above.
+
+**Comments that no longer hold**, not fixed since the cut changes no code for
+them:
+
+- The root `Cargo.toml` comment over the crypto crates says `deny.toml` skips
+  `rand_core` by exact version; it has no such skip.
+- `crates/crcbl-cli/src/new.rs`'s module docs say the engine is not published to
+  crates.io. It is, so the scaffold can name a version (see "The release
+  pipeline: what 0.1.0 left open").
+- `crates/crcbl-cli/Cargo.toml`'s comments that the binary links ALSA hold only
+  for arm64: the 0.22.0 `.deb` depends on `libasound2` on arm64 and not on
+  amd64, where the linker drops the unused library (the likely cause, LLD's
+  as-needed default, is not verified). `install-packages` therefore does not
+  prove ALSA on amd64, and the AUR package still lists `alsa-lib`.
 
 ## Scope PR CI runs to the jobs a change needs (asked by the owner, 2026-11-28)
 
@@ -3115,7 +3161,7 @@ Each step lands in the crate the later steps build on, so the seam goes first.
      inside one re-shapes the two sides only where `harfrust` flags the glyph
      unsafe to break. Not done or not verified:
      - **Versions differ**: `unicode-linebreak` 0.1.5 implements Unicode 15.0,
-       `unicode-segmentation` 1.13.3 Unicode 17.0 and `unicode-bidi` 0.3.18
+       `unicode-segmentation` 1.14.0 Unicode 18.0 and `unicode-bidi` 0.3.18
        Unicode 16.0, so a char added since 15.0 has line-break class XX (treated
        as AL); 0.1.5 is the newest release `cargo add` found.
      - **No dictionary breaking**: `unicode-linebreak` resolves SA (Thai, Lao,
@@ -5434,23 +5480,17 @@ same pin.
   `CRCBL_SLANGC` for verification. A global override was not set: older
   checkouts still reject its Windows text output. Select it per checkout after
   adopting the fix.
-- **Held, with the reason:** `rand_core` and `rand_chacha` stay on 0.9, since
-  `proptest` 1.11 still depends on that line, verified with `cargo tree` on
-  2026-10-07. Moving to 0.10 would add a second `rand_chacha` under
-  `deny.toml`'s duplicate ban; the existing `rand_core` 0.10 exception is only
-  for x25519's traits. Move when proptest does. Every GitHub Action is on its
+- `rand_core` and `rand_chacha` are on 0.10. Every GitHub Action is on its
   latest major; the one the first survey missed, `actions/cache@v4` inside the
   local `apt-packages` action, went to v6, and Dependabot's `github-actions`
   entry now reads `/.github/actions/*` as well.
 - **Held, with the reason: `windows-core` stays on 0.62** (Dependabot PR #33
-  proposes 0.100.0, red on 2026-11-02). No `windows` release builds on
-  `windows-core` 0.100 yet (`cargo info windows` reports 0.62.2 as the latest),
-  and `cpal` 0.18.2 depends on `windows-core` 0.62 too, so the bump alone puts
-  two copies in the tree: `cargo-deny` refuses the duplicate, and
-  `crcbl-mixer`'s COM interfaces (`windows/notify.rs`, `policy_config.rs`) stop
-  matching the `windows` 0.62 traits they implement. Move `windows`,
-  `windows-core` and the crates pinning them together once a `windows` release
-  on the new line exists and `cpal` follows.
+  proposes 0.100.0, red on 2026-11-02). `windows` 0.101 is out (2026-12-23), but
+  `cpal` 0.18.2 depends on `windows-core` 0.62, so the bump alone puts two
+  copies in the tree: `cargo-deny` refuses the duplicate, and `crcbl-mixer`'s
+  COM interfaces (`windows/notify.rs`, `policy_config.rs`) stop matching the
+  `windows` 0.62 traits they implement. Move `windows`, `windows-core` and the
+  crates pinning them together once `cpal` follows.
 
 ## Wasm `--all-targets` builds fail, and CI does not build them (2026-09-28)
 
@@ -37418,9 +37458,8 @@ Options, the owner's call:
   `-C target-feature=+avx512ifma,+avx512vl` to catch it.
 - (c) Report upstream (a one-line cfg fix) and take 5.1.1 when released.
 
-Also: the workspace version floors (`serde_json` "1.0.154", `sha2` "0.11.2")
-still let a downstream resolve a vulnerable or yanked version. Raising them is
-optional and the owner's call.
+Also: the workspace's `sha2` floor ("0.11.2") still lets a downstream resolve a
+yanked version. Raising it is optional and the owner's call.
 
 ## `cargo test -p crcbl-vk --lib` deadlocks in one process (2026-12-22)
 
