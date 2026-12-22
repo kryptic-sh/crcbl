@@ -37427,3 +37427,24 @@ Options, the owner's call:
 Also: the workspace version floors (`serde_json` "1.0.154", `sha2` "0.11.2")
 still let a downstream resolve a vulnerable or yanked version. Raising them is
 optional and the owner's call.
+
+## `cargo test -p crcbl-vk --lib` deadlocks in one process (2026-12-22)
+
+The tests of `crates/crcbl-vk/src/loader.rs` take the process-wide `LOADER`
+lock, and under plain `cargo test` they share it. nextest, which CI runs, gives
+each test its own process and passes 180 of 180, so CI never sees this.
+
+- **How:** `shared_calls_do_not_wait_for_each_other` holds a shared guard until
+  a second shared call on another thread returns. If another test asks for the
+  exclusive lock in between, `std`'s `RwLock` makes the second shared call wait
+  behind that writer, and the writer waits for the first guard. The writers are
+  `an_exclusive_call_waits_for_a_shared_one` and
+  `opening_the_backend_never_panics_whatever_the_machine_has`. The mechanism is
+  from reading; the hang itself was seen, once for five hours and again under a
+  300 s timeout.
+- **The library is not known to be affected:** the module's rule is that no
+  thread asks for the lock while it holds it, and only the test breaks it, by
+  waiting on another thread's call.
+- **Fix:** give the loader tests a lock of their own (pass the lock to
+  `exclusive` and `shared`, or serialize the tests). Until then, use
+  `cargo nextest run -p crcbl-vk`.
