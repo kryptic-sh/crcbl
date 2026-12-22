@@ -3626,9 +3626,9 @@ jobs:
       # measurement reads.
       #
       # Each fetch is tried three times, each attempt bounded: the themes come
-      # from three projects' own hosts, and KDE's and GNOME's each answered a
-      # 502 on 2026-10-22 and nothing on the retry after, so one host's bad
-      # minute should cost a retry rather than the job.
+      # from hosts outside this repository, and KDE's and GNOME's own each
+      # answered a 502 on 2026-10-22 and nothing on the retry after, so one
+      # host's bad minute should cost a retry rather than the job.
       - name: Fetch the themes at their pinned commits
         timeout-minutes: 10
         run: |
@@ -3650,7 +3650,9 @@ jobs:
           }
           fetch adwaita https://gitlab.gnome.org/GNOME/adwaita-icon-theme.git "$ADWAITA_COMMIT" Adwaita
           fetch papirus https://github.com/PapirusDevelopmentTeam/papirus-icon-theme.git "$PAPIRUS_COMMIT" Papirus/48x48
-          fetch breeze https://invent.kde.org/frameworks/breeze-icons.git "$BREEZE_COMMIT" icons
+          # KDE's GitHub mirror: KDE's own host answered GitHub's runners 403
+          # on 2026-12-22.
+          fetch breeze https://github.com/KDE/breeze-icons.git "$BREEZE_COMMIT" icons
       # Each floor is the matching fraction measured on 2026-10-17, less two
       # icons' worth, rounded down: a change that loses icons fails here, and
       # one that gains them should raise the floor in the same commit. The
