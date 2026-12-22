@@ -207,6 +207,12 @@ N ticks of a seed-generated world, and its state hash) and `settings` (`get`,
 or a whole quality tier — is scriptable and not only reachable from a settings
 screen). Every one of them takes `--json`.
 
+`crcbl --completions <SHELL>` prints a completion script for bash, elvish, fish,
+PowerShell or zsh, `crcbl --man` prints the `crcbl(1)` man page, and
+`crcbl --man-dir <DIR>` writes it and a page for every command into an existing
+directory. The `.deb`, `.rpm`, AUR and Homebrew packages install the pages and
+the bash, zsh and fish completions.
+
 ### The demo site
 
 ```sh

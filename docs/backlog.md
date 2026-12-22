@@ -5,7 +5,7 @@ did not, and why. Delete an entry when it ships — `git log` is the history.
 
 ## The shared release actions: what is left, and what changed (2026-12-14)
 
-`ci.yml` now uses `kryptic-sh/actions` v0.8.0, pinned by commit, for the GitHub
+`ci.yml` now uses `kryptic-sh/actions` v0.9.0, pinned by commit, for the GitHub
 release, the dependency checks, the toolchain of the Linux check jobs and the
 AUR, Homebrew and Scoop channels. Nothing below has run: the workflow was edited
 and checked statically only, so the first push to main (`rehearse-release`) and
@@ -34772,12 +34772,6 @@ docs/notes/browser.md under the same heading.
 - **The stall fixture is empirical**: `grid(56)` stalls twice on this decimator
   where `grid(48)` and `grid(64)` do not. The test says so and says to pick
   another fixture rather than delete the check if the decimator changes.
-- **`crates/crcbl-cli/src/args.rs` is far past the size its own docs set as the
-  reconsideration point.** The module header says to take `clap` and delete the
-  module "when this file passes roughly two hundred lines of `match`", and every
-  subcommand added since has widened the gap. The decision is recorded there
-  with its four grounds; what is owed is re-reading them against the file as it
-  now stands.
 
 ## What the light list left owed
 

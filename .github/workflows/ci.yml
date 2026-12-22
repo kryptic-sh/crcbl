@@ -177,7 +177,7 @@ jobs:
       # code: the checks still run, and that step's failure still fails the job.
       - id: checks
         if: ${{ !cancelled() }}
-        uses: kryptic-sh/actions/rust-checks@65098181195a7b93a1ff7e4c8ce8c8332a4591e5 # v0.8.1
+        uses: kryptic-sh/actions/rust-checks@501f4ba05ab261fc2d767cca3dc1a9d11c2c7a79 # v0.9.0
         with:
           fmt: 'true'
           # `--no-deps`: only our own docs are our problem. Catches broken
@@ -495,7 +495,7 @@ jobs:
       # and run in the `mtl e2e` and `dx12 e2e` jobs, plus the DX12 adapter
       # report step below.
       - id: checks
-        uses: kryptic-sh/actions/rust-checks@65098181195a7b93a1ff7e4c8ce8c8332a4591e5 # v0.8.1
+        uses: kryptic-sh/actions/rust-checks@501f4ba05ab261fc2d767cca3dc1a9d11c2c7a79 # v0.9.0
         with:
           all-features: 'true'
           extra-clippy-args: --all-features
@@ -587,7 +587,7 @@ jobs:
       - uses: actions/checkout@v7
       # `windows` says why the ignored suites stay out of this run.
       - id: checks
-        uses: kryptic-sh/actions/rust-checks@65098181195a7b93a1ff7e4c8ce8c8332a4591e5 # v0.8.1
+        uses: kryptic-sh/actions/rust-checks@501f4ba05ab261fc2d767cca3dc1a9d11c2c7a79 # v0.9.0
         with:
           all-features: 'true'
           extra-clippy-args: --all-features
@@ -814,7 +814,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
-      - uses: kryptic-sh/actions/rust-setup@2444ef9723f0130f769495ee9ab1d23aaffb07e0 # v0.8.0
+      - uses: kryptic-sh/actions/rust-setup@501f4ba05ab261fc2d767cca3dc1a9d11c2c7a79 # v0.9.0
         with:
           targets: wasm32-unknown-unknown
           cache-save-if: ${{ github.ref == 'refs/heads/main' }}
@@ -887,7 +887,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
-      - uses: kryptic-sh/actions/rust-setup@2444ef9723f0130f769495ee9ab1d23aaffb07e0 # v0.8.0
+      - uses: kryptic-sh/actions/rust-setup@501f4ba05ab261fc2d767cca3dc1a9d11c2c7a79 # v0.9.0
         with:
           targets: x86_64-unknown-freebsd
           cache-save-if: ${{ github.ref == 'refs/heads/main' }}
@@ -3795,7 +3795,7 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v7
-      - uses: kryptic-sh/actions/rust-setup@2444ef9723f0130f769495ee9ab1d23aaffb07e0 # v0.8.0
+      - uses: kryptic-sh/actions/rust-setup@501f4ba05ab261fc2d767cca3dc1a9d11c2c7a79 # v0.9.0
         with:
           cache-save-if: ${{ github.ref == 'refs/heads/main' }}
           cache-shared-key: package
@@ -3866,7 +3866,7 @@ jobs:
             exit 1
           fi
       - if: startsWith(github.ref, 'refs/tags/v')
-        uses: kryptic-sh/actions/github-release@2444ef9723f0130f769495ee9ab1d23aaffb07e0 # v0.8.0
+        uses: kryptic-sh/actions/github-release@501f4ba05ab261fc2d767cca3dc1a9d11c2c7a79 # v0.9.0
         with:
           dry-run: 'true'
 
@@ -3921,12 +3921,13 @@ jobs:
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
           key: ${{ matrix.target }}
-      - name: Install the ALSA headers cpal links against
+      # `rpm` lists the built .rpm below.
+      - name: Install the ALSA headers cpal links against, and rpm
         if: runner.os == 'Linux'
         timeout-minutes: 8
         uses: ./.github/actions/apt-packages
         with:
-          packages: libasound2-dev
+          packages: libasound2-dev rpm
       - name: Build the binary
         run:
           cargo build --release --locked --target ${{ matrix.target }} -p
@@ -3934,6 +3935,29 @@ jobs:
       - name: Smoke the binary
         shell: bash
         run: ./target/${{ matrix.target }}/release/crcbl --version
+      # The flags the AUR and Homebrew packages run on the released binary. On
+      # Linux the .deb and .rpm take these files from `pkgext/`.
+      - name: Generate the completions and man pages
+        shell: bash
+        run: |
+          set -euo pipefail
+          BIN=./target/${{ matrix.target }}/release/crcbl
+          mkdir -p pkgext/completions pkgext/man
+          for shell in bash zsh fish; do
+            "$BIN" --completions "$shell" > "pkgext/completions/crcbl.$shell"
+            test -s "pkgext/completions/crcbl.$shell"
+          done
+          "$BIN" --man-dir pkgext/man
+          "$BIN" --man | cmp - pkgext/man/crcbl.1
+          test -s pkgext/man/crcbl-lod-stats.1
+      # The line the Scoop notes give for `$PROFILE`, as written there.
+      - name: Smoke the PowerShell completions
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $script = ./target/${{ matrix.target }}/release/crcbl.exe --completions powershell | Out-String
+          if ($script -notmatch 'Register-ArgumentCompleter') { Write-Error "--completions powershell returned no completer"; exit 1 }
+          Invoke-Expression $script
       # The archive name carries the ref: the tag on a release, `main` on a
       # push, so a main build's artifacts are never mistaken for a release's.
       # A dispatched branch's name can hold a `/`, which would make the name a
@@ -3983,6 +4007,22 @@ jobs:
           for f in target/${{ matrix.target }}/debian/crcbl_*.deb target/${{ matrix.target }}/generate-rpm/crcbl-*.rpm; do
             cp "$f" .
             sha256sum "$(basename "$f")" > "$(basename "$f").sha256"
+          done
+          # Every generated page (which cargo-deb gzips) and completion file
+          # must be in both packages; `failglob` fails the step if there are no
+          # pages.
+          shopt -s failglob
+          dpkg-deb --contents crcbl_*.deb > deb-contents.txt
+          rpm -qlp crcbl-*.rpm > rpm-contents.txt
+          for page in pkgext/man/*.1; do
+            grep "usr/share/man/man1/${page##*/}.gz\$" deb-contents.txt
+            grep "/usr/share/man/man1/${page##*/}\$" rpm-contents.txt
+          done
+          for path in bash-completion/completions/crcbl zsh/vendor-completions/_crcbl fish/vendor_completions.d/crcbl.fish; do
+            grep "usr/share/$path\$" deb-contents.txt
+          done
+          for path in bash-completion/completions/crcbl zsh/site-functions/_crcbl fish/vendor_completions.d/crcbl.fish; do
+            grep "/usr/share/$path\$" rpm-contents.txt
           done
       - uses: actions/upload-artifact@v7
         with:
@@ -4039,18 +4079,29 @@ jobs:
           name: crcbl-${{ matrix.target }}
           path: dist
       # Installing through the package manager is what proves the declared
-      # dependencies are enough: a missing `libasound` is a failed launch.
+      # dependencies are enough: a missing `libasound` is a failed launch. The
+      # images drop man pages at install time, so each is told to keep them.
       - name: Install and run
         run: |
           cat > check.sh <<'EOF'
           set -eu
           if command -v apt-get >/dev/null; then
+            rm -f /etc/dpkg/dpkg.cfg.d/docker
             apt-get update -qq
             apt-get install -y -qq /dist/crcbl_*.deb
+            zsh=/usr/share/zsh/vendor-completions/_crcbl
+            gz=.gz
           else
-            dnf install -y -q /dist/crcbl-*.rpm
+            dnf install -y -q --setopt=tsflags= /dist/crcbl-*.rpm
+            zsh=/usr/share/zsh/site-functions/_crcbl
+            gz=
           fi
           crcbl --version
+          test -s "/usr/share/man/man1/crcbl.1$gz"
+          test -s "/usr/share/man/man1/crcbl-lod-stats.1$gz"
+          test -s /usr/share/bash-completion/completions/crcbl
+          test -s /usr/share/fish/vendor_completions.d/crcbl.fish
+          test -s "$zsh"
           EOF
           docker run --rm -v "$PWD/dist:/dist:ro" \
             -v "$PWD/check.sh:/check.sh:ro" ${{ matrix.image }} sh /check.sh
@@ -4121,7 +4172,7 @@ jobs:
           pattern: crcbl-*
           merge-multiple: true
           path: dist
-      - uses: kryptic-sh/actions/github-release@2444ef9723f0130f769495ee9ab1d23aaffb07e0 # v0.8.0
+      - uses: kryptic-sh/actions/github-release@501f4ba05ab261fc2d767cca3dc1a9d11c2c7a79 # v0.9.0
         with:
           files: dist/*
 
@@ -4193,7 +4244,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: kryptic-sh/actions/aur-bin@2444ef9723f0130f769495ee9ab1d23aaffb07e0 # v0.8.0
+      - uses: kryptic-sh/actions/aur-bin@501f4ba05ab261fc2d767cca3dc1a9d11c2c7a79 # v0.9.0
         with:
           ssh-key: ${{ secrets.AUR_SSH_KEY }}
           package: crcbl-cli
@@ -4213,7 +4264,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: kryptic-sh/actions/brew-tap@2444ef9723f0130f769495ee9ab1d23aaffb07e0 # v0.8.0
+      - uses: kryptic-sh/actions/brew-tap@501f4ba05ab261fc2d767cca3dc1a9d11c2c7a79 # v0.9.0
         with:
           ssh-key: ${{ secrets.BREW_SSH_KEY }}
           package: crcbl-cli
@@ -4232,7 +4283,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: kryptic-sh/actions/scoop-bucket@2444ef9723f0130f769495ee9ab1d23aaffb07e0 # v0.8.0
+      - uses: kryptic-sh/actions/scoop-bucket@501f4ba05ab261fc2d767cca3dc1a9d11c2c7a79 # v0.9.0
         with:
           ssh-key: ${{ secrets.SCOOP_SSH_KEY }}
           package: crcbl-cli
@@ -4264,7 +4315,7 @@ jobs:
         run: |
           version=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name=="crcbl-cli") | .version')
           echo "tag=v$version" >> "$GITHUB_OUTPUT"
-      - uses: kryptic-sh/actions/github-release@2444ef9723f0130f769495ee9ab1d23aaffb07e0 # v0.8.0
+      - uses: kryptic-sh/actions/github-release@501f4ba05ab261fc2d767cca3dc1a9d11c2c7a79 # v0.9.0
         with:
           tag: ${{ steps.version.outputs.tag }}
           dry-run: 'true'
@@ -4297,20 +4348,20 @@ jobs:
               ;;
           esac
       - if: steps.released.outputs.exists == 'true'
-        uses: kryptic-sh/actions/aur-bin@2444ef9723f0130f769495ee9ab1d23aaffb07e0 # v0.8.0
+        uses: kryptic-sh/actions/aur-bin@501f4ba05ab261fc2d767cca3dc1a9d11c2c7a79 # v0.9.0
         with:
           dry-run: 'true'
           tag: ${{ steps.version.outputs.tag }}
           package: crcbl-cli
           files: pkg/aur/.gitignore
       - if: steps.released.outputs.exists == 'true'
-        uses: kryptic-sh/actions/brew-tap@2444ef9723f0130f769495ee9ab1d23aaffb07e0 # v0.8.0
+        uses: kryptic-sh/actions/brew-tap@501f4ba05ab261fc2d767cca3dc1a9d11c2c7a79 # v0.9.0
         with:
           dry-run: 'true'
           tag: ${{ steps.version.outputs.tag }}
           package: crcbl-cli
       - if: steps.released.outputs.exists == 'true'
-        uses: kryptic-sh/actions/scoop-bucket@2444ef9723f0130f769495ee9ab1d23aaffb07e0 # v0.8.0
+        uses: kryptic-sh/actions/scoop-bucket@501f4ba05ab261fc2d767cca3dc1a9d11c2c7a79 # v0.9.0
         with:
           dry-run: 'true'
           tag: ${{ steps.version.outputs.tag }}
@@ -4367,7 +4418,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: kryptic-sh/actions/ci-verdict@2444ef9723f0130f769495ee9ab1d23aaffb07e0 # v0.8.0
+      - uses: kryptic-sh/actions/ci-verdict@501f4ba05ab261fc2d767cca3dc1a9d11c2c7a79 # v0.9.0
         with:
           needs: ${{ toJSON(needs) }}
           allow-skipped: aur-bin brew-tap scoop-bucket
@@ -4424,7 +4475,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: kryptic-sh/actions/ci-verdict@2444ef9723f0130f769495ee9ab1d23aaffb07e0 # v0.8.0
+      - uses: kryptic-sh/actions/ci-verdict@501f4ba05ab261fc2d767cca3dc1a9d11c2c7a79 # v0.9.0
         with:
           needs: ${{ toJSON(needs) }}
           allow-skipped: >-

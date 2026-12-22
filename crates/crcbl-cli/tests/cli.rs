@@ -38,9 +38,8 @@ fn engine_root() -> PathBuf {
 
 /// A private directory that cleans itself up.
 ///
-/// Fifteen lines instead of `tempfile`, for the reason `crates/crcbl-cli/src/args.rs`
-/// gives about `clap`: this crate has no dependencies and a test helper is not
-/// the thing to break that for.
+/// Fifteen lines instead of `tempfile`: a test helper is not worth a
+/// dependency.
 struct TempDir(PathBuf);
 
 impl TempDir {
@@ -238,6 +237,16 @@ fn a_malformed_invocation_exits_two() {
         vec!["settings", "get", "engine..video"],
         vec!["settings", "--app", "..", "list"],
         vec!["settings", "--config-dir"],
+        // A documentation flag without its value, with a shell that has no
+        // generator, and beside anything else.
+        vec!["--completions"],
+        vec!["--completions", "tcsh"],
+        vec!["--completions", "bash", "--man"],
+        vec!["--man", "--help"],
+        vec!["--man-dir"],
+        vec!["--man-dir", ""],
+        vec!["--man-dir", ".", "new"],
+        vec!["new", "game", "--man"],
     ] {
         let output = crcbl(temporary.path(), &args);
         assert_eq!(code(&output), 2, "{args:?} should be exit 2");
@@ -246,6 +255,60 @@ fn a_malformed_invocation_exits_two() {
             "{args:?} put usage diagnostics on stdout"
         );
     }
+}
+
+/// The packages run this for the files they install, so it prints the script
+/// and nothing else: nothing on stderr, the logger's banner included.
+#[test]
+fn completions_print_a_script_for_each_shell_and_nothing_else() {
+    let temporary = TempDir::new("completions");
+    for (shell, marker) in [
+        ("bash", "complete -F"),
+        ("elvish", "edit:completion"),
+        ("fish", "complete -c crcbl"),
+        ("powershell", "Register-ArgumentCompleter"),
+        ("zsh", "#compdef crcbl"),
+    ] {
+        let output = crcbl(temporary.path(), &["--completions", shell]);
+        assert_eq!(code(&output), 0, "{shell}");
+        assert!(stdout(&output).contains(marker), "{shell}");
+        assert!(stdout(&output).contains("screenshot"), "{shell}");
+        assert_eq!(stderr(&output), "", "{shell}");
+    }
+}
+
+#[test]
+fn man_prints_the_root_page_that_man_dir_writes() {
+    let temporary = TempDir::new("man");
+    let pages = temporary.path().join("pages");
+    std::fs::create_dir(&pages).expect("a directory for the pages");
+
+    let man = crcbl(temporary.path(), &["--man"]);
+    assert_eq!(code(&man), 0);
+    assert_eq!(stderr(&man), "");
+    let written = crcbl(temporary.path(), &["--man-dir", arg(&pages)]);
+    assert_eq!(code(&written), 0, "{}", stderr(&written));
+    assert_eq!(stdout(&written), "");
+    assert_eq!(stderr(&written), "");
+
+    let root = std::fs::read_to_string(pages.join("crcbl.1")).expect("the root page");
+    assert!(root.contains(".TH crcbl 1 "), "{root}");
+    assert_eq!(stdout(&man), root);
+    assert!(pages.join("crcbl-lod-stats.1").is_file());
+}
+
+#[test]
+fn man_dir_fails_when_the_directory_is_missing() {
+    let temporary = TempDir::new("man-missing");
+    let missing = temporary.path().join("missing");
+    let output = crcbl(temporary.path(), &["--man-dir", arg(&missing)]);
+    assert_eq!(code(&output), 1);
+    assert!(
+        stderr(&output).contains("writing man pages into"),
+        "{}",
+        stderr(&output)
+    );
+    assert!(!missing.exists());
 }
 
 #[test]

@@ -1,6 +1,6 @@
 //! Argument parsing, and the decision not to take `clap`.
 //!
-//! # Decision: hand-rolled, revisited when the CLI reaches its P9 shape
+//! # Decision: hand-rolled
 //!
 //! `clap` is the obvious choice, it is well maintained, its licence passes
 //! `deny.toml`, and it is not a framework that would own engine policy. It was
@@ -25,23 +25,17 @@
 //!    bad invocation), the `--json` mirror of every human message, and "no
 //!    prompt unless a TTY" are all decisions this crate makes and tests. `clap`
 //!    would supply the tokenizer, which is the part that is one `match`.
-//! 4. **What it buys is not needed yet.** Derive macros, subcommand trees,
-//!    shell completions and colourised help earn their keep at ten subcommands
-//!    with interlocking flags. At the handful this CLI has, they are unused
-//!    surface.
+//! 4. **What else it would bring to parsing is not needed.** Derive macros,
+//!    generated dispatch and colourised help are what this CLI would gain by
+//!    parsing with it, and it asks for none of them.
 //!
-//! **The reconsideration point is explicit**: topic 11 schedules `scene`,
-//! `import`, `screenshot`, `sim`, `phys` and `edit` for P1–P12, several with
-//! stdin batch modes and nested flags. When this file passes roughly two
-//! hundred lines of `match`, or the first subcommand needs a value that is
-//! neither a string nor a count, take `clap` and delete this module. The parser
-//! is deliberately isolated behind [`Invocation`] so that swap touches one
-//! file.
+//! **Parsing stays here** (decided 2026-12-22 by the owner), which supersedes
+//! the point at which this module once meant to reconsider. `clap` is a
+//! dependency of this crate for `crate::docgen` alone, which describes this
+//! command line again to generate completions and man pages: a command or
+//! option added here is added there too, and its tests fail until it is. The
+//! parser stays isolated behind [`Invocation`].
 //!
-//! `cargo-machete` and `cargo-deny` both gate CI, and a crate with no
-//! dependencies passes both trivially — which is a nice property, not the
-//! argument.
-
 //! # Arguments are `OsString`s, not `String`s
 //!
 //! `std::env::args()` panics on an argument that is not valid Unicode, which on
@@ -56,6 +50,8 @@
 use std::ffi::OsString;
 use std::path::PathBuf;
 
+use clap::ValueEnum as _;
+use clap_complete::Shell;
 use crcbl_sprite::{NineSlice, SampleMode};
 
 use crate::save_args::{SaveArgs, parse_save};
@@ -92,6 +88,13 @@ OPTIONS (every command):
         --json    Emit one JSON object instead of human output.
     -h, --help    Print help for the command, or this text.
     -V, --version Print the version.
+
+OPTIONS (instead of a command):
+        --completions <SHELL>  Print the completions for SHELL: bash, elvish,
+                               fish, powershell or zsh.
+        --man                  Print the crcbl(1) man page.
+        --man-dir <DIR>        Write crcbl.1 and a page for every command
+                               into DIR, which must exist.
 
 EXIT CODES:
     0  ok        1  the command failed        2  bad invocation
@@ -558,8 +561,21 @@ pub enum Invocation {
     Help(&'static str),
     /// Print the version and exit 0.
     Version,
+    /// Print or write a file the packages install.
+    Docs(Docs),
     /// The invocation is malformed, for this reason. Exit 2.
     BadUsage(String),
+}
+
+/// A documentation flag, which `crate::docgen` answers.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Docs {
+    /// `--completions`: a shell's completion script.
+    Completions(Shell),
+    /// `--man`: the root man page.
+    Man,
+    /// `--man-dir`: every man page, into this directory.
+    ManDir(PathBuf),
 }
 
 /// One of the CLI's subcommands.
@@ -898,7 +914,8 @@ impl BenchScenario {
 }
 
 /// Every scenario, for the name lookup and the rejection message.
-const SCENARIOS: &[BenchScenario] = &[BenchScenario::Jobs, BenchScenario::Phys, BenchScenario::Ecs];
+pub const SCENARIOS: &[BenchScenario] =
+    &[BenchScenario::Jobs, BenchScenario::Phys, BenchScenario::Ecs];
 
 /// Which scenarios each of `bench`'s per-scenario flags belongs to.
 ///
@@ -906,7 +923,7 @@ const SCENARIOS: &[BenchScenario] = &[BenchScenario::Jobs, BenchScenario::Phys, 
 /// the owners, and so the two halves of the help text have one list behind
 /// them. `--iterations`, `--warmup` and `--json` are absent because every
 /// scenario reads them.
-const SCENARIO_FLAGS: &[(&str, &[BenchScenario])] = &[
+pub const SCENARIO_FLAGS: &[(&str, &[BenchScenario])] = &[
     ("--workers", &[BenchScenario::Jobs, BenchScenario::Ecs]),
     ("--items", &[BenchScenario::Jobs]),
     ("--chunk", &[BenchScenario::Jobs]),
@@ -1214,6 +1231,14 @@ pub fn parse(args: impl IntoIterator<Item = OsString>) -> Invocation {
     match first.to_str() {
         Some("-h" | "--help" | "help") => Invocation::Help(USAGE),
         Some("-V" | "--version") => Invocation::Version,
+        Some("--completions") => parse_completions(args),
+        Some("--man") => alone(args, "--man", Docs::Man),
+        Some("--man-dir") => match args.next() {
+            Some(dir) if !dir.is_empty() => {
+                alone(args, "--man-dir", Docs::ManDir(PathBuf::from(dir)))
+            }
+            _ => bad("--man-dir needs a directory"),
+        },
         Some("new") => parse_new(args),
         Some("run") => parse_run(args),
         Some("build") => parse_build(args),
@@ -1238,6 +1263,37 @@ pub fn parse(args: impl IntoIterator<Item = OsString>) -> Invocation {
         None => Invocation::BadUsage(format!(
             "unrecognized command `{}`",
             first.to_string_lossy()
+        )),
+    }
+}
+
+fn parse_completions(mut args: impl Iterator<Item = OsString>) -> Invocation {
+    let Some(value) = args.next() else {
+        return bad("--completions needs a shell");
+    };
+    match value.to_str().and_then(|name| name.parse::<Shell>().ok()) {
+        Some(shell) => alone(args, "--completions", Docs::Completions(shell)),
+        None => {
+            let known: Vec<String> = Shell::value_variants()
+                .iter()
+                .map(ToString::to_string)
+                .collect();
+            Invocation::BadUsage(format!(
+                "unknown shell `{}` (known: {})",
+                value.to_string_lossy(),
+                known.join(", ")
+            ))
+        }
+    }
+}
+
+/// A documentation flag takes nothing beside its own value.
+fn alone(mut args: impl Iterator<Item = OsString>, flag: &str, docs: Docs) -> Invocation {
+    match args.next() {
+        None => Invocation::Docs(docs),
+        Some(extra) => Invocation::BadUsage(format!(
+            "`{flag}` takes no other argument; got `{}`",
+            extra.to_string_lossy()
         )),
     }
 }
@@ -1411,7 +1467,7 @@ fn parse_build(mut args: impl Iterator<Item = OsString>) -> Invocation {
 /// unreachable from the command line.** Nothing here can notice that on its own;
 /// what points at it is [`scene_name`], whose match is exhaustive, so a new
 /// variant stops this crate compiling until somebody comes to this file.
-const SCENES: &[crcbl::screenshot::Scene] = {
+pub const SCENES: &[crcbl::screenshot::Scene] = {
     use crcbl::screenshot::Scene;
     &[
         Scene::Cube,
@@ -1456,7 +1512,7 @@ const SCENES: &[crcbl::screenshot::Scene] = {
 /// Exhaustive on purpose — no wildcard arm — so adding a
 /// [`Scene`](crcbl::screenshot::Scene) variant is a compile error here rather
 /// than a scene the CLI silently cannot draw. See [`SCENES`].
-const fn scene_name(scene: crcbl::screenshot::Scene) -> &'static str {
+pub const fn scene_name(scene: crcbl::screenshot::Scene) -> &'static str {
     use crcbl::screenshot::Scene;
     match scene {
         Scene::Cube => "cube",

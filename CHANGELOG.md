@@ -13,6 +13,15 @@ effect, test-only and docs-only changes, CI repairs — is deliberately left out
 
 ## [Unreleased]
 
+### Added
+
+- **Shell completions and man pages.** `crcbl --completions <SHELL>` prints a
+  script for bash, elvish, fish, PowerShell or zsh, `crcbl --man` prints the
+  `crcbl(1)` page, and `crcbl --man-dir <DIR>` writes `crcbl.1` and a page for
+  every command (`crcbl-lod-stats.1` and so on) into an existing directory. The
+  `.deb`, `.rpm`, AUR and Homebrew packages install every page and the bash, zsh
+  and fish completions; the Scoop package says how to turn on PowerShell ones.
+
 ### Changed
 
 - **A release's GitHub notes are this changelog's section for the tag**, not

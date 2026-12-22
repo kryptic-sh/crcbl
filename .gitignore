@@ -1,6 +1,9 @@
 /target
 .claude/
 
+# The completions and man pages `ci.yml` generates for the .deb and .rpm.
+/pkgext/
+
 # cargo-llvm-cov report output (nextest/JUnit output already lives in /target)
 /lcov.info
 /coverage/

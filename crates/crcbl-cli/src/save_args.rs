@@ -68,7 +68,8 @@ OPTIONS:
         --hex         Show each sector's first bytes in `dump`.
         --json        Emit one JSON object instead of human output.
     -h, --help        Print this text.
-    A FILE starting with `-` follows `--`.";
+
+A FILE starting with `-` follows `--`.";
 
 /// Which directory `crcbl save list` reads.
 #[derive(Clone, Debug, PartialEq, Eq)]

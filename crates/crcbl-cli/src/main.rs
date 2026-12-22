@@ -33,6 +33,7 @@ mod args;
 mod bench;
 mod cargo;
 mod crpix_cmd;
+mod docgen;
 mod gltf_open;
 mod import_cmd;
 mod json;
@@ -56,6 +57,10 @@ use crate::args::{Command, Invocation};
 use crate::report::EXIT_USAGE;
 
 fn main() -> ExitCode {
+    // `args_os`, not `args`: the latter panics on an argument that is not valid
+    // Unicode, and `--path`, `--engine`, `-o` and `replay`'s file all take
+    // paths, which on Linux are bytes. See `args`'s module docs.
+    let invocation = args::parse(std::env::args_os().skip(1));
     // Before any verb runs, so that a verb calling into the engine gets the
     // engine's own warnings on stderr rather than silence. `import` and `lod`
     // both drive `crcbl_scene`'s importer, which warns about every unsupported
@@ -63,13 +68,13 @@ fn main() -> ExitCode {
     // installing the logger per verb is how one of them ended up with those
     // warnings and the other without. Everything a consumer reads — human line
     // or `--json` object — is on stdout, so the logger's banner and lines do
-    // not collide with it.
-    crcbl::core::log::init_logging();
+    // not collide with it. A documentation flag runs no verb: it prints or
+    // writes its file and nothing else, the logger's banner included.
+    if !matches!(invocation, Invocation::Docs(_)) {
+        crcbl::core::log::init_logging();
+    }
 
-    // `args_os`, not `args`: the latter panics on an argument that is not valid
-    // Unicode, and `--path`, `--engine`, `-o` and `replay`'s file all take
-    // paths, which on Linux are bytes. See `args`'s module docs.
-    match args::parse(std::env::args_os().skip(1)) {
+    match invocation {
         Invocation::Command(command) => {
             let json = command.json();
             let name = command.name();
@@ -105,6 +110,7 @@ fn main() -> ExitCode {
             println!("crcbl {}", env!("CARGO_PKG_VERSION"));
             ExitCode::SUCCESS
         }
+        Invocation::Docs(docs) => docgen::run(&docs),
         Invocation::BadUsage(message) => {
             // Bad invocations are the one thing with no `--json` rendering: the
             // flag itself may be what failed to parse, so there is no reliable
