@@ -13,6 +13,8 @@ effect, test-only and docs-only changes, CI repairs — is deliberately left out
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-23
+
 ### Added
 
 - **Shell completions and man pages.** `crcbl --completions <SHELL>` prints a
@@ -21,29 +23,35 @@ effect, test-only and docs-only changes, CI repairs — is deliberately left out
   every command (`crcbl-lod-stats.1` and so on) into an existing directory. The
   `.deb`, `.rpm`, AUR and Homebrew packages install every page and the bash, zsh
   and fish completions; the Scoop package says how to turn on PowerShell ones.
+- **Every crate on crates.io ships the MIT license text** as `LICENSE`, and
+  names <https://www.kryptic.sh/projects/crcbl/> as its homepage and
+  `mxaddict <mxaddict@kryptic.sh>` as its author.
 
 ### Changed
 
-- **A release's GitHub notes are this changelog's section for the tag**, not
-  notes GitHub generates from the commits. A `v*` tag now fails before the
-  release binaries are built when the changelog has no `## [X.Y.Z]` section for
-  it. The release also waits for the `svg-corpus` check, and the AUR, Homebrew
-  and Scoop packages are pushed after the crates are on crates.io rather than
-  beside them.
+- **Percentage sizes in `crcbl-ui`'s flex layout follow `taffy` 0.16.1.** A
+  percentage width inside a flex item now resolves against the item's width even
+  when that width comes from its content, and a percentage height no longer
+  resolves against a height that comes from content. A project depending on the
+  crates gets this with `cargo update -p taffy`.
+- **`crcbl-ui` cuts text by Unicode 18**, with `unicode-segmentation` 1.14.0:
+  its caret stops, clusters and word jumps. An Indic linker such as a virama now
+  keeps the consonant after it in its cluster even when no consonant comes
+  before it. A project depending on the crates gets this with
+  `cargo update -p unicode-segmentation`.
+- **A release's GitHub notes are this changelog's section for the tag**, in
+  place of GitHub's list of merged pull requests.
 - **A prerelease tag no longer publishes to the AUR, the Homebrew tap or the
   Scoop bucket.** makepkg rejects a hyphenated version, and the stable tap and
-  bucket should not hold a prerelease. The GitHub release and crates.io are
-  unchanged.
+  bucket should not hold a prerelease. The GitHub release, with its `.deb` and
+  `.rpm` packages, and crates.io still get one.
 - **The `crcbl` packages describe it as "Headless control CLI for the Crucible
   game engine"** on Homebrew, Scoop and the `.deb` and `.rpm` packages, and as
-  that text followed by " (binary release)" on the AUR, all read from
-  `crcbl-cli`'s `Cargo.toml`. `crcbl --help` opens with the same text, in place
-  of "the Crucible engine's headless control CLI".
+  that text followed by " (binary release)" on the AUR. `crcbl --help` opens
+  with the same text, in place of "the Crucible engine's headless control CLI".
 - **The packages' homepage is <https://www.kryptic.sh/projects/crcbl/>**, in
   place of the GitHub repository on the AUR and the `.deb` and `.rpm` packages
-  and of <https://crcbl.kryptic.sh> on Homebrew and Scoop. Every crate on
-  crates.io now lists it as its homepage, and `mxaddict <mxaddict@kryptic.sh>`
-  as its author.
+  and of <https://crcbl.kryptic.sh> on Homebrew and Scoop.
 - **The AUR package's maintainer changed** from
   `kryptic.sh <hello at kryptic dot sh>` to `mxaddict <mxaddict@kryptic.sh>`,
   and the AUR repository's `LICENSE` is now the 0BSD license that Arch puts AUR
@@ -53,25 +61,20 @@ effect, test-only and docs-only changes, CI repairs — is deliberately left out
 ### Removed
 
 - **Intel macOS (`x86_64-apple-darwin`) is no longer built or published.** From
-  the next release the GitHub release has no `x86_64-apple-darwin` archive, and
-  the Homebrew formula installs the Apple Silicon binary only: it has one
-  archive, no `on_arm` and `on_intel` blocks, and `depends_on arch: :arm64`, so
-  `brew install` refuses an Intel Mac rather than fetch a binary for it. Linux,
-  Windows and Apple Silicon macOS are unchanged.
+  this release the GitHub release has no `x86_64-apple-darwin` archive, and the
+  Homebrew formula installs the Apple Silicon binary only: it declares
+  `depends_on arch: :arm64`, so `brew install` refuses an Intel Mac. The 0.22.0
+  release still has its Intel archive. Linux, Windows and Apple Silicon macOS
+  are unchanged.
 
 ### Security
 
-- **Dependencies moved past new advisories.** `curve25519-dalek` 5.0.0 to 5.1.0
-  (RUSTSEC-2026-0620, an arithmetic bug in the AVX-512 backend's scalar
-  multiplication): it is in the tree through `x25519-dalek` in `crcbl-net`,
-  whose x-only path the advisory says is unaffected, and the bump clears the
-  audit. `serde_json` 1.0.154 to 1.0.157 (RUSTSEC-2026-0649, -0650 and -0659:
-  `RawValue` skipping validation, a stack overflow parsing untrusted `Value`s,
-  and a `bool` map key producing a non-UTF-8 `String` in an error message, which
-  the advisory classifies as undefined behaviour). The yanked
-  `pin-project-lite`, `serde`, `serde_core`, `serde_derive` and `sha2` moved to
-  their next releases. Both `Cargo.lock` and the `crcbl-net` fuzz crate's
-  lockfile are updated.
+- **A crafted glTF file could overflow the stack** (RUSTSEC-2026-0650, in
+  `serde_json`). The glTF importer in `crcbl-scene` reads parts of a document
+  into `serde_json::Value`, with the `raw_value` feature that `gltf` turns on,
+  so `crcbl import`, `crcbl lod` and anything else that opens an untrusted glTF
+  file could be made to crash. `crcbl-scene` and `crcbl-vk` now require
+  `serde_json` 1.0.157 or later, and the release binaries are built with it.
 
 ## [0.22.0] - 2026-11-29
 
@@ -23263,7 +23266,8 @@ the two.
   asked for. The frame is now converted for the windowed mask with
   `+[NSWindow frameRectForContentRect:styleMask:]`.
 
-[Unreleased]: https://github.com/kryptic-sh/crcbl/compare/v0.22.0...HEAD
+[Unreleased]: https://github.com/kryptic-sh/crcbl/compare/v0.23.0...HEAD
+[0.23.0]: https://github.com/kryptic-sh/crcbl/compare/v0.22.0...v0.23.0
 [0.22.0]: https://github.com/kryptic-sh/crcbl/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/kryptic-sh/crcbl/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/kryptic-sh/crcbl/compare/v0.19.1...v0.20.0
