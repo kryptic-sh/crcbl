@@ -25,6 +25,21 @@ effect, test-only and docs-only changes, CI repairs — is deliberately left out
   Scoop bucket.** makepkg rejects a hyphenated version, and the stable tap and
   bucket should not hold a prerelease. The GitHub release and crates.io are
   unchanged.
+- **The `crcbl` packages describe it as "Headless control CLI for the Crucible
+  game engine"** on Homebrew, Scoop and the `.deb` and `.rpm` packages, and as
+  that text followed by " (binary release)" on the AUR, all read from
+  `crcbl-cli`'s `Cargo.toml`. `crcbl --help` opens with the same text, in place
+  of "the Crucible engine's headless control CLI".
+- **The packages' homepage is <https://www.kryptic.sh/projects/crcbl/>**, in
+  place of the GitHub repository on the AUR and the `.deb` and `.rpm` packages
+  and of <https://crcbl.kryptic.sh> on Homebrew and Scoop. Every crate on
+  crates.io now lists it as its homepage, and `mxaddict <mxaddict@kryptic.sh>`
+  as its author.
+- **The AUR package's maintainer changed** from
+  `kryptic.sh <hello at kryptic dot sh>` to `mxaddict <mxaddict@kryptic.sh>`,
+  and the AUR repository's `LICENSE` is now the 0BSD license that Arch puts AUR
+  package sources under, in place of a copy of Crucible's MIT license; Crucible
+  itself is still MIT.
 
 ### Removed
 

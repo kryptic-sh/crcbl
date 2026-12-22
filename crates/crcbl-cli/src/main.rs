@@ -1,4 +1,4 @@
-//! `crcbl` — the Crucible engine's headless control CLI.
+//! `crcbl` — headless control CLI for the Crucible game engine.
 //!
 //! Topic 11 (`docs/notes/tooling.md`) makes this a first-class pillar rather
 //! than a convenience: **everything the engine and the editor can do must be

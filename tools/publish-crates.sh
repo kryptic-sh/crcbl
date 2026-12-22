@@ -15,7 +15,13 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 tools/check-publish-order.sh
-VERSION=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
+# The umbrella crate's version, which every publishable crate inherits from
+# `[workspace.package]`.
+VERSION=$(cargo metadata --no-deps --locked --format-version 1 | jq -r '.packages[] | select(.name == "crcbl") | .version')
+if [ -z "$VERSION" ]; then
+  echo "::error::cargo metadata lists no crcbl package to take the version from"
+  exit 1
+fi
 # How long to wait after each upload, to space the uploads under the rate
 # limit, once the index shows the crate.
 PACING_SECS=25

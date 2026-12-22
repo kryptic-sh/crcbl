@@ -61,9 +61,12 @@ use crcbl_sprite::{NineSlice, SampleMode};
 use crate::save_args::{SaveArgs, parse_save};
 use crate::scene_args::{EditArgs, SceneArgs, ServeArgs, parse_edit, parse_scene};
 
-/// Top-level `--help`.
-pub const USAGE: &str = "\
-crcbl — the Crucible engine's headless control CLI
+/// Top-level `--help`. Its first line's summary is the package `description`
+/// in `Cargo.toml`.
+pub const USAGE: &str = concat!(
+    "crcbl — ",
+    env!("CARGO_PKG_DESCRIPTION"),
+    "
 
 USAGE:
     crcbl <COMMAND> [OPTIONS]
@@ -95,7 +98,8 @@ EXIT CODES:
     `scene` and `edit` add their own codes for a refused edit; see their help.
     `save diff` takes `cmp`'s: 0 the same, 1 different, 2 trouble.
 
-Run `crcbl <COMMAND> --help` for a command's own options.";
+Run `crcbl <COMMAND> --help` for a command's own options."
+);
 
 /// `crcbl new --help`.
 pub const NEW_USAGE: &str = "\

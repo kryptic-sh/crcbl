@@ -7,6 +7,8 @@ version = "0.22.0"
 edition = "2024"
 license = "MIT"
 repository = "https://github.com/kryptic-sh/crcbl"
+homepage = "https://www.kryptic.sh/projects/crcbl/"
+authors = ["mxaddict <mxaddict@kryptic.sh>"]
 # The oldest toolchain a published crate promises to build on: the release
 # `rust-toolchain.toml` pins, because that is the only one CI proves. Major and
 # minor only: a patch-level `1.98.1` would refuse the `1.98.0-nightly` the

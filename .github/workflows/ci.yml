@@ -57,14 +57,6 @@ env:
   # crates and nothing else. `web/build.sh` keeps it in front of the flags it
   # adds rather than replacing it — see the comment there.
   RUSTFLAGS: '-D warnings'
-  # The package metadata, for the aur-bin, brew-tap and scoop-bucket jobs and
-  # their rehearsals.
-  PKG_DESCRIPTION: Crucible engine's headless control CLI
-  PKG_HOMEPAGE: https://crcbl.kryptic.sh
-  PKG_LICENSE: MIT
-  # The binary links ALSA through cpal; Vulkan and the display servers are
-  # opened at run time and are not dependencies.
-  AUR_DEPENDS: alsa-lib gcc-libs glibc
 
 # A superseded run is cancelled only where that is safe. Each pull request has
 # one group and pushes to a branch share another, so a newer push cancels the
@@ -124,7 +116,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      - uses: kryptic-sh/actions/rust-setup@db415710c9b71ae6232411e1f7bdc665f568bb4c # v0.7.0
+      - uses: kryptic-sh/actions/rust-setup@2444ef9723f0130f769495ee9ab1d23aaffb07e0 # v0.8.0
         with:
           cache: 'false'
       - run: cargo fmt --all --check
@@ -248,7 +240,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
-      - uses: kryptic-sh/actions/rust-setup@db415710c9b71ae6232411e1f7bdc665f568bb4c # v0.7.0
+      - uses: kryptic-sh/actions/rust-setup@2444ef9723f0130f769495ee9ab1d23aaffb07e0 # v0.8.0
         with:
           # **Every `rust-cache` step here saves on main and nowhere else.**
           # GitHub keeps 10 GB of caches per repository and evicts the least
@@ -361,7 +353,7 @@ jobs:
       RUSTDOCFLAGS: -D warnings
     steps:
       - uses: actions/checkout@v7
-      - uses: kryptic-sh/actions/rust-setup@db415710c9b71ae6232411e1f7bdc665f568bb4c # v0.7.0
+      - uses: kryptic-sh/actions/rust-setup@2444ef9723f0130f769495ee9ab1d23aaffb07e0 # v0.8.0
         with:
           cache-save-if: ${{ github.ref == 'refs/heads/main' }}
           cache-shared-key: docs
@@ -434,7 +426,7 @@ jobs:
       # new `cargo-machete` heuristic turning a green repo red is indistinguish-
       # able from a regression. The version is the one this job ran before the
       # shared action, not the action's default.
-      - uses: kryptic-sh/actions/machete@db415710c9b71ae6232411e1f7bdc665f568bb4c # v0.7.0
+      - uses: kryptic-sh/actions/machete@2444ef9723f0130f769495ee9ab1d23aaffb07e0 # v0.8.0
         with:
           version: '0.9.2'
 
@@ -488,7 +480,7 @@ jobs:
       # Pinned: `deny.toml`'s `skip` list is written against this version's
       # `crate = "name@version"` spelling, and its `multiple-versions = "deny"`
       # gate is calibrated against what this version reports.
-      - uses: kryptic-sh/actions/cargo-deny@db415710c9b71ae6232411e1f7bdc665f568bb4c # v0.7.0
+      - uses: kryptic-sh/actions/cargo-deny@2444ef9723f0130f769495ee9ab1d23aaffb07e0 # v0.8.0
         with:
           version: '0.20.2'
       # The other policy on the dependency graph, and so in the job that
@@ -518,8 +510,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      - uses: kryptic-sh/actions/cargo-audit@db415710c9b71ae6232411e1f7bdc665f568bb4c # v0.7.0
-      - uses: kryptic-sh/actions/cargo-audit@db415710c9b71ae6232411e1f7bdc665f568bb4c # v0.7.0
+      - uses: kryptic-sh/actions/cargo-audit@2444ef9723f0130f769495ee9ab1d23aaffb07e0 # v0.8.0
+      - uses: kryptic-sh/actions/cargo-audit@2444ef9723f0130f769495ee9ab1d23aaffb07e0 # v0.8.0
         with:
           working-directory: crates/crcbl-net/fuzz
 
@@ -568,7 +560,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
-      - uses: kryptic-sh/actions/rust-setup@db415710c9b71ae6232411e1f7bdc665f568bb4c # v0.7.0
+      - uses: kryptic-sh/actions/rust-setup@2444ef9723f0130f769495ee9ab1d23aaffb07e0 # v0.8.0
         with:
           targets: wasm32-unknown-unknown
           cache-save-if: ${{ github.ref == 'refs/heads/main' }}
@@ -641,7 +633,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
-      - uses: kryptic-sh/actions/rust-setup@db415710c9b71ae6232411e1f7bdc665f568bb4c # v0.7.0
+      - uses: kryptic-sh/actions/rust-setup@2444ef9723f0130f769495ee9ab1d23aaffb07e0 # v0.8.0
         with:
           targets: x86_64-unknown-freebsd
           cache-save-if: ${{ github.ref == 'refs/heads/main' }}
@@ -3825,7 +3817,7 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v7
-      - uses: kryptic-sh/actions/rust-setup@db415710c9b71ae6232411e1f7bdc665f568bb4c # v0.7.0
+      - uses: kryptic-sh/actions/rust-setup@2444ef9723f0130f769495ee9ab1d23aaffb07e0 # v0.8.0
         with:
           cache-save-if: ${{ github.ref == 'refs/heads/main' }}
           cache-shared-key: package
@@ -3838,16 +3830,17 @@ jobs:
         run: tools/check-publish-order.sh
       # The published crates promise the toolchain CI proves, and no older:
       # `rust-version` and `rust-toolchain.toml`'s channel are one number kept
-      # in two files.
+      # in two files. Read through `cargo metadata`, so every publishable
+      # crate's own value is checked, and a crate without one is `unset`.
       - name: Check rust-version matches the pinned toolchain
         run: |
           set -euo pipefail
-          declared=$(grep -m1 '^rust-version' Cargo.toml | cut -d'"' -f2)
+          declared=$(cargo metadata --no-deps --locked --format-version 1 | jq -r '[.packages[] | select(.publish != []) | .rust_version // "unset"] | unique | join(" ")')
           pinned=$(grep -m1 '^channel' rust-toolchain.toml | cut -d'"' -f2)
           # Major and minor: the workspace `Cargo.toml` says why the patch
           # level is left off.
           if [ -z "$declared" ] || [ "$declared" != "${pinned%.*}" ]; then
-            echo "::error::Cargo.toml rust-version '$declared' is not the release of rust-toolchain.toml channel '$pinned'"
+            echo "::error::the publishable crates' rust-version '$declared' is not the release of rust-toolchain.toml channel '$pinned'"
             exit 1
           fi
           echo "rust-version $declared, toolchain $pinned"
@@ -3889,13 +3882,13 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         shell: bash
         run: |
-          CARGO_VERSION=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
+          CARGO_VERSION=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name=="crcbl-cli") | .version')
           if [ "v$CARGO_VERSION" != "$GITHUB_REF_NAME" ]; then
-            echo "::error::tag $GITHUB_REF_NAME != Cargo.toml version $CARGO_VERSION"
+            echo "::error::tag $GITHUB_REF_NAME != crcbl-cli's Cargo.toml version $CARGO_VERSION"
             exit 1
           fi
       - if: startsWith(github.ref, 'refs/tags/v')
-        uses: kryptic-sh/actions/github-release@db415710c9b71ae6232411e1f7bdc665f568bb4c # v0.7.0
+        uses: kryptic-sh/actions/github-release@2444ef9723f0130f769495ee9ab1d23aaffb07e0 # v0.8.0
         with:
           dry-run: 'true'
 
@@ -4155,7 +4148,7 @@ jobs:
           pattern: crcbl-*
           merge-multiple: true
           path: dist
-      - uses: kryptic-sh/actions/github-release@db415710c9b71ae6232411e1f7bdc665f568bb4c # v0.7.0
+      - uses: kryptic-sh/actions/github-release@2444ef9723f0130f769495ee9ab1d23aaffb07e0 # v0.8.0
         with:
           files: dist/*
 
@@ -4222,17 +4215,16 @@ jobs:
     permissions:
       contents: read
     steps:
-      # For the LICENSE and .gitignore the AUR repository keeps.
+      # For Cargo.toml, which the package's metadata comes from, and the
+      # .gitignore the AUR repository keeps.
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: kryptic-sh/actions/aur-bin@db415710c9b71ae6232411e1f7bdc665f568bb4c # v0.7.0
+      - uses: kryptic-sh/actions/aur-bin@2444ef9723f0130f769495ee9ab1d23aaffb07e0 # v0.8.0
         with:
           ssh-key: ${{ secrets.AUR_SSH_KEY }}
-          description: ${{ env.PKG_DESCRIPTION }} (binary release)
-          license: ${{ env.PKG_LICENSE }}
-          depends: ${{ env.AUR_DEPENDS }}
-          files: pkg/aur/LICENSE pkg/aur/.gitignore
+          package: crcbl-cli
+          files: pkg/aur/.gitignore
 
   brew-tap:
     name: publish Homebrew formula
@@ -4244,12 +4236,14 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: kryptic-sh/actions/brew-tap@db415710c9b71ae6232411e1f7bdc665f568bb4c # v0.7.0
+      # For Cargo.toml, which the formula's metadata comes from.
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: kryptic-sh/actions/brew-tap@2444ef9723f0130f769495ee9ab1d23aaffb07e0 # v0.8.0
         with:
           ssh-key: ${{ secrets.BREW_SSH_KEY }}
-          description: ${{ env.PKG_DESCRIPTION }}
-          homepage: ${{ env.PKG_HOMEPAGE }}
-          license: ${{ env.PKG_LICENSE }}
+          package: crcbl-cli
 
   scoop-bucket:
     name: publish Scoop manifest
@@ -4261,12 +4255,14 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: kryptic-sh/actions/scoop-bucket@db415710c9b71ae6232411e1f7bdc665f568bb4c # v0.7.0
+      # For Cargo.toml, which the manifest's metadata comes from.
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: kryptic-sh/actions/scoop-bucket@2444ef9723f0130f769495ee9ab1d23aaffb07e0 # v0.8.0
         with:
           ssh-key: ${{ secrets.SCOOP_SSH_KEY }}
-          description: ${{ env.PKG_DESCRIPTION }}
-          homepage: ${{ env.PKG_HOMEPAGE }}
-          license: ${{ env.PKG_LICENSE }}
+          package: crcbl-cli
 
   # Rehearses the GitHub release on every push to main and on a dispatch from
   # main that selects everything: the changelog must hold the section for the
@@ -4293,9 +4289,9 @@ jobs:
       - id: version
         shell: bash
         run: |
-          version=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
+          version=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name=="crcbl-cli") | .version')
           echo "tag=v$version" >> "$GITHUB_OUTPUT"
-      - uses: kryptic-sh/actions/github-release@db415710c9b71ae6232411e1f7bdc665f568bb4c # v0.7.0
+      - uses: kryptic-sh/actions/github-release@2444ef9723f0130f769495ee9ab1d23aaffb07e0 # v0.8.0
         with:
           tag: ${{ steps.version.outputs.tag }}
           dry-run: 'true'
@@ -4328,30 +4324,24 @@ jobs:
               ;;
           esac
       - if: steps.released.outputs.exists == 'true'
-        uses: kryptic-sh/actions/aur-bin@db415710c9b71ae6232411e1f7bdc665f568bb4c # v0.7.0
+        uses: kryptic-sh/actions/aur-bin@2444ef9723f0130f769495ee9ab1d23aaffb07e0 # v0.8.0
         with:
           dry-run: 'true'
           tag: ${{ steps.version.outputs.tag }}
-          description: ${{ env.PKG_DESCRIPTION }} (binary release)
-          license: ${{ env.PKG_LICENSE }}
-          depends: ${{ env.AUR_DEPENDS }}
-          files: pkg/aur/LICENSE pkg/aur/.gitignore
+          package: crcbl-cli
+          files: pkg/aur/.gitignore
       - if: steps.released.outputs.exists == 'true'
-        uses: kryptic-sh/actions/brew-tap@db415710c9b71ae6232411e1f7bdc665f568bb4c # v0.7.0
+        uses: kryptic-sh/actions/brew-tap@2444ef9723f0130f769495ee9ab1d23aaffb07e0 # v0.8.0
         with:
           dry-run: 'true'
           tag: ${{ steps.version.outputs.tag }}
-          description: ${{ env.PKG_DESCRIPTION }}
-          homepage: ${{ env.PKG_HOMEPAGE }}
-          license: ${{ env.PKG_LICENSE }}
+          package: crcbl-cli
       - if: steps.released.outputs.exists == 'true'
-        uses: kryptic-sh/actions/scoop-bucket@db415710c9b71ae6232411e1f7bdc665f568bb4c # v0.7.0
+        uses: kryptic-sh/actions/scoop-bucket@2444ef9723f0130f769495ee9ab1d23aaffb07e0 # v0.8.0
         with:
           dry-run: 'true'
           tag: ${{ steps.version.outputs.tag }}
-          description: ${{ env.PKG_DESCRIPTION }}
-          homepage: ${{ env.PKG_HOMEPAGE }}
-          license: ${{ env.PKG_LICENSE }}
+          package: crcbl-cli
 
   # The release's own verdict: every check and release job must succeed on a
   # tag. A job whose gate failed is *skipped*, not failed, and ci-verdict counts
@@ -4409,7 +4399,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: kryptic-sh/actions/ci-verdict@db415710c9b71ae6232411e1f7bdc665f568bb4c # v0.7.0
+      - uses: kryptic-sh/actions/ci-verdict@2444ef9723f0130f769495ee9ab1d23aaffb07e0 # v0.8.0
         with:
           needs: ${{ toJSON(needs) }}
           allow-skipped: aur-bin brew-tap scoop-bucket
@@ -4471,7 +4461,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: kryptic-sh/actions/ci-verdict@db415710c9b71ae6232411e1f7bdc665f568bb4c # v0.7.0
+      - uses: kryptic-sh/actions/ci-verdict@2444ef9723f0130f769495ee9ab1d23aaffb07e0 # v0.8.0
         with:
           needs: ${{ toJSON(needs) }}
           allow-skipped: >-

@@ -1,10 +1,12 @@
 [package]
 name = "crcbl-cli"
-description = "Crucible headless control CLI — the `crcbl` binary"
+description = "Headless control CLI for the Crucible game engine"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
 # Not on crates.io: `editor` is a dependency, and the editor depends on the
 # games whose scenes it edits, none of which publish. The binary ships through
 # release archives and the package channels instead (`ci.yml`'s `build`).
@@ -20,15 +22,26 @@ path = "src/main.rs"
 # are the ones worth publishing; the CLI documents itself through `--help`.
 doc = false
 
+# Package channel values Cargo has no field for, read by the kryptic-sh/actions
+# packaging actions (aur-bin, brew-tap, scoop-bucket). No `completions` or
+# `man`: the CLI prints neither.
+#
+# The AUR package's run-time dependencies: the binary links ALSA through cpal;
+# Vulkan and the display servers are opened at run time and are not
+# dependencies.
+[package.metadata.kryptic.aur]
+depends = ["alsa-lib", "gcc-libs", "glibc"]
+
 # The `.deb` and `.rpm` that `ci.yml`'s `build` makes from the release binary.
 # Their run-time dependencies are worked out from the binary's own links
 # (cargo-deb's `$auto`, cargo-generate-rpm's `auto-req`), which is what puts
 # ALSA in them; `install-packages` proves it by installing and running them.
+# The maintainer and copyright are cargo-deb's defaults, from `authors`, and
+# the summary line is `description`: `extended-description` is only what
+# follows it.
 [package.metadata.deb]
 name = "crcbl"
-maintainer = "mxaddict <mxaddict@kryptic.sh>"
-copyright = "2026, mxaddict <mxaddict@kryptic.sh>"
-extended-description = "crcbl: the Crucible engine's headless control CLI. Scaffolds, runs and builds a game project, renders screenshots offscreen, and reads and edits scenes, saves and settings."
+extended-description = "Scaffolds, runs and builds a game project, renders screenshots offscreen, and reads and edits scenes, saves and settings."
 section = "devel"
 priority = "optional"
 assets = [
