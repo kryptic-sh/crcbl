@@ -481,15 +481,15 @@ so isolation gates nothing.
   This bullet used to name a second gap — that nothing runs the primitives on a
   weakly-ordered machine, and an aarch64 runner would be independent evidence.
   **That was tested on 2026-08-23 and it is not true that a runner would give
-  evidence.** `build + test (macos-latest)` is aarch64 and already runs the two
-  concurrent tests. A throwaway branch weakened both orderings at once — the
-  ring's `tail` store `Release` → `Relaxed`, the mailbox's handoff swap `AcqRel`
-  → `Relaxed` — and the whole run went **green**, with both tests logging `PASS`
-  rather than being skipped. Twenty thousand iterations on Apple silicon
-  surfaced nothing. So the aarch64 leg is reassurance, and Miri is not merely
-  load-bearing but the only thing holding these orderings. If that coverage is
-  wanted for real the instrument is a targeted stress harness — many short runs
-  under interleaving pressure, with a failure counter — not another runner.
+  evidence.** CI's `macos` job is aarch64 and already runs the two concurrent
+  tests. A throwaway branch weakened both orderings at once — the ring's `tail`
+  store `Release` → `Relaxed`, the mailbox's handoff swap `AcqRel` → `Relaxed` —
+  and the whole run went **green**, with both tests logging `PASS` rather than
+  being skipped. Twenty thousand iterations on Apple silicon surfaced nothing.
+  So the aarch64 leg is reassurance, and Miri is not merely load-bearing but the
+  only thing holding these orderings. If that coverage is wanted for real the
+  instrument is a targeted stress harness — many short runs under interleaving
+  pressure, with a failure counter — not another runner.
 
 - **The threaded-wasm measurement is a command anyone can run**, not a
   measurement someone once took: `./web/build.sh --threads` builds every demo

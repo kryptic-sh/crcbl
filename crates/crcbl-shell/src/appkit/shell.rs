@@ -2073,7 +2073,7 @@ impl Drop for AppKitShell {
 }
 
 /// Tests that need a real Mac, and are therefore the point of the
-/// `build + test (macos-latest)` CI job.
+/// `macos` CI job.
 ///
 /// **Nothing here is `#[ignore]`d**, on the same terms as the Win32 suite:
 /// `docs/notes/process.md` calls a silently-skipped suite a known trap, and a

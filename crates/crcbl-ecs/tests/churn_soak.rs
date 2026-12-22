@@ -62,7 +62,7 @@
 //! Excluding it costs nothing this job is for. There is no `unsafe` in
 //! `crcbl-ecs` at all — the census in that workflow counts zero — so there is no
 //! aliasing or undefined behaviour here for miri to find; what it would be doing
-//! is re-running assertions that `test-linux` already runs on every commit, at
+//! is re-running assertions that CI's `linux` job already runs on every commit, at
 //! roughly ten thousand times the cost. Scaling [`TICKS`] down instead was the
 //! alternative and it is worse: the expected spawn, despawn and peak counts are
 //! derived from it, so a miri-sized run would be a second set of hand-computed

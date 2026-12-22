@@ -577,7 +577,7 @@ mod tests {
     ///
     /// Skipped — loudly, by name — when the shelf has not been fetched, because
     /// only Suzanne is committed and the rest is 138 MB. `tools/fetch-shelf.sh`
-    /// is what makes it run; CI's `test (linux)` job calls it.
+    /// is what makes it run; CI's `linux` job calls it.
     #[test]
     fn every_shelf_file_is_on_disk_once_the_shelf_is_fetched() {
         let root = root();
@@ -606,7 +606,7 @@ mod tests {
         // committed, so the committed half of the shelf is checked on every
         // machine. The rest is 138 MB that a developer is not made to download
         // to run the tests, and the line below is what stops "the shelf was
-        // never there" reading as "the shelf is whole". CI's `test (linux)` job
+        // never there" reading as "the shelf is whole". CI's `linux` job
         // fetches it, which is where this test asks the real question.
         if fetched.len() != SHELF.len() {
             eprintln!(
@@ -747,7 +747,7 @@ mod tests {
     /// Skipped — loudly, by name — for models that have not been fetched, on
     /// `every_shelf_file_is_on_disk_once_the_shelf_is_fetched`'s terms exactly:
     /// only Suzanne is committed, `tools/fetch-shelf.sh` is what makes the rest
-    /// run, and CI's `test (linux)` job calls it.
+    /// run, and CI's `linux` job calls it.
     #[test]
     fn every_shelf_model_imports_as_this_manifest_says() {
         let root = root();

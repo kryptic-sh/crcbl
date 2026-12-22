@@ -107,26 +107,526 @@ jobs:
           done
           exit "$STATUS"
 
-  fmt:
-    name: rustfmt
+  # The Linux checks that need only a toolchain and a few packages, in one job:
+  # `rust-checks` runs rustfmt, rustdoc, cargo-audit, cargo-deny,
+  # cargo-machete, clippy, the build, the tests and the doc tests, and the steps
+  # after it cover the feature sets, targets and committed tables it does not.
+  # Each runs even when another failed, so one failure hides none of the rest.
+  # The shell guards, prettier, wasm32, FreeBSD, Miri, coverage and every e2e
+  # suite are jobs of their own.
+  linux:
+    name: linux (fmt, clippy, tests, docs, machete, deny, audit)
     if:
       github.event_name != 'workflow_dispatch' || inputs.jobs == '' ||
-      contains(format(',{0},', inputs.jobs), ',fmt,')
+      contains(format(',{0},', inputs.jobs), ',linux,')
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # Mostly the test suite, then rustdoc and the LTC fit. This is headroom, not
+    # a budget.
+    timeout-minutes: 110
     steps:
+      # NOTE: when Git LFS is enabled (P9, per `.gitattributes`), every
+      # `actions/checkout` in this file must gain `lfs: true` in the same
+      # commit, or CI silently tests against pointer files.
       - uses: actions/checkout@v7
-      - uses: kryptic-sh/actions/rust-setup@2444ef9723f0130f769495ee9ab1d23aaffb07e0 # v0.8.0
+      # `cpal` — `crcbl-audio`'s native output — links ALSA through `alsa-sys`,
+      # whose build script shells out to `pkg-config alsa`. The runner image
+      # does not carry `libasound2-dev`, so every linux job that compiles the
+      # workspace for the host died in that build script before reaching a line
+      # of our own code, and the whole board went red at once.
+      #
+      # Hardened, and shared: two runs hung twenty minutes on a silent apt
+      # mirror and were cancelled by the job timeout. The action retries a
+      # hung attempt as well as a failing one — see it for why those differ.
+      #
+      # And the libxkbcommon runtime, which crcbl-shell's compose unit tests
+      # open with `dlopen` and fail without: a test that skipped itself would
+      # pass whether compose works or not. fontconfig and DejaVu for crcbl-font's
+      # system tests, on the same terms: they fail rather than skip without
+      # `libfontconfig.so.1` or the `fc-match` they are held to, and need a
+      # sans family with a bold face, so the image's incidental packages are
+      # not what they rest on.
+      - name: Install the ALSA headers, libxkbcommon, fontconfig and DejaVu
+        timeout-minutes: 8
+        uses: ./.github/actions/apt-packages
         with:
-          cache: 'false'
-      - run: cargo fmt --all --check
+          packages:
+            libasound2-dev libxkbcommon0 libfontconfig1 fontconfig
+            fonts-dejavu-core
+      # THE VIEWER'S MODEL SHELF, and this is the only job that fetches it.
+      #
+      # `apps/viewer` ships a shelf of Khronos CC0 models — about 138 MB, of
+      # which only Suzanne is committed, because a repository with no LFS is not
+      # where a demo's texture set belongs. `apps/viewer/src/shelf.rs`'s
+      # `every_shelf_file_is_on_disk_once_the_shelf_is_fetched` checks the
+      # committed half everywhere and *announces a skip* for the rest, and
+      # `every_shelf_model_imports_as_this_manifest_says` parses each fetched
+      # model against `apps/viewer/assets/shelf.expect` on the same terms — so
+      # without this step both would pass on every runner without ever asking
+      # their question. This is where they ask it.
+      #
+      # Only here. The `macos` and `windows` jobs run the same tests and take
+      # the skip: the fetch is 138 MB and the thing it would prove — that a
+      # pinned upstream commit still serves the files this repository hashed,
+      # and that they still import as they were blessed to — is not a
+      # per-platform claim. `web/build.sh` fetches the browser subset for
+      # itself, so the Pages build and the browser gates need nothing here.
+      - name: Fetch the viewer's model shelf
+        timeout-minutes: 10
+        run: ./tools/fetch-shelf.sh
+      # `!cancelled()`, because a failed download above says nothing about the
+      # code: the checks still run, and that step's failure still fails the job.
+      - id: checks
+        if: ${{ !cancelled() }}
+        uses: kryptic-sh/actions/rust-checks@65098181195a7b93a1ff7e4c8ce8c8332a4591e5 # v0.8.1
+        with:
+          fmt: 'true'
+          # `--no-deps`: only our own docs are our problem. Catches broken
+          # intra-doc links, which is what a workspace of cross-referencing
+          # crates accumulates fastest.
+          doc: 'true'
+          # RustSec's own client, beside `cargo-deny`'s advisories check: every
+          # kryptic-sh repo runs the two (the owner's rule, 2026-11-28). Plain
+          # `cargo audit` fails only on a vulnerability; an unmaintained or
+          # yanked crate is a warning, and `deny.toml` is where those are
+          # judged.
+          audit: 'true'
+          deny: 'true'
+          # Pinned: `deny.toml`'s `skip` list is written against this
+          # version's `crate = "name@version"` spelling, and its
+          # `multiple-versions = "deny"` gate is calibrated against what this
+          # version reports.
+          deny-version: '0.20.2'
+          machete: 'true'
+          # Pinned, like `cargo-fuzz@0.13.2` and `SLANG_VERSION` below: a tool
+          # installed as "latest" changes what CI enforces without a commit,
+          # and a new `cargo-machete` heuristic turning a green repo red is
+          # indistinguishable from a regression. The version is the one this
+          # check ran before the shared action, not the action's default.
+          machete-version: '0.9.2'
+          all-features: 'true'
+          extra-clippy-args: --all-features
+          # The version `cargo-tool` pins in the other jobs.
+          nextest-version: '0.9.146'
+          nextest-args: --profile ci
+          cache-on-failure: 'false'
+          # **Every `rust-cache` step here saves on main and nowhere else.**
+          # GitHub keeps 10 GB of caches per repository and evicts the least
+          # recently used past it. On 2026-10-20 the repository held 10.7 GB,
+          # and branch, pull-request and tag refs owned 4.98 GB of it: mutant
+          # dispatches and dependabot runs saving caches no later run on main
+          # can restore, and pushing main's own out. Every ref can still
+          # restore main's caches, so a branch run starts as warm as before.
+          # `rust-setup` calls the same input `cache-save-if`.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       # `--all` covers the workspace, and `crates/crcbl-net/fuzz` is its own
-      # workspace, so it is invisible to the line above. The check used to live
+      # workspace, so it is invisible to `rust-checks`. The check used to live
       # in the `decoder-fuzz` job, which pins a nightly toolchain that carries
       # no `cargo-fmt` — so it failed on rustup rather than on formatting, and
       # the fuzz target's actual drift went unreported. Formatting is checked
       # here, on the toolchain that does the formatting.
-      - run: cargo fmt --manifest-path crates/crcbl-net/fuzz/Cargo.toml --check
+      - name: Check the fuzz target's formatting
+        if: ${{ !cancelled() && steps.checks.outputs.setup-ok == 'true' }}
+        run: cargo fmt --manifest-path crates/crcbl-net/fuzz/Cargo.toml --check
+      # The fuzz target is its own workspace with its own lockfile, which
+      # `rust-checks` does not read. This runs the cargo-audit it installed.
+      - name: Audit the fuzz target's lockfile
+        if: ${{ !cancelled() && steps.checks.outputs.setup-ok == 'true' }}
+        working-directory: crates/crcbl-net/fuzz
+        run: cargo audit
+      # The other policy on the dependency graph, beside `cargo-deny`.
+      # `crcbl-ui` produces draw lists and `crcbl-server` runs on a box with no
+      # GPU; both named no renderer only in their manifests' comments. The
+      # forbidden set is derived from whatever
+      # depends on `crcbl-hal`, so a new backend is covered the day it lands.
+      # Shown failing before it was trusted: a `crcbl-vk` edge on the server,
+      # a macOS-only optional `crcbl-mtl` behind a feature on the UI, and a
+      # build-dependency on `crcbl-shaders` were each refused, named, with
+      # the path that pulled them in.
+      - name: Neither the UI nor the server crate reaches the renderer
+        if: ${{ !cancelled() && steps.checks.outputs.setup-ok == 'true' }}
+        run: ./tools/check-no-renderer-deps.sh
+      # `rust-checks` passes `--all-features`, so without this line nothing
+      # ever compiles the crates as a consumer gets them. A feature that only
+      # builds when its siblings are on is a broken feature, and it is invisible
+      # to a workspace that always turns them all on.
+      - name: Build the workspace without default features
+        if: ${{ !cancelled() && steps.checks.outputs.setup-ok == 'true' }}
+        run: cargo build --workspace --locked --no-default-features
+      # **`crcbl-ui` and `crcbl` without `parsed-font`**, which is the build
+      # every browser demo links, and which neither run above compiles: one
+      # passes `--all-features`, and in the other the feature is unified back on
+      # by `crcbl-cli` and `apps/render-harness`, which draw the parsed-font
+      # golden. Naming the two packages alone resolves their features alone.
+      - name: Lint the UI as a browser demo links it
+        if: ${{ !cancelled() && steps.checks.outputs.setup-ok == 'true' }}
+        run: >-
+          cargo clippy -p crcbl-ui -p crcbl --all-targets --locked -- -D
+          warnings
+      # **The same check for the two backends this runner cannot build.**
+      # `crcbl-mtl` and `crcbl-dx12` compile only on their own platform jobs, and
+      # every one of those passes `--all-features` — so the configuration a
+      # developer gets by default was compiled nowhere, and a `use` that belongs
+      # behind a feature gate broke silently once already.
+      #
+      # It rides this Linux job rather than a macOS matrix entry, which is what
+      # made this look expensive: `cargo clippy --target` type-checks a platform
+      # backend without that platform. Compiling only, and only these two crates,
+      # so the cost is two target installs and two crate checks.
+      - name: Type-check the platform backends as a consumer gets them
+        if: ${{ !cancelled() && steps.checks.outputs.setup-ok == 'true' }}
+        run: |
+          set -euo pipefail
+          rustup target add aarch64-apple-darwin x86_64-pc-windows-msvc
+          cargo clippy -p crcbl-mtl --all-targets --locked --no-default-features \
+            --target aarch64-apple-darwin -- -D warnings
+          cargo clippy -p crcbl-dx12 -p crcbl-dcomp --all-targets --locked \
+            --no-default-features --target x86_64-pc-windows-msvc -- -D warnings
+      # **And their documentation, for the same reason and on the same targets.**
+      # The `wasm32` job runs `cargo doc` against `wasm32-unknown-unknown`,
+      # which compiles not one line of either of these crates — `crcbl-mtl` is
+      # `#[cfg(target_os = "macos")]` from its crate root down and `crcbl-dx12`
+      # is the same on Windows. Measured 2026-08-21: a link to a non-existent
+      # item inside a `cfg(macos)` impl left that command reporting success while
+      # `aarch64-apple-darwin` reported `unresolved link`, and three real errors
+      # in the Metal counter-query slice were found this way.
+      #
+      # It rides the step above's two `rustup target add`s rather than a job of its
+      # own, which is the whole reason it is cheap. `--all-features` here, unlike
+      # the clippy lines above, so it matches what `rust-checks` documents.
+      - name: Document the platform backends on their own targets
+        if: ${{ !cancelled() && steps.checks.outputs.setup-ok == 'true' }}
+        env:
+          RUSTDOCFLAGS: -D warnings
+        run: |
+          set -euo pipefail
+          # `--document-private-items` on both lines. `crcbl-mtl`'s private
+          # items were cleared 2026-09-06 and `crcbl-dx12`'s 2026-09-07 — links
+          # to something renamed, made `#[cfg(test)]` or given a redundant
+          # explicit target, and a `clear_buffer` paragraph that still described
+          # the valued fill — so both carry the flag and cannot rot again.
+          cargo doc --locked --all-features --no-deps -p crcbl-mtl \
+            --document-private-items --target aarch64-apple-darwin
+          cargo doc --locked --all-features --no-deps -p crcbl-dx12 \
+            -p crcbl-dcomp --document-private-items --target x86_64-pc-windows-msvc
+          # `crcbl-shell` rides here for the same reason and needs
+          # `--document-private-items` on top: its Win32 and AppKit halves are
+          # almost entirely private, so the public pass above reads hardly any
+          # of them. Cleaned 2026-08-22 — 46 broken links on msvc and 82 on
+          # darwin, none of which any gate could see — and this is what stops
+          # them coming back.
+          cargo doc --locked --all-features --no-deps -p crcbl-shell \
+            --document-private-items --target aarch64-apple-darwin
+          cargo doc --locked --all-features --no-deps -p crcbl-shell \
+            --document-private-items --target x86_64-pc-windows-msvc
+      # **And the workspace again with private items.** `rust-checks` documents
+      # the public surface, so a broken link on a private item is invisible to
+      # it, and they had accumulated everywhere: this ran on three
+      # named crates until 2026-08-22 because turning it on workspace-wide would
+      # have pinned failures nobody could clear that day. They are cleared —
+      # every crate and every app documents clean — so the list is gone and a
+      # crate cannot rot by not being named in it.
+      #
+      # **This is the Linux `cfg` and nothing else**, because the job runs on
+      # `ubuntu-latest`. The other targets are covered where their toolchains
+      # are already installed: `crcbl-shell` on darwin and msvc in the step
+      # above, and the wasm-capable workspace in the `wasm32` job.
+      - name: Document the workspace with private items
+        if: ${{ !cancelled() && steps.checks.outputs.setup-ok == 'true' }}
+        env:
+          RUSTDOCFLAGS: -D warnings
+        run:
+          cargo doc --workspace --all-features --no-deps --locked
+          --document-private-items
+      # **`crcbl-scene` with its `gltf` feature off**, which no `--all-features`
+      # pass can see. The crate's scene half is what `crcbl`'s `scn` feature
+      # links into a browser build without the glTF parser, and the doc links
+      # that break in that configuration are exactly the ones pointing at the
+      # gated modules — five of them when the feature was split on 2026-09-07,
+      # every one invisible to the workspace's doc runs.
+      - name: Document the scene crate without glTF
+        if: ${{ !cancelled() && steps.checks.outputs.setup-ok == 'true' }}
+        env:
+          RUSTDOCFLAGS: -D warnings
+        run:
+          cargo doc --locked -p crcbl-scene --no-default-features --no-deps
+          --document-private-items
+      # **`crcbl`, `crcbl-ui` and `crcbl-render` with default features**, for
+      # the same reason: `scene` and `parsed-font` are off there, and a link to
+      # what they gate breaks only in that build. Named packages alone, because
+      # `--workspace` unifies both features back on through `crcbl-cli`. The
+      # first run of this found two such links in `crcbl`'s `lib.rs`.
+      - name: Document the umbrella, UI and renderer with default features
+        if: ${{ !cancelled() && steps.checks.outputs.setup-ok == 'true' }}
+        env:
+          RUSTDOCFLAGS: -D warnings
+        run:
+          cargo doc --locked -p crcbl -p crcbl-ui -p crcbl-render --no-deps
+          --document-private-items
+      # **The one target the workspace passes above cannot reach.**
+      # `crates/crcbl-cli`'s binary sets `doc = false`, because it and the
+      # `crcbl` umbrella library would both write `target/doc/crcbl/index.html`
+      # (rust-lang/cargo#6313) — so `--workspace` documents not one line of the
+      # CLI, and every doc comment in it has been unchecked since the flag went
+      # in. Naming the target explicitly documents it anyway, into that same
+      # colliding path, which costs nothing here: no step in this job publishes
+      # what it generated. The first run found an unclosed HTML tag in
+      # `lod_cmd.rs`.
+      - name: Document the CLI's binary
+        if: ${{ !cancelled() && steps.checks.outputs.setup-ok == 'true' }}
+        env:
+          RUSTDOCFLAGS: -D warnings
+        run:
+          cargo rustdoc --locked --all-features -p crcbl-cli --bin crcbl --
+          --document-private-items -D warnings
+      # **The tests that only exist without `parsed-font`**: a stylesheet naming
+      # `sans-serif` refused, `Font::parse` refusing, the `ui_text` golden
+      # refused when it opens. `rust-checks` turns the feature on, and so would
+      # any workspace-wide run, through `crcbl-cli`; naming the two packages
+      # alone is what leaves it off. Default profile, so the JUnit report
+      # `rust-checks` wrote is not replaced.
+      - name: Test the UI without the parsed font
+        if: ${{ !cancelled() && steps.checks.outputs.setup-ok == 'true' }}
+        run: >-
+          cargo nextest run -p crcbl-ui -p crcbl --locked
+      # `crates/crcbl-shaders/clusters/*.dag` is a committed bake artifact, on
+      # the terms `spirv/` is: the builder that produces it
+      # (`crcbl_scene::cluster_dag`) is in a crate `crcbl-render` may not depend
+      # on, so the DAG reaches the renderer as data. This is the anti-rot gate —
+      # "someone changed the simplifier and forgot to regenerate" — and it is
+      # the same check the `shaders` job runs against the SPIR-V, one directory
+      # over.
+      #
+      # It lives in this job rather than that one because it needs a Rust
+      # toolchain and no shader compiler at all, which is the exact opposite of
+      # what the `shaders` job installs; the tests above have already built
+      # everything it links.
+      - name: Check the committed cluster DAG against its builder
+        if: ${{ !cancelled() && steps.checks.outputs.setup-ok == 'true' }}
+        run:
+          cargo run --locked -p crcbl-shaders --example cook-clusters -- --check
+      # The split-sum table, on the same terms and in the same job. **Linux
+      # only, deliberately**: its integrator takes a `sin` and a `cos` per
+      # sample and a platform's `libm` is not the next platform's, so an exact
+      # match is a claim only one runner can make. The tool compares within a
+      # tolerance far below anything that reads the table and far above any
+      # last-place disagreement — the tool carries the numbers, in
+      # `crates/crcbl-shaders/tools/cook-dfg.rs`.
+      - name: Check the committed DFG table against its integrator
+        if: ${{ !cancelled() && steps.checks.outputs.setup-ok == 'true' }}
+        run: cargo run --locked -p crcbl-shaders --example cook-dfg -- --check
+      # The sky prefilter table: the split-sum's other half, the same
+      # integrator pointed at the sky's blend, and Linux-only for the same
+      # reason.
+      - name: Check the committed sky prefilter table against its integrator
+        if: ${{ !cancelled() && steps.checks.outputs.setup-ok == 'true' }}
+        run:
+          cargo run --locked -p crcbl-shaders --example cook-sky-prefilter --
+          --check
+      # The area lights' linearly transformed cosine fit, Linux-only for the
+      # DFG table's reason and with a looser tolerance for one of its own: this
+      # generator *minimises* where the others integrate, so what a platform's
+      # `libm` moves is where a Nelder-Mead simplex stopped rather than the
+      # last place of a sum. `crates/crcbl-shaders/tools/cook-ltc.rs`
+      # carries the number. It is also the slowest of the four by orders of
+      # magnitude — a derivative-free fit per texel — which is why it is last in
+      # a job that has already built everything it links.
+      - name: Check the committed LTC table against its fit
+        if: ${{ !cancelled() && steps.checks.outputs.setup-ok == 'true' }}
+        run: cargo run --locked -p crcbl-shaders --example cook-ltc -- --check
+      # The atmosphere's transmittance and multiple-scattering LUTs, in one
+      # artifact because the second integrator reads the first table — Linux-only
+      # for the DFG table's reason, and with a tolerance of its own: these two
+      # sum tens of `exp` calls along a march rather than averaging a thousand
+      # bounded samples, so what a platform's `libm` moves accumulates instead of
+      # cancelling. `crates/crcbl-shaders/tools/cook-atmosphere.rs` carries the
+      # number.
+      - name: Check the committed atmosphere tables against their integrators
+        if: ${{ !cancelled() && steps.checks.outputs.setup-ok == 'true' }}
+        run:
+          cargo run --locked -p crcbl-shaders --example cook-atmosphere --
+          --check
+      - name: Upload JUnit report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: junit-linux
+          path: target/nextest/ci/junit.xml
+          if-no-files-found: warn
+      # Every target's output lands on this one runner's disk, and GitHub
+      # guarantees only about 14 GB: this says how close the job comes.
+      - name: Report free disk space
+        if: ${{ !cancelled() }}
+        run: df -h /
+
+  # Development happens on Linux only: macOS and Windows code paths are
+  # validated *exclusively* in CI, so these jobs are load-bearing from day one
+  # and must stay green even while the platform crates are empty. Each OS's
+  # clippy, build and tests are one job, because runners are scarce, macOS ones
+  # above all; the e2e suites with an image or a desktop of their own are not
+  # part of it.
+  #
+  # Clippy runs here too, not just on Linux: `cfg`-gated platform code is
+  # invisible to the Linux lint pass, so a macOS/Windows-only backend would
+  # otherwise never be linted at all. nextest runs no doc tests, and these jobs
+  # leave them to `linux`.
+  windows:
+    name: windows (clippy, tests, dx12 adapter report)
+    if:
+      github.event_name != 'workflow_dispatch' || inputs.jobs == '' ||
+      contains(format(',{0},', inputs.jobs), ',windows,')
+    runs-on: windows-latest
+    # Windows and macOS runners are roughly 2x slower than Linux.
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      # **No `--run-ignored all` here, and that is the whole design.**
+      # `docs/notes/process.md` reserves the workspace sweep as the run that
+      # deliberately does *not* execute the ignored suites, so it stays green on
+      # a machine with no compositor, no X server, no Vulkan loader and no GPU —
+      # which these runners are. `--all-features` compiles `vk-e2e` and
+      # `render-e2e` here, so turning the ignored set on would try to open a
+      # Vulkan device on a runner with no loader and fail for reasons that are
+      # not about this workspace.
+      #
+      # What that sweep covers on these two runners is `crcbl-mtl`'s and
+      # `crcbl-dx12`'s **pure** tests — the format tables, the layout arithmetic,
+      # the handle tagging — which is exactly what the placement rule says
+      # belongs in an ungated `src/` test. Their device tests are `#[ignore]`d
+      # and run in the `mtl e2e` and `dx12 e2e` jobs, plus the DX12 adapter
+      # report step below.
+      - id: checks
+        uses: kryptic-sh/actions/rust-checks@65098181195a7b93a1ff7e4c8ce8c8332a4591e5 # v0.8.1
+        with:
+          all-features: 'true'
+          extra-clippy-args: --all-features
+          doc-tests: 'false'
+          nextest-version: '0.9.146'
+          nextest-args: --profile ci
+          cache-on-failure: 'false'
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      # `rust-checks` builds with every feature on; this is the workspace as a
+      # developer builds it.
+      - &default-build
+        name: Build the workspace with default features
+        if: ${{ !cancelled() && steps.checks.outputs.setup-ok == 'true' }}
+        shell: bash
+        run: cargo build --workspace --locked
+      # # The DX12 adapter report, a step for the reason `macos` gives at AppKit's
+      #
+      # `crcbl-dx12`'s enumeration tests print one line per adapter carrying its
+      # `ResourceBindingTier`, its `HighestShaderModel`, whether SM6.6 dynamic
+      # resources are supported, and the derived renderer tier. **That line is
+      # the answer to a question `docs/backlog.md` says to settle before
+      # committing to the DX12 phase**: whether WARP — D3D12's software
+      # rasteriser, which ships in Windows — clears Tier A. If it does, this
+      # runner can render, and Windows gains the golden-image coverage it has
+      # never had; if it does not, nothing else covers this runner: the second
+      # native backend that used to answer for Tier B here, `crcbl-wgpu`, was
+      # deleted on 2026-08-21, so the fallback half of this argument is gone and
+      # DX12's justification is Xbox plus tooling.
+      #
+      # nextest captures a passing test's stdout, so on a green run — the run
+      # where you actually want to read a measurement — the line is invisible.
+      # `--success-output immediate` is what publishes it, and `--no-tests fail`
+      # is the same count check the `macos` job's AppKit step makes: this crate
+      # is behind no feature, so nothing else would go red if its suite stopped
+      # being built.
+      #
+      # **`--run-ignored all` is load-bearing, and `--no-tests fail` would not
+      # have caught its absence.** The tests that open a real `ID3D12Device` —
+      # including `the_pinned_adapter_opens_a_device_and_names_itself`, which is
+      # what prints the line this step exists for — are now `#[ignore]`d, so that
+      # `crates/crcbl-dx12/tests/run-dx12-e2e.sh` can select exactly them and
+      # guard on their count. Without this flag the step would run the crate's
+      # pure tests, print no adapter line at all, and still pass: tests *did*
+      # run, so the count check sees nothing wrong. The flag also keeps this
+      # runner's unpinned enumeration covered, which is the half the `dx12 e2e`
+      # job cannot give — that one pins WARP on purpose.
+      #
+      # Read the verdict off `sm66-dynamic-resources`, **not** off
+      # `renderer-tier`. Every adapter reports Tier B in the enumeration slice
+      # because `COMPUTE`, `TIMELINE_SEMAPHORE` and the two indirect features
+      # wait on calls no slice has written yet — that is the backend's gap, not
+      # the hardware's.
+      #
+      # The known-red exclusion comes from `crates/crcbl-dx12/tests/known-red.txt`,
+      # the same file `run-dx12-e2e.sh` reads. Those are repros of an open defect
+      # that are kept on purpose and would otherwise fail this step too — this
+      # job runs the crate's ignored tests just as that harness does, only
+      # without pinning WARP. That harness checks every name in the file still
+      # selects exactly one test, so a stale entry fails there rather than
+      # silently excluding nothing here.
+      - name: The DX12 adapter report, named rather than swept up
+        if: ${{ !cancelled() && steps.checks.outputs.setup-ok == 'true' }}
+        shell: bash
+        run: |
+          # `|| true`: an empty list is a `grep` that selects nothing, which
+          # exits 1 and would end this `-e -o pipefail` step.
+          names=$(grep -v '^[[:space:]]*#' crates/crcbl-dx12/tests/known-red.txt | grep -v '^[[:space:]]*$' || true)
+          filter=()
+          if [[ -n "$names" ]]; then
+            expression=""
+            while read -r name; do
+              echo "ci: excluding known-red ${name}"
+              expression="${expression:+${expression} + }test(${name})"
+            done <<< "$names"
+            filter=(-E "not (${expression})")
+          fi
+          cargo nextest run --locked -p crcbl-dx12 --run-ignored all --no-tests fail \
+            --success-output immediate "${filter[@]}"
+
+  macos:
+    name: macos (clippy, tests, appkit session)
+    if:
+      github.event_name != 'workflow_dispatch' || inputs.jobs == '' ||
+      contains(format(',{0},', inputs.jobs), ',macos,')
+    runs-on: macos-latest
+    # Windows and macOS runners are roughly 2x slower than Linux.
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      # `windows` says why the ignored suites stay out of this run.
+      - id: checks
+        uses: kryptic-sh/actions/rust-checks@65098181195a7b93a1ff7e4c8ce8c8332a4591e5 # v0.8.1
+        with:
+          all-features: 'true'
+          extra-clippy-args: --all-features
+          doc-tests: 'false'
+          nextest-version: '0.9.146'
+          nextest-args: --profile ci
+          cache-on-failure: 'false'
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - *default-build
+      # # Why the AppKit session gets a step of its own, and no job of its own
+      #
+      # It is already in the sweep above, so this runs it a second time — for
+      # 1.2 seconds, against a workspace that is already built. What the second
+      # run buys is the two things the sweep cannot give it.
+      #
+      # **`--no-tests fail` is the macOS shape of the count check.**
+      # `tests/appkit_session.rs` is the *only* executable coverage the AppKit
+      # backend has, it is `harness = false`, and it is behind no feature — so
+      # nothing anywhere would go red if it stopped being built or was renamed.
+      # `docs/notes/process.md` calls a silently-skipped e2e job a known trap;
+      # this is that trap's macOS shape, and naming the target explicitly is what
+      # closes it. `tests/run-win32-e2e.ps1` does the same thing by parsing
+      # nextest's summary, because its suite is feature-gated and `#[ignore]`d
+      # and there is something to turn on. Here there is not, which is also why
+      # this is a step rather than the separate job the Win32 suite needs.
+      #
+      # **`--success-output immediate` prints the session's own narrative.**
+      # That target owns its `main` and reports every step it reached — the
+      # capability set, the configured size, what AppKit said about the first
+      # responder, what the window server's keyboard delivered. nextest captures
+      # a passing test's stdout, so all of that is invisible on a green run,
+      # which is the run where a reader most wants to see which optional path
+      # (a key window, an injected event) actually happened. Nobody on this team
+      # has a Mac to run it on.
+      - name: The AppKit window session, named rather than swept up
+        if: ${{ !cancelled() && steps.checks.outputs.setup-ok == 'true' }}
+        run: >-
+          cargo nextest run --locked -p crcbl-shell --test appkit_session
+          --no-tests fail --success-output immediate
 
   # # Why the e2e harnesses get a gate of their own
   #
@@ -231,205 +731,6 @@ jobs:
       - name: No web tool prints through console
         run: ./tools/check-gate-printing.sh
 
-  clippy:
-    name: clippy (linux)
-    if:
-      github.event_name != 'workflow_dispatch' || inputs.jobs == '' ||
-      contains(format(',{0},', inputs.jobs), ',clippy,')
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v7
-      - uses: kryptic-sh/actions/rust-setup@2444ef9723f0130f769495ee9ab1d23aaffb07e0 # v0.8.0
-        with:
-          # **Every `rust-cache` step here saves on main and nowhere else.**
-          # GitHub keeps 10 GB of caches per repository and evicts the least
-          # recently used past it. On 2026-10-20 the repository held 10.7 GB,
-          # and branch, pull-request and tag refs owned 4.98 GB of it: mutant
-          # dispatches and dependabot runs saving caches no later run on main
-          # can restore, and pushing main's own out. Every ref can still
-          # restore main's caches, so a branch run starts as warm as before.
-          # `rust-setup` passes `cache-save-if` on to `rust-cache`.
-          cache-save-if: ${{ github.ref == 'refs/heads/main' }}
-          # Explicit scopes so it is visible which jobs share a cache. Coverage
-          # can never share (llvm-cov injects `-C instrument-coverage`); the
-          # cross-platform legs are keyed by runner OS automatically.
-          cache-shared-key: lint
-      # `cpal` — `crcbl-audio`'s native output — links ALSA through `alsa-sys`,
-      # whose build script shells out to `pkg-config alsa`. The runner image
-      # does not carry `libasound2-dev`, so every linux job that compiles the
-      # workspace for the host died in that build script before reaching a line
-      # of our own code, and the whole board went red at once.
-      #
-      # Hardened, and shared: two runs hung twenty minutes on a silent apt
-      # mirror and were cancelled by the job timeout. The action retries a
-      # hung attempt as well as a failing one — see it for why those differ.
-      - name: Install the ALSA headers cpal links against
-        timeout-minutes: 8
-        uses: ./.github/actions/apt-packages
-        with:
-          packages: libasound2-dev
-      - run:
-          cargo clippy --workspace --all-targets --all-features --locked -- -D
-          warnings
-      # Every other job passes `--all-features`, so without this line nothing
-      # ever compiles the crates as a consumer gets them. A feature that only
-      # builds when its siblings are on is a broken feature, and it is invisible
-      # to a workspace that always turns them all on.
-      - run: cargo build --workspace --locked --no-default-features
-      # **`crcbl-ui` and `crcbl` without `parsed-font`**, which is the build
-      # every browser demo links, and which neither line above compiles: one
-      # passes `--all-features`, and in the other the feature is unified back on
-      # by `crcbl-cli` and `apps/render-harness`, which draw the parsed-font
-      # golden. Naming the two packages alone resolves their features alone.
-      - run: >-
-          cargo clippy -p crcbl-ui -p crcbl --all-targets --locked -- -D
-          warnings
-
-      # **The same check for the two backends this runner cannot build.**
-      # `crcbl-mtl` and `crcbl-dx12` compile only on their own platform jobs, and
-      # every one of those passes `--all-features` — so the configuration a
-      # developer gets by default was compiled nowhere, and a `use` that belongs
-      # behind a feature gate broke silently once already.
-      #
-      # It rides this Linux job rather than a macOS matrix entry, which is what
-      # made this look expensive: `cargo clippy --target` type-checks a platform
-      # backend without that platform. Compiling only, and only these two crates,
-      # so the cost is two target installs and two crate checks.
-      - name: Type-check the platform backends as a consumer gets them
-        run: |
-          set -euo pipefail
-          rustup target add aarch64-apple-darwin x86_64-pc-windows-msvc
-          cargo clippy -p crcbl-mtl --all-targets --locked --no-default-features \
-            --target aarch64-apple-darwin -- -D warnings
-          cargo clippy -p crcbl-dx12 -p crcbl-dcomp --all-targets --locked \
-            --no-default-features --target x86_64-pc-windows-msvc -- -D warnings
-
-      # **And their documentation, for the same reason and on the same targets.**
-      # The `rustdoc` job runs `cargo doc` against `wasm32-unknown-unknown`,
-      # which compiles not one line of either of these crates — `crcbl-mtl` is
-      # `#[cfg(target_os = "macos")]` from its crate root down and `crcbl-dx12`
-      # is the same on Windows. Measured 2026-08-21: a link to a non-existent
-      # item inside a `cfg(macos)` impl left that command reporting success while
-      # `aarch64-apple-darwin` reported `unresolved link`, and three real errors
-      # in the Metal counter-query slice were found this way.
-      #
-      # It rides this step's two `rustup target add`s rather than a job of its
-      # own, which is the whole reason it is cheap. `--all-features` here, unlike
-      # the clippy lines above, so it matches what the `rustdoc` job documents.
-      - name: Document the platform backends on their own targets
-        env:
-          RUSTDOCFLAGS: -D warnings
-        run: |
-          set -euo pipefail
-          # `--document-private-items` on both lines. `crcbl-mtl`'s private
-          # items were cleared 2026-09-06 and `crcbl-dx12`'s 2026-09-07 — links
-          # to something renamed, made `#[cfg(test)]` or given a redundant
-          # explicit target, and a `clear_buffer` paragraph that still described
-          # the valued fill — so both carry the flag and cannot rot again.
-          cargo doc --locked --all-features --no-deps -p crcbl-mtl \
-            --document-private-items --target aarch64-apple-darwin
-          cargo doc --locked --all-features --no-deps -p crcbl-dx12 \
-            -p crcbl-dcomp --document-private-items --target x86_64-pc-windows-msvc
-          # `crcbl-shell` rides here for the same reason and needs
-          # `--document-private-items` on top: its Win32 and AppKit halves are
-          # almost entirely private, so the public pass above reads hardly any
-          # of them. Cleaned 2026-08-22 — 46 broken links on msvc and 82 on
-          # darwin, none of which any gate could see — and this is what stops
-          # them coming back.
-          cargo doc --locked --all-features --no-deps -p crcbl-shell \
-            --document-private-items --target aarch64-apple-darwin
-          cargo doc --locked --all-features --no-deps -p crcbl-shell \
-            --document-private-items --target x86_64-pc-windows-msvc
-
-  docs:
-    name: rustdoc
-    if:
-      github.event_name != 'workflow_dispatch' || inputs.jobs == '' ||
-      contains(format(',{0},', inputs.jobs), ',docs,')
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    env:
-      RUSTDOCFLAGS: -D warnings
-    steps:
-      - uses: actions/checkout@v7
-      - uses: kryptic-sh/actions/rust-setup@2444ef9723f0130f769495ee9ab1d23aaffb07e0 # v0.8.0
-        with:
-          cache-save-if: ${{ github.ref == 'refs/heads/main' }}
-          cache-shared-key: docs
-      # ALSA headers for `cpal`; see the action for why it retries.
-      - name: Install the ALSA headers cpal links against
-        timeout-minutes: 8
-        uses: ./.github/actions/apt-packages
-        with:
-          packages: libasound2-dev
-      # `--no-deps`: only our own docs are our problem. Catches broken
-      # intra-doc links, which is what a workspace of cross-referencing crates
-      # accumulates fastest.
-      - run: cargo doc --workspace --all-features --no-deps --locked
-      # **And the same again with private items, now workspace-wide.** The step
-      # above documents the public surface, so a broken link on a private item
-      # is invisible to it, and they had accumulated everywhere: this ran on
-      # three named crates until 2026-08-22 because turning it on workspace-wide
-      # would have pinned failures nobody could clear that day. They are cleared
-      # — every crate and every app documents clean — so the list is gone and a
-      # crate cannot rot by not being named in it.
-      #
-      # **This is the Linux `cfg` and nothing else**, because the job runs on
-      # `ubuntu-latest`. The other targets are covered where their toolchains
-      # are already installed: `crcbl-shell` on darwin and msvc in the
-      # cross-target job, and the wasm-capable workspace in the `wasm32` one.
-      - run:
-          cargo doc --workspace --all-features --no-deps --locked
-          --document-private-items
-      # **`crcbl-scene` with its `gltf` feature off**, which no `--all-features`
-      # pass can see. The crate's scene half is what `crcbl`'s `scn` feature
-      # links into a browser build without the glTF parser, and the doc links
-      # that break in that configuration are exactly the ones pointing at the
-      # gated modules — five of them when the feature was split on 2026-09-07,
-      # every one invisible to the two steps above.
-      - run:
-          cargo doc --locked -p crcbl-scene --no-default-features --no-deps
-          --document-private-items
-      # **`crcbl`, `crcbl-ui` and `crcbl-render` with default features**, for
-      # the same reason: `scene` and `parsed-font` are off there, and a link to
-      # what they gate breaks only in that build. Named packages alone, because
-      # `--workspace` unifies both features back on through `crcbl-cli`. The
-      # first run of this found two such links in `crcbl`'s `lib.rs`.
-      - run:
-          cargo doc --locked -p crcbl -p crcbl-ui -p crcbl-render --no-deps
-          --document-private-items
-      # **The one target the two passes above cannot reach.**
-      # `crates/crcbl-cli`'s binary sets `doc = false`, because it and the
-      # `crcbl` umbrella library would both write `target/doc/crcbl/index.html`
-      # (rust-lang/cargo#6313) — so `--workspace` documents not one line of the
-      # CLI, and every doc comment in it has been unchecked since the flag went
-      # in. Naming the target explicitly documents it anyway, into that same
-      # colliding path, which costs nothing here: no step in this job publishes
-      # what it generated. The first run found an unclosed HTML tag in
-      # `lod_cmd.rs`.
-      - run:
-          cargo rustdoc --locked --all-features -p crcbl-cli --bin crcbl --
-          --document-private-items -D warnings
-
-  machete:
-    name: cargo-machete (unused deps)
-    if:
-      github.event_name != 'workflow_dispatch' || inputs.jobs == '' ||
-      contains(format(',{0},', inputs.jobs), ',machete,')
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-      # Pinned, like `cargo-fuzz@0.13.2` and `SLANG_VERSION` below: a tool
-      # installed as "latest" changes what CI enforces without a commit, and a
-      # new `cargo-machete` heuristic turning a green repo red is indistinguish-
-      # able from a regression. The version is the one this job ran before the
-      # shared action, not the action's default.
-      - uses: kryptic-sh/actions/machete@2444ef9723f0130f769495ee9ab1d23aaffb07e0 # v0.8.0
-        with:
-          version: '0.9.2'
-
   prettier:
     name: prettier (markdown, web, workflows)
     if:
@@ -467,53 +768,6 @@ jobs:
         run: >-
           git ls-files -z '*.md' '*.js' '*.mjs' '*.json' '*.yml' '*.yaml'
           '*.css' '*.html' | xargs -0 npx --yes prettier@3.8.3 --check
-
-  deny:
-    name: cargo-deny
-    if:
-      github.event_name != 'workflow_dispatch' || inputs.jobs == '' ||
-      contains(format(',{0},', inputs.jobs), ',deny,')
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-      # Pinned: `deny.toml`'s `skip` list is written against this version's
-      # `crate = "name@version"` spelling, and its `multiple-versions = "deny"`
-      # gate is calibrated against what this version reports.
-      - uses: kryptic-sh/actions/cargo-deny@2444ef9723f0130f769495ee9ab1d23aaffb07e0 # v0.8.0
-        with:
-          version: '0.20.2'
-      # The other policy on the dependency graph, and so in the job that
-      # already reads it. `crcbl-ui` produces draw lists and `crcbl-server`
-      # runs on a box with no GPU; both named no renderer only in their
-      # manifests' comments. The forbidden set is derived from whatever
-      # depends on `crcbl-hal`, so a new backend is covered the day it lands.
-      # Shown failing before it was trusted: a `crcbl-vk` edge on the server,
-      # a macOS-only optional `crcbl-mtl` behind a feature on the UI, and a
-      # build-dependency on `crcbl-shaders` were each refused, named, with
-      # the path that pulled them in.
-      - name: Neither the UI nor the server crate reaches the renderer
-        run: ./tools/check-no-renderer-deps.sh
-
-  # RustSec's own client over both lockfiles, beside `cargo-deny`'s advisories
-  # check: every kryptic-sh repo runs the two (the owner's rule, 2026-11-28).
-  # Plain `cargo audit` fails only on a vulnerability; an unmaintained or
-  # yanked crate is a warning, and `deny.toml` is where those are judged. The
-  # fuzz target is its own workspace with its own lockfile, which the first
-  # step does not read.
-  audit:
-    name: cargo-audit
-    if:
-      github.event_name != 'workflow_dispatch' || inputs.jobs == '' ||
-      contains(format(',{0},', inputs.jobs), ',audit,')
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-      - uses: kryptic-sh/actions/cargo-audit@2444ef9723f0130f769495ee9ab1d23aaffb07e0 # v0.8.0
-      - uses: kryptic-sh/actions/cargo-audit@2444ef9723f0130f769495ee9ab1d23aaffb07e0 # v0.8.0
-        with:
-          working-directory: crates/crcbl-net/fuzz
 
   # The only job that compiles the `cfg(target_arch = "wasm32")` code at all.
   #
@@ -588,7 +842,7 @@ jobs:
       - run: >-
           cargo clippy --locked --all-features --workspace --exclude crcbl-vk
           --exclude crcbl-cli --target wasm32-unknown-unknown -- -D warnings
-      # The `docs` job runs rustdoc on the host only, and every sample's
+      # The `linux` job runs rustdoc on the host only, and every sample's
       # `web.rs` is behind `#[cfg(target_arch = "wasm32")]` — so the one module
       # in each game that is *entirely* documentation (a symbol table, a
       # call-ordering diagram, the ABI the JS shim is written against) was the
@@ -826,281 +1080,6 @@ jobs:
       - name: Run horde's simulation off the main thread in a real browser
         run: ./web/run-horde-threads-e2e.sh
 
-  # Linux is the developer's daily driver, so it carries the full gate.
-  test-linux:
-    name: test (linux)
-    if:
-      github.event_name != 'workflow_dispatch' || inputs.jobs == '' ||
-      contains(format(',{0},', inputs.jobs), ',test-linux,')
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      # NOTE: when Git LFS is enabled (P9, per `.gitattributes`), every
-      # `actions/checkout` in this file must gain `lfs: true` in the same
-      # commit, or CI silently tests against pointer files.
-      - uses: actions/checkout@v7
-      - uses: actions-rust-lang/setup-rust-toolchain@v2
-        with:
-          cache: false
-      - uses: Swatinem/rust-cache@v2
-        with:
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-          shared-key: test
-      - uses: ./.github/actions/cargo-tool
-        with:
-          tool: cargo-nextest@0.9.146
-      # ALSA headers for `cpal`; see the action for why it retries. And the
-      # libxkbcommon runtime, which crcbl-shell's compose unit tests open with
-      # `dlopen` and fail without: a test that skipped itself would pass
-      # whether compose works or not. fontconfig and DejaVu for crcbl-font's
-      # system tests, on the same terms: they fail rather than skip without
-      # `libfontconfig.so.1` or the `fc-match` they are held to, and need a
-      # sans family with a bold face, so the image's incidental packages are
-      # not what they rest on.
-      - name: Install the ALSA headers, libxkbcommon, fontconfig and DejaVu
-        timeout-minutes: 8
-        uses: ./.github/actions/apt-packages
-        with:
-          packages:
-            libasound2-dev libxkbcommon0 libfontconfig1 fontconfig
-            fonts-dejavu-core
-      # THE VIEWER'S MODEL SHELF, and this is the only job that fetches it.
-      #
-      # `apps/viewer` ships a shelf of Khronos CC0 models — about 138 MB, of
-      # which only Suzanne is committed, because a repository with no LFS is not
-      # where a demo's texture set belongs. `apps/viewer/src/shelf.rs`'s
-      # `every_shelf_file_is_on_disk_once_the_shelf_is_fetched` checks the
-      # committed half everywhere and *announces a skip* for the rest, and
-      # `every_shelf_model_imports_as_this_manifest_says` parses each fetched
-      # model against `apps/viewer/assets/shelf.expect` on the same terms — so
-      # without this step both would pass on every runner without ever asking
-      # their question. This is where they ask it.
-      #
-      # Only here. The macOS and Windows legs below run the same tests and take
-      # the skip: the fetch is 138 MB and the thing it would prove — that a
-      # pinned upstream commit still serves the files this repository hashed,
-      # and that they still import as they were blessed to — is not a
-      # per-platform claim. `web/build.sh` fetches the browser subset for
-      # itself, so the Pages build and the browser gates need nothing here.
-      - name: Fetch the viewer's model shelf
-        timeout-minutes: 10
-        run: ./tools/fetch-shelf.sh
-      - run: cargo nextest run --workspace --all-features --locked --profile ci
-      # **The tests that only exist without `parsed-font`**: a stylesheet naming
-      # `sans-serif` refused, `Font::parse` refusing, the `ui_text` golden
-      # refused when it opens. The run above turns the feature on, and so would
-      # any workspace-wide run, through `crcbl-cli`; naming the two packages
-      # alone is what leaves it off. Default profile, so the JUnit report the
-      # run above wrote is not replaced.
-      - run: >-
-          cargo nextest run -p crcbl-ui -p crcbl --locked
-      # nextest does not run doctests — without this step every `//!`/`///`
-      # example in the engine is unexecuted documentation.
-      - run: cargo test --doc --workspace --all-features --locked
-      # `crates/crcbl-shaders/clusters/*.dag` is a committed bake artifact, on
-      # the terms `spirv/` is: the builder that produces it
-      # (`crcbl_scene::cluster_dag`) is in a crate `crcbl-render` may not depend
-      # on, so the DAG reaches the renderer as data. This is the anti-rot gate —
-      # "someone changed the simplifier and forgot to regenerate" — and it is
-      # the same check the `shaders` job runs against the SPIR-V, one directory
-      # over.
-      #
-      # It lives in this job rather than that one because it needs a Rust
-      # toolchain and no shader compiler at all, which is the exact opposite of
-      # what the `shaders` job installs; the tests above have already built
-      # everything it links.
-      - name: Check the committed cluster DAG against its builder
-        run:
-          cargo run --locked -p crcbl-shaders --example cook-clusters -- --check
-      # The split-sum table, on the same terms and in the same job. **Linux
-      # only, deliberately**: its integrator takes a `sin` and a `cos` per
-      # sample and a platform's `libm` is not the next platform's, so an exact
-      # match is a claim only one runner can make. The tool compares within a
-      # tolerance far below anything that reads the table and far above any
-      # last-place disagreement — the tool carries the numbers, in
-      # `crates/crcbl-shaders/tools/cook-dfg.rs`.
-      - name: Check the committed DFG table against its integrator
-        run: cargo run --locked -p crcbl-shaders --example cook-dfg -- --check
-      # The sky prefilter table: the split-sum's other half, the same
-      # integrator pointed at the sky's blend, and Linux-only for the same
-      # reason.
-      - name: Check the committed sky prefilter table against its integrator
-        run:
-          cargo run --locked -p crcbl-shaders --example cook-sky-prefilter --
-          --check
-      # The area lights' linearly transformed cosine fit, Linux-only for the
-      # DFG table's reason and with a looser tolerance for one of its own: this
-      # generator *minimises* where the others integrate, so what a platform's
-      # `libm` moves is where a Nelder-Mead simplex stopped rather than the
-      # last place of a sum. `crates/crcbl-shaders/tools/cook-ltc.rs`
-      # carries the number. It is also the slowest of the four by orders of
-      # magnitude — a derivative-free fit per texel — which is why it is last in
-      # a job that has already built everything it links.
-      - name: Check the committed LTC table against its fit
-        run: cargo run --locked -p crcbl-shaders --example cook-ltc -- --check
-      # The atmosphere's transmittance and multiple-scattering LUTs, in one
-      # artifact because the second integrator reads the first table — Linux-only
-      # for the DFG table's reason, and with a tolerance of its own: these two
-      # sum tens of `exp` calls along a march rather than averaging a thousand
-      # bounded samples, so what a platform's `libm` moves accumulates instead of
-      # cancelling. `crates/crcbl-shaders/tools/cook-atmosphere.rs` carries the
-      # number.
-      - name: Check the committed atmosphere tables against their integrators
-        run:
-          cargo run --locked -p crcbl-shaders --example cook-atmosphere --
-          --check
-      - name: Upload JUnit report
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: junit-linux
-          path: target/nextest/ci/junit.xml
-          if-no-files-found: warn
-
-  # Development happens on Linux only: macOS and Windows code paths are
-  # validated *exclusively* here, so these jobs are load-bearing from day one
-  # and must stay green even while the platform crates are empty.
-  test-cross-platform:
-    name: build + test (${{ matrix.os }})
-    if:
-      github.event_name != 'workflow_dispatch' || inputs.jobs == '' ||
-      contains(format(',{0},', inputs.jobs), ',test-cross-platform,')
-    runs-on: ${{ matrix.os }}
-    # Windows and macOS runners are roughly 2x slower than Linux.
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-latest, windows-latest]
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions-rust-lang/setup-rust-toolchain@v2
-        with:
-          cache: false
-      - uses: Swatinem/rust-cache@v2
-        with:
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-          shared-key: test
-      - uses: ./.github/actions/cargo-tool
-        with:
-          tool: cargo-nextest@0.9.146
-      - run: cargo build --workspace --locked
-      # Clippy runs here too, not just on Linux: `cfg`-gated platform code is
-      # invisible to the Linux lint pass, so a macOS/Windows-only backend would
-      # otherwise never be linted at all.
-      - run:
-          cargo clippy --workspace --all-targets --all-features --locked -- -D
-          warnings
-      # **No `--run-ignored all` here, and that is the whole design.**
-      # `docs/notes/process.md` reserves the workspace sweep as the run that
-      # deliberately does *not* execute the ignored suites, so it stays green on
-      # a machine with no compositor, no X server, no Vulkan loader and no GPU —
-      # which these runners are. `--all-features` compiles `vk-e2e` and
-      # `render-e2e` here, so turning the ignored set on would try to open a
-      # Vulkan device on a runner with no loader and fail for reasons that are
-      # not about this workspace.
-      #
-      # What that sweep covers on these two runners is `crcbl-mtl`'s and
-      # `crcbl-dx12`'s **pure** tests — the format tables, the layout arithmetic,
-      # the handle tagging — which is exactly what the placement rule says
-      # belongs in an ungated `src/` test. Their device tests are `#[ignore]`d
-      # and run in the `mtl e2e` and `dx12 e2e` jobs, plus the DX12 adapter
-      # report step below.
-      - run: cargo nextest run --workspace --all-features --locked --profile ci
-      # # Why the AppKit session gets a step of its own, and no job of its own
-      #
-      # It is already in the sweep above, so this runs it a second time — for
-      # 1.2 seconds, against a workspace that is already built. What the second
-      # run buys is the two things the sweep cannot give it.
-      #
-      # **`--no-tests fail` is the macOS shape of the count check.**
-      # `tests/appkit_session.rs` is the *only* executable coverage the AppKit
-      # backend has, it is `harness = false`, and it is behind no feature — so
-      # nothing anywhere would go red if it stopped being built or was renamed.
-      # `docs/notes/process.md` calls a silently-skipped e2e job a known trap;
-      # this is that trap's macOS shape, and naming the target explicitly is what
-      # closes it. `tests/run-win32-e2e.ps1` does the same thing by parsing
-      # nextest's summary, because its suite is feature-gated and `#[ignore]`d
-      # and there is something to turn on. Here there is not, which is also why
-      # this is a step rather than the separate job the Win32 suite needs.
-      #
-      # **`--success-output immediate` prints the session's own narrative.**
-      # That target owns its `main` and reports every step it reached — the
-      # capability set, the configured size, what AppKit said about the first
-      # responder, what the window server's keyboard delivered. nextest captures
-      # a passing test's stdout, so all of that is invisible on a green run,
-      # which is the run where a reader most wants to see which optional path
-      # (a key window, an injected event) actually happened. Nobody on this team
-      # has a Mac to run it on.
-      - name: The AppKit window session, named rather than swept up
-        if: runner.os == 'macOS'
-        run: >-
-          cargo nextest run --locked -p crcbl-shell --test appkit_session
-          --no-tests fail --success-output immediate
-
-      # # The DX12 adapter report, for the same reason as the step above
-      #
-      # `crcbl-dx12`'s enumeration tests print one line per adapter carrying its
-      # `ResourceBindingTier`, its `HighestShaderModel`, whether SM6.6 dynamic
-      # resources are supported, and the derived renderer tier. **That line is
-      # the answer to a question `docs/backlog.md` says to settle before
-      # committing to the DX12 phase**: whether WARP — D3D12's software
-      # rasteriser, which ships in Windows — clears Tier A. If it does, this
-      # runner can render, and Windows gains the golden-image coverage it has
-      # never had; if it does not, nothing else covers this runner: the second
-      # native backend that used to answer for Tier B here, `crcbl-wgpu`, was
-      # deleted on 2026-08-21, so the fallback half of this argument is gone and
-      # DX12's justification is Xbox plus tooling.
-      #
-      # nextest captures a passing test's stdout, so on a green run — the run
-      # where you actually want to read a measurement — the line is invisible.
-      # `--success-output immediate` is what publishes it, and `--no-tests fail`
-      # is the same count check the macOS step makes: this crate is behind no
-      # feature, so nothing else would go red if its suite stopped being built.
-      #
-      # **`--run-ignored all` is load-bearing, and `--no-tests fail` would not
-      # have caught its absence.** The tests that open a real `ID3D12Device` —
-      # including `the_pinned_adapter_opens_a_device_and_names_itself`, which is
-      # what prints the line this step exists for — are now `#[ignore]`d, so that
-      # `crates/crcbl-dx12/tests/run-dx12-e2e.sh` can select exactly them and
-      # guard on their count. Without this flag the step would run the crate's
-      # pure tests, print no adapter line at all, and still pass: tests *did*
-      # run, so the count check sees nothing wrong. The flag also keeps this
-      # runner's unpinned enumeration covered, which is the half the `dx12 e2e`
-      # job cannot give — that one pins WARP on purpose.
-      #
-      # Read the verdict off `sm66-dynamic-resources`, **not** off
-      # `renderer-tier`. Every adapter reports Tier B in the enumeration slice
-      # because `COMPUTE`, `TIMELINE_SEMAPHORE` and the two indirect features
-      # wait on calls no slice has written yet — that is the backend's gap, not
-      # the hardware's.
-      #
-      # The known-red exclusion comes from `crates/crcbl-dx12/tests/known-red.txt`,
-      # the same file `run-dx12-e2e.sh` reads. Those are repros of an open defect
-      # that are kept on purpose and would otherwise fail this step too — this
-      # job runs the crate's ignored tests just as that harness does, only
-      # without pinning WARP. That harness checks every name in the file still
-      # selects exactly one test, so a stale entry fails there rather than
-      # silently excluding nothing here.
-      - name: The DX12 adapter report, named rather than swept up
-        if: runner.os == 'Windows'
-        shell: bash
-        run: |
-          # `|| true`: an empty list is a `grep` that selects nothing, which
-          # exits 1 and would end this `-e -o pipefail` step.
-          names=$(grep -v '^[[:space:]]*#' crates/crcbl-dx12/tests/known-red.txt | grep -v '^[[:space:]]*$' || true)
-          filter=()
-          if [[ -n "$names" ]]; then
-            expression=""
-            while read -r name; do
-              echo "ci: excluding known-red ${name}"
-              expression="${expression:+${expression} + }test(${name})"
-            done <<< "$names"
-            filter=(-E "not (${expression})")
-          fi
-          cargo nextest run --locked -p crcbl-dx12 --run-ignored all --no-tests fail \
-            --success-output immediate "${filter[@]}"
-
   # The only job that runs the Wayland backend against a real compositor.
   # The windowing rules in `docs/notes/backends.md` schedule
   # "scripted resize/mode-switch/input
@@ -1146,7 +1125,7 @@ jobs:
       # `libasound2-dev`, and the reason is new: `crcbl` re-exports
       # `crcbl-audio` as of the umbrella slice, so **every** binary that links
       # the umbrella now links cpal and ALSA — this job did not compile
-      # `crcbl-audio` before and does now. See the `clippy (linux)` job for the
+      # `crcbl-audio` before and does now. See the `linux` job for the
       # `-dev`-versus-runtime argument.
       # `grim` reads the screen back for `crcbl-app`'s `wayland_transparency`
       # test, which the harness runs between the shell suite and the sandbox.
@@ -1293,7 +1272,7 @@ jobs:
       # `libasound2-dev`, and the reason is new: `crcbl` re-exports
       # `crcbl-audio` as of the umbrella slice, so **every** binary that links
       # the umbrella now links cpal and ALSA — this job did not compile
-      # `crcbl-audio` before and does now. See the `clippy (linux)` job for the
+      # `crcbl-audio` before and does now. See the `linux` job for the
       # `-dev`-versus-runtime argument.
       #
       # `openbox` is the second pass below. It is a *stacking* window manager,
@@ -1482,10 +1461,10 @@ jobs:
   # from a test process that never draws anything, exactly as the X11 backend was
   # from its first slice.
   #
-  # **Its own job rather than a step in `build + test (windows-latest)`**, and
-  # not for tidiness. `docs/notes/process.md` calls a silently-skipped e2e job
-  # a known trap, and the counter-measure is a harness that fails when the suite
-  # reports zero tests run — which needs the suite to be the only thing in the
+  # **Its own job rather than a step in `windows`**, and not for tidiness.
+  # `docs/notes/process.md` calls a silently-skipped e2e job a known trap, and
+  # the counter-measure is a harness that fails when the suite reports zero
+  # tests run — which needs the suite to be the only thing in the
   # run whose count is being read. Folded into a job that also runs the whole
   # workspace's unit tests, "did the e2e suite run?" is not a question the
   # output can answer.
@@ -1542,9 +1521,8 @@ jobs:
   # read back, and a `DXGI_SWAP_EFFECT_FLIP_DISCARD` swapchain created, acquired,
   # presented and resized on a real `HWND`.
   #
-  # It runs the same tests the `windows-latest` leg of `test-cross-platform`
-  # runs in its "DX12 adapter report" step, and that duplication is the point
-  # rather than an oversight: that step passes `--run-ignored all` with no pin,
+  # It runs the same tests the `windows` job runs in its "DX12 adapter report"
+  # step, and that duplication is the point rather than an oversight: that step passes `--run-ignored all` with no pin,
   # so it runs them on `adapters()[0]`, which is whatever DXGI listed first, and
   # this job runs them on the adapter it names. On today's runner those are the
   # same device; on a runner that grows a GPU they stop being, and only one of
@@ -1629,7 +1607,7 @@ jobs:
       # is Vulkan 1.2 without `maintenance4`), so the test stands a second
       # D3D11 device on WARP in for Vulkan. It is `#[ignore]`d because it shows
       # a window, and runs here because this job has a desktop and WARP; the
-      # headless tests beside it run in `build + test (windows-latest)`.
+      # headless tests beside it run in the `windows` job.
       # `--no-tests fail` turns a filter that selects nothing red.
       - name: Present a shared image ring to a transparent window on WARP
         shell: bash
@@ -1856,7 +1834,7 @@ jobs:
   # It needs no display and no GPU: the scaffolded game runs against
   # `HeadlessShell`. What it does need is a full engine compile into a throwaway
   # target directory, which is why the suite is feature-gated and `#[ignore]`d
-  # rather than part of `test-linux`.
+  # rather than part of the `linux` job.
   cli-e2e:
     name: cli e2e (scaffold builds and runs)
     if:
@@ -1879,8 +1857,8 @@ jobs:
           tool: cargo-nextest@0.9.146
       # `crcbl` re-exports `crcbl-audio` as of the umbrella slice, so the CLI —
       # and every project it scaffolds — links cpal and ALSA. This job did not
-      # compile `crcbl-audio` before and does now. See the `clippy (linux)` job
-      # for the `-dev`-versus-runtime argument.
+      # compile `crcbl-audio` before and does now. See the `linux` job for
+      # the `-dev`-versus-runtime argument.
       #
       # The Vulkan loader and lavapipe are here so the scaffolded game runs
       # against a *driver* rather than the null backend: the template now hosts
@@ -1967,7 +1945,7 @@ jobs:
       # for the harness's `vulkaninfo --summary` dump, which is the first thing
       # anyone reads when this job goes red.
       # `libasound2-dev` is the odd one out in this list: the ALSA headers
-      # `cpal` links against rather than anything Vulkan. See the `clippy` job.
+      # `cpal` links against rather than anything Vulkan. See the `linux` job.
       - name: Install the Vulkan loader, lavapipe and the validation layers
         timeout-minutes: 10
         uses: ./.github/actions/apt-packages
@@ -2559,9 +2537,9 @@ jobs:
   # `crcbl::backend` registers `Dx12` with `auto: false`, so **Vulkan is what a
   # Windows game gets unless it asks for something else** — and until this job,
   # `crcbl-vk` had never been executed on Windows by anything. The
-  # `windows-latest` leg of `test-cross-platform` compiles it and runs the unit
-  # tests, which open no device; `dx12 e2e (software adapter)` drives a device on this runner
-  # but through a different backend entirely. Every line of `crcbl-vk` that talks
+  # `windows` job compiles it and runs the unit tests, which open no device;
+  # `dx12 e2e (software adapter)` drives a device on this runner but through a
+  # different backend entirely. Every line of `crcbl-vk` that talks
   # to a loader, a driver or a swapchain was covered on Linux only.
   #
   # It is `vk-e2e`'s twin rather than a variant: same script, same pin, same
@@ -3086,7 +3064,7 @@ jobs:
     # macOS 15 passes that control and all 59 strict renderer goldens.
     # Keep shader validation enabled; see docs/notes/metal-local-baseline.md.
     runs-on: macos-15
-    # macOS runners are roughly 2x slower than Linux; see `build + test` — but
+    # macOS runners are roughly 2x slower than Linux; see `macos` — but
     # this job's clock is the debug layer's, not the runner's. With
     # `MTL_DEBUG_LAYER_WARNING_MODE=nslog` every finding prints a descriptor
     # dump, and while the backend re-bound what was already bound the mesh step
@@ -3557,7 +3535,7 @@ jobs:
       - uses: ./.github/actions/cargo-tool
         with:
           tool: cargo-fuzz@0.13.2
-      # ALSA headers for `cpal`; see the `clippy` job for why. The fuzz target
+      # ALSA headers for `cpal`; see the `linux` job for why. The fuzz target
       # is `crcbl-net`'s, but `cargo test` on its manifest builds the workspace
       # dependency graph that reaches `crcbl-audio`.
       - name: Install the ALSA headers cpal links against
@@ -3565,7 +3543,7 @@ jobs:
         uses: ./.github/actions/apt-packages
         with:
           packages: libasound2-dev
-      # The fuzz target's formatting is checked by the `rustfmt` job: this
+      # The fuzz target's formatting is checked by the `linux` job: this
       # toolchain is pinned to a nightly with no `cargo-fmt` in it.
       - name: Replay named corpus assertions
         run: >-
@@ -3731,7 +3709,7 @@ jobs:
       - uses: ./.github/actions/cargo-tool
         with:
           tool: cargo-nextest@0.9.146
-      # ALSA headers for `cpal`; see the `clippy` job for why.
+      # ALSA headers for `cpal`; see the `linux` job for why.
       #
       # The Vulkan loader and lavapipe are here for a different reason: without
       # a driver, every `crcbl-vk` test still *runs* and still passes, because
@@ -3743,7 +3721,7 @@ jobs:
       # A coverage number that says how much of the *backend* code a runner
       # happens to be able to reach is not measuring the test suite.
       # libxkbcommon for crcbl-shell's compose unit tests, and fontconfig and
-      # DejaVu for crcbl-font's system tests, as `test-linux` installs them.
+      # DejaVu for crcbl-font's system tests, as `linux` installs them.
       - name:
           Install the ALSA headers, the Vulkan loader, lavapipe, libxkbcommon,
           fontconfig and DejaVu
@@ -4097,21 +4075,16 @@ jobs:
     needs:
       [
         preflight,
-        fmt,
+        linux,
+        windows,
+        macos,
         shell,
-        clippy,
-        docs,
-        machete,
         prettier,
-        deny,
-        audit,
         wasm32,
         freebsd,
         miri-jobs,
         miri-steam,
         jobs-worker-e2e,
-        test-linux,
-        test-cross-platform,
         wayland-e2e,
         hyprland-e2e,
         x11-e2e,
@@ -4353,21 +4326,16 @@ jobs:
     needs:
       [
         preflight,
-        fmt,
+        linux,
+        windows,
+        macos,
         shell,
-        clippy,
-        docs,
-        machete,
         prettier,
-        deny,
-        audit,
         wasm32,
         freebsd,
         miri-jobs,
         miri-steam,
         jobs-worker-e2e,
-        test-linux,
-        test-cross-platform,
         wayland-e2e,
         hyprland-e2e,
         x11-e2e,
@@ -4418,21 +4386,16 @@ jobs:
     needs:
       [
         dispatch-selection,
-        fmt,
+        linux,
+        windows,
+        macos,
         shell,
-        clippy,
-        docs,
-        machete,
         prettier,
-        deny,
-        audit,
         wasm32,
         freebsd,
         miri-jobs,
         miri-steam,
         jobs-worker-e2e,
-        test-linux,
-        test-cross-platform,
         wayland-e2e,
         hyprland-e2e,
         x11-e2e,

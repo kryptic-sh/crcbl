@@ -264,7 +264,7 @@ mod tests {
     /// makes this test meaningful on the macOS and Windows CI legs.
     ///
     /// The arm it takes is **not** left to whatever the machine is. The
-    /// `test (linux)` job installs no loader, so this test used to spend every
+    /// `linux` CI job installs no loader, so this test used to spend every
     /// run in an `Err` arm asserting only that the message was non-empty —
     /// which every variant satisfies by construction, being a `#[error("…")]`
     /// literal. Probing the loader separately is what turns "some error" into

@@ -968,10 +968,10 @@ back: `left: 16777216, right: 16777217`. The replayer's side is a check in
 `createRenderPipeline` as an integer unchanged, shown red by adding `0.5` to it.
 D3D12's `the_depth_bias_constant_reaches_d3d12_whole` in
 `crates/crcbl-dx12/src/pipeline.rs` pins that nothing truncates any more — it
-runs in CI's `build + test (windows-latest)` sweep, not on this machine, so it
-has been type-checked here and never executed. Metal's widening has no test at
-all; `crates/crcbl-mtl/src/pipeline.rs`'s `raster_state` is only type-checked,
-by the cross-target clippy pass.
+runs in the sweep of CI's `windows` job, not on this machine, so it has been
+type-checked here and never executed. Metal's widening has no test at all;
+`crates/crcbl-mtl/src/pipeline.rs`'s `raster_state` is only type-checked, by the
+cross-target clippy pass.
 
 ### SHIPPED — `crcbl-mtl` stops re-binding what the encoder already holds
 

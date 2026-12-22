@@ -2354,7 +2354,7 @@ impl Drop for Win32Shell {
 }
 
 /// Tests that need a real desktop, and are therefore the point of the
-/// `build + test (windows-latest)` CI job.
+/// `windows` CI job.
 ///
 /// **Almost nothing here is `#[ignore]`d, and the exceptions are named where
 /// they sit.** `docs/notes/process.md` calls a silently-skipped suite a known

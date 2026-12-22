@@ -26,7 +26,7 @@ fn sandbox(args: &[&str]) -> Output {
 /// refuses to fall through to `null` (`crcbl::backend`: a game that silently
 /// rendered nothing is worse than one that failed), so a machine without a
 /// usable Vulkan driver has no auto-selectable backend at all. That is every
-/// macOS and Windows runner, and the Linux `test` job, which installs no ICD.
+/// macOS and Windows runner, and CI's `linux` job, which installs no ICD.
 /// Pinning the backend is what makes these assertions mean the same thing on
 /// all three platforms; real Vulkan is covered by `run-vk-e2e.sh` and by the
 /// two shell harnesses, which run against an ICD on purpose.

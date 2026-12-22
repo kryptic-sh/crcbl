@@ -13,8 +13,8 @@ env:
   RUST_BACKTRACE: 1
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
 
-# The PR-triggered `deny` and `audit` jobs in ci.yml check against whatever
-# advisory DB was current when the PR ran; the ones here re-check a quiet repo
+# cargo-deny and cargo-audit in ci.yml's `linux` job check against whatever
+# advisory DB was current when the PR ran; the jobs here re-check a quiet repo
 # against a freshly fetched DB, so a new RustSec advisory does not wait for the
 # next commit to be noticed.
 #
@@ -35,8 +35,8 @@ jobs:
         with:
           version: '0.20.2'
 
-  # The same re-check for `ci.yml`'s `audit` job, which fetches RustSec's DB as
-  # it runs but only runs on a push.
+  # The same re-check for cargo-audit in `ci.yml`'s `linux` job, which fetches
+  # RustSec's DB as it runs but only runs on a push.
   audit:
     name: cargo-audit (fresh advisory DB)
     runs-on: ubuntu-latest
@@ -125,8 +125,8 @@ jobs:
   #
   # `PROPTEST_CASES: 4`: the default 256 cases per property, interpreted, is the
   # difference between `crcbl-core` taking 70 seconds and taking over ten
-  # minutes. The property suites run at full width in `test-linux`; what this
-  # job wants from them is a handful of executions under an interpreter that
+  # minutes. The property suites run at full width in `ci.yml`'s `linux` job; what
+  # this job wants from them is a handful of executions under an interpreter that
   # checks aliasing, not more coverage of the properties themselves.
   #
   # ## Why these targets and not `--workspace`

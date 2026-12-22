@@ -806,7 +806,7 @@ the deleted 04-ecs-server-client plan, 2026-09-24)_: a client id for
 `replicate`, the headless binary and the input script for the determinism test.
 Per-system tick time is built (`Schedule::set_clock`, `SystemStats::tick_time`).
 The `cargo tree` guard is built: `tools/check-no-renderer-deps.sh`, run by
-`.github/workflows/ci.yml`'s `cargo-deny` job.
+`.github/workflows/ci.yml`'s `linux` job.
 
 - **Systems own arrays; an entity is only an id.** `Entity` is a generational id
   from `crcbl-core`'s `Pool` with no storage of its own. A system owns
@@ -1805,8 +1805,8 @@ moved it.
 **The primitives DO run on a weakly-ordered machine, and this entry said they
 did not.** Corrected 2026-08-23: the entry asked for an aarch64 runner as
 independent evidence beside Miri's model, called it unattempted and priced it at
-a second `test` leg. That leg exists — `build + test (macos-latest)` in `ci.yml`
-runs the workspace under nextest on **`aarch64-apple-darwin`**, and all forty of
+a second `test` leg. That leg exists — the `macos` job in `ci.yml` runs the
+workspace under nextest on **`aarch64-apple-darwin`**, and all forty of
 `crcbl-jobs`' tests pass there on every run (counted off `14c89de`'s CI log).
 Nobody needs to build it.
 

@@ -11,7 +11,7 @@
 //! Every integrator here takes a `sin` and a `cos` per sample, and a
 //! platform's `libm` is not the platform next to it's — so a `--check` that
 //! demanded an exact match everywhere would fail on macOS and Windows for a
-//! reason that is not a defect. CI runs the checks in the `test (linux)` job
+//! reason that is not a defect. CI runs the checks in the `linux` job
 //! only, and this compares decoded `f32`s within the tolerance each tool
 //! chooses, so a developer on another machine gets a useful answer instead of
 //! a false alarm.

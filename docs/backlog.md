@@ -40,10 +40,10 @@ the next tag are its tests.
   step that finds no release skips them with a notice. The first run of those
   channels against a new version is the real one.
 - **The shared check actions download their tool on every run**
-  (`fallback: none`, no cache), so `cargo-deny`, `cargo-audit` and
-  `cargo-machete` lose the protection `.github/actions/cargo-tool` gave against
-  a flaky download: it restored the binary from a cache. The local action stays
-  for the other jobs.
+  (`fallback: none`, no cache), so `cargo-deny`, `cargo-audit`, `cargo-machete`
+  and the `cargo-nextest` of the `linux`, `windows` and `macos` jobs lose the
+  protection `.github/actions/cargo-tool` gave against a flaky download: it
+  restored the binary from a cache. The local action stays for the other jobs.
 - **`svg-corpus` now gates the release.** The old `publish-github-release` list
   never named it, most likely because the job came later. It fetches three icon
   themes, so a network failure holds a release back; re-run the job.
@@ -54,8 +54,8 @@ the next tag are its tests.
 - **Left as they were, deliberately:** the two `miri` jobs (the shared `miri`
   action cannot save its cache on main only, which this file's `rust-cache`
   comments say a 10 GB cache limit requires), and every job's own toolchain
-  setup outside the Linux check jobs. Moving the e2e, GPU, coverage and fuzz
-  jobs to `rust-setup` is a change of its own.
+  setup outside the check jobs. Moving the e2e, GPU, coverage and fuzz jobs to
+  `rust-setup` is a change of its own.
 - **`CI result` (job `ci-result`) is the verdict to require on a pull request.**
   It needs every check job and not the tag-only publish jobs, so a new check job
   has to be added to its `needs`, to `github-release` and to
@@ -1606,8 +1606,8 @@ runs). Left:
   owner's call.
 - **Dispatches only get faster if they name their jobs** (`-f jobs=…`); a
   dispatch without it still runs everything.
-- **The account allows 5 macOS jobs and 20 in all**: a push now has seven macOS
-  jobs (CI's six plus Pages' `render-harness (macos)`).
+- **The account allows 5 macOS jobs and 20 in all**: a push now has six macOS
+  jobs (CI's five plus Pages' `render-harness (macos)`).
 - **A cold `.deb` cache cannot get past a stalling mirror**: since 2026-10-23
   `.github/actions/apt-packages` falls back to `archive.ubuntu.com` after the
   first attempt; that fallback has still not run on CI.
@@ -8692,8 +8692,8 @@ Met, for the record: the fixture corpus passes
 `crcbl_ui::draw_list`, and the UI pass is its own profiler row (`ui-overlay`)
 and was measured at 0.005 ms at 1080p on 2026-08-07 against the 0.5 ms budget
 (`docs/notes/samples.md`). **`crcbl-ui` names no renderer, and CI checks it**:
-`tools/check-no-renderer-deps.sh`, in `.github/workflows/ci.yml`'s `cargo-deny`
-job, refuses any closure of `crcbl-ui` or `crcbl-server` — default features and
+`tools/check-no-renderer-deps.sh`, in `.github/workflows/ci.yml`'s `linux` job,
+refuses any closure of `crcbl-ui` or `crcbl-server` — default features and
 `--all-features`, normal and build edges, `--target all` — that reaches
 `crcbl-hal`, any crate depending on it, or `crcbl-shaders`. It was shown failing
 first, on 2026-10-03: a `crcbl-vk` edge on the server, an optional macOS-only
@@ -12086,16 +12086,17 @@ present ledger carries an id and no timestamp, so a caller asks by a HAL method
 that does not exist yet. Nothing in the tree wants one while every run is
 offscreen.
 
-## The viewer's shelf fetch can fail the whole Linux leg before a test runs (2026-09-11)
+## The viewer's shelf fetch can fail the `linux` job on its own (2026-09-11)
 
-`tools/fetch-shelf.sh` is step 7 of `ci.yml`'s `test (linux)`, and it is a 138
-MB download from `raw.githubusercontent.com`. On run 34589658129 it lost two
-files to `curl: (35) Recv failure: Connection reset by peer` —
+`tools/fetch-shelf.sh` is a step of `ci.yml`'s `linux` job, and it is a 138 MB
+download from `raw.githubusercontent.com`. On run 34589658129 it lost two files
+to `curl: (35) Recv failure: Connection reset by peer` —
 `Avocado/glTF/Avocado_roughnessMetallic.png` and
 `SciFiHelmet/glTF/SciFiHelmet.gltf` — reported "2 file(s) are missing or do not
-match", and failed the job 17 seconds in, before `cargo nextest` had run. So a
-network reset reads on a pull request as a red Linux leg with no failing test,
-and the step's own log is the only place that says so.
+match", and failed the job. The checks after it run anyway, so a network reset
+reads on a pull request as a red `linux` job whose checks passed, unless a
+half-fetched model fails a shelf test too, and the step's own log is the only
+place that says why.
 
 The pin is not the problem: the same paths answered HTTP 200 minutes later, and
 the job passed on the preceding commit. What is worth knowing is that this
@@ -17381,10 +17382,10 @@ sector scoping may be enough for the samples on the ladder.
 
 `crcbl-server` is a library with no `[[bin]]`. Its "no render dependency"
 property is enforced: `tools/check-no-renderer-deps.sh`, in
-`.github/workflows/ci.yml`'s `cargo-deny` job, refuses any closure of it that
-reaches `crcbl-hal`, anything built on the HAL, or `crcbl-shaders`. What is
-still owed is the binary itself — a headless process hosting a `Server` on a
-real transport.
+`.github/workflows/ci.yml`'s `linux` job, refuses any closure of it that reaches
+`crcbl-hal`, anything built on the HAL, or `crcbl-shaders`. What is still owed
+is the binary itself — a headless process hosting a `Server` on a real
+transport.
 
 ### The determinism smoke test has no input script (2026-08-27)
 
@@ -28046,7 +28047,7 @@ held the same way. What is left, in the order it is worth taking:
   What this entry used to say alongside that is **no longer true and was worth
   re-checking**: the four unresolved links it named in `probe.rs` (`Support`,
   `StencilOp`) and `writer.rs` (`StencilOp`, `Self::set_stencil_reference`) are
-  fixed, and the `rustdoc` job does pass both flags that find them — it runs
+  fixed, and the `wasm32` job does pass both flags that find them — it runs
   `cargo doc --workspace --exclude crcbl-vk --exclude crcbl-cli --target wasm32-unknown-unknown --document-private-items`
   under `RUSTDOCFLAGS: -D warnings`, which covers this crate's wasm half.
   Re-verified 2026-08-23 by running that command for `-p crcbl-webgpu`: exit 0.
@@ -28996,56 +28997,11 @@ one is still unknown**, and that is the residual.
 query, so whoever writes it decides whether the seam grows a shape for the other
 seven or this backend reports one of the eight.
 
-### The doc gate does not cover private items
+### Doc links across a feature seam are checked for a few crates only
 
-CI runs `cargo doc --workspace --all-features --no-deps` and it is green. Adding
-`--document-private-items` to that same command still exits 0 but emits **91
-diagnostics** on the Linux target — 139 when re-measured on 2026-08-19, of which
-the 48 mechanical ones have since been fixed.
-
-**`crcbl-vk` and `crcbl-webgpu` are now covered and are out of scope for this
-entry.** Their broken links were fixed 2026-08-22 and CI runs
-`cargo doc -p crcbl-vk -p crcbl-webgpu … --document-private-items` as a second
-step in the `docs` job, red-checked by unqualifying a link. Those two rather
-than the workspace because they are where new backend work goes; widening the
-`-p` list as crates are cleaned is the way in, and turning it on workspace-wide
-today would pin a job nobody can make green. Measured the same day, unresolved
-links by crate: `crcbl-shell` 24, `crcbl-render` 4, `crcbl-audio` 3,
-`crcbl-rand` 2, and one each in `crcbl-wl-scanner`, `crcbl-store`, `crcbl-scene`
-and `crcbl-hal`. `crcbl-shell` is most of the work and is the obvious next `-p`.
-
-This entry used to list them per crate, and that breakdown rotted while the
-total stayed put — the crates traded places without the sum moving. Ask the
-command instead:
-
-```sh
-cargo doc --workspace --all-features --no-deps --document-private-items 2>&1 |
-  grep -oE 'unresolved link|redundant explicit link|both a function and a module' |
-  sort | uniq -c
-```
-
-**The split is what makes it startable**, and it is not one job:
-
-- **The 48 `redundant explicit link target` ones are done** — ``[`Foo`](Foo)``
-  where the target repeated the label, across 23 files. The check that mattered
-  was that removing a target cannot turn a redundant link into a broken one:
-  after the rewrite the private-items build reports **0 redundant** and the
-  unresolved count unchanged, and CI's own
-  `cargo doc --workspace --all-features --no-deps` reports **zero warnings**.
-- **Most are `unresolved link`** — 73 of the 91 when this was last run on
-  2026-08-20 — each needs judgement about whether the target moved, was renamed,
-  or never existed. These are the real cleanup, and the ones a reader following
-  a link actually hits.
-- The rest are `is both a function and a module` ambiguities and the per-crate
-  summary lines.
-
-Still not a regression and still not a failure. Worth knowing before anyone
-proposes turning the flag on as a "small hardening": it is two sessions of work,
-not an afternoon, and **the count is target-dependent** — `crcbl-dx12`'s
-Windows-gated modules document nothing on Linux and add their own under
-`--target x86_64-pc-windows-msvc`.
-
-Only `crcbl-sprite` was audited for doc links that cross a feature seam (fixed
+CI's doc runs use `--all-features`, plus `crcbl-scene` without `gltf` and
+`crcbl`, `crcbl-ui` and `crcbl-render` with default features. Only
+`crcbl-sprite` was audited for doc links that cross a feature seam (fixed
 2026-09-06, `d6c4446`); whether another crate has the same shape under a
 different feature was never checked.
 
@@ -30690,7 +30646,7 @@ the material set:
   at run time because the repository had no model to point the viewer at. It has
   Suzanne now; the helper can go in favour of the shelf. Left as is — the gate
   is green.
-- **CI fetches 138 MB uncached** in `test (linux)`. `actions/cache` keyed on
+- **CI fetches 138 MB uncached** in the `linux` job. `actions/cache` keyed on
   `apps/viewer/assets/shelf.sha256` is the fix if it shows in run times.
 - **Not verified:** nothing in the shelf slice ran on macOS, Windows or real
   WebGPU hardware, and `tools/fetch-shelf.sh`'s `shasum -a 256` branch has never
@@ -33222,7 +33178,7 @@ window, so it is to be covered by automated tests like any other path.
 
 - **CI covers the D3D11 half only; `crcbl-vk`'s composed ring runs nowhere
   automated.** On WARP, CI now runs `crcbl-dcomp`'s `shared::tests`: the
-  headless image and fence round trip in `build + test (windows-latest)`, and
+  headless image and fence round trip in the `windows` job, and
   `a_shared_presenter_presents_a_renderer_s_frames_to_a_transparent_window` (a
   `SharedPresenter` on a real transparent window: bind, present, reconfigure,
   refusals, rebind) in `dx12 e2e`. A second D3D11 device stands in for Vulkan.
@@ -33701,10 +33657,10 @@ jobs open a Vulkan device on a runner with no loader.
 
 What that leaves is a **pairing nothing enforces**: `crcbl-mtl`'s device
 coverage now exists only in the `mtl e2e` job and `crcbl-dx12`'s only in the
-`dx12 e2e` job plus `test-cross-platform`'s "DX12 adapter report" step. Delete
-or disable any of those and the crate's device tests stop running everywhere,
-with every remaining job still green — the harnesses' zero-count guards cannot
-fire for a harness nobody invoked. The obvious fix is a required-job list the
+`dx12 e2e` job plus the `windows` job's "DX12 adapter report" step. Delete or
+disable any of those and the crate's device tests stop running everywhere, with
+every remaining job still green — the harnesses' zero-count guards cannot fire
+for a harness nobody invoked. The obvious fix is a required-job list the
 workflow checks against itself; it was out of scope here.
 
 ### The pure/device split is not checked by anything

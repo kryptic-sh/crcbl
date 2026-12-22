@@ -1332,7 +1332,7 @@ line. A model the manifest does not name, a manifest line naming no shelf row,
 and a model that no longer imports at all are each a failure that names the
 model. Unfetched models are skipped loudly by name, on
 `every_shelf_file_is_on_disk_once_the_shelf_is_fetched`'s terms exactly, and
-CI's `test (linux)` job is where the fetch makes it ask its real question.
+CI's `linux` job is where the fetch makes it ask its real question.
 
 **The importer gained the one observable the manifest needs.**
 `GltfScene::unsupported_required_extensions` carries what

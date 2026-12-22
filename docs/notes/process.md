@@ -176,9 +176,9 @@ Naming and placement:
   device, instance or adapter is `#[ignore]`d with a reason naming its harness;
   the split was read off the bodies, not the files. So on `macos-latest` and
   `windows-latest` the workspace sweep runs their pure tests only; device tests
-  run in `mtl e2e` and `dx12 e2e`, and `test-cross-platform`'s DX12 adapter
-  report step passes `--run-ignored all` because the adapter line it publishes
-  is printed by a device test.
+  run in `mtl e2e` and `dx12 e2e`, and the `windows` job's DX12 adapter report
+  step passes `--run-ignored all` because the adapter line it publishes is
+  printed by a device test.
 - **Filenames name the subject, never the tier.** `<platform>_e2e.rs` for a
   hardware or window-system suite (a directory such as `vk_e2e/` when it wants
   modules); `seam_from_outside.rs` for a test of a crate's public surface from
@@ -2061,7 +2061,7 @@ pulls in the PNG encoder a runtime consumer would never call.
 So the six warnings are an artefact of **how the gate was invoked**, not a
 defect in the crate. A bare `cargo doc --workspace --no-deps` unifies the `load`
 feature on — something else in the workspace asks for it — while nothing turns
-on `bake`, so `load.rs` compiles and its links into `bake` dangle. CI's `docs`
+on `bake`, so `load.rs` compiles and its links into `bake` dangle. CI's `linux`
 job in `.github/workflows/ci.yml` runs `--all-features`, under which every one
 of them resolves; `cargo doc --all-features --no-deps -p crcbl-sprite` was run
 to confirm and emits **zero** warnings.

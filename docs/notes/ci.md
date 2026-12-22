@@ -215,11 +215,11 @@ the command rather than the comment.
 
 ### A local `cargo doc` cannot fail without `RUSTDOCFLAGS` (2026-09-04)
 
-Every doc gate in `ci.yml` sets `RUSTDOCFLAGS: -D warnings` in the job's `env:`
-block rather than on the `run:` line. A doc gate run without it reports a broken
-intra-doc link as a warning and exits **0** — so the local chain is green over
-exactly what reddens CI. `85e4f7a` went out that way and left `main` red across
-two jobs until `d06edef`.
+Every doc gate in `ci.yml` sets `RUSTDOCFLAGS: -D warnings` in its step's `env:`
+block, or gets it from `rust-checks`, rather than on the `run:` line. A doc gate
+run without it reports a broken intra-doc link as a warning and exits **0** — so
+the local chain is green over exactly what reddens CI. `85e4f7a` went out that
+way and left `main` red across two jobs until `d06edef`.
 
 The corollary that cost the round trip: `[`Name`](path::to::Name)` is
 `redundant_explicit_links` whenever the label alone already resolves. A link
@@ -373,7 +373,7 @@ Proved rather than argued: a link to a non-existent item put inside a
 hit exactly this — three `public documentation for X links to private item Y`
 errors that the prescribed gate did not see.
 
-**Fixed**: the `rustdoc` job now also runs `-p crcbl-mtl` against
+**Fixed**: the `linux` job also runs `-p crcbl-mtl` against
 `aarch64-apple-darwin` and `-p crcbl-dx12` against `x86_64-pc-windows-msvc`.
 Just those two crates rather than the workspace again — everything else is
 already covered by the wasm run, and cross-target rustdoc is not free.
@@ -417,10 +417,9 @@ Found while trying to reproduce the WARP device removal. The
 `cargo nextest run --package crcbl-dx12` — so the crate's own suite — and then a
 _separate later step_, "Draw a frame through ForwardRenderer on WARP", runs
 `run-render-e2e.sh` with `CRCBL_GPU=dx12`. The `render_e2e` tests are
-`#[ignore]`d and appear as SKIP in every other job, including
-`build + test (windows-latest)`, so a reader scanning that job's 3993 passing
-tests would conclude the renderer is covered on Windows. It is not; only that
-one step covers it.
+`#[ignore]`d and appear as SKIP in every other job, including `windows`, so a
+reader scanning that job's 3993 passing tests would conclude the renderer is
+covered on Windows. It is not; only that one step covers it.
 
 The consequence to remember: **a failure in the crate suite stops the job before
 the renderer step runs at all.** The first diagnostic attempt hit exactly that

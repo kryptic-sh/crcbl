@@ -18,7 +18,7 @@
 //! # `--check` is pinned to one platform, deliberately
 //!
 //! `cook_table.rs` says why: the integrator is not bit-portable, so CI runs the
-//! check in the `test (linux)` job only and the comparison is within
+//! check in the `linux` job only and the comparison is within
 //! [`TOLERANCE`] rather than byte for byte.
 //!
 //! # Why an example and not a binary

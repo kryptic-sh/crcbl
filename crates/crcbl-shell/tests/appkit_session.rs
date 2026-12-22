@@ -18,7 +18,7 @@
 //!
 //! So this target owns its `main`, which cargo and `nextest` run *as* the
 //! process. It needs no feature gate and no workflow change: the existing
-//! `build + test (macos-latest)` job picks it up, which is the whole point —
+//! CI `macos` job picks it up, which is the whole point —
 //! **the window lifecycle M1 wrote had no executable coverage at all without
 //! it.**
 //!
@@ -162,7 +162,7 @@
 //! crate-level `#![cfg(all(target_os = …, feature = "…-e2e"))]`, carries
 //! `#[ignore]`, and is driven by a harness script of its own. None of that is
 //! true of this file. It is behind no feature, it is not ignored, and the
-//! ordinary `build + test (macos-latest)` sweep runs it.
+//! ordinary CI `macos` sweep runs it.
 //!
 //! That is not an oversight to be tidied up later; it is the reason the target
 //! exists. `.github/workflows/ci.yml` says so at its AppKit step: this is the

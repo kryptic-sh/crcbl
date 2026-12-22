@@ -15,7 +15,7 @@
 #
 # The consequence is that **`cargo build` needs no shader compiler at all** —
 # not on a contributor's machine, not on the macOS and Windows CI legs, not in
-# the `test (linux)` job. `build.rs` only ever *verifies*, and it verifies with
+# the `linux` job. `build.rs` only ever *verifies*, and it verifies with
 # SHA-256 rather than by recompiling, so the check is identical everywhere.
 #
 # # --check is the anti-rot gate

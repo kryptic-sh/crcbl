@@ -55,7 +55,7 @@
 //! sources until the toolchain story is smooth." The compiled SPIR-V is
 //! committed, and **nothing in a normal build needs a shader compiler** —
 //! not a contributor's first `cargo build`, not the macOS or Windows CI legs,
-//! not `test (linux)`.
+//! not CI's `linux` job.
 //!
 //! The obvious hazard of committing generated files is that they rot. Three
 //! things stop that, in increasing order of strength:
