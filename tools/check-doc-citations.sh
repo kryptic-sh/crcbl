@@ -42,6 +42,10 @@ allowed() {
   case "$1" in
     # A layout the entry proposes if `web.rs` is ever split; not a real path.
     'crates/crcbl/src/web/') return 0 ;;
+    # The org rules' names for a plan index and a plan file, cited inside the
+    # `org-rules` block of `AGENTS.md`. This repository has neither under those
+    # names: `docs/plan/00-overview.md` lists its plans.
+    'docs/plan/00-index.md' | 'docs/plan/NN-kebab-name.md') return 0 ;;
   esac
   return 1
 }

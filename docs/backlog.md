@@ -3,6 +3,76 @@
 What was raised and not finished. A changelog says what shipped; this says what
 did not, and why. Delete an entry when it ships — `git log` is the history.
 
+## Write a refactor plan: file sizes, seams and names (asked by the owner, 2026-12-23)
+
+`AGENTS.md` now carries the org-wide rules on file size, seams, splitting and
+naming. Write the plan that brings this repo in line with them, as a
+`NN-file-splits.md` under `docs/plan/` with the next free topic number and a row
+in `docs/plan/00-overview.md`. No split starts before the plan is reviewed.
+
+Past the limits (over 1,500 production or 3,000 test lines), the 12 furthest
+past their limit, of 79, measured at `734ffdcf` with inline `#[cfg(test)]`
+modules counted as tests:
+
+| File                                      | Production | Tests  |
+| ----------------------------------------- | ---------- | ------ |
+| `crates/crcbl-webgpu/src/probe.rs`        | 15,922     | 8,034  |
+| `crates/crcbl-render/src/forward.rs`      | 12,230     | 11,734 |
+| `crates/crcbl/src/engine.rs`              | 8,048      | 9,057  |
+| `crates/crcbl/src/screenshot.rs`          | 7,862      | 1,033  |
+| `crates/crcbl-dx12/src/device.rs`         | 5,220      | 9,961  |
+| `crates/crcbl-shell/src/wayland/mod.rs`   | 5,156      | 632    |
+| `crates/crcbl/tests/hal_seam_e2e.rs`      | 0          | 9,596  |
+| `crates/crcbl-vk/src/device.rs`           | 4,632      | 118    |
+| `crates/crcbl/tests/render_e2e.rs`        | 0          | 8,825  |
+| `crates/crcbl-render/src/forward/view.rs` | 4,197      | 0      |
+| `apps/horde/src/game.rs`                  | 4,143      | 0      |
+| `crates/crcbl-mtl/src/device.rs`          | 3,925      | 3,928  |
+
+Every file in the table is hand-written, none generated or vendored. A row with
+no production lines is a test file past the test limit.
+
+Already in this file, to fold into the plan rather than repeat: _Four source
+files are past the size where anyone can hold them_ (`probe.rs`'s seams, and the
+open choice between splitting it and deleting the parts the shipped backend
+replaced), the `device.rs` split notes under _What MTL3 left open_ and _What DX2
+left open_, the `crcbl-x11/src/ffi.rs` note under _`crcbl-x11`: what the dsplr
+slice left_, _`crates/crcbl/src/engine.rs` is past the size anyone can hold_,
+the `device.rs` note under _What DX3 left open_, and the note that
+_`web/tools/browser-e2e.mjs` has outgrown one file_.
+
+The survey counts only `.rs` files; `web/` is unmeasured.
+
+Between 1,000 and 1,500 production lines, to check for a second responsibility:
+`apps/puppet/src/map.rs` (1,485), `crates/crcbl-sprite/src/load.rs` (1,484),
+`crates/crcbl-vk/src/instance.rs` (1,457), `crates/crcbl-hal/src/device.rs`
+(1,452), `apps/viewer/src/gpu.rs` (1,444), `apps/lantern/src/room.rs` (1,442),
+`crates/crcbl-image/src/jpeg.rs` (1,442), `crates/crcbl-client/src/lib.rs`
+(1,438) and 64 more.
+
+The plan needs:
+
+- **Seams.** Read each file whole and list its responsibilities; name each new
+  module for what it owns. The line counts say where to look, not where to cut.
+- **`mesh.slang`, a question to answer.**
+  `crates/crcbl-shaders/shaders/mesh.slang` is about 6,500 lines and cannot be
+  split through includes: there is no `#include`, and the manifest hashes one
+  source per artifact. `AGENTS.md` exempts a shader body from the line limits
+  and splits one only when a build can no longer be followed through its
+  conditionals. Can each build of it still be followed? If not, what split
+  works? Tests in `crates/crcbl-shaders/src/` read it with `include_str!` to
+  hold other shaders' copies to it, so a split moves what they compare.
+- **Long functions** that need cutting at their steps, whatever their file's
+  size (not measured yet).
+- **Names** that break the naming rules, listed from a read of the config keys,
+  environment variables, CLI flags, constants, tests and modules (not checked
+  yet). The rules bind existing names too: before 1.0, one that breaks them is
+  renamed by this plan or when its area is worked on, in a commit of its own.
+  Known already: `SITE_DIR`, `PROFILE` and `THREADED_SITE_DIR` in `web/build.sh`
+  lack the `CRCBL_` prefix and are to be renamed.
+- **Order:** one slice per file, set against the other open plans and branches
+  that touch the same files.
+
 ## The shared release actions: what is left, and what changed (2026-12-14)
 
 `ci.yml` now uses `kryptic-sh/actions` v0.9.0, pinned by commit, for the GitHub
