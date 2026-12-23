@@ -1171,10 +1171,10 @@ pub(crate) mod tests {
     /// in none of them. What would catch it is a frame whose nearest surface
     /// sits inside the first slice — a wall a fraction of a unit from the eye —
     /// so the tail the composite integrates is most of what the pixel sees;
-    /// `docs/backlog.md` carries that as the gap. Until it exists this is what
-    /// stands between the composite and a seam at every slice boundary, and it
-    /// is worth exactly what it says: the read is written down, not that it is
-    /// right.
+    /// `docs/backlog/rendering-volumetric-gaps.md` carries that gap. Until it
+    /// exists this is what stands between the composite and a seam at every
+    /// slice boundary, and it is worth exactly what it says: the read is
+    /// written down, not that it is right.
     #[test]
     fn the_composite_scatters_its_partial_slice_through_the_froxel_s_lighting() {
         const COMPOSITE: &str = include_str!("../shaders/volumetric_composite.slang");

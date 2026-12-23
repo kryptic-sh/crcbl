@@ -292,9 +292,8 @@ Four things wait on a blended pass:
 - **[20-particles.md](20-particles.md)'s blended particle buckets**, which need
   the same sorted-slot machinery and can take it rather than grow a second one.
 - **The mirrors sample's water**, once the reflection ladder's planar rung lands
-  (`docs/backlog.md`, _Planar reflections, the reflection ladder's rung 2, are
-  unbuilt_): a planar reflection on an opaque plane is a floor, and on a blended
-  one it is water.
+  ([planar reflections](../backlog/rendering-reflection-rungs.md)): a planar
+  reflection on an opaque plane is a floor, and on a blended one it is water.
 
 ## Delivery
 

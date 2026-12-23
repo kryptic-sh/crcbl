@@ -10,6 +10,9 @@
 - **Light clustering** redoes per-tile work per froxel on every frame but a
   sun-only one; a frame with no lights or mixed lights pays it, and a skip must
   still reset froxel counts and report overflow truthfully.
+- **An AO-shaped depth pyramid for SSAO** (`hiz`'s `max` chain is the wrong
+  reduction): at most the 0.07 ms halving the radius removed, less its own build
+  pass, and it moves the AO goldens ([rendering notes](../notes/rendering.md)).
 - `bloom-composite` is a full-resolution copy.
 - **Volumetric fog dispatches at zero density.** A skip must not expose stale
   volume data and water reads the same effect bit.

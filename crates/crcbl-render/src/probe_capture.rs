@@ -44,11 +44,12 @@
 //!
 //! **They are still transient, and a scroll is what will decide otherwise.** A
 //! step pays for the pipelines and the atlas over again, which is nothing beside
-//! a load and is measurable beside a frame — `docs/backlog.md` carries the
-//! measurement and what hoisting them into the renderer would buy. Until a
-//! caller scrolls often enough for that to show, holding a pipeline for the rest
-//! of the process's life is storage for something that runs when a camera
-//! crosses a probe.
+//! a load and is measurable beside a frame —
+//! `docs/backlog/rendering-probe-scroll-and-capture.md` carries the measurement
+//! and what hoisting them into the renderer would buy. Until a caller scrolls
+//! often enough for that to show, holding a pipeline for the rest of the
+//! process's life is storage for something that runs when a camera crosses a
+//! probe.
 
 use crcbl_hal::{
     Barriers, BindGroupDesc, BindGroupEntry, BindGroupHandle, BindGroupLayoutDesc,

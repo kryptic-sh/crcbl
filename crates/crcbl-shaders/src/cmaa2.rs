@@ -80,7 +80,8 @@ pub const WALK_DIRECTIONS: u32 = 4;
 /// **This tree's number rather than Intel's.** It is the threshold the retired
 /// SMAA tier used on the same fixture, kept because it is the one that has been
 /// measured here; `crates/crcbl/tests/mesh_e2e/cmaa2.rs` is what holds it and
-/// `docs/backlog.md` records that the reference's own value is unverified.
+/// `docs/backlog/rendering-antialiasing-gaps.md` records that the reference's
+/// own value is unverified.
 pub const EDGE_THRESHOLD: f32 = 0.1;
 
 /// How much stronger a neighbouring boundary has to be before this one is not

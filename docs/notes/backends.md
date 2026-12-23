@@ -21,11 +21,12 @@ real desktops for every native backend.
 
 What it left unbuilt is in `docs/backlog.md` under _What the deleted
 15-windowing plan left unbuilt (2026-09-24)_ (engine letterboxing, the soak and
-DPI-matrix suites), _The settings catalogue's named keys have no reader_ (the
-eight `Named` keys), _HDR display output_,
-`docs/backlog/rendering-upscale-pass.md` (render scale), and the IME and
-pre-edit bullets under _What the Win32 backend has and has not been run against_
-and _What the AppKit backend has and has not been run against_.
+DPI-matrix suites),
+[the settings keys with no reader](../backlog/rendering-quality-preset-rows.md),
+_HDR display output_, `docs/backlog/rendering-upscale-pass.md` (render scale),
+and the IME and pre-edit bullets under _What the Win32 backend has and has not
+been run against_ and _What the AppKit backend has and has not been run
+against_.
 
 Code cites the plan as "topic 15" and by section, row and slice. Those resolve
 here:
@@ -226,8 +227,10 @@ Record; the built part is the capability seam in `crcbl-hal` (`Features`,
 four-layer effect resolution (`crcbl_render::EffectRequest::resolve`,
 `crcbl_render::stack::CameraStack`, `crcbl::settings`), and the quality presets
 (`crcbl::settings::presets`). `TIER_A`, `TIER_B` and `RendererTier` are gone.
-What it left open is in `docs/backlog.md` under _What the deleted
-39-capabilities plan left unbuilt_ and the quality-preset entries near it.
+What it left open is in
+[quality settings](../backlog/rendering-quality-preset-rows.md) and, for the
+camera stack's pass parameters, under _What the camera-stack slice left_ in
+`docs/backlog.md`.
 
 Code cites the plan as "topic 39", "topic 39's rule", "topic 39's order" and the
 like. Those resolve here:
@@ -238,8 +241,8 @@ like. Those resolve here:
 | The selectors, "three selectors", the monotonicity rule          | **Three derived selectors** and **Degradation is monotonic**                                                 |
 | The downgrade line; "every downgrade is logged once"             | **Every downgrade is logged once**                                                                           |
 | The resolution order; "four layers"; first, player, programmatic | **Four layers, one resolution point**; the first layer is the camera stack, the player's is `[engine.video]` |
-| The tier table; its columns; `ultra`                             | The tier table, now in `docs/backlog.md` under _The tier table the quality presets are built from_           |
-| The catalogue, its rows, rule 1                                  | **The `[engine.video]` clamp rule** and the backlog's catalogue entry                                        |
+| The tier table; its columns; `ultra`                             | The tier table, under this section's rules                                                                   |
+| The catalogue, its rows, rule 1                                  | **The `[engine.video]` clamp rule** and the quality keys listed below                                        |
 | "A layer of keys and not a second mechanism"                     | **A preset is a command that writes keys**                                                                   |
 | The worked example (ray tracing on Apple)                        | **No platform branch**                                                                                       |
 | Goldens per `(GeometryPath, BindingModel, LightingPath)`         | **Every selector value is executed by something**                                                            |
@@ -367,6 +370,60 @@ The rules, each with its _why_:
   against the null backend, and **goldens are per
   `(GeometryPath, BindingModel, LightingPath)` combination a backend selects**,
   not per backend. Untested fallbacks are the risk most likely to be realised.
+
+**The tier table the presets are built from (decided 2026-08-30)**, on the
+user's rule "best-looking for the performance". Every number is a starting
+budget to sweep on that tier's hardware, not a constant. Each Low cell is what a
+frame must fit on the browser tier at 60 Hz; Medium is what a device with no ray
+tracing shows, High what an RT-capable desktop opens on, and Potato (added
+2026-10-26, on the user's ask) is every covered key at or near its cheapest
+rung. The built columns are `presets::QualityValues`; the other rows are
+[not built](../backlog/rendering-quality-preset-rows.md).
+
+| Item                    | Potato                   | Low (browser, lavapipe, integrated)          | Medium                             | High (desktop, RT where present)           |
+| ----------------------- | ------------------------ | -------------------------------------------- | ---------------------------------- | ------------------------------------------ |
+| Antialiasing            | FXAA                     | FXAA                                         | CMAA2                              | CMAA2; MSAA opt-in                         |
+| Render scale            | 0.5                      | 0.75                                         | 1.0                                | 1.0                                        |
+| Anisotropic filtering   | off (1)                  | 2                                            | 4                                  | 8, the engine default                      |
+| Shadow atlas            | as low                   | 2048², 4 shadowed local lights               | 4096², 8                           | 8192², 16                                  |
+| Sun shadows             | 2 cascades, box          | 2 cascades, box                              | 3 cascades, disc                   | 3 cascades, PCSS                           |
+| Contact shadows         | off                      | off                                          | on                                 | on                                         |
+| Ambient occlusion       | as low                   | 2 slices, 1 blur, bent normals off           | 4 slices, 2 blurs, bent normals on | 4 slices, 2 blurs, bent normals on         |
+| Area lights (LTC)       | on                       | on                                           | on                                 | on                                         |
+| Probe volume            | as low                   | 2 levels, 16³ probes each, capture amortised | 3 levels, 24³                      | 4 levels, 32³; traced updater on RT        |
+| Atmosphere              | on                       | on (one LUT fetch)                           | on                                 | on                                         |
+| Reflections             | SSR at 0.25 of each axis | SSR at 0.5, sky + probe fallback             | SSR at 0.75, Hi-Z                  | SSR full-res + cone trace; RT on RT        |
+| Volumetric fog          | off                      | off                                          | on, half-res froxels               | on                                         |
+| Bloom, auto-exposure    | on                       | on                                           | on                                 | on                                         |
+| Ray-traced shadows / GI | —                        | —                                            | —                                  | on where the device reports the capability |
+
+The other effect switches are left to the player, because they change what a
+frame looks like rather than what the same look costs. A file that selects
+nothing is labelled with the tier the engine's defaults match, not `custom`: the
+label is derived, and a stored "no tier" flag was not taken.
+
+**The catalogue's quality keys were named with their domains on 2026-08-27**,
+before anything read them, so players' files never churn. Rungs are written
+lowest-first, which is the clamp order: `shadow_quality`
+(`off | low | medium | high`), `shadow_distance` and `draw_distance` (metres),
+`texture_quality`, `particle_quality` and `decal_density`
+(`low | medium | high`), `lod_bias` (signed, negative is more detail, so its
+clamp order runs opposite to its numeric order), and `motion_blur`,
+`film_grain`, `chromatic_aberration` and `depth_of_field` (`off | on`, a
+camera's effects that players most reliably want off).
+
+**Considered and declined for quality settings**, besides those above:
+
+- **A user-defined post-chain order:** each step's order is a correctness
+  argument, and a reorderable chain cannot be reasoned about or blessed. The
+  per-camera stack RON changes what a view runs.
+- **A catalogue-specific settings migration format:** an unknown, unreadable or
+  absent key already warns and clamps nothing.
+- **A preset consulted at resolve time** for keys the file omits: it makes an
+  absent key mean something, which the clamp rule forbids.
+- **A stored `quality` key:** its label drifts the moment a covered key is
+  hand-edited.
+- **An `ultra` tier:** the table has four columns.
 
 ## What the deleted 02-vulkan-backend plan left behind (2026-09-24)
 

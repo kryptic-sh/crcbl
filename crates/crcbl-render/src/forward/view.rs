@@ -2736,9 +2736,10 @@ impl View {
         // **Created whatever else the frame is doing**, on the reflectivity
         // attachment's terms exactly: it is the forward pass's third colour
         // attachment, which is in that pipeline whether or not anything reads
-        // what it wrote. Nothing does yet — TAA (`docs/backlog.md`) is the
-        // first pass that will, and until then `DebugView::Motion`
-        // is what observes the subtraction.
+        // what it wrote. Nothing does yet — TAA
+        // (`docs/backlog/rendering-temporal-passes.md`) is the first pass that
+        // will, and until then `DebugView::Motion` is what observes the
+        // subtraction.
         let motion = graph.create_image("motion", crate::targets::motion(extent));
         // The march's output and the blur's, both in the scene target's format:
         // the blur writes the scene colour plus a term, so a narrower image
@@ -3099,7 +3100,8 @@ impl View {
             // back. It is not the *right* answer for the sky, whose motion is
             // the camera's and is owed to the pass that first wants it; it is
             // the answer that reprojects onto itself rather than onto
-            // somewhere undefined. `docs/backlog.md` carries what is owed.
+            // somewhere undefined. What is owed is in
+            // `docs/backlog/rendering-temporal-passes.md`.
             .clear_color(motion, [0.0; 4]);
         // **Loaded and stored rather than cleared, and read-only**, which is the
         // half of the depth prepass that pays for the pass itself:
@@ -3330,7 +3332,8 @@ impl View {
         // ran: the march reads the scene colour as reflected radiance, and fog
         // it can see is fog the surface it bounced off could see. The reflection
         // the blur adds afterwards is still unfogged, which is the same gap the
-        // analytic path has and `docs/backlog.md` carries.
+        // analytic path has
+        // (`docs/backlog/rendering-reflections-gaps.md`).
         //
         // The atmosphere's air is composed in the same pass, and on the same
         // side of the reflection march, for the same reason: the march reads

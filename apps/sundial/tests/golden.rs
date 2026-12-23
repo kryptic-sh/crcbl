@@ -2473,8 +2473,8 @@ const BEYOND_CONTACT: [f32; 5] = [0.2, 0.4, 0.6, 0.8, 1.0];
 /// every station in a shadow this short — the whole shadow is a fraction of
 /// that height long. Contact and pavement lift as one,
 /// there is no gap between them to read, and so there is no count to read it
-/// at. `docs/backlog.md` carries what a peter-panning reading at the top of the
-/// arc would want.
+/// at. `docs/backlog/sundial-shadow-test-gaps.md` carries what a peter-panning
+/// reading at the top of the arc would want.
 const PETER_PAN_BIAS: f32 = 96.0;
 
 /// What `r_shadow_normal_offset` is pushed to for the other half, in the same
@@ -3669,7 +3669,7 @@ const CASCADE_STEP_OVER_NEIGHBOURS: f32 = 5.0;
 /// rung's `2.24` on the same frames, so what changed between the two arms is
 /// what the ratio is divided by. Reading `box` across the split wants a quantity
 /// whose denominator does not collapse on a flat profile —
-/// `docs/backlog.md` carries it.
+/// `docs/backlog/sundial-shadow-test-gaps.md` carries it.
 ///
 /// Held against the ladder the engine declares rather than trusted: a rung
 /// renamed out from under this fails the run, where an exclusion that silently

@@ -1111,11 +1111,11 @@ impl SkyView {
     ///
     /// **`ssr.slang` is that consumer**, and this is the least that keeps the
     /// reflection pass and the drawn sky agreeing — topic 43
-    /// §8 states the decision and `docs/backlog.md` carries what it leaves. The
-    /// march's own poles are the two polar bands, and the horizon band is the
-    /// LUT's azimuthal mean at `y = 0`, so a mirror pointed at the zenith, the
-    /// horizon or straight down reflects what the background shows there and a
-    /// rougher lobe blends between the three the way
+    /// §8 states the decision and `docs/notes/rendering.md` records what it
+    /// leaves. The march's own poles are the two polar bands, and the horizon
+    /// band is the LUT's azimuthal mean at `y = 0`, so a mirror pointed at the
+    /// zenith, the horizon or straight down reflects what the background shows
+    /// there and a rougher lobe blends between the three the way
     /// [`crate::sky_prefilter`] already does.
     ///
     /// What it cannot carry is the aureole: a reflection of the sky *beside*
@@ -4218,7 +4218,7 @@ mod tests {
     /// aerosol's scale heights inside one slice. Both bounds are twice what
     /// this printed when it was written; the second is a regression guard on
     /// a known coarseness rather than a claim of accuracy, and
-    /// `docs/backlog.md` carries the gap.
+    /// `docs/backlog/rendering-atmosphere-gaps.md` carries the gap.
     #[test]
     fn the_aerial_view_has_converged_at_the_shipped_size() {
         let mut printed = String::new();

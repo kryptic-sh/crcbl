@@ -24,8 +24,8 @@
 //! plain store: a second dispatch over the same rows would erase the first's
 //! instead of adding to it. It also pays the `groupshared` tree reduction once
 //! rather than once per producer, and it keeps a row a function of one dispatch
-//! — `docs/backlog.md`'s survey constraint C2, which no accumulation across
-//! dispatches could hold.
+//! — `docs/notes/rendering.md`'s survey constraint C2, which no accumulation
+//! across dispatches could hold.
 //!
 //! # [`RSM_SIDE`](crate::probe_gather::RSM_SIDE) is one constant, and it arrives
 //! in the shader as data
@@ -42,7 +42,7 @@
 /// **Small on purpose, because every probe gathers every texel every frame.**
 /// That is what makes the sample pattern *the image*: neither shader maps a
 /// probe to a subset of the map, so there is no mapping to transcribe and no
-/// history to carry — `docs/backlog.md`'s survey constraint C2 holds by
+/// history to carry — `docs/notes/rendering.md`'s survey constraint C2 holds by
 /// construction. The price is quadratic in this number and linear in the probe
 /// count, which is why it is 64 and not 256.
 ///

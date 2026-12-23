@@ -198,10 +198,11 @@ impl crcbl::ui::DebugModule for Paths {
 /// [`crate::bounce`] places everywhere else on that face, and the brass block,
 /// whose roughness is above [`crcbl::shaders::ssr::ROUGHNESS_CUTOFF`], takes
 /// that volume directly without marching at all. What is left to say on the
-/// screen is what that environment *is*: one bounce of the sun off whatever the
-/// map saw, blurred into a probe grid, and the only answer there is for anything
-/// the frame cannot see. Ray tracing is what replaces it,
-/// and the `paths` section's `ray tracing` row is where that is named.
+/// screen is what that environment *is*: one bounce of the sun, the lamp and
+/// the downlight off whatever their maps saw, blurred into a probe grid, and the
+/// only answer there is for anything the frame cannot see. Ray tracing is what
+/// replaces it, and the `paths` section's `ray tracing` row is where that is
+/// named.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Unbuilt;
 

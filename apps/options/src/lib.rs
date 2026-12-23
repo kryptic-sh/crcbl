@@ -35,9 +35,8 @@
 //! the engine's confirm prompt. Under `F3`, the
 //! debug panel shows the settings file as it stands — every key in it, owned by
 //! a row here or not ([`view`]). What is **not**
-//! here is the rest of the video half and the graphics tiers — which
-//! `docs/backlog.md` carries, along with why each of the remaining video keys
-//! is harder than these.
+//! here is a row for the video keys nothing reads yet, `resolution` among them:
+//! `docs/backlog/rendering-quality-preset-rows.md` lists them.
 //!
 //! Behind the `CONTROLS` row is a page of key binds ([`controls`]): choose an
 //! action, press the input, and the rebind is kept in the player's profile

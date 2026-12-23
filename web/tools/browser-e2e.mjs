@@ -4128,7 +4128,7 @@ const consoleLines = [];
 // last check, so a job the runner kills — a `timeout-minutes` cap firing — used
 // to leave the screenshot and nothing else, and where it stopped could not be
 // recovered from the artifact or from the step log, which flushes nothing
-// either. `docs/backlog.md`'s shard entry is the case: three runs in five have
+// either. shard was the case: three runs in five
 // died at the cap with no evidence of what they were doing.
 //
 // This one is appended per line and named without the adapter mode, because a

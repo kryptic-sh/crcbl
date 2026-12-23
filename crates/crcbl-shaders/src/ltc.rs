@@ -1022,8 +1022,8 @@ mod tests {
     /// three-parameter linear transform of a cosine cannot follow, and the
     /// disagreement on the lobe's shoulder is tens of per cent. That is the
     /// paper's own trade — its error norm weights the peak, where a highlight
-    /// is — and it is recorded in `docs/backlog.md` with these numbers rather
-    /// than absorbed into one loose bound.
+    /// is — and it is recorded in `docs/notes/rendering.md` with these numbers
+    /// rather than absorbed into one loose bound.
     ///
     /// Measured over the probes below: 0.037, 0.156 and 0.394 in the order the
     /// rows appear. Each bound is a little over its measurement.

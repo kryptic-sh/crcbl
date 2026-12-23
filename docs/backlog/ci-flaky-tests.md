@@ -39,6 +39,9 @@ Re-run only the failed job; treat a second failure on the same commit as real.
   reached tick 600 with the pinned hash, so a missed deadline, and a green run
   of 2026-12-23 spent 166 s of `POLL_WALL_CAP_MS` on that check), and the
   Windows probe page never becoming ready (run 38479086250).
+- **shard's gameplay waits** timed out once in the browser (PR #18, 2026-09-11)
+  and passed on the retry. The job has been split into check groups since;
+  unexplained.
 - **A grass frame hung Metal's paravirtual device** (run 36652393660,
   `kIOGPUCommandBufferCallbackErrorHang`), which no deadline changes. If it
   recurs, split the frame's submission; a smaller field means re-measuring the

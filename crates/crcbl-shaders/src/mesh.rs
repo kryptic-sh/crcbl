@@ -990,9 +990,10 @@ impl FrameUniforms {
     /// stages emit the two clip positions the subtraction needs.
     ///
     /// **It is the motion-vector target's only observer today.** Nothing reads
-    /// the attachment yet — TAA (`docs/backlog.md`) is the first
-    /// pass that will — so this view is what says the subtraction is the right
-    /// one, and `crates/crcbl/tests/mesh_e2e/motion.rs` is what reads it.
+    /// the attachment yet — TAA
+    /// (`docs/backlog/rendering-temporal-passes.md`) is the first pass that
+    /// will — so this view is what says the subtraction is the right one, and
+    /// `crates/crcbl/tests/mesh_e2e/motion.rs` is what reads it.
     ///
     /// `crcbl_render::ForwardRenderer::set_motion_view` is what writes it.
     pub const MOTION_VIEW_ON: f32 = 5.0;

@@ -48,15 +48,16 @@
 //! share, by zeroing the probe rows and reading the difference at
 //! [`MIRROR_MISSES`], [`MIRROR_FOOT`] and [`BRASS_AT`]. That the environment is
 //! a probe volume rather than a trace is what the debug panel says on a row of
-//! its own, and `docs/backlog.md` carries the remaining work.
+//! its own; ray-traced reflections are
+//! `docs/backlog/rendering-reflection-rungs.md`'s rung 4.
 //!
 //! **The room bounces the sun**, and the renderer is the whole of how:
 //! [`crate::bounce`] places the irradiance volume [`room`] hands over and leaves
 //! every row at zero, and `ProbeUpdate::EveryFrame` on it has the reflective
-//! shadow map refill those rows each frame from the sun's first bounce off
-//! whatever is actually standing in the room. It is one bounce and the sun's
-//! alone — a torch or a lamp lends the volume nothing — which is what
-//! `docs/backlog.md` carries the remaining work on.
+//! shadow map refill those rows each frame from the first bounce off whatever
+//! is actually standing in the room. It is one bounce, of the sun and of each
+//! shadowed point and spot light;
+//! `docs/backlog/rendering-probe-traced-updater.md` is the other producer.
 //!
 //! Neither is faked. A fixture whose job is showing what the renderer does must
 //! not flatter it.
@@ -1072,8 +1073,9 @@ impl View {
     /// either integrator down to the bit — a zero density gives every froxel a
     /// transmittance of one and no radiance. The air this room *could* have, and
     /// what it puts in the frame, is `apps/lantern/tests/golden.rs`'s `AIR` and
-    /// the two arms that switch its scattering on and off; `docs/backlog.md`
-    /// carries why it is a test's air rather than the room's.
+    /// the two arms that switch its scattering on and off;
+    /// `docs/backlog/rendering-volumetric-gaps.md` carries why it is a test's
+    /// air rather than the room's.
     ///
     /// The monitor does not ask, and that is the same judgement
     /// [`MONITOR_STACK`] makes about reflections: a render-to-texture view about
@@ -1348,10 +1350,10 @@ const SPOT_COLOR: Vec3 = Vec3::new(0.72, 0.82, 1.0);
 /// picture until something stands in the cone to be one. [`SPOT_LIT`] and
 /// [`SPOT_SHADOWED`] are where the difference is read.
 ///
-/// It is also not in the probe volume [`crate::bounce`] places: the updater that
-/// fills those rows gathers the sun's first bounce and nothing else — so the
-/// pool below is direct light with no indirect term of its own, exactly as the
-/// lamp's pool is.
+/// It is in the probe volume [`crate::bounce`] places too: the updater that
+/// fills those rows gathers every shadowed punctual light's first bounce beside
+/// the sun's, this cone's and [`lamp`]'s, so the pool below lends the room an
+/// indirect term.
 ///
 /// A static light rather than a second moving one: a golden is worth comparing
 /// only at a time both runs agree on, and a cone that stood still is one whose

@@ -1,0 +1,27 @@
+# Ambient occlusion: unswept bounds and unheld views
+
+2026-09-03
+
+- Only `the_tangential_occlusion_line_does_not_step` reads what ships: every
+  other test in `forward_e2e/occlusion.rs` runs at `Knobs::SPARSE`, so
+  `MAX_HALO`, `MIN_SWING`, `MIN_TECHNIQUE_GAP` and the terracing, intensity and
+  radius bounds describe a picture no player gets. Re-sweep at the shipped
+  counts.
+- The step measure counts two levels or more, so a line that shifted by a
+  constant, or wandered at one level, passes.
+- `Scene::Ao` has no open flat surface turned away from the frame's centre, so
+  it cannot see the tilt-sign vignette; only the probe test would.
+- **The low tier's scalar pass is not chosen.** `r_ssao_technique` (`gtao` or
+  `hemisphere`) has no settings key. The input is the two techniques' cost where
+  the low tier runs, lavapipe and a browser (lantern, the `ssao*` rows). Only an
+  RX 7900 XTX has priced both: `ssao` 0.209 ms shipped against 0.054 ms with
+  `hemisphere`, shard at 1080p, 2026-09-30
+  ([rendering notes](../notes/rendering.md)).
+- **Alcove's seam, far side:** only the gather is split, so both blurs and the
+  upsample take the console's depth tolerance on both sides
+  (`SEAM_BLOCK_RESIDUE` bounds it). Splitting the filters costs two more
+  scissored marches; accepting it is what happens today.
+- No bent-direction pose witnesses the reflections plan's escalation clause (it
+  needs an occluder within one radius behind a silhouette), and
+  `run-alcove-views.sh` holds neither `--camera` nor the `--force-*` flags (read
+  the `[HUD]` line).

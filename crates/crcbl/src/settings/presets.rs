@@ -33,7 +33,7 @@
 //! and light budget, the probe volume's levels and ray tracing. Contact shadows
 //! are covered through their [`TIER_VIDEO_KEYS`] switch, off on the two
 //! cheapest tiers. A preset writes what it can and is silent about the rest;
-//! `docs/backlog.md` carries the list.
+//! `docs/backlog/rendering-quality-preset-rows.md` carries the list.
 //!
 //! **The effect switches a player turns off are not tier items**, fog and
 //! contact shadows excepted: shadows, ambient occlusion, reflections, bloom and

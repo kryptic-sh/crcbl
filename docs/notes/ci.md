@@ -5,8 +5,7 @@ considered and declined, and lessons. Open work lives in `docs/backlog.md`.
 
 ### The browser gate's cap says "out of time", never "too slow" (2026-08-28)
 
-Record; the work this entry still owes is in `docs/backlog.md` under this
-heading.
+What is left is in [CI speed](../backlog/ci-speed.md).
 
 **The sum is fixed; the instrument is not.** The Pages workflow's fourteen Linux
 demo gates were steps of the `build the demo site` job, run serially because

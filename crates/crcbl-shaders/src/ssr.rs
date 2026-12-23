@@ -45,7 +45,7 @@ pub const PARAMS_SIZE: usize = 64 + 64 + 64 + crate::probe::PROBE_VOLUME_SIZE + 
 /// 0.55 would take `UNTINTED` in as well, because no monotone ramp passes 0.55
 /// and stops at 0.5 — and that costs the unconditional claim the assertion below
 /// makes. It is a change of blast radius rather than of filtering, and
-/// `docs/backlog.md` carries it as the slice that owns the decision.
+/// `docs/notes/rendering.md` records it as a slice with its own decision.
 pub const ROUGHNESS_CUTOFF: f32 = 0.5;
 
 /// The widest block of scene pixels, on either axis, one invocation of the

@@ -19,6 +19,8 @@ deletes its file and its line.
 - [Skinning: a retained skin-binding API](skinning-retained-bindings.md)
 - [Published crates' tests read files outside their package](tests-reading-outside-their-package.md)
 - [The Windows machine has no D3D12 debug layer](windows-graphics-tools.md)
+- [Shadow cadence on the low tier: decided, not built](rendering-shadow-cadence-low-tier.md)
+- [Temporal passes: may a frame depend on the frames before it?](rendering-temporal-goldens.md)
 
 ## Next
 
@@ -52,6 +54,24 @@ deletes its file and its line.
 - [Upscale and SSAO upsample on an iGPU's low tier](upscale-ssao-igpu-cost.md)
 - [Water rung 1: artefacts and what no frame has drawn](water-still-pool-gaps.md)
 - [Wind: only grass reads the field](wind-field-gaps.md)
+- [TAA, temporal SSR and the motion target's consumers are unbuilt](rendering-temporal-passes.md)
+- [Planar and cone-traced reflections are unbuilt](rendering-reflection-rungs.md)
+- [Reflections: air, fog, the off switch and checks that are missing](rendering-reflections-gaps.md)
+- [MSAA rungs are unbuilt; what CMAA2 left](rendering-antialiasing-gaps.md)
+- [Colour grading, depth of field and lens artefacts are unbuilt](rendering-colour-grading-and-lens.md)
+- [Pass fusion is unbuilt; auto-exposure's gaps](rendering-pass-fusion-and-exposure.md)
+- [Bent normals: the channel change and GTSO are decided and unbuilt](rendering-ao-bent-normals.md)
+- [Ambient occlusion: unswept bounds and unheld views](rendering-ao-test-gaps.md)
+- [Volumetric fog: gaps, and froxel rungs 3 and 4](rendering-volumetric-gaps.md)
+- [Area lights: shapes, shadows and antialiasing](rendering-area-light-gaps.md)
+- [Atmosphere: the sun disc, the sweep and what no test reads](rendering-atmosphere-gaps.md)
+- [Probe volume: the scroll, recapture and visibility gaps](rendering-probe-scroll-and-capture.md)
+- [Probe volume: the traced updater and relocation are unbuilt](rendering-probe-traced-updater.md)
+- [Contact shadows are built and parked outside the default stack](rendering-contact-shadows.md)
+- [Shadow atlas: tile size, demotion and filter gaps](rendering-shadow-atlas-gaps.md)
+- [Alpha-mask and double-sided materials: what is not built or drawn](rendering-material-mode-gaps.md)
+- [Mip chains are built with each host's `powf`](rendering-mip-chain-powf.md)
+- [Quality settings: unread keys and tier rows without a knob](rendering-quality-preset-rows.md)
 
 ## GPU backends
 
@@ -110,6 +130,7 @@ deletes its file and its line.
 - [Panels and popups: what is missing or unverified](shell-panels-popups-gaps.md)
 - [Platform paths no test or machine has run](shell-platform-coverage.md)
 - [X11: what the RandR `Connection` left](x11-randr-connection-leftovers.md)
+- [`WindowState::visible` is true before an X11 window is mapped](shell-window-visible-before-map.md)
 
 ## Assets and images
 
@@ -128,6 +149,7 @@ deletes its file and its line.
 - [A lost or switched output device is never recovered](audio-output-device-loss.md)
 - [crcbl-mixer: macOS backend and unverified paths](mixer-macos-and-unverified.md)
 - [Audio: unpriced candidates](perf-candidates-audio.md)
+- [`AudioEvent` carries no bus](audio-event-has-no-bus.md)
 
 ## Networking
 
@@ -136,6 +158,10 @@ deletes its file and its line.
 ## Web
 
 - [The JavaScript syntax check checks almost nothing](web-js-syntax-check.md)
+- [A browser cannot copy or paste](web-clipboard.md)
+- [The jobs gate's `no-init-tls` red check can still pass](web-jobs-gate-can-miss-tls-sabotage.md)
+- [quarry stops drawing after a blur on a Mac, and `probe-macos` is off](web-quarry-stops-drawing-on-mac.md)
+- [WebGPU: render behaviour no gate reads](web-unread-render-checks.md)
 
 ## CI and release
 
@@ -154,9 +180,11 @@ deletes its file and its line.
 - [Simulation and sample draws: unpriced candidates](perf-candidates-sim-samples.md)
 - [Blessing Quarry's goldens writes one over another](quarry-bless-overwrites-golden.md)
 - [Tumble: the rooms and checks not built](tumble-unbuilt-scope.md)
+- [Sundial: shadow claims no arm reads](sundial-shadow-test-gaps.md)
 
 ## Tooling and docs
 
 - [`crcbl-error`: compile gaps against `thiserror`](crcbl-error-gaps-against-thiserror.md)
 - [What the whole-codebase reviews did not read](review-coverage-gaps.md)
 - [Stale comments and one rename that waits for a shader edit](stale-source-comments.md)
+- [Debug console and autoexec: gaps](tooling-console-gaps.md)

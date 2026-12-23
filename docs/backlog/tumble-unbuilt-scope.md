@@ -7,8 +7,8 @@
 
 - **Wind tunnel** (spheres under a drag provider) and **Galton board** (balls
   through pegs into bins, the histogram against the binomial curve).
-- **No golden frame per scene** (no `apps/tumble/tests`); the native hash test
-  and the browser gate prove the simulation, not the picture.
+- **No golden frame per scene** (tumble has no tests directory); the native hash
+  test and the browser gate prove the simulation, not the picture.
 - **Milestone 8, "Pit":** endless spawning and despawn past a shown radius,
   spawn and despawn rates, thread-count and SIMD hash checks, and the most live
   bodies held inside a 60 Hz tick, natively and in the browser; waits on contact

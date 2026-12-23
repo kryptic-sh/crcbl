@@ -33,8 +33,8 @@
 //! they are the two that do not write their keys: a step hands the key to the
 //! loop, which applies it live and holds it on the engine's confirm prompt,
 //! and the key reaches the file only when the player keeps it — see
-//! [`crcbl::settings::confirm`]. Resolution is not here, and
-//! `docs/backlog.md` says why.
+//! [`crcbl::settings::confirm`]. Resolution is not here: nothing reads the key
+//! yet (`docs/backlog/rendering-quality-preset-rows.md`).
 //!
 //! **Only the frame ceiling applies as it moves.** Menu reconciliation queues
 //! its pending value during `draw_menu`, after that frame's pending-limit drain;

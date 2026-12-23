@@ -1213,9 +1213,10 @@ impl Device for WebGpuDevice {
     /// refused". Running the seam's ceiling against that number would refuse
     /// every anisotropy above one and make anisotropic filtering permanently
     /// unreachable on this backend; `webgpuMaxAnisotropyFor` passes the ask to
-    /// `createSampler` and lets the device clamp instead. `docs/backlog.md`,
-    /// under "Anisotropy: the limit says one, the replayer passes more
-    /// through", records that refusal as considered and declined.
+    /// `createSampler` and lets the device clamp instead.
+    /// `docs/notes/browser.md`, under "Anisotropy: the limit says one, the
+    /// replayer passes more through", records that refusal as considered and
+    /// declined.
     ///
     /// So an anisotropy above the reported limit is accepted here and what the
     /// device does with it is the device's answer. Nothing in this backend

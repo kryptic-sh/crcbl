@@ -685,9 +685,9 @@ Record; the plan was built. It specified a Source-engine-style console
 (`ConVar`, `ConCommand`, `help`, `find`, tab completion) in every game and every
 build: opened with the backtick, drawn over the top of the frame, showing the
 lines the engine logs, with every setting a variable it prints and sets. What it
-left open is in `docs/backlog.md` under _What the deleted 52-debug-console plan
-left unbuilt_, _What the start-up autoexec left uncovered_ and the two
-touch-console entries.
+left open is in [console gaps](../backlog/tooling-console-gaps.md),
+[the web clipboard](../backlog/web-clipboard.md) and, in `docs/backlog.md`, the
+two touch-console entries.
 
 Code comments cite the plan's **decisions** and **delivery slices** by number —
 "debug-console decision 3", "debug-console slice 8". Both numberings are kept
@@ -880,8 +880,8 @@ state before the restore.
 
 Every delivery slice in the table above landed, `Flags::SIM` last (2026-10-03).
 What follows is what those slices left as limits rather than fixed — each stated
-in the code as well as here. The open work they left is in `docs/backlog.md`
-under _What the deleted 52-debug-console plan left unbuilt_.
+in the code as well as here. The open work they left is in
+[console gaps](../backlog/tooling-console-gaps.md).
 
 What slice 1 left as limits rather than fixed, each stated in the code:
 

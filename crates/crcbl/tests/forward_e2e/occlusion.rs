@@ -920,8 +920,8 @@ fn across_edge(x: u32, y: u32) -> i64 {
 /// Where [`longest_run`] is the radial one. A line whose true answer is a smooth
 /// ramp has no runs worth counting and no pair worth calling a cliff — what a
 /// slice count too small to cover the directions leaves is a step between one
-/// tile phase and the next, and `docs/backlog.md`'s claim about the higher rung
-/// is in exactly those terms: that it removes **every sharp edge**.
+/// tile phase and the next, and the claim about the higher rung is in exactly
+/// those terms: that it removes **every sharp edge**.
 ///
 /// **The count is the number that carries the signal**, and the maximum is
 /// reported beside it. An 8-bit channel holding a slowly-varying quantity steps
@@ -2269,8 +2269,8 @@ fn the_cheap_tier_occludes_the_band_and_reports_no_direction() {
 /// Two things, and both are about the shipping configuration being *no worse
 /// than it is*: the line's largest step between neighbours, and its
 /// peak-to-peak. Neither is a claim that the rung is affordable — that is a
-/// tier's decision and lives in `docs/backlog.md` — so the four configurations
-/// are timed and printed rather than compared for speed.
+/// tier's decision (`docs/backlog/rendering-ao-test-gaps.md`) — so the four
+/// configurations are timed and printed rather than compared for speed.
 ///
 /// The third assertion is the one the rung rests on: **the counts that ship must
 /// measure flatter than the shader's floor slice count at the same blur count.**
@@ -2403,8 +2403,8 @@ fn the_tangential_occlusion_line_does_not_step() {
         "`r_ssao_slices` defaults to the shader's floor slice count, so the row this test \
          calls what ships is the row it calls `blurred_twice`, and the rung's own assertion \
          below would compare a measurement with itself. Either the default was reverted, or \
-         the rung the sweep in `docs/backlog.md` was taken for no longer describes what a \
-         player gets."
+         the rung the sweep in `docs/notes/rendering.md` was taken for no longer describes \
+         what a player gets."
     );
     assert!(
         lines
@@ -2732,10 +2732,10 @@ fn the_reconstruction_does_not_halo_a_silhouette_down_a_column() {
 ///
 /// `ssao_upsample.slang`'s `ao_intensity` is the last thing the occlusion chain
 /// does: the reconstructed visibility raised to `camera.params.z`, before
-/// `mesh.slang` tints it. `docs/backlog.md` is where the knob is argued for —
-/// the multi-bounce tint narrowed the contrast of every occluded surface, and a
-/// power is what lets a frame ask for more occlusion than the horizon integral
-/// measured rather than only less.
+/// `mesh.slang` tints it. `docs/notes/rendering.md` is where the knob is argued
+/// for — the multi-bounce tint narrowed the contrast of every occluded surface,
+/// and a power is what lets a frame ask for more occlusion than the horizon
+/// integral measured rather than only less.
 ///
 /// # What is asserted, and why a direction is not enough
 ///
@@ -2898,7 +2898,7 @@ fn the_ao_intensity_scales_the_reconstructed_occlusion() {
         "the curve runs the wrong way: intensity {min} moved the darkest column {a:+.0} levels \
          and {max} moved it {b:+.0}. The channel carries visibility, so an exponent over one must \
          darken it and one under it must lighten — a knob that can only lighten is the blend \
-         towards unoccluded `docs/backlog.md` refuses.",
+         towards unoccluded `docs/notes/rendering.md` refuses.",
         min = swings[0].0,
         max = swings[1].0,
         a = swings[0].1,

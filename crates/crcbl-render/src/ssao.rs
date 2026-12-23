@@ -50,13 +50,12 @@
 //!
 //! # The higher rung, and why it is two switches
 //!
-//! `docs/backlog.md` records banding along the **tangential** axis, which is a
-//! shortage of distinct slice planes rather than of steps along one: the raw
-//! channel's neighbourhood carries eight plane orientations at the shipping
-//! count, whatever the blur then does with it. [`r_ssao_slices`] is what buys
-//! more of them — `shaders/ssao.slang`'s `SLICE_COUNT_MAX` has the arithmetic —
-//! and [`r_ssao_blur_passes`] is what widens the footprint they are averaged
-//! over.
+//! Banding along the **tangential** axis is a shortage of distinct slice planes
+//! rather than of steps along one: the raw channel's neighbourhood carries
+//! eight plane orientations at the shipping count, whatever the blur then does
+//! with it. [`r_ssao_slices`] is what buys more of them —
+//! `shaders/ssao.slang`'s `SLICE_COUNT_MAX` has the arithmetic — and
+//! [`r_ssao_blur_passes`] is what widens the footprint they are averaged over.
 //!
 //! **Two switches and not one**, because they are two different purchases: the
 //! slices are arithmetic and texture fetches inside one pass, and a second blur
@@ -92,10 +91,10 @@
 //! the chain and before `mesh.slang` tints it.
 //!
 //! **A power and not a blend towards one**, which is what lets it ask for
-//! *more* occlusion than the integral found: `docs/backlog.md` records the
-//! multi-bounce tint narrowing the contrast of every occluded surface, and a
-//! blend could only weaken it further. The default is the exponent that changes
-//! nothing, so this switch too leaves the frame every golden was blessed at.
+//! *more* occlusion than the integral found: the multi-bounce tint narrows the
+//! contrast of every occluded surface, and a blend could only weaken it
+//! further. The default is the exponent that changes nothing, so this switch
+//! too leaves the frame every golden was blessed at.
 //!
 //! # The technique is the switch that changes the shader
 //!
@@ -144,10 +143,10 @@
 //! [`r_ssao_slices`], [`r_ssao_blur_passes`] and [`r_ssao_bent_normals`]. The
 //! rest — the technique, the split, the intensity and the radius — have no key,
 //! so they stay what they are: variables declared beside the pass that reads
-//! them, the way `crate::debug_draw`'s switch is. What a tier should spend on
-//! them is `docs/backlog.md`'s, and so is the open question a `VIDEO_KEYS` row
-//! would answer: a preset clears an effect by writing that effect's key, so a
-//! knob a preset selects needs a row of its own.
+//! them, the way `crate::debug_draw`'s switch is. Which technique the low
+//! tier takes is open (`docs/backlog/rendering-ao-test-gaps.md`): a preset
+//! clears an effect by writing that effect's key, so a knob a preset selects
+//! needs a row of its own.
 
 use crcbl_hal::{
     BindGroupEntry, BindGroupHandle, BindGroupLayoutDesc, BindGroupLayoutEntry,

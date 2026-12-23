@@ -13,5 +13,8 @@ Left by the port of the September campaign and the GPU upload heap.
   heap, Intel or NVIDIA on D3D12, and whether Slang's extra threadgroup arrays
   in the exposure histogram's `clearMain` and `reduceMain` cost occupancy on
   Apple GPUs.
+- **Feature costs never priced:** the specular antialiasing term, the area-light
+  branch in a scene without one, and contact shadows and the aerial composite in
+  a browser.
 - **No test:** the `UPLOAD` heap fallback, the `combined` fixture's move+refit
   and query split, and `StartError::Pool`.

@@ -303,8 +303,9 @@ met by `par_for` alone, without a parallel ECS schedule.
 The plans for viewer (05), quarry (14), sundial (18), alcove (19) and options
 (20) were deleted on 2026-09-24 with most of each one built. What they still owe
 is in `docs/backlog.md`: viewer's and quarry's under their own headings in _The
-sample plans — what they still owe_; sundial's under _What sundial still owes_;
-alcove's under _What alcove's bent-direction view did not cover_; options' under
+sample plans — what they still owe_; sundial's in
+[its shadow tests](../backlog/sundial-shadow-test-gaps.md); alcove's in
+[the AO tests](../backlog/rendering-ao-test-gaps.md); options' under
 _`apps/options` — what the first slice left_. Sundial's and alcove's ray-traced
 rungs are one engine gap with lantern's, under _Ray tracing and the acceleration
 structures are unbuilt_. Each sample's gate and what it proves stay in the

@@ -842,8 +842,8 @@ pub trait Device: core::fmt::Debug + crate::threading::HalThreadSafe {
     /// — [`SamplerDesc::check_anisotropy_ceiling`] — on every backend **except
     /// `crcbl-webgpu`**, which reports that limit as `1.0` to mean "no ceiling
     /// this backend can guarantee" rather than "more than one is refused". See
-    /// that method's own docs, and the backlog entry "Anisotropy: the limit
-    /// says one, the replayer passes more through".
+    /// that method's own docs, and `docs/notes/browser.md`, "Anisotropy: the
+    /// limit says one, the replayer passes more through".
     fn create_sampler(&self, desc: &SamplerDesc<'_>) -> Result<SamplerHandle, HalError>;
 
     /// Destroys a sampler.

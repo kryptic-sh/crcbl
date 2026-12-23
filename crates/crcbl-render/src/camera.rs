@@ -582,8 +582,8 @@ pub struct Fog {
     /// source and a zero adds nothing. A light's glow is evaluated once per
     /// froxel, at its slice's midpoint, and occluded by the light's own shadow
     /// tiles where its row names them. What the midpoint misses — a small light
-    /// in a long far slice — is in `docs/backlog.md` under _The froxel column
-    /// casts its shaft_.
+    /// in a long far slice — is in
+    /// `docs/backlog/rendering-volumetric-gaps.md`.
     pub light_scattering: f32,
     /// How the medium redistributes what it scatters: positive forward, zero
     /// evenly, negative back.

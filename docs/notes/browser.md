@@ -5,7 +5,7 @@ considered and declined, and lessons. Open work lives in `docs/backlog.md`.
 
 ## What the atmosphere shipped without (2026-09-05)
 
-Decision record; the decision is in `docs/backlog.md`.
+What is left is in [atmosphere gaps](../backlog/rendering-atmosphere-gaps.md).
 
 - **Neither mirror scene is on the browser gate's excuse list, and that is a
   measurement.** `./web/run-render-harness-e2e.sh --expect-fail ssr,ui` was run
@@ -88,9 +88,6 @@ drives every control `web/pages/alcove.html` offers and reads each one off
 made a step of the gate.
 
 ### shard runs at 98x in a browser and nothing has profiled it (2026-08-28)
-
-Record; the work this entry still owes is in `docs/backlog.md` under this
-heading.
 
 **The harness half of this is shipped and green.** `until()` defaulted to an
 unscaled 90-second ceiling while every other budget in

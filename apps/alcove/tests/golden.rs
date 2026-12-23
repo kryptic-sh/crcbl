@@ -838,8 +838,8 @@ const SEAM_BLEED: u32 = 12;
 /// **The seam runs the console's gather on the left and the shipped one on the
 /// right, to the column.**
 ///
-/// The comparison the whole feature exists for, and the end-to-end check
-/// `docs/backlog.md` asked for: `crcbl-render`'s own tests show two gather passes
+/// The comparison the whole feature exists for, and its end-to-end check:
+/// `crcbl-render`'s own tests show two gather passes
 /// with two scissor rectangles recorded, which is not the same as showing that
 /// the pixels either side of the line came from different pipelines.
 ///
@@ -937,23 +937,23 @@ const SEAM_MOVED_RADIUS: f32 = 1.0;
 /// **Measured, and it is not slack.** Moving the technique leaves the far side
 /// exact — that is what the test above asserts — while moving the *radius*
 /// leaves a residue of a fraction of a code on the far side and none at all on
-/// the near one. Why the two sides are not symmetric was not chased down; it is
-/// in `docs/backlog.md`. The worst column seen is 0.4479 on lavapipe and 0.4167
-/// on radv, and the bound is a loose ceiling over both — the assertion with
-/// teeth is the per-column one beside it, which holds every far-side column
-/// closer to the shipped block than to the moved one.
+/// the near one, because only the gather is split: both blurs and the upsample
+/// take the console's depth tolerance on both sides
+/// (`docs/backlog/rendering-ao-test-gaps.md`). The worst column seen is 0.4479
+/// on lavapipe and 0.4167 on radv, and the bound is a loose ceiling over both —
+/// the assertion with teeth is the per-column one beside it, which holds every
+/// far-side column closer to the shipped block than to the moved one.
 const SEAM_BLOCK_RESIDUE: f32 = 1.0;
 
 /// **The seam reads the console's uniform block on the left and the shipped one
 /// on the right.**
 ///
-/// The sibling of the test above and not a duplicate of it. `docs/backlog.md`
-/// records that `crcbl-render`'s own coverage can see which *pipeline* each
-/// march ran — the reference backend records a pipeline as itself — and cannot
-/// see which *buffer* it bound, because a bind group is recorded as a handle and
-/// a layout. Moving the technique, as the test above does, moves the pipeline.
-/// This one holds the technique still and moves [`SEAM_MOVED_RADIUS`], which
-/// lives only in the block, so the two sides can differ for exactly one reason.
+/// The sibling of the test above and not a duplicate of it. `crcbl-render`'s
+/// own coverage sees which *pipeline* each march ran, and this is the picture's
+/// answer to which *buffer* it bound. Moving the technique, as the test above
+/// does, moves the pipeline. This one holds the technique still and moves
+/// [`SEAM_MOVED_RADIUS`], which lives only in the block, so the two sides can
+/// differ for exactly one reason.
 ///
 /// The far side is held to a bound rather than to equality, and the near side to
 /// equality; [`SEAM_BLOCK_RESIDUE`] says why and what was measured. Neither half

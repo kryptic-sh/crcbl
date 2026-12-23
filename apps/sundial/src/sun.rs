@@ -123,12 +123,12 @@ pub const SCRUB_STEP: u64 = SWEEP_TICKS / 60;
 /// of the sun's arc, which is the brightest the fixture ever gets.
 ///
 /// **The atmosphere took that headroom back and this number was not moved to
-/// recover it**, which is a live gap rather than a decision — `docs/backlog.md`
-/// carries it with the measurements. Under `TonemapCurve::Clamp` at
-/// `NOON_TICK`, which is the only place a golden reads a code value, that
-/// pavement now sits at the top of the range: the sky's own ambient is added to
-/// the direct term and the sum clips. The frames the sample ships are drawn
-/// through the ACES fit and are nowhere near it.
+/// recover it.** Under `TonemapCurve::Clamp` at `NOON_TICK`, which is the only
+/// place a golden reads a code value, that pavement now sits at the top of the
+/// range: the sky's own ambient is added to the direct term and the sum clips,
+/// so the acne pair's steep control reads at `tests/golden.rs`'s `STEEP_TICK`
+/// instead. The frames the sample ships are drawn through the ACES fit and are
+/// nowhere near it.
 const INTENSITY: f32 = 1.4;
 
 /// The sun's colour at the top of its arc.

@@ -24,15 +24,14 @@
 //! permits; the `sin`, `cos` and square root the integrator takes are spent
 //! once, here, on one machine — [`crate::dfg`]'s argument, unchanged.
 //!
-//! [`prefiltered_radiance`] is the sum above on the CPU, and is what the
-//! shader term will owe agreement with.
+//! [`prefiltered_radiance`] is the sum above on the CPU, and the shader's sum
+//! is held to it.
 //!
-//! # What is here, and what the rung still owes
+//! # What reads it
 //!
-//! The table, its integrator, its sampler and the sum. The image upload, the
-//! shader's specular ambient term that reads it beside the `DFG` pair, and the
-//! goldens that move when a sky lights a metal are the rung's next slice;
-//! `docs/backlog.md` carries them.
+//! `crcbl_render::ssr` uploads the table, and `ssr.slang`'s miss fallback reads
+//! it at the surface's roughness and scales the result by [`crate::dfg`]'s
+//! pair.
 //!
 //! Regenerate or verify with the tool that owns it:
 //!

@@ -349,7 +349,7 @@ impl MaterialTable {
     /// insert or rewrite — which is why this is a documented precondition rather
     /// than a guard. The fix, if a caller ever needs one, is a renderer-side
     /// re-key over the live instances rather than anything this type can do
-    /// alone; `docs/backlog.md` carries it.
+    /// alone; `docs/backlog/rendering-material-mode-gaps.md` carries it.
     ///
     /// # Errors
     ///

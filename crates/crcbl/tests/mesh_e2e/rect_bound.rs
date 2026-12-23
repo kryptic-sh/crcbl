@@ -9,7 +9,7 @@
 //!
 //! `light_cluster.slang`'s `KIND_RECT` says a rectangle is "culled as a sphere
 //! and nothing more", and argues that a bound tight to the rectangle's own
-//! plane would buy only "froxels behind a panel". `docs/backlog.md` carries the
+//! plane would buy only "froxels behind a panel". The backlog once carried the
 //! opposite reading: that a long thin strip is bounded by a sphere that "fits
 //! it loosely and reaches more froxels than it lights", wastefully "in
 //! proportion to the aspect ratio". Both were plausible and neither had a

@@ -412,7 +412,7 @@ fn an_emissive_material_adds_its_radiance_and_scales_nothing() {
 /// — so with them on, the value in the target is the fogged radiance plus an
 /// unfogged reflection, and no exact relation between two densities survives
 /// that. That ordering is a real gap rather than a test convenience, and
-/// `docs/backlog.md` carries it.
+/// `docs/backlog/rendering-reflections-gaps.md` carries it.
 fn fogged_cube_hdr(fog: Fog) -> HdrTarget {
     fogged_cube_hdr_via(fog, false)
 }
@@ -746,7 +746,7 @@ fn the_froxel_volume_is_exactly_the_identity_at_zero_density() {
 /// At this fixture's extent the grid is four tiles by three, which is about as
 /// coarse as it ever gets — [`FROXEL_TRACKS`] is what that measures out to, and
 /// it is measured rather than chosen. Rung 3's filtered lookup is what shrinks
-/// it; see `docs/backlog.md`'s _Froxel rungs 3 and 4_.
+/// it; see `docs/backlog/rendering-volumetric-gaps.md`.
 ///
 /// The relation is checked on the *transmittance* rather than on the radiance,
 /// for `doubling_the_fog_density_squares_the_transmittance`'s reason: green is

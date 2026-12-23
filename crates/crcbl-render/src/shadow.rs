@@ -780,7 +780,7 @@ pub const fn tile_span(light: &Light) -> usize {
         // never sees a zero-length run. The zero is what a rectangle's span
         // actually is rather than a placeholder — an area light has no single
         // view to render a map from, and giving it one is a rung of its own that
-        // `docs/backlog.md` carries.
+        // `docs/backlog/rendering-area-light-gaps.md` carries.
         Light::Rect(_) => 0,
     }
 }
@@ -1057,7 +1057,8 @@ fn can_be_shadowed(light: &Light) -> bool {
         // A rectangle radiates from a surface rather than from a point, so
         // there is no single centre of projection a shadow map could be
         // rendered from. An area light's shadow is a rung of its own, and
-        // `docs/backlog.md` records that it is not built.
+        // `docs/backlog/rendering-area-light-gaps.md` records that it is not
+        // built.
         Light::Rect(_) => false,
     }
 }
@@ -1162,7 +1163,8 @@ const HOLD_RATIO: f32 = 1.25;
 /// frame shrinks. At the 256×192 every golden in this tree is blessed at, it
 /// demotes every punctual light in the tree, `apps/lantern`'s pair included.
 /// Shipping it is a re-bless of every punctual shadow golden, which is a
-/// measurement rung rather than this one; `docs/backlog.md` carries it.
+/// measurement rung rather than this one
+/// (`docs/backlog/rendering-shadow-atlas-gaps.md`).
 ///
 /// Measured against the tree's own fixtures, as this metric is independent of
 /// the extent they are rendered at:

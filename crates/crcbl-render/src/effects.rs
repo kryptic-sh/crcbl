@@ -376,8 +376,8 @@ pub const fn ray_tracing_note() -> &'static str {
 /// and [`ForwardRenderer::add_passes`] is where the bits become passes.
 ///
 /// The rungs above this one — MSAA 2×, 4× and 8× — are that decision's next
-/// slice and are deliberately not here (`docs/backlog.md`, _MSAA was reopened
-/// rather than reversed_).
+/// slice and are deliberately not here
+/// (`docs/backlog/rendering-antialiasing-gaps.md`).
 ///
 /// **Serialized in snake_case, which is [`name`](Self::name)'s spelling.** A
 /// camera stack names a rung by that word — see [`crate::stack`] — and

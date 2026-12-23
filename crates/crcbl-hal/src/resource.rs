@@ -847,9 +847,9 @@ impl SamplerDesc<'_> {
     /// not this one: WebGPU exposes no query for a device's maximum, so that
     /// backend reports `max_sampler_anisotropy: 1` to mean "no ceiling this
     /// backend can guarantee", and enforcing it there would refuse everything
-    /// above one and make anisotropic filtering unreachable. `docs/backlog.md`,
-    /// "Anisotropy: the limit says one, the replayer passes more through",
-    /// records that as considered and declined.
+    /// above one and make anisotropic filtering unreachable.
+    /// `docs/notes/browser.md`, "Anisotropy: the limit says one, the replayer
+    /// passes more through", records that as considered and declined.
     ///
     /// That is why the two rules are two calls. A single check doing both would
     /// read as the obvious tidying and would silently reverse that decision.

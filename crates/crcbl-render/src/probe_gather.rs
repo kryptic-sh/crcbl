@@ -27,8 +27,8 @@
 //! same rows would erase the first's rather than add to it. Walking every
 //! producer inside one dispatch is what keeps that store a store — and it pays
 //! the shader's `groupshared` reduction once rather than once per producer, and
-//! leaves a row a function of one dispatch, which is `docs/backlog.md`'s survey
-//! constraint C2.
+//! leaves a row a function of one dispatch, which is survey constraint C2
+//! (`docs/notes/rendering.md`).
 //!
 //! # The probe positions arrive as data
 //!

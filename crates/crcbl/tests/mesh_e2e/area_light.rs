@@ -11,9 +11,8 @@
 //! transformed cosine path, and each is a comparison between two frames this
 //! file renders rather than a single frame. `tests/render_e2e.rs` draws
 //! `crcbl::screenshot::Scene`s and compares one frame per test, and a scene
-//! there also reaches the browser harness — which is where this rung's frame
-//! belongs and does not yet go. `docs/backlog.md` carries that gap and what it
-//! costs.
+//! there also reaches the browser harness: `Scene::AreaLight` is this rung's
+//! frame there.
 //!
 //! # The scene
 //!
@@ -666,8 +665,8 @@ pub(crate) fn forward_pass_prices(
 /// prices them only where the device says it can measure. **It says which**,
 /// rather than passing quietly: a price that went unmeasured is reported as
 /// unmeasured, which is the difference `mesh_e2e/main.rs`'s header draws
-/// between splitting a test and gating one. `docs/backlog.md` carries which
-/// backends have actually priced this rung.
+/// between splitting a test and gating one.
+/// `docs/backlog/rendering-area-light-gaps.md` carries what is still unpriced.
 #[test]
 #[ignore = "needs a real GPU; run crates/crcbl/tests/run-mesh-e2e.sh price"]
 fn the_price_of_a_froxel_full_of_area_lights() {

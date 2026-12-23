@@ -7007,7 +7007,8 @@ impl ForwardRenderer {
     /// authored for somewhere else. A volume that scrolls therefore wants
     /// [`ProbeUpdate::EveryFrame`], whose
     /// gather refills every row from the scene each frame and has no such gap;
-    /// `docs/backlog.md` carries what an authored one would need instead.
+    /// `docs/backlog/rendering-probe-scroll-and-capture.md` carries what an
+    /// authored one would need instead.
     ///
     /// # Errors
     ///
@@ -9840,8 +9841,9 @@ impl ForwardRenderer {
     /// the question is what this device was opened *with*, and a caller that
     /// wants the plan's default has to name the feature beside the others it
     /// asks for. `crcbl-webgpu` withholds the feature and reports a ceiling of
-    /// one, so a browser samples isotropically until `docs/backlog.md`'s
-    /// ceiling decision is taken.
+    /// one, so through this function a browser samples isotropically
+    /// (`docs/notes/browser.md`, _Anisotropy: the limit says one, the replayer
+    /// passes more through_).
     #[must_use]
     pub fn anisotropy_for(caps: &DeviceCaps) -> f32 {
         if caps.features.contains(Features::SAMPLER_ANISOTROPY) {
@@ -10227,8 +10229,8 @@ impl ForwardRenderer {
     ///
     /// The screen-space reflections `ssr_blur.slang` adds **after** this pass,
     /// which arrive unfogged onto an already-fogged surface — see
-    /// `docs/backlog.md`. Fog is applied where the radiance is finished, and
-    /// the reflection composite is one pass later.
+    /// `docs/backlog/rendering-reflections-gaps.md`. Fog is applied where the
+    /// radiance is finished, and the reflection composite is one pass later.
     pub const fn set_fog(&mut self, fog: Fog) {
         self.fog = fog;
     }
@@ -10636,9 +10638,9 @@ impl ForwardRenderer {
     ///
     /// The forward pass writes a motion vector into a third colour attachment on
     /// every frame — see [`crate::targets::motion`] — and no pass reads it
-    /// yet; TAA (`docs/backlog.md`) is the first that will. This
-    /// view is therefore what says the subtraction behind it is the right one,
-    /// which is why it exists ahead of a consumer.
+    /// yet; TAA (`docs/backlog/rendering-temporal-passes.md`) is the first that
+    /// will. This view is therefore what says the subtraction behind it is the
+    /// right one, which is why it exists ahead of a consumer.
     ///
     /// # It builds nothing and adds no pass
     ///

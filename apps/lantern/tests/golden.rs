@@ -326,7 +326,7 @@ const SPOT_SHADOW_LIFT: f32 = 1.5;
 ///
 /// Smaller than [`SHADOW_LIFT`] and for a real reason: occlusion scales the
 /// *ambient* term alone, so what this block can gain is bounded by the share of
-/// it that is ambient — `docs/backlog.md` measures a quarter at a single wall.
+/// it that is ambient, a quarter at a single wall.
 /// This is a claim about that term, not about the pixel.
 ///
 /// **Smaller again since the multi-bounce tint**, which lifts an occluded
@@ -336,8 +336,7 @@ const SPOT_SHADOW_LIFT: f32 = 1.5;
 /// `1.08`. The claim it exists to catch is unchanged and still lands at exactly
 /// `1.00` — a corner that does not move when the pass is switched off, or a
 /// placeholder that is not white — but it is caught with less room than before.
-/// `docs/backlog.md` carries what that costs and how an AO intensity control
-/// would return it.
+/// `r_ssao_intensity` could return the room; this claim does not set it.
 ///
 /// **And smaller a third time since the punctual producer**, which put the
 /// lamp's first bounce into this corner and left the *ratio* between the two
@@ -351,8 +350,8 @@ const SPOT_SHADOW_LIFT: f32 = 1.5;
 /// two adapters, so the 1.2% this has to resolve is more than ten times the
 /// spread of the measurement it is taken from; and the state it exists to catch
 /// is still exactly 1.00, which is the whole 0.8% below the threshold rather
-/// than beside it. It has run out of room to narrow again, and what would return
-/// it is the AO intensity control `docs/backlog.md` already names.
+/// than beside it. It has run out of room to narrow again; `r_ssao_intensity`
+/// is what could return it.
 const AO_LIFT: f32 = 1.008;
 
 /// A point on the front wall, dead ahead of [`room::monitor_camera`].
@@ -420,7 +419,8 @@ const UNCHANGED: f32 = 0.02;
 /// unlit far face reads nothing" — and a participating medium adds a term to
 /// every block in the frame, including those. Measured: at a density of 0.05
 /// four of them fail, and they still fail at 0.008.
-/// `docs/backlog.md` carries what it would take to give the room air it keeps.
+/// `docs/backlog/rendering-volumetric-gaps.md` carries what it would take to
+/// give the room air it keeps.
 ///
 /// So this is the medium `the_air_scatters_the_sun_where_the_cascades_let_it_through`
 /// puts in front of the camera and nothing else does, and every number in it is

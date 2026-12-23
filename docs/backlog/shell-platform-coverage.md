@@ -5,6 +5,10 @@
 - **FreeBSD** compiles (CI runs clippy) and nothing has run on it: `dlopen`
   names, evdev keycodes and numeric constants are unchecked. A VM job would
   cover it.
+- **macOS window half:** `appkit_session` covers the seam, not what a sample
+  does with it: the F11 pass (its input injection is skipped there), drag and
+  drop and the pasteboard prompt. That target takes the desktop while it runs.
+- AltGr in the web shell is unverified on a real keyboard.
 - Monitor hot-plug and panel focus on Win32 and AppKit have no test.
 - No test types an AppKit dead key (`appkit_session` marks the accent itself).
 - The mixer and fonts have their own items.

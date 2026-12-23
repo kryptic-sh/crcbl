@@ -28,6 +28,8 @@ The heavy demos are split into `--groups` rows. Left:
   cost there is opening devices and building pipelines; what is left to cut are
   the per-path equivalence and grass tests, whose scenes are the goldens'. A
   matched before/after run would say what the probe cut saved.
+- **The driver enforces no bound of its own,** so a hung demo and a slow one are
+  the same red, the job's cap.
 - A push fills the account's 20 job slots, and its macOS jobs exceed the 5
   allowed at once.
 - A `--groups` run that checks nothing past C's opening prints the shell's

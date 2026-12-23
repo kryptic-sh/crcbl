@@ -27,12 +27,25 @@ Comments that no longer hold:
   has `previous_transform`. Fix with the next artifact rebuild.
 - `grass.slang` points at `docs/backlog.md` for its missing specular lobe, which
   is in [grass gaps](grass-gaps.md) now. Fix with the next artifact rebuild.
-- `mesh.slang` points at `docs/backlog.md` twice for text that moved: the
+- `mesh.slang` points at `docs/backlog.md` three times for text that moved: the
   grazing diffuse weight (`dielectric_diffuse_weight`), now in
-  [the rendering notes](../notes/rendering.md), and `f90` having no channel in
-  the reflectivity attachment, now in
-  [glTF import gaps](scene-gltf-import-gaps.md). Fix with the next artifact
+  [the rendering notes](../notes/rendering.md); `f90` having no channel in the
+  reflectivity attachment, now in [glTF import gaps](scene-gltf-import-gaps.md);
+  and the area-light half of specular antialiasing, now in
+  [area lights](rendering-area-light-gaps.md). Fix with the next artifact
   rebuild.
+- Other shader comments point at `docs/backlog.md` too: `cmaa2_edges.slang` and
+  `cmaa2_shapes.slang` ([antialiasing](rendering-antialiasing-gaps.md),
+  [pass fusion](rendering-pass-fusion-and-exposure.md)), `probe_gather.slang`
+  (constraint C2, [rendering notes](../notes/rendering.md)), `ssao.slang` (a
+  depth pyramid, [GPU candidates](perf-candidates-gpu.md)), `ssr.slang`
+  ([rendering notes](../notes/rendering.md)), `ssr_blur.slang`
+  ([cone tracing](rendering-reflection-rungs.md)) and `volumetric.slang`
+  ([area lights](rendering-area-light-gaps.md)). Fix with the next artifact
+  rebuild.
+- Not a comment: lantern's `unbuilt` panel row `bounce wall` (`gpu.rs`) says
+  "the sun's first bounce, no GI solve", and the volume gathers the shadowed
+  lamp's and downlight's too.
 - `ssao_upsample_bentless.slang` carries header comments copied from its parent,
   counts included.
 - `CharacterController`'s slide (`crcbl-phys/src/character.rs`) says an upright

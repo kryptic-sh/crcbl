@@ -2710,8 +2710,7 @@ const AO_BAND_AT: f32 = 0.7;
 /// measured for, and it still separates what it was written to separate: a pass
 /// that wrote a constant, or one whose result never reached the shading line,
 /// leaves every band equal and lands at exactly `1.00`. What it has lost is
-/// margin — `docs/backlog.md` carries that, and the AO intensity control that
-/// would buy it back.
+/// margin, which `r_ssao_intensity` could buy back; this test does not set it.
 const AO_RATIO: f32 = 1.03;
 
 /// How far above the clear the open bands must measure.
@@ -8672,7 +8671,8 @@ const SKY_AMBIENT_WALL_SUN: usize = 2;
 /// See [`SKY_AMBIENT_WALL_SUN`] for the three measured separations; this is
 /// under the smallest of them and over [`SKY_AMBIENT_LEVELS`]. The margin is
 /// narrower than [`SKY_AMBIENT_FIT_APART`]'s, blue being the tight channel of
-/// the three, and `docs/backlog.md` records what a wider one would take.
+/// the three. The `x` lane is unheld on a device
+/// (`docs/backlog/rendering-atmosphere-gaps.md`).
 const SKY_AMBIENT_LANE_APART: f32 = 2.5;
 
 /// Where the wall bands are read, in fractions of the frame's extent.

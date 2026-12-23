@@ -165,7 +165,7 @@ pub const INTENSITY_MAX: f32 = 4.0;
 /// holds: the default changes nothing, the floor weakens the measurement without
 /// reaching the exponent that erases it, and the ceiling is over the default — a
 /// control whose ceiling *is* the default can only ever weaken the occlusion,
-/// which is the half `docs/backlog.md` says is not the one wanted.
+/// which is the half that is not wanted.
 const _: () = {
     assert!(
         INTENSITY_DEFAULT == 1.0,

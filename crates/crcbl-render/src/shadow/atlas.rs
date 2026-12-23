@@ -36,8 +36,8 @@
 //! `mesh.slang` filters with — a map narrow enough for that reach spends its
 //! taps on its own edge clamp rather than on geometry — and one root divided
 //! that far already holds more maps than the light region has slots, so a
-//! deeper tree would be levels nothing could fill. `docs/backlog.md` carries
-//! the sweep.
+//! deeper tree would be levels nothing could fill.
+//! `docs/backlog/rendering-shadow-atlas-gaps.md` carries the sweep.
 //!
 //! # Determinism, because the atlas is in every golden
 //!
