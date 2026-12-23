@@ -1,0 +1,22 @@
+# Candidate sweeps and slide contacts: what they do not answer
+
+2026-10-01
+
+Asked by EW; `move_and_slide_into`, `move_lying_into`, `sweep_sphere_all` and
+`sweep_capsule_all` shipped.
+
+- **One hit per collider**, so a floor and a wall in one triangle mesh hide each
+  other. It needs a mesh sweep that collects every triangle and a hit type with
+  the triangle index; wait until EW reports it with mesh levels.
+- **No exits, and no second touch of one collider.**
+- **Straight segments only.** Curved entry and exit needs a sweep whose motion
+  is polynomial in t; moving walls need the collider's own motion in the query.
+  Neither is validated against EW's braking fixtures. A slide loop that
+  re-integrates after each clip would change movement; nobody has asked.
+- **No candidate form of rays or lying-capsule sweeps**, and rays still break
+  exact ties by broadphase order.
+- **A capsule started overlapping a slab where it meets a wall** reports no fall
+  for about five ticks while it depenetrates. Not investigated.
+- **No grid scan** of a lying body or a mesh against the slide's skin back-off,
+  as `no_start_falling_into_the_corner_hangs_on_the_turned_face` does for an
+  upright one; `skin_tests.rs` covers single cases.

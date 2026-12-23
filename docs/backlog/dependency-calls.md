@@ -12,6 +12,11 @@ Each is a new dependency (or a new edge to one), so it is the owner's call.
   (see [SVG gaps](image-svg-gaps.md)). Options: add it behind `svg-text`; keep
   clusters from bidi classes. Recommendation (not an answer): add it, because
   the workspace already resolves it for `crcbl-ui`.
+- **`zbus` in `crcbl-notify`**, for Linux
+  [notifications](notify-create-and-other-platforms.md). Options: add it; leave
+  Linux unbuilt. Recommendation (not an answer): add it at the major version
+  `crcbl-shell`'s accessibility already resolves, so the tree gains no second
+  copy; lyr's daemon is on zbus 6 and would be ported down.
 - **Localisation** ([item](localisation-layer.md)). Options: Fluent; an own
   key-to-string table read through `AssetSource`. Recommendation (not an
   answer): the own table, because `AssetSource` and `HintLabels` already give

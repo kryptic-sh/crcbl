@@ -1761,3 +1761,32 @@ the client, or it admits the client by its user and never reads the cookie.
 In a live test against a desktop's server, do not switch a card's profile back
 at once: WirePlumber then named the card's new nodes with a `.2` suffix that
 outlived later switches. Wait for the old nodes to go.
+
+## Running the desktop suites on the office laptop (2026-10-24)
+
+- Run the Wayland e2e harness with `WLR_RENDER_DRM_DEVICE=/dev/dri/renderD128`,
+  which puts headless sway on the Intel GPU: on the NVIDIA one the Xwayland
+  transparency read-back cannot pass. It needs `vulkan-validation-layers`, and a
+  `TMPDIR` outside `/tmp` when the per-user quota is full.
+- A nested Hyprland on a hidden special workspace with a headless output never
+  touches the live desktop (pikr's recipe; `hyprland-session.sh` starts and
+  stops it).
+- On the Windows machine, launch the tests from Git's `bin/sh.exe`
+  (`login: false`), since `bin/bash.exe` resolved to WSL. `--headless` does not
+  control console allocation; a hidden console inherited by children avoids
+  popups and does not isolate the desktop.
+- A local `cargo doc` can fail with only `could not document` while other builds
+  exhaust memory; rerun it with `CARGO_BUILD_JOBS=4` and keep the log.
+
+## Editor rig editing: decided (2026-10-13)
+
+- Rig edits have a history apart from Ctrl+Z
+  (`apps/editor/src/app/rig_history.rs`).
+- An inspector edit rewrites the whole rig file through `RagdollDesc::to_ron`,
+  losing comments; the status line warns. Keeping them was declined: `ron`
+  records neither comments nor spacing.
+- No click slop on handles: by the time the pointer has moved, so has the part.
+- Ctrl snaps a move's distance from the press to the grid step, not the place to
+  the scene's grid, which means nothing in a bone's frame.
+- G during play drops into play itself, not into preview solids that fall, which
+  would be a second copy of play's body simulation.

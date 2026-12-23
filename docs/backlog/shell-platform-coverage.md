@@ -14,4 +14,13 @@
 - Win32's granted foreground path for an `Exclusive` panel was seen from a
   hotkey launch (pikr, 2026-11-04); a launch from a foreground terminal has not
   been checked.
+- Whether a real touchpad's scroll keeps its finger source under Hyprland (the
+  virtual one does not), which decides whether lyr and pikr see pixels or
+  detents. Scroll the sandbox by hand with `WAYLAND_DEBUG=1`.
+- The sandbox passes of the e2e harness run on sway only; the Hyprland job runs
+  the shell suite.
+- Win32's title-bar icon from the executable has not been seen, nor a caption on
+  a scaled monitor (EW's request).
+- Win32 `make_foreground`'s zero mouse move has not been run locally from a
+  background shell, the case it fixes.
 - Wayland's `MAX_REPEATS_PER_PUMP` never binds, so no test can show it working.

@@ -22,8 +22,8 @@
 //! submissions and prints the marker line `tests/run-vk-e2e.sh` turns into a
 //! banner. That half is printed rather than asserted, because a layer build
 //! without submit-time validation is not a bug in this repository — but leaving
-//! it unmeasured is worse, since a green local run would then read as "I saw
-//! what CI sees" when it did not.
+//! it unmeasured is worse, since a green run would then read as "no hazard
+//! between submissions" when nothing looked.
 
 use crate::harness::Headless;
 use crcbl_hal::{
@@ -261,8 +261,9 @@ fn provoked_child() {
 /// So the second half is *measured* and printed rather than asserted. Asserting
 /// it would fail a machine whose layer simply does not implement it, which is
 /// not a bug in this repository; leaving it unmeasured is worse, because then
-/// "26 tests passed" reads as "I saw what CI sees" when it may not be. The
-/// marker line this prints is what `tests/run-vk-e2e.sh` turns into a banner.
+/// "26 tests passed" reads as "nothing was missing between submissions" when
+/// nothing looked. The marker line this prints is what `tests/run-vk-e2e.sh`
+/// turns into a banner.
 ///
 /// The gate for the *bug class* is deliberately not here at all — it is
 /// `crcbl-render`'s `a_second_frame_barriers_against_what_the_first_one_left`,
@@ -375,7 +376,7 @@ enum HazardShape {
 ///
 /// Checked on 2026-08-13, against `VK_LAYER_KHRONOS_validation` spec 1.4.357,
 /// after a cross-frame write-after-write in the culling-stats ring was found by
-/// CI's layer and by nothing here:
+/// the layer CI ran then and by nothing here:
 ///
 /// * the layer's own manifest declares `syncval_submit_time_validation` with
 ///   `default: True`, so submit-time validation is already on;
@@ -390,9 +391,9 @@ enum HazardShape {
 ///   timeline query after every submit lets the layer retire the first batch
 ///   before the second is validated — changes nothing either.
 ///
-/// So this answer is a property of the layer build, and CI is the only oracle
-/// for the whole hazard class. Anyone tempted to re-run that experiment should
-/// read this list first and then go further than it did.
+/// So this answer is a property of the layer build: 1.3.275 sees the class, and
+/// CI no longer runs it. Anyone tempted to re-run that experiment should read
+/// this list first and then go further than it did.
 ///
 /// Its own instance, because the report it produces is dirty by construction and
 /// must not land on a caller's.

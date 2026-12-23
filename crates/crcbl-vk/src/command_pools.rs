@@ -6,10 +6,9 @@
 //! Creating a pool per encoder — a pool per frame — was the largest CPU cost
 //! measured on the recording path: `vkCreateCommandPool` itself, and a driver
 //! cost the fresh pool deferred into the frame's first large
-//! `vkCmdBeginRendering`. `docs/backlog.md`'s performance review has the
-//! figures. A pool whose command buffer has been retired is therefore kept
-//! here, and the next encoder of the same queue family resets it with
-//! `vkResetCommandPool` instead.
+//! `vkCmdBeginRendering`. `CHANGELOG.md` has the figures. A pool whose command
+//! buffer has been retired is therefore kept here, and the next encoder of the
+//! same queue family resets it with `vkResetCommandPool` instead.
 //!
 //! # Reset only once the GPU has finished with it
 //!

@@ -147,8 +147,17 @@ numbers behind eight. Afterwards, at the default invocation: render 104/104 on
 Vulkan three times (38.0–38.3 s, against 41–45 s for the failing validated runs)
 and twice on D3D12 (23.5–23.6 s, against 20.4–21.5 s ungrouped); mesh 120/120
 and forward 53/53 on both. CI's runners have four cores, so nextest runs four
-threads there and the cap never binds. `docs/backlog.md`'s "Concurrent GPU
-devices" has what is left.
+threads there and the cap never binds.
+[Lost devices](../backlog/gpu-lost-device-gaps.md) has what is left.
+
+On Linux (2026-10-22, one process, validation off) Mesa's ANV and lavapipe each
+held 64 devices, the probe's cap, and NVIDIA 615.78 (MX550) segfaulted inside
+`vkCreateDevice` on the 43rd.
+
+Unexplained, on Windows: N concurrent Vulkan processes on the RX 7900 XTX finish
+together after about N × 0.13 s, which D3D12 does not. It looks like the driver
+giving each device a turn, and is why more than eight threads buys nothing on
+Vulkan there.
 
 ## Surprises worth keeping — not bugs
 
@@ -287,8 +296,8 @@ Arch host does not supply in an ABI the Ubuntu builds accept — rewrite
 CI run 32653884228's `SYNC-HAZARD-WRITE-AFTER-WRITE` on this machine down to
 `seq_no`, `submit` and `batch_tag`, and the fix was verified against it.
 
-- **CI's Mesa is required, not optional.** A newer lavapipe advertises
-  `VK_EXT_present_timing`, so `crcbl-vk` chains
+- **The Mesa CI ran with that layer is required, not optional.** A newer
+  lavapipe advertises `VK_EXT_present_timing`, so `crcbl-vk` chains
   `VkPhysicalDevicePresentTimingFeaturesEXT`, which the 1.3.275 layer rejects at
   `vkCreateDevice` before a frame is drawn.
 - **The newer layer is weaker here, not stronger.** With CI's Mesa held fixed,
@@ -1201,3 +1210,23 @@ recompiling the engine one crate at a time.
 - **Building the wasm once** is already done through the `site` artifact;
   reordering the matrix does nothing (start order measured as random); `sccache`
   and profile tweaks do not help, since compilation is not where the time goes.
+
+## What the release pipeline chose (2026-10-16)
+
+- **Every library crate but the probes publishes; `crcbl-cli` does not**, since
+  it depends on `editor`, which depends on the games. `cargo install crcbl-cli`
+  would need the editor's scene vocabulary moved out of the games' reach first.
+- **The `crcbl` CLI is the only binary packaged**; packaging the editor would
+  need its assets beside it and a desktop entry.
+- **Native Linux builds on Ubuntu 22.04, which sets the glibc floor; no zig
+  cross-build, musl or Alpine**, since the CLI links ALSA through cpal.
+  `MACOSX_DEPLOYMENT_TARGET` is 11.0.
+- **No request to crates.io for a higher new-crate limit** (decided 2026-10-16).
+
+## Crate tests are native-only (decided 2026-09-28)
+
+Nothing runs a test on wasm, so `--all-targets` for `wasm32-unknown-unknown` is
+left failing (`crcbl-core`'s `proptest` pulls in `getrandom`; a `crcbl-shaders`
+meshlet test has a literal too wide for wasm's `usize`). The browser gate in
+`pages.yml` verifies wasm. A wasm test runner, if adopted, starts by making
+those two build.

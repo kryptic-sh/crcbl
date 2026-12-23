@@ -374,13 +374,14 @@ never built.
 
 - **RenderDoc capture** has not been verified by hand; every object and pass
   carries a debug label and `DEBUG_MARKERS` is requested.
-- **A green local Vulkan run is weaker than CI's.** Synchronisation validation
-  has three reaches, and many installed layers report hazards at record time and
-  within one submission but **not across submissions** — which is where every
-  cross-frame hazard lives. `run-vk-e2e.sh` measures its own reach, prints it,
-  and says so loudly when the run is weaker than the CI job it stands in for.
-  The real gate for that bug class is the no-GPU cross-frame graph suite, which
-  runs everywhere.
+- **A green Vulkan run can miss a hazard between submissions.** Synchronisation
+  validation has three reaches, and many layer builds report hazards at record
+  time and within one submission but **not across submissions** — which is where
+  every cross-frame hazard lives. `run-vk-e2e.sh` measures its own reach and
+  prints it. CI's layer stops short too since its runners moved to Ubuntu 26.04
+  ([what to do about it](../backlog/ci-vulkan-cross-submission-reach.md)). The
+  gate left for that bug class is the no-GPU cross-frame graph suite, which runs
+  everywhere and sees what it asserts.
 
 ## Standing requirements every sample inherits
 

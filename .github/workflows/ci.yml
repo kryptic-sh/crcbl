@@ -3076,8 +3076,7 @@ jobs:
     # main crossed the old 45-minute cap. What the layer still reports, and what
     # would let the mode move to `assert`, is in `docs/backlog.md` under
     # "Metal's debug layer warns on every bind, and the mesh suite pays for it";
-    # the growth itself is under "The Metal e2e job's suites grew to half an
-    # hour".
+    # the growth itself is in `docs/backlog/ci-speed.md`.
     #
     # **The forward-pass and lit-mesh suites run in `mtl-e2e-mesh`, beside this
     # job rather than after it.** Together this job was the run's critical path
@@ -3777,8 +3776,6 @@ jobs:
   # the tag's run if any of them did not succeed — a skipped publish otherwise
   # reads as a green run. The one exception is a prerelease tag, which skips
   # the package-channel jobs; `tag-release-status` allows exactly those skips.
-  # What a first tag still needs set up outside this repository is in
-  # `docs/backlog.md`, under the release pipeline.
   #
   # `package` runs on every pull request, push to main, tag and dispatch that
   # selects it; `build` and `install-packages` run on every push to main, tag

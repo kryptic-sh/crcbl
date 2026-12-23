@@ -1080,7 +1080,7 @@ mod tests {
     /// A read-only depth attachment stores nothing, whatever op the caller
     /// asked for.
     ///
-    /// Measured against CI's own layer 1.3.275 and lavapipe, driving the
+    /// Measured against layer 1.3.275 and lavapipe, driving the
     /// viewer's suite — whose ground grid is the only pass in this workspace
     /// that tests depth without writing it and is last to touch the image: with
     /// the store op left at `STORE` and this state's write bit removed, fifteen

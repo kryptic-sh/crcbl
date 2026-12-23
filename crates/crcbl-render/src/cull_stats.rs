@@ -948,11 +948,12 @@ mod tests {
     /// read, which is a different edge from the GPU's second write.
     ///
     /// It is asserted here, against the null backend, because the layer that
-    /// found it is one this repository cannot run everywhere: local runs report
+    /// found it (1.3.275) is not one a current machine or CI runs: they report
     /// `cross-submission=no` and see nothing of this class. That makes a
     /// device-free assertion the durable half — the same argument
-    /// `crcbl-render`'s `a_second_frame_barriers_against_what_the_first_one_left`
-    /// makes for the depth transient.
+    /// `crcbl-render`'s
+    /// `a_second_frame_barriers_against_what_the_first_one_left` makes for the
+    /// depth transient.
     ///
     /// Both ends are checked, and the first is what stops the second being
     /// vacuous: the **first** use of a slot names `Undefined` (there is nothing

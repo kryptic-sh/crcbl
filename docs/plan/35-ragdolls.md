@@ -16,9 +16,10 @@ the articulation — ragdolls are the flagship consumer of both.
 settled pose's wire form and the client's soft pull (`SettledPose`, `settle_to`,
 `pull_towards`, and inside the solver `tether`), budgets and forced settling
 (`SettleBudget`, `force_settle`), substep LOD (`set_substeps`) and the rise
-point (`rise_point`) exist. What is left, and why, is in `docs/backlog.md` under
-"HIGH PRIORITY: EW engine requirements"; the sections below are the design those
-pieces follow.
+point (`rise_point`) exist. What is left is in the backlog
+([runtime](../backlog/ragdoll-runtime-leftovers.md),
+[joint limits](../backlog/ragdoll-joint-limit-leftovers.md)); the sections below
+are the design those pieces follow.
 
 ## The split: server settles, client performs
 

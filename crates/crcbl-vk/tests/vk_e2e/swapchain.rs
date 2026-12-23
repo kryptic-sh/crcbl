@@ -22,10 +22,10 @@
 //! print which driver they ran on, because on a driver without the extensions
 //! they amount to "it returned `Ok`".
 //!
-//! The ring-reuse test is deliberately narrower than the CI job it stands in
-//! for: it puts both trips into one command buffer so record-time validation
-//! finds the hazard, which every layer build has, while the two-submission
-//! instance of the same bug stays CI's to catch.
+//! The ring-reuse test is deliberately narrow: it puts both trips into one
+//! command buffer so record-time validation finds the hazard, which every layer
+//! build has. The two-submission instance of the same bug needs a layer that
+//! sees across submissions, which CI no longer runs.
 
 use std::time::{Duration, Instant};
 
@@ -59,16 +59,17 @@ use crcbl_hal::{
 ///
 /// It is the same missing dependency at a distance a developer's layer can see.
 /// `synchronisation_validation_catches_a_missing_barrier` measures that reach
-/// and prints it: a machine reporting `cross-submission=no` — which is what an
-/// Arch box running layer 1.4.357 reports — sees nothing at all in the
-/// two-submission shape, so a test written that way is green there whether the
-/// bug is present or not, which is the failure mode that whole test exists to
-/// warn about. A one-image ring makes the reuse real (the second acquire hands
-/// back the same image) and recording both trips into one command buffer puts
-/// the hazard where **record-time** validation finds it, which every build has.
+/// and prints it: a machine reporting `cross-submission=no` — which is what
+/// layer 1.4.357 reports — sees nothing at all in the two-submission shape, so
+/// a test written that way is green there whether the bug is present or not,
+/// which is the failure mode that whole test exists to warn about. A one-image
+/// ring makes the reuse real (the second acquire hands back the same image) and
+/// recording both trips into one command buffer puts the hazard where
+/// **record-time** validation finds it, which every build has.
 ///
-/// So this is a narrower gate than CI's, deliberately: it catches the mechanism
-/// on any machine, and the two-submission instance stays CI's job.
+/// So this is a narrower gate than a layer that sees across submissions: it
+/// catches the mechanism on any machine, and no layer CI runs today sees the
+/// two-submission instance.
 #[test]
 #[ignore = "needs a real Vulkan implementation; run tests/run-vk-e2e.sh"]
 fn reusing_an_offscreen_vulkan_ring_image_is_ordered_against_the_frame_that_had_it() {

@@ -1700,6 +1700,11 @@ is the widget's own; `TouchStick` floats where the finger lands.
   (_Steamworks: four decisions_ below); Steam Input arrived instead as
   `crcbl_steam::SteamPads`, one more `GamepadEvent` source
   (`docs/notes/backends.md`).
+- **Other shapes for an outranking pad chord** (`context.rs`): moving gameplay
+  actions into the global context or disabling menu actions while a chord is
+  held weaken modal isolation; a map-wide or per-context switch is coarser than
+  any game needs; a chord that outranks without a mark silently changes context
+  precedence. Key and mouse button chords have no mark; nobody has asked.
 
 ## Steamworks: four decisions, all taken (2026-08-22, settled 2026-09-23)
 

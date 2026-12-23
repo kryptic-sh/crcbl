@@ -2729,7 +2729,7 @@ mod tests {
     /// each bucket used to reserve and through the one it has now.
     ///
     /// 17219 instances and 938 buckets are the measured `ew` scene
-    /// `docs/backlog.md`'s performance review records; the numbers here are its
+    /// `docs/backlog.md` records; the numbers here are its
     /// byte sizes, asserted rather than written into a comment, so the module
     /// docs' claim moves with the formula.
     #[test]

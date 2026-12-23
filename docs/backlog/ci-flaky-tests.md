@@ -10,8 +10,8 @@ Re-run only the failed job; treat a second failure on the same commit as real.
 - **Sway e2e F11**: "F11 did not leave the sandbox borderless" (runs
   45794429002, 45906490550; `x11 e2e` failed beside the first with a reconfigure
   timeout). The sandbox went borderless but its exit summary said 1280x720.
-  Suspect, unverified: the configure-ordering race of "Sway loses a
-  `resize set`" (in `docs/backlog.md`).
+  Suspect, unverified: the configure-ordering race that `run-wayland-e2e.sh`'s
+  `wait_for_frame_at` describes.
 - **A horde test hung on Windows**
   (`two_games_with_one_seed_agree_about_every_run`, run 42787524043; 300 local
   runs passed). Suspect: a lost wake-up in `Pool::par_for` on a starved runner.
@@ -27,3 +27,16 @@ Re-run only the failed job; treat a second failure on the same commit as real.
   Local SwiftShader cannot read canvas pixels here, so it reproduces only on CI.
   Options: sample as soon as the started line appears; keep flapping between
   samples; make the started state immune to dying for the read.
+- **`a_shadowed_point_lights_faces_are_the_six_the_host_built`** (Metal): "the
+  mesh pool's uploads did not complete within 10s" on a slow runner (run
+  41438372516).
+- **The editor's `random_histories_walk_back_through_every_state`** can pass
+  nextest's limit on a loaded machine; a fresh proptest seed and the disk set
+  its time (20 to 190 s).
+- **Pages:** the finger-typed console on breakout (run 37409100181), tumble's
+  heartbeat falling short of the check tick (runs 38443118752, 38795753186), and
+  the Windows probe page never becoming ready (run 38479086250).
+- **A grass frame hung Metal's paravirtual device** (run 36652393660,
+  `kIOGPUCommandBufferCallbackErrorHang`), which no deadline changes. If it
+  recurs, split the frame's submission; a smaller field means re-measuring the
+  strand and fin claims.

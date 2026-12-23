@@ -437,7 +437,7 @@ impl ComputeProbe {
         // `RWStructuredBuffer`. Naming the write alone leaves the fill's
         // transfer write unsynchronised against a read the driver is entitled to
         // make, which is a `SYNC-HAZARD-READ-AFTER-WRITE` the validation layer
-        // reports. Measured: caught by CI's layer, missed by this machine's.
+        // reports. Measured: caught by layer 1.3.275, missed by 1.4.357.
         encoder.pipeline_barrier(&Barriers {
             buffers: &[buffer_barrier(
                 destination,

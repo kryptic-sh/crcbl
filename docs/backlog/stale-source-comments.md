@@ -11,13 +11,15 @@ Comments that no longer hold:
   Slice W2 of [plan 63](../plan/63-file-splits-webgpu.md) deletes the enum.
 - The root `Cargo.toml` comment over the crypto crates says `deny.toml` skips
   `rand_core` by version; it does not.
-- `crates/crcbl-cli/src/new.rs` says the engine is not on crates.io, in its
-  module docs and in a message a user sees; it is, so the scaffold can name a
-  version.
 - `crates/crcbl-cli/Cargo.toml` says the binary links ALSA; the 0.22.0 `.deb`
   needs `libasound2` on arm64 only (cause unverified). `install-packages` does
   not prove ALSA on amd64, and the AUR package's metadata still lists
   `alsa-lib`.
+- `crcbl-jobs`' `mailbox.rs` and `ring.rs` call their halves not `Sync`; they
+  are, and only the mutable borrows protect the payload.
+- `crcbl-core`'s `log/console.rs` says the ring holds records a per-target
+  directive silenced; the macros drop those first. Narrow the docs, or keep the
+  records and price it.
 - `mesh.slang`'s `FragmentOutput` comment names `TransientImageDesc::motion`,
   now `targets::motion`. Shader sources are pinned by hash, so fix it with the
   next artifact rebuild.

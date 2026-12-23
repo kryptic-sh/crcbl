@@ -30,8 +30,8 @@
 //!
 //! [`SpanGrid::build`] takes the probe as a closure, so this crate stays free
 //! of physics: which hits count as a floor and how headroom is judged are a
-//! scene's policy (declined as an engine probe on 2026-09-27, `docs/backlog.md`,
-//! _EW's engine port requests_). A probe casting rays at cell centres should
+//! scene's policy (declined as an engine probe on 2026-09-27,
+//! `docs/notes/process.md`). A probe casting rays at cell centres should
 //! know one trap: a ray exactly on the edge two boxes share can report the
 //! side face rather than the top, losing the floor, so geometry authored on
 //! the same lattice as the cell centres wants the rays nudged off it.

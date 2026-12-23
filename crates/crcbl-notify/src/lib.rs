@@ -2,9 +2,8 @@
 //! them.
 //!
 //! What a bar's notification list does. Any crcbl app can use it; lyr's clock
-//! panel is the first. Creating a notification, and the rest of the seam
-//! `docs/backlog.md` describes (_A native notification seam_), is not built
-//! yet.
+//! panel is the first. Creating a notification, and the rest of the seam, is
+//! not built yet: `docs/backlog/notify-create-and-other-platforms.md`.
 //!
 //! # What each operation reports
 //!

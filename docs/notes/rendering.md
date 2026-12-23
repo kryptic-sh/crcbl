@@ -5087,3 +5087,67 @@ site draws the corrected filter as soon as the Pages run after this lands.
   SSAO upsample into `forward`** (moves the cost).
 - **Reusing the `harfrust` buffer**: a steady UI frame shapes nothing, so it
   would only speed up the first frame.
+
+## How the sandbox measures a pass (2026-10-24)
+
+`CRCBL_LOG=info sandbox --headless --wall-clock --backend vk --stress NAME --pacing off --fps 0 --frames 900 --size 1920x1080 --debug-overlay`
+logs per-pass GPU p50/p95 and the real-clock CPU frame line at exit, at `info`,
+which the default filter hides. Compare in mirrored pairs (A, B then B, A), each
+worktree with its own `CARGO_TARGET_DIR`. Only `--stress exposure` prints the
+exposure rows; `moving`'s whole-grid rotation changes coverage, so only its CPU
+interval is upload evidence; `lights` overflows the froxel lists, and
+`lights-fit` is its control.
+
+`bucket_price`'s `record` includes `PassTimers`' wait on `query_results` (0.56
+to 0.60 ms on the ranged rows, 2026-09-30), so its older `record` figures are
+not recording CPU alone.
+
+## Forward-pass trials not taken (2026-09 and 2026-10)
+
+Re-propose only with new evidence. MX550 unless stated.
+
+- **Forced unroll of the blocker search** (measured on the RX 7900 XTX: grew the
+  SPIR-V, D3D12 `forward` +1.5%); plain `[unroll]` does not expand it in Slang.
+- **An early exit for back-facing punctual lights** (+2.4 to 3.2%), **reusing
+  `clip_position.w` for `froxel_of`** (+0.7 to 1.8%), **caching the LTC
+  transform or shading frame on first use** (neutral or slower), **normalising
+  only an LTC polygon's real corners** (lost unrolling, +23 to 26%), **hoisting
+  `ggx_lobe`'s view-side Smith term** (slower), **sharing `cascade_visibility`'s
+  atlas rectangle** with the sun filters (+1.2%).
+- **An 8×8 CMAA2 dispatch** (slower edge and shape passes), **a smaller SSAO tap
+  set** (none keeps the reconstruction and banding quality), **a bulk
+  instance-update API** (the host upload did not limit the frame), **more
+  cluster capacity on overflow** (the scan cost 0.15 ms and changed no fragment
+  work).
+- **One `punctual_visibility` for spot and point lights** (MX550 3 to 6% slower,
+  more ANV spills), and **the disc and penumbra `tile_pcf` calls apart** (ANV
+  area lights 10 to 23% slower).
+- **On ANV, one `[loop]` for the two `ltc_irradiance` calls** (more spills, not
+  timed) or **the two `probe_level_irradiance` calls** (Intel 22 to 56% slower,
+  though no probe runs).
+- **A forward variant without the probe grid** (2026-10-28): on Intel,
+  `lights-fit` −6% but `area-lights-fit` +22%, cause unknown.
+
+## Performance review: considered and declined (2026-09)
+
+Re-propose only with new evidence.
+
+- **Retained UI geometry:** medium cached-sans frames got slower, and local
+  variants and source-copy screens found no cause. It needs a supported
+  resolution or workload trade-off first.
+- **A blanket UI style cache** (unchanged nodes already reuse their style), and
+  **skipping the hidden debug panel's hooks** (`add` already returns first).
+- **New caches or scratch where storage is already retained:** physics query and
+  broadphase vectors, `Clip::sample_into` and `locate`, ECS iteration, input
+  routes, WebGPU's writer, `DebugDraw`, shell delivery queues.
+- **Unconditional unity wind** at zero gust amplitude: it changes NaN results.
+- **A probe-gather producer-vector rewrite:** the vector is empty in the
+  authored-probe scenes it was meant for.
+- **Large fixed stack arrays** for shadow scratch, without stack budgets for
+  native and wasm.
+- **Borrowing browser command fields** from the released wasm stream, which
+  would view freed storage.
+- **Cascading LOD decimation** from the previous level: every level's error is
+  measured against the base.
+- **Caching sprite clip durations** (the public data can change) and **an
+  indexed catalogue lookup** (`Catalog::get` already indexes).

@@ -7,7 +7,7 @@
 //! transform. That keeps the count fixed when the shelf is built, so spawning
 //! or deleting an entity never rebuilds the renderer; a later slice that poses
 //! an entity on its own (a ragdoll dropped in play) reserves regions of its
-//! own. `docs/backlog.md`'s editor entry has the slices.
+//! own.
 //!
 //! **And one more for the drop preview.** Each deformed part also has a
 //! preview region, posed by [`super::drop::DropPreview`] for the one entity

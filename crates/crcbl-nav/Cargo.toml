@@ -18,7 +18,7 @@ rust-version.workspace = true
 #
 # **`crcbl-phys` is absent by default.** Building a grid *from* a physics
 # world — a ground and clearance probe per cell — was declined on 2026-09-27
-# (`docs/backlog.md`, _EW's engine port requests_): the probe policy is a
+# (`docs/notes/process.md`): the probe policy is a
 # scene's, and EW is its only user. A caller fills the cell map however it
 # likes, or probes with its own closure, and hands it over.
 [dependencies]

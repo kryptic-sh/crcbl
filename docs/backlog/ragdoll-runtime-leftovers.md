@@ -1,0 +1,21 @@
+# Ragdoll runtime: what `crcbl-ragdoll` left
+
+2026-10-14
+
+For EW's corpses, the owner's highest EW priority.
+[Plan 35](../plan/35-ragdolls.md) is the design; joint limits have
+[their own item](ragdoll-joint-limit-leftovers.md).
+
+- **No ragdoll-specific GPU golden** of GPU-skinned limbs against the bodies:
+  the palette is checked on the CPU every tick, and `mesh_e2e/skinned_motion.rs`
+  checks the GPU draws what it is given.
+- **A networked client's tether targets are a tick old.** Extrapolating each by
+  the server's joint velocity would need the snapshot to carry it. Not asked; EW
+  has no networked detail clients yet. Above about 45 Hz a stiffer tether does
+  worse even with current targets, cause unchecked.
+- **The awake cap settles the longest-awake ragdolls**, not plan 35's canned
+  pose for excess deaths; no canned pose exists.
+- **`Ragdoll::rise_point`'s reach ray** is one line at hip height: it misses a
+  low rail below or a gap it threads, and takes the first point that stands, not
+  the nearest.
+- **The debug view** draws no contacts, and no frame of it has been looked at.

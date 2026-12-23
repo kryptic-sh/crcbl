@@ -23,6 +23,11 @@ The heavy demos are split into `--groups` rows. Left:
   page F did not reload is unverified.
 - **Merge the eight one-minute 2D demo rows** into one looping row, freeing 7
   job slots in the first 12 minutes.
+- **The Metal e2e jobs are slow**, mostly under Metal's validation (`mtl e2e`
+  took 22 minutes and `forward + mesh` 28 in run 51259064782). Most of a test's
+  cost there is opening devices and building pipelines; what is left to cut are
+  the per-path equivalence and grass tests, whose scenes are the goldens'. A
+  matched before/after run would say what the probe cut saved.
 - A push fills the account's 20 job slots, and its macOS jobs exceed the 5
   allowed at once.
 - A `--groups` run that checks nothing past C's opening prints the shell's

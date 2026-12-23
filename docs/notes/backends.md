@@ -1116,11 +1116,11 @@ declared `DEPTH_STENCIL_ATTACHMENT_WRITE` in `conv::state_masks`, and
 `crcbl_hal::ResourceState::is_write` still answered `true` for it. Both were
 conservatism rather than description.
 
-**Measured** against CI's own layer 1.3.275 and lavapipe from Ubuntu, driving
-`cargo test -p viewer` with `CRCBL_GPU=vk` and the fatal sync gate on. The
-viewer's ground grid was chosen because it tests depth without writing it and is
-last to touch the image — **it is no longer the only pass that reads depth
-read-only**, re-checked 2026-09-02: `crcbl_render::sky_pass`,
+**Measured** against the layer CI ran then, 1.3.275 and lavapipe from Ubuntu,
+driving `cargo test -p viewer` with `CRCBL_GPU=vk` and the fatal sync gate on.
+The viewer's ground grid was chosen because it tests depth without writing it
+and is last to touch the image — **it is no longer the only pass that reads
+depth read-only**, re-checked 2026-09-02: `crcbl_render::sky_pass`,
 `crcbl_render::debug_draw` (which cites `crate::grid`'s terms in its own
 comment) and `forward.rs`'s wireframe fill path all take `depth_read` or
 `DepthStencilState::equal_depth_read_only`. Whether any of them is _last_ to
@@ -4261,3 +4261,8 @@ Behaviours that are not bugs:
 - On a Windows machine with two AMD driver packages registered, Vulkan lists
   every AMD GPU twice and `CRCBL_ADAPTER=discrete` refuses as ambiguous; run the
   Vulkan suites there unpinned (2026-10-27).
+- On Windows 11 an injected `VK_CONTROL` also sets the sided key's state (CI,
+  2026-10-22).
+- Hyprland moves pointer focus to a layer surface that takes the keyboard: until
+  the pointer next moves, clicks reach it at positions outside its bounds, and
+  crcbl passes them on (lyr, 2026-10-21, Hyprland 0.56.2).

@@ -1,5 +1,5 @@
 //! A platform with no notification backend yet: Linux and macOS
-//! (`docs/backlog.md`, _A native notification seam_).
+//! (`docs/backlog/notify-create-and-other-platforms.md`).
 //!
 //! [`Backend`] has no values, so a [`Notifications`](crate::Notifications)
 //! cannot exist here: [`open`] is the one function that answers, and it

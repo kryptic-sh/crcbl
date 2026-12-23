@@ -157,8 +157,9 @@ fn a_mesh_step_is_climbed() {
 /// **Only while the probe still reaches the rounding**, which ends a radius
 /// past the edge: a move ending beyond that finds nothing below and stays at
 /// the top's height. A game that cuts a move at the moment `grounded` turns
-/// false, as EW does, falls from the point this pins; `docs/backlog.md`
-/// carries the moves that end further out.
+/// false, as EW does, falls from the point this pins;
+/// `docs/backlog/phys-departure-drop-long-move.md` carries the moves that end
+/// further out.
 #[test]
 fn walking_off_a_rounded_edge_ends_continuous_in_the_walk() {
     let mut world = PhysicsWorld::new();

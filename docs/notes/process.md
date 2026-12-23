@@ -2106,3 +2106,38 @@ Nothing was re-blessed for it. Recorded because a blanket `CRCBL_BLESS=1`
 absorbs that drift into whatever commit runs it — the blur slice did exactly
 that and had to restore four files by name. **Bless the golden that failed, by
 name.**
+
+## What crcbl owns for EW, and what stays in EW (2026-10)
+
+- **EW engine requirements come before UI and editor expansion.** A newly
+  demonstrated gap is filed with its EW caller, a reproduction, the required API
+  behaviour and an engine regression.
+- **crcbl owns regression coverage for every engine feature added for EW**, on
+  CI's Linux, macOS and Windows, with synthetic fixtures (owner, 2026-10-07). EW
+  decides when to adopt; its builds, gameplay and desktop checks are not crcbl's
+  completion gates.
+- **Game rules stay in EW**: AI perception (revisit when a second game shares
+  it), projectile, weapon-action, revival and movement-forecast timing,
+  inventory, crafting, medical, quest and map rules, and its query layers and
+  ground-speed multiplier (owner, 2026-10-29).
+- **Declined:** a required-`Option` serde helper (serde's
+  `deserialize_with = "Option::deserialize"` does it) and a strict-RON schema
+  test helper; positional voice re-aiming (`Mixer::cue` and `set_mix` compose
+  it); a one-bit default collider layer (`QueryFilter::within` answers it).
+- **Waiting on EW:** a multi-glTF scene merge, until EW names what `crcbl-scene`
+  cannot do, with a reproduction; prone weapon collision and GPU residency,
+  until the game has a behaviour decision and measured pressure.
+- **An octile estimate for `SpanGrid::plan`:** declined by EW for itself
+  (2026-11-01, `35147e80`), to keep its walks identical; it left the call to
+  crcbl. It would change which of equal-cost routes comes back.
+- **Also declined from EW's port:** building `GroundGrid` from a `PhysicsWorld`
+  (the probe policy is scene-specific; revisit for a second game) and a
+  distance-phase footstep accumulator (no second consumer).
+- **UI scale** is applied as commands are recorded, not by a shader transform,
+  which would stretch glyph masks, nor by rebuilding the finished list.
+
+## Local tests run headless (2026-09-17)
+
+No local run may disturb the desktop. The Windows workspace nextest run includes
+foreground, cursor and clipboard tests, so the full gate needs an isolated
+runner; a filtered run does not count as it.

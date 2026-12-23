@@ -30,4 +30,5 @@ The gaps themselves: [input methods](shell-input-method-gaps.md),
 [paragraphs and emoji](ui-text-paragraph-emoji-gaps.md),
 [fonts](font-lookup-and-mapping.md), [SVG](image-svg-gaps.md),
 [platform coverage](shell-platform-coverage.md),
-[mixer](mixer-macos-and-unverified.md).
+[mixer](mixer-macos-and-unverified.md),
+[notifications](notify-create-and-other-platforms.md).
