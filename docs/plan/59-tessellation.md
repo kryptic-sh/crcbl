@@ -172,7 +172,7 @@ request, `EXT_materials_bump` perturbs normals only, and the Khronos Sample
 Viewer, three.js's loader, Babylon's loader and Bevy's loader all ignore height.
 So height arrives through [37-materials.md](37-materials.md)'s material
 instances first; reading issue 948's field names as an unofficial extension —
-NVIDIA's sample does — is recorded as a decision below.
+NVIDIA's sample does — is not decided.
 
 ## The rungs
 

@@ -24,8 +24,8 @@
 //! sizes — which is what a UI's frames and icons are — well, and is the simplest
 //! allocator that never moves an image once placed, so a registered
 //! [`AtlasImage`] stays valid until it is unregistered. There is no second page
-//! yet (`docs/backlog.md`, _What UI rung 1 shipped without_): an image that does
-//! not fit is [`AtlasError::Full`], never a panic.
+//! yet (`docs/backlog/ui-layout-style-draw-gaps.md`): an image that does not fit
+//! is [`AtlasError::Full`], never a panic.
 //!
 //! # Evictable images
 //!

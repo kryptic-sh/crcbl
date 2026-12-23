@@ -27,7 +27,7 @@
 //! The card every blade is drawn with is the engine's, authored in arithmetic by
 //! [`super::card`], and a shell's strand is arithmetic in the shader. A field
 //! that named an image would need an asset seam, a page and a cook of its own;
-//! `docs/backlog.md` carries the authored page.
+//! `docs/backlog/grass-gaps.md` carries the authored card.
 //!
 //! # A look and a style are a blade row's, the shell stack is the field's
 //!

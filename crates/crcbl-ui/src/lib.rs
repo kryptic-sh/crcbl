@@ -50,7 +50,7 @@
 //! render backend takes a [`DrawList`] and emits GPU draw calls.
 //!
 //! The design's rules are in `docs/notes/tooling.md` (_What the deleted
-//! 07-ui-debug plan left behind_), and what is unbuilt in `docs/backlog.md`.
+//! 07-ui-debug plan left behind_), and what is unbuilt in `docs/backlog/`.
 
 pub mod budget;
 pub mod console;

@@ -23,8 +23,21 @@ Comments that no longer hold:
 - `mesh.slang`'s `FragmentOutput` comment names `TransientImageDesc::motion`,
   now `targets::motion`. Shader sources are pinned by hash, so fix it with the
   next artifact rebuild.
+- `upscale.slang`'s header says `GpuInstance` carries no previous transform; it
+  has `previous_transform`. Fix with the next artifact rebuild.
+- `grass.slang` points at `docs/backlog.md` for its missing specular lobe, which
+  is in [grass gaps](grass-gaps.md) now. Fix with the next artifact rebuild.
+- `mesh.slang` points at `docs/backlog.md` twice for text that moved: the
+  grazing diffuse weight (`dielectric_diffuse_weight`), now in
+  [the rendering notes](../notes/rendering.md), and `f90` having no channel in
+  the reflectivity attachment, now in
+  [glTF import gaps](scene-gltf-import-gaps.md). Fix with the next artifact
+  rebuild.
 - `ssao_upsample_bentless.slang` carries header comments copied from its parent,
   counts included.
+- `CharacterController`'s slide (`crcbl-phys/src/character.rs`) says an upright
+  capsule's sweep meets a box's edge square; `swept_capsule_vs_aabb` rounds it
+  since 0d3af780.
 
 With that rebuild, also rename `FRAME_UNIFORMS_SIZE` to `FRAME_UNIFORMS_BYTES`:
 comments in `mesh.slang` and `grass.slang` name it.

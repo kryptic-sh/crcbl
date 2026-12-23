@@ -50,7 +50,7 @@ bitflags::bitflags! {
         /// X11, where the renderer must do an upscale blit instead. This is the
         /// exact decision the windowing rules call out as the reason caps
         /// exist. Nothing asks for it: the engine does its own upscale on every
-        /// platform (`docs/backlog.md`, _The engine owns scaling_).
+        /// platform (`docs/backlog/rendering-upscale-pass.md`).
         const HW_UPSCALE = 1 << 0;
 
         /// The window system will enforce an aspect ratio during an interactive

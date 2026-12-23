@@ -1,0 +1,15 @@
+# D3D12 on hardware: what is unsettled
+
+2026-11-02
+
+The suites passed on an RX 7900 XTX (driver 32.0.21036.18) on 2026-11-02, all
+but `crcbl-dx12`'s two debug-layer self-tests
+([no layer here](windows-graphics-tools.md)).
+
+- `plan_barriers` records nothing between two copies into the same bytes, and
+  the documentation does not settle whether D3D12 orders them.
+  `a_second_copy_into_the_same_bytes_lands_after_the_first` has not failed on
+  the 7900 XTX or WARP; if another GPU fails it, add a barrier.
+- No CI job runs D3D12 on hardware (`windows-latest` has no GPU).
+- The register check at pipeline creation refuses a container with no `PSV0`
+  part, and its hint lists every same-class binding, long for the mesh layout.

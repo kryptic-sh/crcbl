@@ -7,6 +7,10 @@
 - **Vulkan `pipeline_barrier`** and render-pass opening build arrays per call.
 - **Vulkan retirement:** `poll_retire` collects unsubmitted references even with
   nothing parked, and submission clones each recording's reference vector.
+- **D3D12 encoders** create a command allocator and list every time; keep
+  retired pairs keyed on the fence, as Vulkan does.
+- **Vulkan blocking waits hold the device mutex** (`acquire_next_frame`,
+  `wait_until_presented`): a vsync stall once a worker calls the device.
 - **WebGPU replies:** each tracker clones its payload out of the decoded batch.
   `gpu-replay.js`'s query read expands mapped values into an array first;
   writing the `BigUint64Array` view directly priced 7.3 to 1.6 us for 512.

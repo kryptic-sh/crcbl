@@ -426,9 +426,9 @@ pub fn map() -> ActionMap {
     // alone. Its default binds `s`, so a pushed `ui` would own the key and
     // `Ctrl+S` would stop saving the moment a panel took the keyboard — and a
     // save that works only while nothing is selected is worse than no
-    // shortcut. `docs/backlog.md`'s _What UI rung 7d1 shipped without_ records
-    // that default as unsettled, for the same collision under four samples'
-    // start panels. Navigation keeps the arrows, Tab, Enter, Space and Escape.
+    // shortcut. The engine loop's `menu_actions` narrows the same keys, for
+    // the same collision under four samples' start panels. Navigation keeps
+    // the arrows, Tab, Enter, Space and Escape.
     // Only the keys are narrowed: the pad bindings stay, as the engine loop's
     // own `menu_actions` keeps them, though the editor feeds no pad yet.
     let pads = map

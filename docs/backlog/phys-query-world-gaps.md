@@ -1,0 +1,21 @@
+# The query world does not see all the solver sees
+
+2026-10-01
+
+Turned boxes and capsules reach queries; left:
+
+- `add_plane` is solver-only, so rays and sweeps pass through planes; the query
+  world keeps its own tree beside the contact broadphase's two, and folding them
+  is its own piece of work.
+- An upright capsule swept against a turned box or capsule stops a little short
+  (conservative advancement). Exact forms: the segment against the grown box's
+  hexagonal prism, or against the two cores' sum.
+- `overlap_aabb` reports a sphere or capsule by its bounds; a turned box's test
+  can read a sliver gap as touching.
+- `add_turned_capsule` is crate-private; export it for whoever first wants a
+  turned capsule in a world they build.
+- A scene `Body` cannot say it is a capsule or a hull, and its inertia is its
+  box's about the box's centre, not the mesh's distribution.
+- Not observed by any test: tie-breaking two parts of one compound in the
+  closest sweep (an equivalent mutation), `follow`'s comparison with the stored
+  numbers, a windowed play of a tipping block or a shipped tumbling `Mesh`.

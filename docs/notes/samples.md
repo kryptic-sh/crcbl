@@ -701,8 +701,8 @@ The plans for lantern (13), bracket (16) and tumble (24) were deleted on
 2026-09-25 with about half or more of each one built. What they still owe is in
 `docs/backlog.md`: lantern's and bracket's under their own headings in _The
 sample plans — what they still owe_, lantern's ray-traced half under _Ray
-tracing and the acceleration structures are unbuilt_; tumble's under _What the
-deleted 24-tumble plan left unbuilt_, with the solver rungs its last two rooms
+tracing and the acceleration structures are unbuilt_; tumble's in
+`docs/backlog/tumble-unbuilt-scope.md`, with the solver rungs its last two rooms
 wait on under _Contact solver rung 6_ and _Buoyancy and wind force providers_.
 Each sample's gate and what it proves stay in the ladder table of
 `docs/plan/sample/00-samples-overview.md`. What follows is what still binds.

@@ -285,12 +285,10 @@ and `crcbl_ui::budget`), to which `crcbl-render`'s `FrameTimings` and
 (`crcbl_render::debug_draw`, behind `r_debug_draw`). `Hud` and `HudPanel` are
 deleted, and `crcbl_ui::hud` keeps only `Anchor`.
 
-What it left unbuilt is in `docs/backlog.md`: the per-rung sections _What UI
-rung 1 shipped without_ through _What UI rung 8b shipped without_, _What the
-deleted 07-ui-debug plan left unbuilt_ (the exit criteria), _The debug overlay,
-and what is left of it_, _Netgraph HUD, LAN discovery_, _World-anchored debug
-text is not built_ and _The debug draw layer's console switch is one bit, not a
-category set_.
+What it left unbuilt is in the `ui-*` items of `docs/backlog/`, and in
+`docs/backlog.md` under _The debug overlay, and what is left of it_, _Netgraph
+HUD, LAN discovery_, _World-anchored debug text is not built_ and _The debug
+draw layer's console switch is one bit, not a category set_.
 
 Code cites the plan as "stage 7" or "topic 7", and by rung, by architecture
 section and by debug-tool item. Those resolve here:
@@ -1790,3 +1788,22 @@ outlived later switches. Wait for the old nodes to go.
   the scene's grid, which means nothing in a bone's frame.
 - G during play drops into play itself, not into preview solids that fall, which
   would be a second copy of play's body simulation.
+
+## Running the GPU suites on Linux without root (2026-09-15)
+
+`compile-shaders.sh` pins `slangc` and `dxc`, and every `run-*-e2e.sh` needs the
+`cargo-nextest` version CI pins; all can live under `$HOME`. The suites refuse
+to run without `VK_LAYER_KHRONOS_validation`: extract the distribution's
+`vulkan-validation-layers` package matching the loader into a directory, rewrite
+its manifest's `library_path` to the absolute path of the library, and set
+`VK_ADD_LAYER_PATH` to its `explicit_layer.d`. CI's lavapipe leg is
+`CRCBL_VK_ICD=<lvp_icd.json> CRCBL_GPU=vk CRCBL_VK_VALIDATION=1`
+`CRCBL_VK_SYNC_VALIDATION=1 CRCBL_VK_VALIDATION_FATAL=1`;
+`CRCBL_VK_ICD=hardware` drops the pin in every suite.
+
+**lavapipe runs commands in the order they were recorded, which hides a missing
+barrier.** Three dispatches recorded in one graph pass passed every lavapipe
+suite, while an MX550 ran the prefix sum before the routes existed and drew each
+bucket with another's instances. **A change that makes one GPU stage read
+another's output needs a pass boundary between them, and needs the suites run on
+a hardware adapter.**

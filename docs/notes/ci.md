@@ -1211,6 +1211,14 @@ recompiling the engine one crate at a time.
   reordering the matrix does nothing (start order measured as random); `sccache`
   and profile tweaks do not help, since compilation is not where the time goes.
 
+## CI's Windows jobs link with the default stack (2026-09-22)
+
+The workflow sets `RUSTFLAGS`, so Cargo ignores `.cargo/config.toml`'s Windows
+`/STACK:8388608`. Harmless without a hardware driver; a job that overflows adds
+`-C link-arg=/STACK:8388608` to its own `RUSTFLAGS` (a global edit would reach
+the Linux and macOS linkers, which reject it). Moving `-D warnings` out of
+`RUSTFLAGS` workflow-wide was declined for now.
+
 ## What the release pipeline chose (2026-10-16)
 
 - **Every library crate but the probes publishes; `crcbl-cli` does not**, since

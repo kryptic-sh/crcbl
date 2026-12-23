@@ -32,8 +32,8 @@
 //! [`blade_mask`] is a tuft of four strands, written as polynomials — no image
 //! asset, no transcendental, and provenance a reader can check, which
 //! `crcbl_wind`'s two committed layers are under for the same reason. A field
-//! does not name a texture at this rung; `docs/backlog.md` carries the authored
-//! page.
+//! does not name a texture at this rung; `docs/backlog/grass-gaps.md` carries
+//! the authored card.
 //!
 //! **A tuft rather than one blade, and that matters to the check.** One fat
 //! blade keeps most of its coverage under a box filter all by itself, so a chain

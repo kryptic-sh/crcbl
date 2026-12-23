@@ -22,8 +22,8 @@
 //! **Milestone 1 was skipped rather than built**: its bullet scene is
 //! milestone 6's room now, but the wind tunnel and the golden frame are not
 //! built. Milestone 4's Galton board is not built either. Every later rung's
-//! scene is `docs/backlog.md`'s to carry, and what each room cannot show yet
-//! is on its hint line.
+//! scene is `docs/backlog/tumble-unbuilt-scope.md`'s to carry, and what each
+//! room cannot show yet is on its hint line.
 //!
 //! # It runs itself
 //!

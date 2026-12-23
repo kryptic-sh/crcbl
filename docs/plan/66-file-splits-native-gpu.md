@@ -387,11 +387,12 @@ requests.
 
 What no CI job runs:
 
-- **D3D12 on hardware.** WARP runs dispatches one after another. The backlog's
-  "D3D12 on hardware" entry records 158 tests that WARP passed and an RX 7900
-  XTX failed before two fixes, 157 of them for a missing barrier in the code N10
-  moves. N10, N22 and N25's dx12 files ask for a run of that entry's suites on a
-  real GPU before they land; without one, the slice says hardware was not run.
+- **D3D12 on hardware.** WARP runs dispatches one after another. An RX 7900 XTX
+  failed 158 tests that WARP passed before two fixes (2026-09-22), 157 of them
+  for a missing barrier in the code N10 moves. N10, N22 and N25's dx12 files ask
+  for a run of the GPU suites on a real adapter before they land
+  ([what is unsettled there](../backlog/gpu-d3d12-hardware-gaps.md)); without
+  one, the slice says hardware was not run.
 - **Metal mesh shading.** CI's Mac has no Metal 3, so the mesh paths of N11, N13
   and N25's mtl files do not run, and neither does the native mesh proof that N7
   moves: `run-mtl-mesh-e2e.sh` needs a Metal 3 machine.

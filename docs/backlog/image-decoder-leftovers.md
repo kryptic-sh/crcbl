@@ -20,3 +20,6 @@
   has only `hicolor`).
 - Nothing decodes from a path, and `crcbl-sprite` and `crcbl-golden` load PNG
   themselves (plan 61 decides).
+- The SVG filters carry their own sRGB transfer functions beside
+  `crcbl_core::srgb`, since `crcbl-image` does not depend on `crcbl-core`
+  (`crcbl-golden`'s copy is deliberate).

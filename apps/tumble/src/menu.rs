@@ -17,8 +17,9 @@
 //! There is nothing else to put on it: the scenes run themselves from a fixed
 //! start, which is what makes the hash at the check tick a constant, and a
 //! scene switch, the spawn rate and the body cap
-//! the plan wanted as page controls (`docs/backlog.md`) arrive with the
-//! scenes that need them.
+//! the plan wanted as page controls
+//! (`docs/backlog/tumble-unbuilt-scope.md`) arrive with the scenes that need
+//! them.
 
 use crcbl::engine::pause_only;
 use crcbl::ui::menu::MenuSet;

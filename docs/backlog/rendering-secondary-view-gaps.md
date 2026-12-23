@@ -1,0 +1,22 @@
+# Secondary views and the overlay seam: what is missing
+
+2026-09-15
+
+`ForwardRenderer::create_view` and `add_passes_with_views` ship.
+
+- **Each view builds its own post pipelines** (SSAO, SSR, bloom, FXAA and the
+  rest), so `create_view` mid-play hitches, and a view made at load can still
+  hitch on its first drawn frame, where the optional passes are built
+  ([start-up pipelines](rendering-startup-pipelines.md)). Split each into a
+  shared pipeline half and a per-view ring half.
+- **A view samples the primary camera's cascades**, so a scope looking past
+  `shadow::DISTANCE` sees unshadowed distance; the ADS cascade-range knob and
+  the PiP LOD bias of [plan 29](../plan/29-fp-rendering.md) are unbuilt.
+- **Timers, counters and overlays are the primary camera's alone:** view passes
+  carry the primary's labels and `MAX_TIMED_PASSES` does not count them (an
+  application adding overlay or view passes budgets its own timers), and debug
+  draw, ground grid and atlas viewer are not recorded into a view. Render scale
+  applies to every view, by choice.
+- `add_skinned_passes_with_overlay` has null-backend graph coverage only: no
+  real device has drawn an overlay with depth occlusion (EW's scope compositor
+  was to, and does not call it yet).

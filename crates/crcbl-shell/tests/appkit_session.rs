@@ -140,8 +140,8 @@
 //! shortcut (Show Desktop) and the session takes the key before any application
 //! is offered it. A player's press goes the same way, so every sample's mode key
 //! is out of reach on this platform unless that shortcut is turned off or the
-//! key is pressed with `Fn`. `docs/backlog.md` carries it, and what to do about
-//! the binding is its decision rather than this harness's.
+//! key is pressed with `Fn`. `docs/backlog/platform-scope-calls.md` carries it,
+//! and what to do about the binding is its decision rather than this harness's.
 //!
 //! # Owning `main` means owning libtest's command line, not only its body
 //!

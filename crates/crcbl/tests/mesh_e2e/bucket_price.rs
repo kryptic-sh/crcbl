@@ -1,6 +1,6 @@
-//! **What recording one call per bucket costs the CPU** — the price of
-//! `docs/backlog.md`'s P21, the per-bucket bind and indirect call every geometry
-//! pass records for every view.
+//! **What recording one call per bucket costs the CPU** — the price of the
+//! per-bucket bind and indirect call every geometry pass records for every view
+//! (`docs/notes/rendering.md`, _Flat task dispatch per pass, as built_).
 //!
 //! Two renderers over the same instances, the same lights and the same camera,
 //! interleaved a frame each per turn: one whose instances are spread over
@@ -54,7 +54,7 @@ use crcbl::render::{
     TransientPool,
 };
 
-/// The measured `ew` scene's bucket count, which the backlog's P21 is about.
+/// The measured `ew` scene's bucket count.
 const MANY: u32 = 938;
 
 /// The comparison row's bucket count: every instance in one of two buckets.

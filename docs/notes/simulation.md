@@ -949,9 +949,9 @@ What it left unbuilt is in `docs/backlog.md` under _Physics (from the deleted
 05-physics plan, 2026-09-24)_: bubbles and the per-sector broadphase,
 heightfields, buoyancy and wind forces, the debug suite, the camera-relative
 upload, the rest of the constructed maths, what the client-side query world
-left, design-speed bullet tests, and the tick substeps and `crcbl sim` gaps
-under _Physics and tessellation_. Orbit's moon transfer and 3D view, which the
-stage's acceptance test needs, are under _orbit_.
+left, design-speed bullet tests, and the tick substeps and `crcbl sim` gaps in
+`docs/backlog/phys-world-plan-gaps.md`. Orbit's moon transfer and 3D view, which
+the stage's acceptance test needs, are under _orbit_.
 
 - **The layer table is the contract.** L0/L1/CCD gate the MVP; L2 was a stretch
   and L3 post-MVP, and solver work never blocks the sample ladder. Each layer is

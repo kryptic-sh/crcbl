@@ -26,6 +26,13 @@ pixel over tolerance, max channel delta 3**. Anyone reaching for a per-scene
 tolerance again should first check whether the fixture's own edges are on the
 pixel grid.
 
+### Considered and declined: `precise` on grass placement
+
+`grass_gen.slang`'s placement is mirrored on the CPU, and `precise` was
+considered to make two compilers agree about a multiply-add. Slang accepts it
+and emits no `NoContraction` in SPIR-V, and WGSL has no equivalent, so it
+cannot.
+
 ## What the deleted 03-gpu-driven-rendering plan left behind (2026-09-24)
 
 Record; the built part of the plan is `crcbl_render`'s `mesh_pool`,
@@ -35,7 +42,7 @@ Record; the built part of the plan is `crcbl_render`'s `mesh_pool`,
 `GeometryPath` against a golden. What it left open is in `docs/backlog.md` under
 _`Bindless` has no implementation_, _No transparent pass, and therefore no depth
 sort_, _Camera-relative rendering: the f64 sector offset table_, the per-cluster
-occlusion bullet in _What occlusion culling shipped without_, _The GPU-driven
+occlusion in `docs/backlog/rendering-occlusion-cull-gaps.md`, _The GPU-driven
 exit criteria have never been measured_ and the RenderDoc bullet in _Findings
 the roadmap carried that nothing else did_. It specified stage 3: turning "draws
 a mesh" into a GPU-driven renderer where the CPU uploads deltas and records a
@@ -137,10 +144,16 @@ correction". Those numbers resolve here:
   frames with it on are pixel-identical to frames with it off on every path.
   Measured at 1920×1080 in `Scene::Occluders`, it hid two thirds of the
   survivors and took lavapipe's frame from 73.87 to 64.66 ms but cost an RX 7900
-  XTX 0.905 against 0.859 ms, where the saved draws are cheap. The later
-  measurements are in `docs/backlog.md` under _What occlusion culling shipped
-  without_. The "visibility buffer slot" the plan once named is this pass's
-  input, not a visibility-buffer renderer, which the forward rule refuses.
+  XTX 0.905 against 0.859 ms, where the saved draws are cheap. **It stays off by
+  default and is set per scene** (decided 2026-09-27), not as a quality-tier
+  knob, because whether it pays depends on the scene: the RX 7900 XTX lost 6% on
+  the crate-and-wall fixture and gained 27% with 49,152-triangle crates (median
+  of three 400-frame runs at 1920×1080, summed GPU pass time), and on shard's
+  starting view the summed pass p50 was 1.562–1.566 ms off and 1.588–1.596 ms
+  on. Capping the pyramid at six or four levels was tried and declined: it cut
+  pyramid work, but added texel reads in `cull.slang::occluded` cost more. The
+  "visibility buffer slot" the plan once named is this pass's input, not a
+  visibility-buffer renderer, which the forward rule refuses.
 - **`draw_gen.slang::lateFinishMain` finalizes buckets in parallel.** On a
   Vulkan/radv fixture with 512 crate buckets it took the sum of GPU pass
   durations from 4.769 to 4.579 ms and the finalizer from 0.181 to 0.002 ms
@@ -739,9 +752,9 @@ speaks GGX. Two consequences:
   the shader applies it **relative to the default layer's and at normal
   incidence**: `mesh.slang`'s `dielectric_diffuse_weight`, which selects one for
   a neutral row rather than computing it, because the computed form drifted a
-  half-float step on that driver. What is left out — the view-dependent part of
-  the weight, `F90` in the reflectivity attachment `ssr.slang` reads, the
-  extension's textures — is in `docs/backlog.md`.
+  half-float step on that driver. What is left out is the view-dependent part of
+  the weight, and `F90` in the reflectivity attachment `ssr.slang` reads and the
+  extension's textures, both in `docs/backlog/scene-gltf-import-gaps.md`.
 
 **The shading rule: no platform transcendental reaches a colour.** A platform's
 `pow`, `exp`, `sin`, `cos` and the rest are specified to no accuracy and differ
@@ -1383,8 +1396,9 @@ follows is the rules and their reasons.
     passes landed, and the march's share fell while its cost rose. **The premise
     has since moved**: at 1920x1080 on 2026-09-30, shard's `ssr` is 0.46 ms,
     about 30% of its summed pass time, and about 0.25 ms of it is the march over
-    its reflective floor. Whether that reopens the refusal is an open question
-    in `docs/backlog.md` (P27), not a decision taken here.
+    its reflective floor. `ssr_resolution` (`crcbl_render::r_ssr_resolution`,
+    2026-10-26) since lets a quality tier march at a share of the scene; the
+    default stays full.
   - **No `LightingPath` gate**, which still has no consumer.
 
 ## What the deleted 48-post-processing plan left behind (2026-09-24)
@@ -1457,8 +1471,8 @@ camera-stack slice left_. What follows is the rules and their reasons.
   serialized form — the antialiasing slot is the only one so far, and the
   colour-grading LUT path is designed as the next.
 - **The engine does its own scaling**, decided 2026-09-21: the plan's
-  `ShellCaps::HW_UPSCALE` "free half" is not a path to build towards — see
-  `docs/backlog.md`'s _The engine owns scaling on every platform_.
+  `ShellCaps::HW_UPSCALE` "free half" is not a path to build towards — what is
+  left is `docs/backlog/rendering-upscale-pass.md`.
 
 ## What the deleted 49-antialiasing plan left behind (2026-09-24)
 
@@ -1728,7 +1742,8 @@ around the two fetches (1–2 ulp apart on D3D12 and WARP), and WebGPU binds an
 `rg32float` image only beside a `'non-filtering'` sampler, which the seam cannot
 declare. A switch needs that seam variant and moves all four copies of
 `probe_moments` together, for a saving nobody has measured, so the `Load`s stay;
-`docs/backlog.md`'s P27 has the numbers and what would reopen it.
+_SSR's cost, and what was not taken_ below has the numbers; a saving over 0.1 ms
+on shard would reopen it.
 
 **What the capture costs, measured**
 (`apps/lantern --headless --frames 400 --size 1920x1080`, radv on an RX 7900
@@ -5024,9 +5039,9 @@ tree, were identical byte for byte, cull statistics included.
   and 0.103 ms at 1,876. Its second scan recomputes each slot's chunks and the
   flat dispatches wait on a device-memory barrier. Not profiled apart.
 - **The step 2 open items stand**: the compaction barrier is unverified on a
-  subgroup narrower than 32, `TASK_LANES` = 64 was not tried, and the lane
-  decode's divide was not priced apart. A search per workgroup joins them: about
-  `log2(B)` loads, not priced apart either.
+  subgroup narrower than 32, and the lane decode's divide was not priced apart
+  (`TASK_LANES` = 64 was tried and declined on 2026-10-28). A search per
+  workgroup joins them: about `log2(B)` loads, not priced apart either.
 - **Not measured** on any device but the RX 7900 XTX.
 
 ## CMAA2 blended the wrong side of every edge for a day (2026-09-07)
@@ -5151,3 +5166,48 @@ Re-propose only with new evidence.
   measured against the base.
 - **Caching sprite clip durations** (the public data can change) and **an
   indexed catalogue lookup** (`Catalog::get` already indexes).
+- **Sharing GPU frame buffers across frames in flight** (draw arguments, counts,
+  the visible list, light grid, cluster and shadow selection): a later frame is
+  recorded while earlier submissions still read them, so it would race or
+  serialise the frames. Reopen only if frame scheduling changes and a saving is
+  measured.
+- **`r_shadow_cadence = 2` for tier one and up** (2026-09-28): with local lights
+  holding their maps a moving camera redraws two cascades at 0.005 ms p50, and
+  every sun shadow would lag a frame. **Quantising the eye** for the shadow
+  cache: a held map would not be the cut the cull chose.
+- **Retaining audio synthesis buffers** or replacing its transcendentals
+  (construction time only), and **a per-frame cache of live-voice spatial
+  mixes** (cues are event-driven).
+- **Running the PCSS unanimity probe before the blocker search:** a fixed-radius
+  probe all lit at radius 2 reads 1 of 5 lit at radius 8.
+
+## Frame preparation priced and deferred (2026-09-30)
+
+RX 7900 XTX, release, on `bucket_price` (938 buckets) and shard. Each reopens on
+the trigger named.
+
+- **The Vulkan encoder's linear reference scan and per-call lock:** shard takes
+  369 locks and scans 241 references a frame, about 0.01 ms. Reopen above about
+  5,000 binds and draws a frame, or when an A/B saves over 0.1 ms of `record`.
+  The fix is to push references unconditionally and sort and dedup at `finish`,
+  and the deletion queue's completeness is the risk.
+- **The render graph's per-frame allocations:** about 1,300 a frame, bounded by
+  the graph build's 0.05 to 0.07 ms. Reopen above 0.25 ms of build on a sample,
+  over 10,000 allocations a frame, or allocator time in a browser profile.
+- **Bucket partitions and per-view call storage:** 0.012 to 0.029 ms and about
+  370 KB more a frame at 938 buckets than at 2. Reopen when `add_passes` exceeds
+  its 2-bucket row by over 0.1 ms; `MaterialTable::set` does not re-key existing
+  instances, so live material editing would have to invalidate routing.
+- **Retained UI triangle storage** was tried on copies of the caller: small
+  gains on bitmap labels, none worth the retained burst memory (13 MB of CPU
+  payload for 1024 labels). Later trials also found cold glyph-atlas eviction is
+  not comparable byte for byte between two atlases (ties broken by map order).
+
+## SSR's cost, and what was not taken (2026-09-30)
+
+On shard at 1920×1080 `ssr` was 0.508 ms: about 0.25 ms the march, 0.16 ms the
+probe environment (0.13 ms of it the per-corner visibility `Load`s). `hiz_at`
+now loads every level and selects one, which took it to 0.46 ms. Declined:
+moving the environment after the march (every early exit returns it, so nothing
+is skipped; 0.508 to 0.503 ms), and fewer march steps (changes the picture for
+0.02 ms).

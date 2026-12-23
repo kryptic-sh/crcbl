@@ -18,3 +18,13 @@
   would do.
 - No sanitizer covers the `unsafe` in `bytes::map` or `windows::final_path`;
   `from_system_lazy`'s mapping is not observed by a test.
+- **App fonts and the `parsed-font` feature:** only the first non-built-in
+  family name of a list is kept (`NodeStyle::family_name`); `line-height` is
+  ignored for bitmap spans and takes no percentages; a shelf emptied by eviction
+  keeps its height; `FontFamily` is not `#[non_exhaustive]`, so feature
+  unification can break an exhaustive match; each codepoint past Latin-1
+  re-opens the font for its cmap on every `Font::glyph_id`; a legacy `kern`
+  table without GPOS is untested. The warning for a family nothing is registered
+  under names the span's selector, not the family (`FamilyName` is a hash), and
+  the one for `sans-serif` in a build without `parsed-font` does not name the
+  feature. No registered real TTF has had its pixels checked.

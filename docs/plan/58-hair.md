@@ -135,8 +135,11 @@ times faster, which is H4's premise.
   term is `sqrt((1 + cos φ) / 2)`, which is algebraic.
 - **Multiple scattering** is Karis's wrapped Lambert with absorption over a path
   length taken from the shadow; Frostbite's deep opacity maps are a later rung.
-- **Hair has its own pass**, lit by a guarded copy of the light walk as
-  [57-grass.md](57-grass.md) is.
+- **Hair has its own pass**, lit by the light walk as [57-grass.md](57-grass.md)
+  is. The hair slice turns the walk into one shared Slang module: a fourth
+  guarded copy, beside `volumetric.slang`'s, `water.slang`'s and
+  `grass.slang`'s, is where a module's cost to `crcbl-shaders`' source hashing
+  is worth paying (decided 2026-09-25).
 
 ### 7. Coverage without temporal accumulation
 

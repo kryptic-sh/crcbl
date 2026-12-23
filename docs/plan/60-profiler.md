@@ -264,5 +264,6 @@ Each rung is usable on its own and proved before the next starts.
   format is tested by round trip and by a fixture capture committed beside the
   reader.
 - The first real use is the open question that prompted this: the mesh path's
-  task stage on the RX 7900 XTX (`docs/backlog.md`), answered with P1's
-  invocation counts and P5's counters.
+  task stage on the RX 7900 XTX ([rendering notes](../notes/rendering.md), _Flat
+  task dispatch per pass_), answered with P1's invocation counts and P5's
+  counters.

@@ -22,10 +22,10 @@ real desktops for every native backend.
 What it left unbuilt is in `docs/backlog.md` under _What the deleted
 15-windowing plan left unbuilt (2026-09-24)_ (engine letterboxing, the soak and
 DPI-matrix suites), _The settings catalogue's named keys have no reader_ (the
-eight `Named` keys), _HDR display output_, _The engine owns scaling on every
-platform_ (render scale and `HW_UPSCALE`), and the IME and pre-edit bullets
-under _What the Win32 backend has and has not been run against_ and _What the
-AppKit backend has and has not been run against_.
+eight `Named` keys), _HDR display output_,
+`docs/backlog/rendering-upscale-pass.md` (render scale), and the IME and
+pre-edit bullets under _What the Win32 backend has and has not been run against_
+and _What the AppKit backend has and has not been run against_.
 
 Code cites the plan as "topic 15" and by section, row and slice. Those resolve
 here:
@@ -80,9 +80,11 @@ The rules, each with its _why_:
 - **The engine owns scaling.** Render scale is a renderer feature, an offscreen
   target upscaled to the swapchain after tonemap and AA, with the UI composited
   at native resolution afterwards. The plan also named a Wayland `wp_viewport`
-  fast path; that was superseded on 2026-09-21 (`docs/backlog.md`, _The engine
-  owns scaling on every platform_), and `ShellCaps::HW_UPSCALE` describes a
-  mechanism nothing asks for.
+  fast path; that was superseded on 2026-09-21 (what is left is
+  `docs/backlog/rendering-upscale-pass.md`), and `ShellCaps::HW_UPSCALE`
+  describes a mechanism nothing asks for. It stays as a documented fact nothing
+  branches on (decided 2026-10-16): removing it would break the released
+  `crcbl-shell` for no caller's gain.
 - **Aspect lock is native where it exists, and letterboxing always works.**
   Windows `WM_SIZING` rect adjust; macOS `setContentAspectRatio`; X11
   `WM_NORMAL_HINTS` aspect; Wayland has no aspect hint, so it picks the nearest
@@ -4266,3 +4268,9 @@ Behaviours that are not bugs:
 - Hyprland moves pointer focus to a layer surface that takes the keyboard: until
   the pointer next moves, clicks reach it at positions outside its bounds, and
   crcbl passes them on (lyr, 2026-10-21, Hyprland 0.56.2).
+
+## Declined: resolving timestamps in `PassTimers` (2026-09-22)
+
+For `crcbl-dx12`'s queue drain on query reads. `resolve_query_set` writes device
+ticks, and converting them needs a timestamp period the seam deliberately does
+not carry (Metal has no fixed one). The backend resolves at `finish` instead.

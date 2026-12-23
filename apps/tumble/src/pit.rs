@@ -18,9 +18,10 @@
 //!
 //! # What it cannot show yet
 //!
-//! The full-scale pit (`docs/backlog.md`) spawns **without end**, overflows and
-//! despawns what rolls past a radius; that is rung 6's, with the most bodies
-//! held inside a tick. This one stops at [`BALLS`].
+//! The full-scale pit (`docs/backlog/tumble-unbuilt-scope.md`) spawns
+//! **without end**, overflows and despawns what rolls past a radius; that is
+//! rung 6's, with the most bodies held inside a tick. This one stops at
+//! [`BALLS`].
 
 use crcbl::core::rand::hash_unit;
 use crcbl::ecs::{Entity, SystemTrait as _};

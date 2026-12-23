@@ -137,7 +137,8 @@ pub const BLADE_MIN_PIXELS: f32 = 1.0;
 /// twice the size with the same blade count" — so a kept blade stands in for
 /// the three dropped around it. Twice as wide is half of what a sparse field's
 /// coverage would ask for and all of what a closed mat's does, where the blades
-/// already overlap; `docs/backlog.md` carries it as chosen rather than measured.
+/// already overlap; `docs/backlog/grass-gaps.md` carries it as chosen rather than
+/// measured.
 pub const BLADE_FAR_WIDEN: f32 = 2.0;
 
 /// Placement cells along one side of a clump's lattice square — decision 2's

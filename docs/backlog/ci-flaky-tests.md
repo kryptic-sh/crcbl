@@ -33,9 +33,12 @@ Re-run only the failed job; treat a second failure on the same commit as real.
 - **The editor's `random_histories_walk_back_through_every_state`** can pass
   nextest's limit on a loaded machine; a fresh proptest seed and the disk set
   its time (20 to 190 s).
-- **Pages:** the finger-typed console on breakout (run 37409100181), tumble's
-  heartbeat falling short of the check tick (runs 38443118752, 38795753186), and
-  the Windows probe page never becoming ready (run 38479086250).
+- **Pages:** the finger-typed console on breakout (runs 36071089453,
+  37409100181), tumble's heartbeat falling short of the check tick (runs
+  36075292483, 37614793414, 38443118752, 38795753186; 37614793414's artifact
+  reached tick 600 with the pinned hash, so a missed deadline, and a green run
+  of 2026-12-23 spent 166 s of `POLL_WALL_CAP_MS` on that check), and the
+  Windows probe page never becoming ready (run 38479086250).
 - **A grass frame hung Metal's paravirtual device** (run 36652393660,
   `kIOGPUCommandBufferCallbackErrorHang`), which no deadline changes. If it
   recurs, split the frame's submission; a smaller field means re-measuring the

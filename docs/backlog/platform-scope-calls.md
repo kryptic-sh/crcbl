@@ -20,6 +20,12 @@
   link or the occlusion state calling back into the shell; leave `FrameReady` at
   the next pump. Recommendation (not an answer): leave it until lyr needs pacing
   on macOS.
+- **F11 never reaches a macOS app** (it is Show Desktop), so every sample's mode
+  key needs `Fn` there (`crates/crcbl-shell/tests/appkit_session.rs`). Options:
+  rebind the toggle on macOS; document `Fn`+F11 (untested: macOS probably takes
+  it for Show Desktop); leave it to the Linux suites. Recommendation (not an
+  answer): rebind to Control+Command+F, macOS's own full-screen shortcut, since
+  an application receives it without a system setting.
 - **A colour glyph in a GPU golden** needs a font the published `crcbl` crate
   can include. Options: a second copy of the emoji fixture (about 1.2 KB); a
   public `crcbl-ui` constant, as `SANS_TTF` is. Recommendation (not an answer):

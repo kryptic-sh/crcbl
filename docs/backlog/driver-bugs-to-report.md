@@ -1,4 +1,4 @@
-# Two driver bugs to report upstream
+# Driver bugs to report upstream
 
 2026-10-22
 
@@ -18,3 +18,8 @@
   device and instance are gone. `crcbl_app::present::SharedGpu` is the way round
   it. Not reported to NVIDIA. Windows on displays of different GPUs cannot
   share.
+- **AMD Windows Vulkan** (25.10.36, RX 7900 XTX): `vkCmdCopyQueryPoolResults` is
+  not visible through `COPY`/`TRANSFER_WRITE`, so `resolve_query_set` adds an
+  all-commands barrier; and a runtime subscript into `cascade_tint`'s static
+  table was mistranslated (fixed by constant subscripts, `2ac4b17e`). Neither is
+  reported, and no later driver was tried.

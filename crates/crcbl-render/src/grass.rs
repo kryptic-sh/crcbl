@@ -38,8 +38,8 @@
 //! **It is not in the depth prepass.** Horizon Zero Dawn's arrangement —
 //! decision 1's "depth-only prepass then an equal-depth pass: zero percent
 //! overdraw" — is an overdraw optimisation, and what it saves is proportional to
-//! how much grass covers a pixel. `docs/backlog.md` carries it with the density
-//! at which it starts paying.
+//! how much grass covers a pixel. `docs/backlog/grass-gaps.md` carries it
+//! with where to price it.
 //!
 //! # Three passes, not two
 //!
@@ -123,8 +123,8 @@ pub use field::{
 /// only GPU consumer at this rung: `docs/plan/56-wind.md`'s decision 6 gives the
 /// GPU copy one bind group, and that bind group is bindings 0 to 3 of
 /// `grass_gen.slang`. The moment a second consumer wants it — trees at T1,
-/// water at a later rung — it becomes a holder of its own, and `docs/backlog.md`
-/// carries that.
+/// water at a later rung — it becomes a holder of its own, and
+/// `docs/backlog/wind-field-gaps.md` carries that.
 ///
 /// The bytes are the same RGBA8 a `crcbl_wind::DirectionLayer` or
 /// `crcbl_wind::IntensityLayer` was built from, so a caller hands one
