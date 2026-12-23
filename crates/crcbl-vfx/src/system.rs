@@ -124,7 +124,7 @@ impl Effect {
 /// arithmetic and the integrator is `+`, `*` and `/`, all of them
 /// exactly-rounded — but a cone's direction goes through `sin_cos`, which is a
 /// library function whose last bit differs between platforms. That is the same
-/// limit `docs/backlog.md` records for the rest of the engine's float output,
+/// limit `docs/backlog/phys-constructed-maths.md` records,
 /// and it is the right limit here too: the destination for this simulation is a
 /// compute shader, where the trigonometry is hardware and agrees with no CPU's.
 #[derive(Clone, Debug)]

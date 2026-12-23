@@ -20,14 +20,17 @@ suite (`crates/crcbl-render/tests/graph_compile.rs`); `seam_from_outside.rs` in
 `crates/crcbl-scene/tests/scn_roundtrip.rs`; the phys analytic, CCD and seeded
 property suites; and `crcbl-ui`'s draw-list snapshot hashes and hit-test grid.
 
-What it left unbuilt is in `docs/backlog.md`: _Coverage gates one workspace
-floor, not per-crate thresholds_; _What the deleted 12-testing plan left
-unbuilt_ (the churn soak's replication half); the undo property test under _The
-editor: slices 1 to 3 landed, and what they leave_; _The determinism smoke test
-has no input script_; _Coverage the testing plan asks for and nothing provides_
-(sample goldens); _Fixed sleeps left in tests the assert-nothing slice did not
-own_ (nothing enforces the frame-poll rule); and _Test-file names: what the
-rename slice left, and one rename declined_ (the terse-name crates).
+What it left unbuilt is in the backlog:
+[per-crate coverage floors](../backlog/ci-per-crate-coverage-floors.md); _What
+the deleted 12-testing plan left unbuilt_ (the churn soak's replication half);
+the undo property test in
+[the inspector and command gaps](../backlog/editor-inspector-command-gaps.md);
+the determinism input script in
+[physics against its plan](../backlog/phys-world-plan-gaps.md); _Coverage the
+testing plan asks for and nothing provides_ (sample goldens); _Fixed sleeps left
+in tests the assert-nothing slice did not own_ (nothing enforces the frame-poll
+rule); and _Test-file names: what the rename slice left, and one rename
+declined_ (the terse-name crates).
 
 Other documents cite the plan as "topic 12", and code cites these rules by the
 phrases they are stated in here — "a silently-skipped e2e job is a known trap",

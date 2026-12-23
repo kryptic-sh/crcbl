@@ -30,20 +30,17 @@
 //! orange. `web/tools/browser-e2e.mjs` asserts the pair in the lane, in the
 //! browser, off the numbers the demo logs.
 //!
-//! # A slope is a sphere, because `crcbl-phys` has no other shape for one
+//! # A slope is a sphere
 //!
-//! That crate's colliders are a sphere, an **axis-aligned** box and a Y-aligned
-//! capsule — [`crcbl::phys::collider`] — so there is no oriented box, no wedge
-//! and no triangle mesh, and a flat ramp is not a thing this engine can collide
-//! against today. What it can collide against is a sphere, and a sphere cut by
-//! the ground plane is a mound: a real slope, steepest at the rim and flattening
-//! toward the summit, with the contact normal coming out of the same analytic
-//! surface the picture is drawn from. `crcbl-phys`'s own slope tests are built
-//! the same way, out of a dome — see `character.rs`'s `dome_world`.
+//! A sphere cut by the ground plane is a mound: a real slope, steepest at the
+//! rim and flattening toward the summit, with the contact normal coming out of
+//! the same analytic surface the picture is drawn from. `crcbl-phys`'s own
+//! slope tests are built the same way, out of a dome — see `character.rs`'s
+//! `dome_world`.
 //!
-//! So the mounds are rounded rather than wedges, and that is the honest shape of
-//! what the physics can do rather than a stylistic choice. `docs/backlog.md`
-//! carries the collider that would change it.
+//! The mounds were chosen while the engine's boxes could not turn. They can now
+//! ([`BoxCollider::with_rotation`]), so a flat ramp could be built; this map
+//! has not taken one.
 //!
 //! **The mesh is a tessellation of that sphere and the collider is the sphere
 //! itself**, so the two disagree by the sagitta of one facet — under a

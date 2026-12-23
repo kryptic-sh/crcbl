@@ -390,7 +390,8 @@ impl Frames {
 #[expect(
     clippy::disallowed_methods,
     reason = "no constructed power exists yet; a sphere of influence is set up once \
-              per frame rather than stepped, and docs/backlog.md carries it"
+              per frame rather than stepped, and \
+              docs/backlog/phys-constructed-maths.md carries it"
 )]
 pub fn sphere_of_influence(semi_major_axis: f64, mu: f64, primary_mu: f64) -> f64 {
     assert!(

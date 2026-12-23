@@ -3751,8 +3751,7 @@ jobs:
       # COVERAGE_FLOOR is set just below the measured line coverage, so it fails
       # on a real regression and not on rounding. The testing plan asked
       # for per-crate floors (core/phys/net high, backend crates looser;
-      # `docs/backlog.md`, _Coverage gates one workspace floor, not per-crate
-      # thresholds_);
+      # `docs/backlog/ci-per-crate-coverage-floors.md`);
       # `cargo llvm-cov` gates the workspace as a whole, so this is the
       # workspace floor and the per-crate split waits for tooling that can
       # express it. Raise the number when coverage rises — never lower it to

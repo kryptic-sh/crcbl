@@ -704,8 +704,9 @@ The plans for lantern (13), bracket (16) and tumble (24) were deleted on
 sample plans — what they still owe_, lantern's ray-traced half under _Ray
 tracing and the acceleration structures are unbuilt_; tumble's in
 `docs/backlog/tumble-unbuilt-scope.md`, with the solver rungs its last two rooms
-wait on under _Contact solver rung 6_ and _Buoyancy and wind force providers_.
-Each sample's gate and what it proves stay in the ladder table of
+wait on in [rung 6](../backlog/phys-contact-rung6.md) and
+[buoyancy](../backlog/phys-buoyancy-and-wind-drag.md). Each sample's gate and
+what it proves stay in the ladder table of
 `docs/plan/sample/00-samples-overview.md`. What follows is what still binds.
 **Every figure below was moved from the plans as written and was not re-measured
 on 2026-09-25**; each names the test or command that reproduces it.
@@ -844,10 +845,11 @@ On radv, by `apps/lantern/tests/golden.rs`:
   a hash over the seed and a counter, so a run is reproducible from its seed.
   Routing it through a tick-shaped loopback as things stand would look like the
   transport claim while not being it; queueing, leaving and reporting are
-  commands, and the command path is engine work (backlog). The rating update
-  runs the host's `exp`, `ln` and `powf`, so two platforms agree to the
-  precision anything reports rather than byte for byte; nothing compares
-  bracket's output across platforms.
+  commands, and the command path is engine work
+  ([backlog](../backlog/net-game-command-path.md)). The rating update runs the
+  host's `exp`, `ln` and `powf`, so two platforms agree to the precision
+  anything reports rather than byte for byte; nothing compares bracket's output
+  across platforms.
 - **Rule 2 is owed, not exempted**: `apps/bracket` opens no `World` and
   implements no `GameModule` today, and its exit criteria assume it will.
   **Exempt from rule 11** — the subject is a service and its client is a UI.

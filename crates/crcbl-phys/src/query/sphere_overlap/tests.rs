@@ -4,7 +4,8 @@
 //! degenerate centre each rule names, and on the touching line.
 //!
 //! The collider set has no convex hull, so there is no sphere–hull pair to
-//! check; `docs/backlog.md` records it with the hull collider itself.
+//! check; `docs/backlog/phys-contact-solver-leftovers.md`
+//! records the missing hull collider.
 
 use core::f64::consts::{FRAC_PI_2, FRAC_PI_4, SQRT_2};
 

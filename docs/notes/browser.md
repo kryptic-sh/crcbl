@@ -589,7 +589,7 @@ under _Horde has no browser budget of its own_ and _Quarry's two human
 judgements and its browser budget are untaken_, Firefox and WebKit in the P5B
 threads bullet under _P5B — the job system, and the two decisions in front of
 it_, the fetch wrapper under _`crcbl-assets` after stage 6 task 2_, and the
-editor under _Task 6 of stage 10 — editor-in-browser — was never examined_. It
+editor in [the editor in a browser](../backlog/editor-in-browser.md). It
 specified stage 10: games in the browser on WebGPU and `wasm32`, a track of its
 own that taxes every earlier stage with design constraints.
 
@@ -675,6 +675,11 @@ backlog still uses:
   `WebAssembly.Memory` needs no SAB unless it is shared across threads.
   Threading itself is P5B's, which set wasm thread-topology parity as the
   target; its canonical record is `docs/plan/21-jobs.md`'s wasm threading rules.
+  Nothing published is threaded (`./web/build.sh --threads`, which puts the
+  worker shim in a demo's loader, is not what Pages gets), a supported
+  configuration since the 2026-08-30 rescope (that plan's _Order_); isolating
+  the deploy (a service-worker shim or a header proxy) and publishing threaded
+  builds gate nothing and stay later choices.
 - **The networking half is removed.** Native multiplayer is LAN and web builds
   are single player, so no browser client has a server to reach;
   `docs/notes/simulation.md` has the reasoning (_What the deleted 23-netcode
@@ -702,17 +707,17 @@ backlog still uses:
 ## What the deleted 41-webgpu-stream plan left behind (2026-09-24)
 
 Record; the plan was fully built, and the coverage it left is in
-`docs/backlog.md` under _What the reply channel still owes_, _Error-scope
-granularity was measured and adopted_ and _Smaller things the WebGPU work
-surfaced and did not fix_. It specified the encoding `crcbl-webgpu` speaks: wasm
-serialises HAL calls into a buffer it owns, `web/engine/gpu-replay.js` replays
-them against WebGPU, and answers come back through a second buffer wasm also
-owns. It mattered because this encoding is the one part of the WebGPU track with
-no external specification — every bug in it is ours alone. The canvas-sizing
-ordering is recorded separately in the next section, and the two contract
-findings declined after the second decoder was written are in
-`docs/notes/backends.md` under _The command stream's contract, read from the
-other side_.
+`docs/backlog.md` under _What the reply channel still owes_ and _Smaller things
+the WebGPU work surfaced and did not fix_; the unrun error-scope bench is in
+[CI gaps](../backlog/ci-gaps-cron-apt-scripts.md). It specified the encoding
+`crcbl-webgpu` speaks: wasm serialises HAL calls into a buffer it owns,
+`web/engine/gpu-replay.js` replays them against WebGPU, and answers come back
+through a second buffer wasm also owns. It mattered because this encoding is the
+one part of the WebGPU track with no external specification — every bug in it is
+ours alone. The canvas-sizing ordering is recorded separately in the next
+section, and the two contract findings declined after the second decoder was
+written are in `docs/notes/backends.md` under _The command stream's contract,
+read from the other side_.
 
 - **Nothing but integers crosses, and wasm owns every buffer.** Every export is
   `(i32, …) -> i32`, JS reads and writes wasm memory in place and never passes a

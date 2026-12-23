@@ -131,8 +131,9 @@ pub enum BodyKind {
     Static,
     /// Collides as an immovable mass and is stepped with the dynamic bodies.
     /// Its velocity is zero — no field sets one yet — so it stands where it
-    /// was placed, as a static body does; `docs/backlog.md` says what a moving
-    /// one needs.
+    /// was placed, as a static body does;
+    /// `docs/backlog/editor-play-and-physics-gaps.md` says what a moving one
+    /// needs.
     Kinematic,
 }
 

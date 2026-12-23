@@ -50,7 +50,8 @@
 //! workbench, no sliders and no curve or gradient widgets; and no GPU
 //! simulation — the step runs on the CPU, which is the staging
 //! `docs/plan/20-particles.md` asks for and not its destination.
-//! `docs/backlog.md` carries each of them with what it would take.
+//! `docs/backlog/particles-gpu-system.md` carries the engine's half of them,
+//! and `docs/backlog.md` the workbench, each with what it would take.
 //!
 //! # Rule 11 does not apply
 //!

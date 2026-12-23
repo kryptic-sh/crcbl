@@ -856,9 +856,9 @@ pub struct LodArgs {
 ///
 /// There is no output directory: topic 11 sketched `--out <dir>`, and what an
 /// import should write is undecided — `crcbl_scene::scn` can write a `.scn/`
-/// now, but nothing here calls it (`docs/backlog.md`, _`crcbl bake`,
-/// `PackSource`, the cooked mesh and `import --out`_). [`IMPORT_USAGE`] still
-/// gives the older reason, and `parse_import` refuses `--out` by name.
+/// now, but nothing here calls it
+/// (`docs/backlog/assets-bake-and-cooked-mesh.md`). [`IMPORT_USAGE`] still gives
+/// the older reason, and `parse_import` refuses `--out` by name.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ImportArgs {
     /// The glTF to read.
@@ -890,10 +890,9 @@ pub enum BenchScenario {
     /// One `crcbl_ecs` schedule of systems with mixed access declarations,
     /// ticked over a fixed world.
     ///
-    /// The third one because `docs/backlog.md`'s 2026-09-06 decision puts an
-    /// ECS bench ahead of any parallel schedule: a tick of a realistic
-    /// schedule is the number such a runner has to improve on. See
-    /// `crate::bench::ecs`.
+    /// The third one because an ECS bench was decided ahead of any parallel
+    /// schedule (`docs/notes/simulation.md`): a tick of a realistic schedule is
+    /// the number such a runner has to improve on. See `crate::bench::ecs`.
     Ecs,
 }
 
@@ -1088,8 +1087,8 @@ pub const DEFAULT_SIM_THREADS: usize = 1;
 /// `crcbl sim`.
 ///
 /// There is no scene and no input script: topic 11 sketched both, and neither
-/// is built (`docs/backlog.md`, _The determinism smoke test has no input
-/// script_), so the world is generated from [`seed`](Self::seed) alone.
+/// is built (`docs/backlog/phys-world-plan-gaps.md`), so the world is generated
+/// from [`seed`](Self::seed) alone.
 /// [`SIM_USAGE`] says so where a user reads it, with the older reason.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SimArgs {

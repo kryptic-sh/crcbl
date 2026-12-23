@@ -118,12 +118,12 @@
 //! No root motion (the rig's clips are in place; `crcbl-anim` proves root
 //! motion on its own), no footstep *sound* (puppet plays no audio, so a
 //! footstep is a counted event), no socket and no touch controls: those are
-//! the rest of milestones 2 to 4, and `docs/backlog.md` carries the list. Two things are
+//! the rest of milestones 2 to 4, and `docs/backlog.md` carries the list (the
+//! engine's sockets: `docs/backlog/anim-state-machine-gaps.md`). Two things are
 //! visible in the picture rather than merely absent from it, and both are named
-//! where they are: the slopes are **rounded**, because `crcbl-phys` has no
-//! oriented box to make a wedge out of ([`map`] says so), and the character is
-//! five boxes, because [`rig`] authors a blockout humanoid rather than importing
-//! one.
+//! where they are: the slopes are **rounded** mounds rather than ramps ([`map`]
+//! says why), and the character is five boxes, because [`rig`] authors a
+//! blockout humanoid rather than importing one.
 //!
 //! # Rule 11 does not apply
 //!

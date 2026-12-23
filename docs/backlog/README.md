@@ -21,6 +21,10 @@ deletes its file and its line.
 - [The Windows machine has no D3D12 debug layer](windows-graphics-tools.md)
 - [Shadow cadence on the low tier: decided, not built](rendering-shadow-cadence-low-tier.md)
 - [Temporal passes: may a frame depend on the frames before it?](rendering-temporal-goldens.md)
+- [ECS: two calls on its shape](ecs-shape-calls.md)
+- [Jobs: where does a seeded Miri sweep run?](jobs-miri-seed-sweep.md)
+- [Ragdolls above 24 substeps blow up: cap joint stiffness?](phys-ragdoll-joint-stiffness-cap.md)
+- [Should the profiler have a capture key?](tooling-profile-capture-key.md)
 
 ## Next
 
@@ -72,6 +76,14 @@ deletes its file and its line.
 - [Alpha-mask and double-sided materials: what is not built or drawn](rendering-material-mode-gaps.md)
 - [Mip chains are built with each host's `powf`](rendering-mip-chain-powf.md)
 - [Quality settings: unread keys and tier rows without a knob](rendering-quality-preset-rows.md)
+- [Block-compressed pages: KTX2 and Basis at the bake](rendering-block-compressed-pages.md)
+- [HDR display output is unbuilt and undesigned](rendering-hdr-display-output.md)
+- [Ray tracing: the acceleration-structure seam and P7C](rendering-ray-tracing.md)
+- [Camera-relative rendering is not executed](rendering-camera-relative.md)
+- [Geometry-path LSB budgets are only measurable on CI](rendering-path-lsb-budgets.md)
+- [LOD: collapse does not carry joint weights](rendering-lod-skinned-collapse.md)
+- [Particles: the GPU-resident system of plan 20](particles-gpu-system.md)
+- [Skinning prepass: dispatch, bounds and refused frames](skinning-prepass-gaps.md)
 
 ## GPU backends
 
@@ -84,20 +96,30 @@ deletes its file and its line.
 - [Metal presentation pacing cannot be measured offscreen](metal-presentation-pacing.md)
 - [Backend recording and browser glue: unpriced candidates](perf-candidates-backends-browser.md)
 - [Committed DXIL cannot be verified on Windows](shader-dxil-windows-verification.md)
+- [The Vulkan suballocator is still owed](gpu-vulkan-suballocator.md)
+- [D3D12 is held against a golden only, never a live render](gpu-dx12-golden-only.md)
 
 ## Physics and animation
 
 - [Navigation grids: what EW's ports left](nav-span-grid-gaps.md)
 - [Palette and IK cost after the incremental compute](palette-and-ik-compute-cost.md)
-- [Contact solver and rigid bodies: left from rungs 0 and 1](phys-contact-solver-leftovers.md)
+- [Contact solver and rigid bodies: left from rungs 0 to 5](phys-contact-solver-leftovers.md)
 - [A move ending past a rounded edge's reach falls from the top](phys-departure-drop-long-move.md)
 - [Lying capsule: going prone on a slope, and known limits](phys-lying-capsule-gaps.md)
 - [The query world does not see all the solver sees](phys-query-world-gaps.md)
 - [Candidate sweeps and slide contacts: what they do not answer](phys-sweep-and-slide-gaps.md)
-- [Physics against its plan: substeps and `crcbl sim`](phys-world-plan-gaps.md)
+- [Physics against its plan: what is not built or proven](phys-world-plan-gaps.md)
 - [EW's engaged raid tick p95 rose about 6% in 0.16](physics-engaged-tick-p95-rise.md)
 - [Ragdoll joint limits: what the three layers left](ragdoll-joint-limit-leftovers.md)
 - [Ragdoll runtime: what `crcbl-ragdoll` left](ragdoll-runtime-leftovers.md)
+- [Buoyancy and wind force providers](phys-buoyancy-and-wind-drag.md)
+- [Physics debug suite: scrub, query visualiser and missing drawings](phys-debug-view.md)
+- [Cross-target determinism: the maths not yet constructed](phys-constructed-maths.md)
+- [Contact solver rung 6: colouring, the wide kernel and parallel stages](phys-contact-rung6.md)
+- [Ragdolls that stay awake, and the handoff's architecture bits](phys-ragdoll-settle-gaps.md)
+- [Animation: no cooked clip format and no golden-pose test](anim-cook-and-golden-poses.md)
+- [Animation state machine and debug tools: what is deferred](anim-state-machine-gaps.md)
+- [ECS storage, shared reads and allocations per tick](ecs-storage-and-queries.md)
 
 ## UI and text
 
@@ -131,6 +153,15 @@ deletes its file and its line.
 - [Platform paths no test or machine has run](shell-platform-coverage.md)
 - [X11: what the RandR `Connection` left](x11-randr-connection-leftovers.md)
 - [`WindowState::visible` is true before an X11 window is mapped](shell-window-visible-before-map.md)
+- [Touch: no contact on Wayland, X11 or AppKit](shell-touch-native.md)
+- [No feedback while a drag is in the air, on any backend](shell-drag-feedback.md)
+- [Input: patterns, binding assets and control hints](input-binding-and-hint-gaps.md)
+- [Gamepads: no real controller, and what no backend does](input-gamepad-gaps.md)
+- [Jobs: the pipeline topology and pool features are unbuilt](jobs-unbuilt-topology.md)
+- [Steam: nothing has run against a real client](steam-real-client-runs.md)
+- [Steam: built features nothing drives](steam-unused-features.md)
+- [Steam: review findings not fixed](steam-review-findings.md)
+- [Steam: the game-server API and shipping support](steam-server-and-shipping.md)
 
 ## Assets and images
 
@@ -143,6 +174,10 @@ deletes its file and its line.
 - [Loading, import and cooking: unpriced candidates](perf-candidates-loading.md)
 - [glTF import: extensions and attributes not read](scene-gltf-import-gaps.md)
 - [No entity hierarchy, attachments or prefabs](scene-hierarchy-and-prefabs.md)
+- [`crcbl bake`, `PackSource` and the cooked mesh are unbuilt](assets-bake-and-cooked-mesh.md)
+- [Scene format: dirty chunks, the command journal and sector sharding](assets-scene-format-leftovers.md)
+- [No golden or frame time over a real glTF scene](assets-gltf-golden.md)
+- [Hot reload: shaders, headers and the pages' rough edges](assets-hot-reload-gaps.md)
 
 ## Audio
 
@@ -150,10 +185,15 @@ deletes its file and its line.
 - [crcbl-mixer: macOS backend and unverified paths](mixer-macos-and-unverified.md)
 - [Audio: unpriced candidates](perf-candidates-audio.md)
 - [`AudioEvent` carries no bus](audio-event-has-no-bus.md)
+- [The samples copy their cue plumbing: `CueDeck`](audio-sample-cue-deck.md)
 
 ## Networking
 
 - [Networking and storage copies: unpriced candidates](perf-candidates-net-storage.md)
+- [Playout delay and input lead: untuned constants and untested links](net-playout-and-input-lead.md)
+- [A `GameModule` cannot receive a client command](net-game-command-path.md)
+- [Replay: playback, the subverbs and the viewers are unbuilt](net-replay-playback.md)
+- [Replay recording: what it misses and cannot reproduce](net-replay-recording-gaps.md)
 
 ## Web
 
@@ -166,13 +206,14 @@ deletes its file and its line.
 ## CI and release
 
 - [Intermittent CI failures not yet explained](ci-flaky-tests.md)
-- [Four CI gaps found by reading](ci-gaps-cron-apt-scripts.md)
+- [CI gaps found by reading](ci-gaps-cron-apt-scripts.md)
 - [Scope PR CI runs to the jobs a change needs](ci-scope-pr-runs.md)
 - [Shared release actions: what is left to switch](ci-shared-release-actions.md)
 - [The shelf fetch can fail the `linux` job by itself](ci-shelf-fetch-network-failure.md)
 - [CI's Vulkan layer no longer sees hazards between submissions](ci-vulkan-cross-submission-reach.md)
 - [Published crates: `crcbl new`'s dependency and missing READMEs](crates-io-follow-ups.md)
 - [Dependencies held back](dependencies-held-back.md)
+- [Coverage gates one workspace floor, not per-crate floors](ci-per-crate-coverage-floors.md)
 
 ## Samples and apps
 
@@ -181,6 +222,14 @@ deletes its file and its line.
 - [Blessing Quarry's goldens writes one over another](quarry-bless-overwrites-golden.md)
 - [Tumble: the rooms and checks not built](tumble-unbuilt-scope.md)
 - [Sundial: shadow claims no arm reads](sundial-shadow-test-gaps.md)
+- [The editor in a browser was never examined](editor-in-browser.md)
+- [Editor: vocabulary, placement and multi-selection gaps](editor-scene-model-gaps.md)
+- [Editor: viewport, gizmo and layout gaps, never seen on a device](editor-viewport-and-gizmo-gaps.md)
+- [Editor: asset browser and mesh gaps](editor-asset-browser-gaps.md)
+- [Editor: play mode and scene physics gaps](editor-play-and-physics-gaps.md)
+- [Editor: inspector fields, variants and the undo test](editor-inspector-command-gaps.md)
+- [Editor: paths, save-as and recovery gaps](editor-files-and-recovery-gaps.md)
+- [Served scenes: what the edit server and a joined editor lack](editor-served-scene-gaps.md)
 
 ## Tooling and docs
 
@@ -188,3 +237,9 @@ deletes its file and its line.
 - [What the whole-codebase reviews did not read](review-coverage-gaps.md)
 - [Stale comments and one rename that waits for a shader edit](stale-source-comments.md)
 - [Debug console and autoexec: gaps](tooling-console-gaps.md)
+- [`crcbl scene` and `crcbl edit`: what the CLI cannot do](editor-scene-cli-gaps.md)
+- [Input: the rebind screen, `crcbl input` and inspector gaps](input-inspector-and-rebind-tools.md)
+- [Structured logging: the engine's own macros](tooling-structured-logging.md)
+- [Profiler: statistics and capture gaps](tooling-profile-capture-gaps.md)
+- [Profiling: baselines, spans, scenarios and perf rows](tooling-profiling-gaps.md)
+- [The citation gate misses crate-relative paths](tooling-doc-citations-crate-relative.md)

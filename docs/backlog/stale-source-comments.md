@@ -46,6 +46,10 @@ Comments that no longer hold:
 - Not a comment: lantern's `unbuilt` panel row `bounce wall` (`gpu.rs`) says
   "the sun's first bounce, no GI solve", and the volume gathers the shadowed
   lamp's and downlight's too.
+- The `crcbl import` and `crcbl sim` help text (`crcbl-cli/src/args.rs`) says
+  `docs/backlog.md` sketches `--out` and a scene argument; they are in
+  [the bake](assets-bake-and-cooked-mesh.md) and
+  [physics against its plan](phys-world-plan-gaps.md) now.
 - `ssao_upsample_bentless.slang` carries header comments copied from its parent,
   counts included.
 - `CharacterController`'s slide (`crcbl-phys/src/character.rs`) says an upright

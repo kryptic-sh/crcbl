@@ -118,10 +118,10 @@ full-window draw under a hole in the panels is gone.
   `document::undo_property_tests`, _The undo property test_ below) played seeded
   random histories of nudges, duplicates and deletes and walked each back and
   forward again, comparing the saved scene text at every step. Not
-  `World::hash_state`: it hashes `Entity` bits, which a restored entity changes
-  (the backlog records the decision). Restoring under a new id, skipping the
-  sweep on delete, and skipping the collider on spawn each turned it or its
-  neighbours red.
+  `World::hash_state`: it folds in each `Entity`'s bits (decided 2026-09-30),
+  which a restored entity changes, so an undone delete hashes differently.
+  Restoring under a new id, skipping the sweep on delete, and skipping the
+  collider on spawn each turned it or its neighbours red.
 - **Entity copy and paste** (feature 8's entity half): Ctrl+C offers the
   selection as `apps/editor/src/clipboard.rs`'s clipping, the system and row per
   entity, under both the engine's RON mime and plain text; Ctrl+V reads the
@@ -131,7 +131,8 @@ full-window draw under a hole in the panels is gone.
   in slice 10, below.
 - **Still owed from task 4's list**: load/save markers (nothing for them to mean
   while a load replaces the log). Rename landed in slice 10, attach and detach
-  in slice 11. The backlog's editor entry says what the markers wait on.
+  in slice 11. The markers wait on a log that outlives a load (the server
+  session's).
 
 **Slice 6, the translate gizmo (task 5's first half), landed 2026-09-30.**
 
@@ -909,8 +910,8 @@ of the same day (below).
   them, so a turned block's scale handles point along its faces. **X toggles
   translate and rotate between World and Local axes**, reported in the status
   line. A toggle ends an active gizmo drag at its current pose; the next press
-  captures the newly chosen frame. Scale always uses local axes. Validation is
-  tracked in `docs/backlog.md`.
+  captures the newly chosen frame. Scale always uses local axes. Validation gaps
+  are in [the scene model gaps](../backlog/editor-scene-model-gaps.md).
 - **The inspector draws a rotation as three angles in degrees**
   (`EulerRot::XYZ`) over the quaternion, writing all four leaves when one angle
   is dragged; `Panels::apply_edits` makes a frame's edits to one section one
@@ -1013,8 +1014,9 @@ same day (below). With it the first exit criterion is met, headlessly.
   step is headless, on the null backend, against laid-out rectangles. The
   fixture triangle is one flat part; the body falls into nothing (the new scene
   has no ground and the test builds none), so resting is not shown; the property
-  edited is a drag-value dragged, not a number typed. `docs/backlog.md` lists
-  these with what each takes.
+  edited is a drag-value dragged, not a number typed.
+  [The files and recovery gaps](../backlog/editor-files-and-recovery-gaps.md)
+  list what is left.
 - **Evidence**: the document's tests hold a new scene's state from a document
   that had a history, names, a selection and an origin, and its refusal in play;
   save-as adopting the directory (a system unlisted straight after it removed by
@@ -1111,7 +1113,8 @@ day (below).
   turned a test red are listed in the commit that landed this.
 - **What it does not cover**: none of it has been seen on a device, and the
   close hold is the headless shell's — each backend's own holding is its shell
-  tests', not this editor's. `docs/backlog.md` lists what is deferred.
+  tests', not this editor's. What is deferred is in
+  [the files and recovery gaps](../backlog/editor-files-and-recovery-gaps.md).
 
 **Recovery offered back, pruning and autosave, landed 2026-10-03**, on the
 decisions of the same day (below). The flow is
@@ -1260,8 +1263,9 @@ decisions of the same day (below). The flow is
   an autosave marked so another start beside it offers nothing and offers it
   once the session ends, a save-as of a recovered scene removing its copy and no
   other, and a failed save-as keeping it until one lands.
-- **What it does not cover**: none of it has been seen on a device.
-  `docs/backlog.md` lists what is deferred.
+- **What it does not cover**: none of it has been seen on a device. What is
+  deferred is in
+  [the files and recovery gaps](../backlog/editor-files-and-recovery-gaps.md).
 
 **The undo property test, the second exit criterion, landed 2026-10-03.**
 `document::undo_property_tests::random_histories_walk_back_through_every_state`
@@ -1338,8 +1342,9 @@ is a `proptest` property over random histories of every edit, replacing
   into the document's own directory (a copy marks the log the same way), the
   inspector's widgets themselves — its steps report edits to `record_edits`
   directly, so `FieldRow::set`'s reporting is the panel tests' to hold — the
-  rotation row reporting four leaves to one `record_edits`. `docs/backlog.md`
-  has them.
+  rotation row reporting four leaves to one `record_edits`.
+  [The inspector and command gaps](../backlog/editor-inspector-command-gaps.md)
+  have them.
 - **Decided 2026-10-03, for the long term: one gesture is one undo entry.**
   `UndoLog::record_in` merges a gesture's writes whatever leaves each names,
   keeping per leaf the earliest value from before the gesture wrote it and the
@@ -1496,22 +1501,23 @@ exactly what it saves.
     width, a position's three drag-values with numbers as wide as `-14.00` ran
     past the pane's edge, so the `z` field was clipped and a click on it landed
     in the viewport. A row too wide for its pane now wraps.
-- **What it found and did not fix**, each in `docs/backlog.md` under _The
-  dogfood pass_ with what it would take: a drag-value took no typed number, so a
-  field paste was the only exact entry — **fixed since**: a double-click, or
-  accept while it is focused, opens a drag-value for typing with its number's
-  every digit selected, and accept puts in the number typed as one edit and one
-  undo (`crcbl-ui`'s `widgets/number_entry.rs`); an emptied system has no button
-  to unlist it; a new entity starts at its component's `Default` rather than
-  where the view looks; the scene pane is taller than the default layout's
-  inspector, so the environment's rows are scrolled to; and a text field's text
-  was not selected when it was engaged, so retyping a duplicated plot's label
-  took Ctrl+A first — **settled since**: an input engaged without a pointer
-  (accept, or `Ui::engage`, as a rename is) starts with its text selected, while
-  a click places the caret and a double-click takes the word, as every desktop
-  does (`crcbl-ui`'s `widgets/text_input.rs`). Typing a vector row's numbers
-  also gained Tab and Shift+Tab, which put the number in as one undo and open
-  the next axis for typing.
+- **What it found and did not fix**, left in
+  [the scene model gaps](../backlog/editor-scene-model-gaps.md): a drag-value
+  took no typed number, so a field paste was the only exact entry — **fixed
+  since**: a double-click, or accept while it is focused, opens a drag-value for
+  typing with its number's every digit selected, and accept puts in the number
+  typed as one edit and one undo (`crcbl-ui`'s `widgets/number_entry.rs`); an
+  emptied system has no button to unlist it; a new entity starts at its
+  component's `Default` rather than where the view looks; the scene pane is
+  taller than the default layout's inspector, so the environment's rows are
+  scrolled to; and a text field's text was not selected when it was engaged, so
+  retyping a duplicated plot's label took Ctrl+A first — **settled since**: an
+  input engaged without a pointer (accept, or `Ui::engage`, as a rename is)
+  starts with its text selected, while a click places the caret and a
+  double-click takes the word, as every desktop does (`crcbl-ui`'s
+  `widgets/text_input.rs`). Typing a vector row's numbers also gained Tab and
+  Shift+Tab, which put the number in as one undo and open the next axis for
+  typing.
 - **What it does not cover**: nothing of it has been seen on a device — every
   step is headless, on the null backend, against laid-out rectangles — and the
   authored field is played by towers' `Game`, not by the editor's play mode
@@ -1537,13 +1543,14 @@ the author with an `EditReply`, applied at a revision or refused with an
 undo and redo are protocol operations on the one global history; the notices,
 not snapshot replication, are how another client follows the scene (the command
 log is the sync point); a host serving no scene refuses edits as not editable.
-`crcbl_editor::serve`'s module docs hold the reasons, and `docs/backlog.md`'s
-_Scene edits over the transport_ entry what the slice leaves — the GUI was not
-yet a client of a server (it joins one since 2026-10-05, below), and the author
-is not in the undo log. A variant switch travels since 2026-10-04, as command
-kind `0x02` carrying its snapshot. The dogfood pass's environment write,
-`EditCommand::SetEnvironment`, travels as command kind `0x0B` (a path and a
-value, as a property's) and the server applies it as it applies any command.
+`crcbl_editor::serve`'s module docs hold the reasons, and
+[the served scene gaps](../backlog/editor-served-scene-gaps.md) what the slice
+leaves — the GUI was not yet a client of a server (it joins one since
+2026-10-05, below), and the author is not in the undo log. A variant switch
+travels since 2026-10-04, as command kind `0x02` carrying its snapshot. The
+dogfood pass's environment write, `EditCommand::SetEnvironment`, travels as
+command kind `0x0B` (a path and a value, as a property's) and the server applies
+it as it applies any command.
 
 **A client joining late fetches the scene, since 2026-10-04.**
 `Client::fetch_scene` asks for it; the server answers with the scene's saved
@@ -1552,8 +1559,7 @@ a client's inbound budget, one fetch a client in flight; and
 `crcbl::scene_edit::SceneFollower` holds the client's copy, applying the notices
 after that revision (those that came during the fetch held for it) and fetching
 again on a gap, an undo reaching back past the fetch, or a notice the client
-dropped. `crcbl::scene_edit::follow`'s module docs and the backlog's _the
-late-join fetch_ entry hold the decisions.
+dropped. `crcbl::scene_edit::follow`'s module docs hold the decisions.
 
 **A drag sent over the protocol is one undo entry, since 2026-10-05.** A client
 sends each frame with `Client::send_edit_in` and an `EditGesture` — its own id
@@ -1624,11 +1630,12 @@ Two things sit behind it, in both directions:
   `crcbl_inventory::catalog::Catalog::from_ron` both predate it.) Feature 6, the
   asset browser, landed in slice 13 without the rest of stage 6 — a refresh
   button where a watcher would be, and glTF imported directly rather than baked
-  — and what it would gain from them is in the backlog; there is no watcher and
-  no `crcbl bake` (both owed in `docs/backlog.md`; stage 6's rules are in
-  [../notes/tooling.md](../notes/tooling.md)). Feature 3 landed in slice 3 on
-  stage 7's inspector (`Ui::inspector_with`; the UI's rules are in
-  [../notes/tooling.md](../notes/tooling.md)).
+  — and what it would gain from them is in
+  [the asset browser gaps](../backlog/editor-asset-browser-gaps.md); there is no
+  asset watcher and no [`crcbl bake`](../backlog/assets-bake-and-cooked-mesh.md)
+  (stage 6's rules are in [../notes/tooling.md](../notes/tooling.md)). Feature 3
+  landed in slice 3 on stage 7's inspector (`Ui::inspector_with`; the UI's rules
+  are in [../notes/tooling.md](../notes/tooling.md)).
 - **Two sample plans wait on it.** [sample/07-towers.md](sample/07-towers.md)'s
   milestone 2 _is_ this document's dogfood pass — its exit criterion is "map
   authored 100% in the editor, zero hand-edited scene text". **Towers' map is
@@ -1647,9 +1654,9 @@ the CLI edits a scene directory through that one implementation, with the
 editor's vocabulary: `list`, `query`, `spawn`, `set`, `delete`, `move`, `undo`
 and `redo`, one verb a run, and `crcbl edit <DIR> -e …` for several. Each edit
 is saved with an undo history beside the scene (`DIR/.crcbl-history`), bound to
-the scene's bytes, so an undo in one run walks back an edit another made.
-`docs/backlog.md`'s _`crcbl scene` and `crcbl edit`_ holds the decisions and
-what is deferred.
+the scene's bytes, so an undo in one run walks back an edit another made. The
+module docs hold the decisions, and
+[the CLI gaps](../backlog/editor-scene-cli-gaps.md) what is deferred.
 
 - **The CLI's exit criterion** — towers' map modified from the CLI and opening
   in the GUI editor with its undo history intact — **is met, headlessly
@@ -1826,7 +1833,7 @@ exists.
 - **Games keep editable state in ECS systems**, towers ported first, so the
   editor sees and edits live entities rather than only the scene a game reads at
   load. Most samples' state is outside the ECS today, so each port is its own
-  slice and the backlog carries them.
+  slice ([play mode gaps](../backlog/editor-play-and-physics-gaps.md)).
 - **Play/stop restores by reloading the scene.** Restore is the load path the
   engine already tests, at the cost of losing unsaved edits when play starts and
   of a load's worth of time on stop. Per-system snapshots stay declined: a
@@ -2076,9 +2083,8 @@ recorded, as above):
 - **The outliner and the viewport highlight every selected entity**, the primary
   distinctly.
 
-**Still the owner's:** a file watcher dependency for hot reload (`notify`),
-because adding a crates.io dependency is the owner's call by the workspace's
-rules. It stays open in the backlog.
+**Decided 2026-10-06 (the owner):** hot reload polls; a file watcher dependency
+(`notify`) waits until a directory of thousands of files needs one.
 
 ## Architecture
 
@@ -2181,7 +2187,7 @@ rules. It stays open in the backlog.
   it does not). The "state hash" is a digest keyed by `SceneEntityId` — the
   saved files, every system's rows and the colliders — not the world hash, for
   the 2026-09-30 decision's reason. Scene load and save markers are not commands
-  (task 4's list; the backlog says why).
+  (task 4's list): the log does not outlive a load.
 - Editor never links `crcbl-vk` directly (only through the engine facade) —
   proof the engine API is sufficient to build real tools.
 - MVP COMPLETE at this stage exit: all overview MVP features exist on

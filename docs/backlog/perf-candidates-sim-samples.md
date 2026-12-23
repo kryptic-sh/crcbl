@@ -6,6 +6,9 @@
 
 - **Particles** redraw each live particle's size and spin every step; caching
   them costs particle storage (65,536 particles step in 0.31 ms).
+- **Broadphase pruning** after the layer union: the contact path (`query_path`,
+  `find_new_pairs`) is unpruned, a subtree of only triggers is not skipped, and
+  statics mixed into crowd subtrees cost 2,621 Ir a ray (callgrind, 2026-11-01).
 - **Physics placements:** `PhysicsWorld::set` refits the query BVH for an
   unchanged collider.
 - **Pool scheduling** against horde's steering is unpriced (`crcbl bench jobs`).

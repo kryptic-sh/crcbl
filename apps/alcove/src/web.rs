@@ -42,10 +42,11 @@
 //! **The browser draws the court through [`crcbl::hal::LightingPath::Rasterised`]
 //! by construction.** WebGPU exposes no ray query, so the selector cannot
 //! resolve to anything else here — which is also the honest answer to milestone
-//! 4 of alcove (`docs/backlog.md`): the ray-traced rung cannot be looked at
-//! on this tier, and the panel's `ray tracing` row says `raster only` rather than
-//! implying a choice was made. Screen-space occlusion is the whole of what is
-//! being compared here, which is exactly what this fixture is for.
+//! 4 of alcove (`docs/backlog/rendering-ray-tracing.md`): the ray-traced rung
+//! cannot be looked at on this tier, and the panel's `ray tracing` row says
+//! `raster only` rather than implying a choice was made. Screen-space occlusion
+//! is the whole of what is being compared here, which is exactly what this
+//! fixture is for.
 //!
 //! `Options::default()` is what fixes the rest of the page: the fixed camera the
 //! goldens are taken from, every effect asked for, and every occlusion knob left

@@ -21,5 +21,11 @@
 - **AMD Windows Vulkan** (25.10.36, RX 7900 XTX): `vkCmdCopyQueryPoolResults` is
   not visible through `COPY`/`TRANSFER_WRITE`, so `resolve_query_set` adds an
   all-commands barrier; and a runtime subscript into `cascade_tint`'s static
-  table was mistranslated (fixed by constant subscripts, `2ac4b17e`). Neither is
-  reported, and no later driver was tried.
+  table was mistranslated (fixed by constant subscripts, `2ac4b17e`). A
+  statistics query pool reset in the same command buffer as its passes loses
+  counts (25.10.36 and 25.10.42 on the iGPU); `crcbl_frame::timing` resets a
+  frame ahead. None is reported, and no later driver was tried.
+- **AMD D3D12** (25.10.36 RX 7900 XTX, 25.10.42 Raphael): every statistics query
+  begun after a draw through an amplification stage reads zeros for the rest of
+  the list (`a_pass_counted_after_a_mesh_draw_in_the_same_list`); `crcbl-dx12`
+  marks them void. WARP counts them. Not reported.

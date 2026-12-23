@@ -1,0 +1,25 @@
+# Profiling: baselines, spans, scenarios and perf rows
+
+2026-08-27
+
+The rules and the numbered missing pieces code cites are in
+[the tooling notes](../notes/tooling.md) (the 40-profiling record).
+`crcbl bench` has `jobs`, `phys` and `ecs`.
+
+- **Baselines and a failing gate** (P8, scheduled next on 2026-08-30):
+  `crcbl bench` writes pass timings and scenario metrics to a per-machine file,
+  and `--compare` flags a metric past its threshold
+  ([plan 60](../plan/60-profiler.md), P3). Nothing fails today when a rung
+  doubles a pass's cost.
+- **No `bench --trace`**: a game's capture exports a Chrome trace, a bench run
+  does not.
+- **Memory accounting** and its panel row (P9).
+- **No spans** in `crcbl-jobs` (no `crcbl-core` edge yet), ECS schedule, physics
+  or asset upload, nor around the render graph's build, compile, execute and
+  submit; no render CPU benchmark.
+- **Sample-owned device scenarios** (horde's 10,000, dunes distances, sprite and
+  UI scenes), so the environment block names no adapter or capability path.
+- **Debug-panel rows** beyond Frame (P10): sorted passes, CPU breakdown,
+  counters, memory, jobs, freeze. `DebugModule` labels share one namespace.
+- The profiler has not benchmarked its own spans. `--cfg crcbl_trace_off` waits
+  for a shipping build (never a Cargo feature); Tracy only on demonstrated need.

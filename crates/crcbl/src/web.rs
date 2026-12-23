@@ -86,6 +86,9 @@
 //! | --- | --- | --- |
 //! | `__crcbl_web_` (input/frame) | [`crate::shell`]'s `web` backend | canvas size, focus, keys, pointer |
 //! | `__crcbl_web_pad_` | `crcbl_input::web_gamepad` (`wasm32` only) | `navigator.getGamepads()`, once a frame |
+//! | `__crcbl_web_gpu_` | `crcbl_webgpu` (its `web` module) | the WebGPU command stream and its replies |
+//! | `__crcbl_web_seed_` | `crcbl_rand::entropy` | the CSPRNG's seed, from the page |
+//! | `__crcbl_web_jobs_` | `crcbl_jobs` (its `workers` module) | the page's Web Workers for the job pool |
 //! | `__crcbl_web_audio_` | [`crate::audio::web`] | the AudioWorklet pull |
 //! | `__crcbl_web_fetch_` | [`crate::store::web::fetch`] | assets over `fetch()` |
 //! | `__crcbl_web_opfs_` | [`crate::store::web::opfs`] | saves in the Origin Private File System |

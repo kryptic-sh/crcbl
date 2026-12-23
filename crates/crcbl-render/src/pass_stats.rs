@@ -50,7 +50,7 @@
 //!
 //! Fail. Nothing here compares against a recorded baseline, so a rung that
 //! doubles the forward pass shows up in the report and reddens nothing;
-//! `docs/backlog.md` carries that half.
+//! `docs/backlog/tooling-profiling-gaps.md` carries that half.
 
 use std::fmt::Write as _;
 

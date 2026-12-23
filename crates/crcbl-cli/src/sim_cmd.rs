@@ -15,11 +15,11 @@
 //! [--hash]`. Neither the scene argument nor the input script is built: the
 //! scene format (`crcbl_scene::scn`) and `ron` exist since 2026-09-07, but an
 //! input script's schema and a way to build a runnable world from a scene
-//! without a game's code do not (`docs/backlog.md`, _The determinism smoke test
-//! has no input script_). So the world is generated from `--seed`, the parser
-//! refuses a positional argument by name, and `--hash` is not a flag because
-//! the hash is the output. [`crate::args::SIM_USAGE`] says so where a user
-//! reads it, with the older reason.
+//! without a game's code do not (`docs/backlog/phys-world-plan-gaps.md`). So
+//! the world is generated from `--seed`, the parser refuses a positional
+//! argument by name, and `--hash` is not a flag because the hash is the output.
+//! [`crate::args::SIM_USAGE`] says so where a user reads it, with the older
+//! reason.
 //!
 //! # The world lives here, not in the engine
 //!

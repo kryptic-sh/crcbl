@@ -37,7 +37,8 @@ decisions taken 2026-08-13_):
   proved against fixtures with known counts; `CRCBL_PASS_STATISTICS=1` or
   `PassTimers::counting` puts each pass's counts in the frame and run reports.
   Metal refuses until the Mac work. What AMD's drivers got wrong on the way and
-  how it is worked around is in `docs/backlog.md`, _The profiler (topic 60)_.
+  how it is worked around is in
+  [driver bugs](../backlog/driver-bugs-to-report.md).
 
 What is missing, each a gap this session hit:
 
@@ -136,7 +137,10 @@ says which rung delivers it.
   counter, as ratios with ranges, and a verdict ("within spread", "slower,
   ranges apart") rather than a bare percentage.
 - **Baselines**: a capture or a scenario's summary stored per machine and
-  compared later; never across machines (the existing rule).
+  compared later; never across machines (the existing rule). Each metric has a
+  threshold its scenario records (a pass past 1.15× is the red line), a baseline
+  whose environment block names other hardware is refused, the gate is local,
+  and CI only proves the bench runs and publishes its numbers.
 
 ### Where it is used from
 

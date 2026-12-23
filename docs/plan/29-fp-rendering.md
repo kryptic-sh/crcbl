@@ -6,6 +6,13 @@ magnified optics. FPS-project era; specced now because every piece is a
 render-graph/camera-pipeline consumer whose seams (data-driven cameras — 18,
 sockets — 17, replicated anim/weapon state — 4/17) already exist.
 
+## Where it stands (2026-09-24)
+
+Only the second camera exists, as a `ForwardRenderer` view (`create_view`,
+`begin_view`, `add_passes_with_views`, `set_instance_views`,
+`ViewDesc::effects`, a shared shadow atlas; tested in `forward_e2e/views.rs`).
+Nothing else here is built; it needs animation sockets and additive layers.
+
 ## One entity, two presentations (the structural rule)
 
 A first-person character is **one server entity with two client meshes**:

@@ -13,10 +13,10 @@
 //! [`crcbl_scene::GltfScene`], and what an import should put on disk is
 //! undecided: `crcbl_scene::scn` can write a `.scn/` directory since
 //! 2026-09-07, but there is no cooked mesh and no binary scene container
-//! (`docs/backlog.md`, _`crcbl bake`, `PackSource`, the cooked mesh and
-//! `import --out`_). An `--out` that wrote nothing, or that invented a format
-//! on the spot, would be worse than the refusal. [`crate::args::IMPORT_USAGE`]
-//! says so where a user reads it, with the older reason.
+//! (`docs/backlog/assets-bake-and-cooked-mesh.md`). An `--out` that wrote
+//! nothing, or that invented a format on the spot, would be worse than the
+//! refusal. [`crate::args::IMPORT_USAGE`] says so where a user reads it, with
+//! the older reason.
 //!
 //! # The skipped half rides on the logger
 //!

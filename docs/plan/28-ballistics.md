@@ -11,6 +11,19 @@ semantics, energy→damage curves) on top. FPS-project era for the ballistic hal
 contact impacts ride L2; designed now so the collider property block, round
 model, and event schema grow the right shape.
 
+## Where it stands (2026-09-24)
+
+`crcbl_phys::KineticContact` is built: the contact solver raises one per contact
+per step past `ContactSettings::restitution_threshold` and `kinetic_impulse`,
+read through `PhysicsSystem::kinetic_contacts`, and `KineticSource` has only
+`Contact`. Not built: the `Ballistic` source and everything behind it (`Round`,
+the `BallisticMaterial` fields on `SurfaceMaterial`, penetration, deposition,
+ricochet, drag media, armor truncation, the lag-comp query), emission from CCD
+and `CharacterController` contacts, `collider_id`/`collider_tag` on the event,
+the shot-trace view, `crcbl phys shoot|penmatrix` and the golden suites.
+`TriangleMesh` exists, so entry/exit traversal is unblocked on geometry.
+`apps/breach`'s pistol is one `cast_ray` and shares no vocabulary with this.
+
 ## The kinetic model: mass × velocity, everywhere
 
 Projectiles are not abstract "damage rays" — a round is a physical object:

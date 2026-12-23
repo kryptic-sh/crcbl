@@ -1016,13 +1016,13 @@ mod tests {
     /// what it moved.**
     ///
     /// The row was the only way to this view in the whole workspace and nothing
-    /// that runs had ever pressed it — `docs/backlog.md` said so. It goes
-    /// through `crcbl::debug_view` now rather than through a field of this
-    /// fixture's, so there are two things to check and neither implies the
-    /// other: the shared variable moved (which is what a console line reads and
-    /// writes), and the loop carried it to this bundle's renderer (which is what
-    /// a reviewer sees). The label is asserted too, because a row that fired the
-    /// right action while printing `OFF` is a panel nobody can act on.
+    /// that runs had ever pressed it. It goes through `crcbl::debug_view` now
+    /// rather than through a field of this fixture's, so there are two things
+    /// to check and neither implies the other: the shared variable moved (which
+    /// is what a console line reads and writes), and the loop carried it to
+    /// this bundle's renderer (which is what a reviewer sees). The label is
+    /// asserted too, because a row that fired the right action while printing
+    /// `OFF` is a panel nobody can act on.
     ///
     /// Read off the renderer through `Gpu::debug_view`, which resolves five
     /// independent switches by precedence, so a press that set the wrong one

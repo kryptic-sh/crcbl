@@ -13,7 +13,7 @@
 //! cloud for the app it says so and stops.
 //!
 //! Conflicts need two machines and are a manual step: see
-//! `docs/backlog.md`'s Steamworks entry, slice 6's manual steps.
+//! `docs/backlog/steam-real-client-runs.md`.
 
 #![cfg(all(
     target_pointer_width = "64",

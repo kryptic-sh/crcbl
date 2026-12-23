@@ -40,7 +40,7 @@
 //! [`Machine::root_velocity`](crcbl::anim::Machine::root_velocity) would answer
 //! zero on every tick, and the controller is moved by the input as it always
 //! was. Root motion is proven in `crcbl-anim`'s own tests, not here —
-//! `docs/backlog.md` records it.
+//! `docs/backlog/anim-state-machine-gaps.md` records what is left.
 
 use crcbl::anim::{
     BoolParam, EventId, FloatParam, Machine, MachineState, Palette, Pose, Sampler, Skeleton,

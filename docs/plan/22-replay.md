@@ -21,9 +21,8 @@ a killed run left unfinished is recovered from its spool with
 viewer has nothing to play from it yet. Keyframes, the seek index, deltas, the
 output in a live recording, the marker and POV tracks, the record toggle,
 `verify`/`dump`/`diff`/`clip`, the scrub debugger, the replay browser and the
-spectator relay are all unbuilt; `docs/backlog.md` tracks them under _Replay:
-the container is flat, and every `crcbl replay` subverb is owed_ and _Replay:
-nothing records, and the viewing and spectating consumers are unbuilt_.
+spectator relay are all unbuilt
+([replay playback](../backlog/net-replay-playback.md)).
 
 ## Core insight: record the wire
 
@@ -131,9 +130,10 @@ tick whose hash it does not reproduce — so a recorded hash per tick locates a
 divergence to its tick. Towers' two-player sessions and the sandbox's hosted
 ones — players joining and leaving, a `sv_spin_rate` set between — reproduce
 from their file tick for tick. What a re-simulation still cannot see — a game
-acting on `Host::events` outside its module — is in `docs/backlog.md`.
-Re-simulation is a dev-time check on top of playback, never a requirement of it:
-a viewer still plays the entries.
+acting on `Host::events` outside its module — is in
+[recording gaps](../backlog/net-replay-recording-gaps.md). Re-simulation is a
+dev-time check on top of playback, never a requirement of it: a viewer still
+plays the entries.
 
 ### The live recorder (built 2026-10-03)
 
@@ -155,9 +155,9 @@ on a LAN host, which finishes it when stopped or dropped; `--record <FILE>`
 starts it before the first frame, so the file opens on a tick no player was in
 and a host built like the recorded one re-simulates it from there. Off by
 default; on, the pull cost about 2.6–2.8 µs a tick on towers' two-player session
-in a release build, the hash about 0.5 µs of it (`docs/backlog.md` has the
-runs). It writes no output entries, so its files are for re-simulation, not for
-a viewer.
+in a release build, the hash about 0.5 µs of it (575,852 bytes for 6000 ticks,
+2026-10-03, one Windows machine). It writes no output entries, so its files are
+for re-simulation, not for a viewer.
 
 **A recording that does not finish is recoverable (decided 2026-10-03, long
 term).** The spool is self-describing — a header with the tick rate, then one
@@ -180,7 +180,9 @@ holds something, and leaves the spool. A spool left beside a path refuses a new
 recording to that path by name, with that command: recovering it unasked would
 take the file the new recording asked for, and moving it aside would leave a
 recording's only copy under a name nobody chose. Nothing is synced per tick, so
-the spool survives the process and not the machine.
+the spool survives the process and not the machine. Also declined: a fixed cap
+on a record's length (the spool's remaining bytes are the bound) and holding
+sets and hashes in memory (they must be on disk to be recovered).
 
 ### 2. Gameplay replays
 

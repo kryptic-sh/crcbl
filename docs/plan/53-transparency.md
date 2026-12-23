@@ -302,12 +302,11 @@ Four things wait on a blended pass:
 | **Blended transparency with GPU-sorted keys**      | Glass, water and soft-edged foliage — the last thing a current engine draws that this one cannot | `Capacities::blended`, a `SidedPipelines`, `blended_partitions`, `blend_sort.slang`, two `ColorTargetState` constructors, and one more render pass |
 | **Order-independent transparency** _(unscheduled)_ | Interpenetrating blended surfaces, which per-object order cannot get right                       | A pass that is an approximation with no reference to bless against — decision 1's refusal, and the reason it is a separate row                     |
 
-The first row is the gap survey's entry for this topic (`docs/backlog.md`, _The
-rendering-gap survey's open rows_), and it is **priced before it is called
-built** on the survey's rule (the [rendering notes](../notes/rendering.md)
-(_What the deleted 43-render-standards plan left behind_)): the sort and the
-blended pass each write their millisecond cost on the desktop adapter, on
-lavapipe and in the browser into this document, read off
-`crcbl_render::PassStats`. The browser figure is the one that decides whether
-`Capacities::blended`'s default is the right size, since the fixed-slot shape of
-decision 2 pays for its slots whether or not they draw.
+The first row is the gap survey's entry for this topic, and it is **priced
+before it is called built** on the survey's rule (the
+[rendering notes](../notes/rendering.md) (_What the deleted 43-render-standards
+plan left behind_)): the sort and the blended pass each write their millisecond
+cost on the desktop adapter, on lavapipe and in the browser into this document,
+read off `crcbl_render::PassStats`. The browser figure is the one that decides
+whether `Capacities::blended`'s default is the right size, since the fixed-slot
+shape of decision 2 pays for its slots whether or not they draw.

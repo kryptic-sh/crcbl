@@ -32,8 +32,8 @@
 //! greybox grid's, and an asset's images are resampled onto pages of their own
 //! extent that cannot be merged into it. So a mesh shades by its base colour,
 //! metallic, roughness and emissive factors, and its textures wait on a
-//! renderer that can take pages after it is built — `docs/backlog.md` has the
-//! entry.
+//! renderer that can take pages after it is built
+//! (`docs/backlog/editor-asset-browser-gaps.md`).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;

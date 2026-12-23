@@ -26,13 +26,15 @@ with its edit-history form `crcbl::scene_edit::Document::reload_chunk`, which
 `ForwardRenderer::replace_page`, and `apps/viewer`'s `textures` module, which
 watches the images beside the document.
 
-What it left unbuilt is in `docs/backlog.md`: shader reload under _Asset hot
-reload: the watch, per-chunk scene reload and texture reload are built; shaders
-are not_; the sidecar GUIDs, `FetchSource` and the `std::fs` gate under
+What it left unbuilt is shader reload in
+[hot reload](../backlog/assets-hot-reload-gaps.md); `crcbl bake` with
+`PackSource`, the cooked mesh and `import --out` in
+[the bake](../backlog/assets-bake-and-cooked-mesh.md); the scene format's editor
+leftovers in [scene format](../backlog/assets-scene-format-leftovers.md); the
+Sponza-class exit in [the glTF golden](../backlog/assets-gltf-golden.md); and in
+`docs/backlog.md`, the sidecar GUIDs, `FetchSource` and the `std::fs` gate under
 _`crcbl-assets` after stage 6 task 2_ and _Sidecar meta RON: three items want
-it, and nothing writes one yet_; and under _What the deleted 06-assets-scenes
-plan left unbuilt_, `crcbl bake` with `PackSource`, the cooked mesh and
-`import --out`, the scene format's editor leftovers, and the Sponza-class exit.
+it, and nothing writes one yet_.
 
 Code cites the plan as "stage 6" or "topic 6", by task (also called step) and by
 section. Those resolve here:
@@ -191,9 +193,8 @@ The rules, each with its _why_:
   onto at its own frame, the old image retired once no slot names it, so no
   frame samples a half-written page (built 2026-10-06). The watch is polled,
   with no file-watcher dependency, until a directory of thousands of files needs
-  one — the owner's decision, and the reasons, are in `docs/backlog.md` under
-  _Asset hot reload: the watch, per-chunk scene reload and texture reload are
-  built; shaders are not_.
+  one — the owner's decision. What it left is in
+  [hot reload](../backlog/assets-hot-reload-gaps.md).
 
 ## What the deleted 11-cli-headless plan left behind (2026-09-25)
 
@@ -208,16 +209,15 @@ and determinism hashes run through `crcbl screenshot` and `crcbl sim`.
 (`crcbl edit --serve`, which landed 2026-10-05, refuses `--json`: its output is
 a running log, not one object.)
 
-What it left unbuilt is in `docs/backlog.md`: the rest of the scene verbs under
-_`crcbl scene` and `crcbl edit`_, whose one-shot verbs landed 2026-10-04 and
-whose server, `edit --serve`, 2026-10-05; `crcbl phys --check` under
-_`crcbl phys stack --check` and the solver's profiler rows_; `sim`'s scene
-argument and input script under _The determinism smoke test has no input
-script_; `import --out` under _`crcbl bake`, `PackSource`, the cooked mesh and
-`import --out`_; `crcbl save restore` and payload decoding under
+What it left unbuilt: the rest of the scene verbs and the CLI client in
+[the CLI gaps](../backlog/editor-scene-cli-gaps.md), `crcbl phys --check` in
+[rung 6](../backlog/phys-contact-rung6.md), `sim`'s scene argument and input
+script in [physics against its plan](../backlog/phys-world-plan-gaps.md),
+`import --out` in [the bake](../backlog/assets-bake-and-cooked-mesh.md); and in
+`docs/backlog.md`, `crcbl save restore` and payload decoding under
 _`crcbl save list|dump|diff|restore`_, whose other three verbs landed
-2026-10-05; and the device bench scenarios under _Profiling: five of the eight
-gaps are still open_.
+2026-10-05; the device bench scenarios are in
+[the profiling gaps](../backlog/tooling-profiling-gaps.md).
 
 Code cites the plan as "topic 11", by its invariant and by its design rules.
 Those resolve here:
@@ -600,11 +600,11 @@ phases, `crcbl_core::stats`' percentiles, `crcbl_render::timing` and
 `crcbl_render::PassStats`, `crcbl_render::counters`, `crcbl_render::cull_stats`,
 `crcbl_jobs::Pool::stats`, `crcbl bench --scenario jobs|phys`
 (`crates/crcbl-cli/src/bench/`) and the debug panel's Frame row
-(`crcbl_ui::budget`). What it left open is in `docs/backlog.md` under
-_Profiling: five of the eight gaps are still open_ and _Profiling and
-benchmarking: decisions taken 2026-08-13, before any code_. The decisions of
-2026-08-13 are recorded under that heading further down this file; this section
-holds the rest of what binds.
+(`crcbl_ui::budget`). What it left open is in
+[the profiling gaps](../backlog/tooling-profiling-gaps.md) and, in
+`docs/backlog.md`, _Profiling and benchmarking: decisions taken 2026-08-13,
+before any code_. The decisions of 2026-08-13 are recorded under that heading
+further down this file; this section holds the rest of what binds.
 
 Code cites the plan as "topic 40" and by the number of a **missing piece** in
 its original list of eight. The numbering is kept so each citation resolves:

@@ -11,14 +11,15 @@
 //! # Why the editor owns a component at all
 //!
 //! Slice 1's answer was to depend on `apps/breakout` and open its board, which
-//! `docs/plan/08-editor.md` and `docs/backlog.md` both record as the only arrow
-//! in the workspace pointing at a sample. The registry removes the *need* for
-//! that arrow — this crate's [`document`](crate::document) and
-//! [`app`](crate::app) name no game — but a tool still has to have something to
-//! open. A greybox block is the smallest thing that is honestly the editor's
-//! own: it is what `docs/plan/08-editor.md`'s exit criterion "create scene from
-//! empty → place meshes" starts from, and it is what [`crate::app`] draws
-//! every entity that is not a mesh as.
+//! `docs/plan/08-editor.md` and `docs/backlog/editor-scene-model-gaps.md` both
+//! record as the only arrow in the workspace pointing at a sample. The registry
+//! removes the *need* for that arrow — this crate's
+//! [`document`](crate::document) and [`app`](crate::app) name no game — but a
+//! tool still has to have something to open. A greybox block is the smallest
+//! thing that is honestly the editor's own: it is what
+//! `docs/plan/08-editor.md`'s exit criterion "create scene from empty → place
+//! meshes" starts from, and it is what [`crate::app`] draws every entity that
+//! is not a mesh as.
 //!
 //! A build of this editor that should open some other game's scene registers
 //! that game's components in [`vocabulary`] beside these — one line each, and

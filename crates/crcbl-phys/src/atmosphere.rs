@@ -138,7 +138,8 @@ impl Atmosphere {
 /// Named so the one platform transcendental left in a force provider is one
 /// place, not a call buried in an expression: no in-engine exponential is
 /// constructed yet, so a body under [`AtmosphericDrag`] is not guaranteed the
-/// same bits on every target. `docs/backlog.md` carries it.
+/// same bits on every target. `docs/backlog/phys-constructed-maths.md`
+/// carries it.
 #[expect(
     clippy::disallowed_methods,
     reason = "no constructed exponential exists yet; see the doc comment"

@@ -38,7 +38,7 @@
 //! What is genuinely given up is named rather than glossed: while a file is
 //! being dragged over the window, nothing highlights and the cursor is the
 //! system's default "no target" one until the user lets go. The drop itself
-//! works. `docs/backlog.md` carries it, for the editor's asset browser at P12.
+//! works. `docs/backlog/shell-drag-feedback.md` carries it.
 //!
 //! # The gate is the system's, and this backend checks it anyway
 //!

@@ -246,8 +246,9 @@ presence at all, except `render-harness`, which has one that is not a demo —
   `Palette`, `BlendSpace1d`, two-bone IK and the state machine with events and
   root motion, `crcbl-render` skins on the GPU, and `apps/puppet` runs idle, run
   and jump through the machine. What is out of MVP scope is the rest — the cook,
-  blend layers and the remaining post ops — which `docs/backlog.md` carries
-  under _Animation (from the deleted 17-animation plan, 2026-09-24)_.
+  blend layers and the remaining post ops — which the backlog carries
+  ([the cook](../backlog/anim-cook-and-golden-poses.md),
+  [the state machine](../backlog/anim-state-machine-gaps.md)).
 - Scripting-as-text: game logic is wasm modules (topic 16); Lua VM template
   covers script-style workflows post-MVP.
 - Audio: reverb zones, portal/room-graph propagation, doppler, surround — the

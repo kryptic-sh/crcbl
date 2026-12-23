@@ -3,10 +3,10 @@
 Written 2026-09-15, from a survey of the tree and three research briefs on how
 shipped games and engines draw and simulate water. Nothing in this document is
 built. Its place in the set is [18-render-features.md](18-render-features.md)'s
-index for the render half and `docs/backlog.md`'s _Buoyancy and wind force
-providers_ for the buoyancy half; the wind it reads is
-[56-wind.md](56-wind.md)'s; the fixture that proves it is
-[sample/21-tide.md](sample/21-tide.md).
+index for the render half and
+[buoyancy and drag](../backlog/phys-buoyancy-and-wind-drag.md) for the buoyancy
+half; the wind it reads is [56-wind.md](56-wind.md)'s; the fixture that proves
+it is [sample/21-tide.md](sample/21-tide.md).
 
 **Water is an engine system, not a sample's shader.** A body of water is data
 the engine owns — its kind, its extent, its waves, its flow, its medium — and

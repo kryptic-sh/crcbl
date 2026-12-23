@@ -234,7 +234,7 @@ fn strike(run: &mut Run, impulse: DVec3) {
 ///
 /// The two along `±z` are left out because whether they sleep is chaotic,
 /// not because they fail: the light spine chatters in them, a separate cause
-/// the backlog's entry on generated ragdolls above 24 substeps records.
+/// `docs/backlog/phys-ragdoll-settle-gaps.md` records.
 /// Measured on 2026-11-01, eight runs of each strike scaled by `1 + k·1e-9`
 /// for `k` in `0..8`: the three here slept after 2.9–3.5, 2.4–3.9 and
 /// 2.3–4.1 s every time; along `+z`, four of eight slept, after 2.9 to 34.0

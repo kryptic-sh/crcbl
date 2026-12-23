@@ -23,10 +23,10 @@ What it left unbuilt is in `docs/backlog.md` under _What the deleted
 15-windowing plan left unbuilt (2026-09-24)_ (engine letterboxing, the soak and
 DPI-matrix suites),
 [the settings keys with no reader](../backlog/rendering-quality-preset-rows.md),
-_HDR display output_, `docs/backlog/rendering-upscale-pass.md` (render scale),
-and the IME and pre-edit bullets under _What the Win32 backend has and has not
-been run against_ and _What the AppKit backend has and has not been run
-against_.
+`docs/backlog/rendering-hdr-display-output.md`,
+`docs/backlog/rendering-upscale-pass.md` (render scale), and the IME and
+pre-edit bullets under _What the Win32 backend has and has not been run against_
+and _What the AppKit backend has and has not been run against_.
 
 Code cites the plan as "topic 15" and by section, row and slice. Those resolve
 here:
@@ -428,13 +428,24 @@ camera's effects that players most reliably want off).
 ## What the deleted 02-vulkan-backend plan left behind (2026-09-24)
 
 Record; the built part of the plan is `crcbl-vk` and the render graph in
-`crcbl-render`, and what it left open is in `docs/backlog.md` under _The Vulkan
-suballocator is still owed_, _The Vulkan pipeline cache is not persisted_,
-_D3D12 is the one target still held against a golden alone_ and the D3D12 bullet
-under _Owed by the shader guardrails_. It specified stage 2: the HAL implemented
+`crcbl-render`, and what it left open is in the backlog
+([the Vulkan suballocator](../backlog/gpu-vulkan-suballocator.md),
+[D3D12's golden-only check](../backlog/gpu-dx12-golden-only.md)) and in the
+D3D12 bullet under _Owed by the shader guardrails_ in `docs/backlog.md`. The
+pipeline cache was declined (below). It specified stage 2: the HAL implemented
 on Vulkan 1.3 with `ash`, the render graph above the seam that everything draws
 through, a frames-in-flight loop, and a milestone ladder ending at a lit mesh
 with GPU timers.
+
+**A persisted Vulkan pipeline cache was declined (2026-09-27): the driver
+already caches.** `pipeline.rs` passes a null cache. On the RX 7900 XTX,
+`ForwardRenderer::with_scene_serviced` over the demo scene took 2.3–2.5 s cold
+(the first run of a new executable path), 211–228 ms warm in debug with
+validation and 178–184 ms warm in release, of which the 49 compute and 35
+graphics pipelines were 3–5 ms. A cache file would miss a first launch too.
+Revisit if a driver without a disk cache turns up or a patched game starts cold;
+it would be a `VkPipelineCache` loaded from a `crcbl-store` file keyed by
+vendor, device and driver version, a refused one read as empty.
 
 Code cites the plan as "stage 2 §2.4", "the ladder's rung 3" or "shader rule 5".
 Those numbers resolve here:
@@ -529,12 +540,14 @@ typed tokens for asynchronous calls — and every slice but two is built and
 merged to `main` (`13999937`, "merge steam-sdk: Steamworks support"). **Nothing
 has run against a real Steam client**, and the drift gate has never read an SDK
 zip from Valve, only the Steamworks.NET mirror of the 1.65 headers. The open
-work — every slice's unrun manual steps, slice 13, slice 12's handshake wiring,
-slice 15's shipping half, the recorded review findings — is in `docs/backlog.md`
-under _Steamworks: every slice but 13 built and merged, nothing verified against
-Steam_; the decisions that shaped it are under _Steamworks: four decisions, all
-taken_ there, and their first option trees in `docs/notes/simulation.md` under
-the same heading.
+work is in the backlog
+([real-client runs](../backlog/steam-real-client-runs.md),
+[unused features](../backlog/steam-unused-features.md),
+[review findings](../backlog/steam-review-findings.md),
+[game server and shipping](../backlog/steam-server-and-shipping.md)); the
+decisions that shaped it are under _Steamworks: four decisions, all taken_ in
+`docs/backlog.md`, and their first option trees in `docs/notes/simulation.md`
+under the same heading.
 
 **App 480 (Spacewar) is the testing app id, permanently** (the user,
 2026-09-23). crcbl is an engine and the owner does not plan to publish it on
@@ -739,6 +752,17 @@ both are kept.
   process on Windows but only at a Steam launch on Linux and macOS
   (`LD_PRELOAD`/`DYLD_INSERT_LIBRARIES`), so "no overlay" from a terminal launch
   there is not evidence of a bug; slice 1b's step records the launch that works.
+- **Each slice's exit bar.** 1: smoke test and drift gate on all three OSes, or
+  the OS not run named. 1b: the overlay pause seen on one OS, the others seen or
+  recorded with the launch tried. 2: slice 4's run with three joiners through a
+  `Host`. 3a: all four join paths on two OSes. 3b: two OSes. 4: Windows↔Linux
+  and Linux↔macOS. 5: an intelligible round trip on two OSes. 6: a real conflict
+  on one OS pair, or the 480 quota gap recorded. 7b: the Deck end to end,
+  Windows and macOS run or named with their by-value returns unverified. 7c:
+  seen on the Deck, Big Picture recorded or named. 8: Shift+Tab pausing a `Loop`
+  sample on each OS. 9: the toast on each OS. 10: Windows and Linux. 11:
+  mechanisms seen, DLC named untestable under 480. 12: both verdicts. 14: the
+  round trip. 15: a depot-shaped build per OS launching from Steam.
 
 **The risks the plan named**, each still open unless a real run closes it: R1
 thread safety (above); R2 Steam's launch-time conflict dialog pre-empting the

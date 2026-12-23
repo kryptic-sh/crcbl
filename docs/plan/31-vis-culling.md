@@ -19,7 +19,11 @@ priority/budget encoder   →  how often the visible ones update
 - **Wire-relevance only, sim untouched**: like LOD's graphics-only rule, culling
   decides per-client _encoding_, never simulation — no determinism interaction,
   no tick-hash impact, spectators/replays (22) keep the full stream (their
-  anti-ghost protection is _delay_, already designed).
+  anti-ghost protection is _delay_, already designed). `SystemTrait::replicate`
+  takes no client id, only a byte sink, so the filter changes every replicating
+  system's signature. **Decide before P13:** whether per-client visibility is
+  wanted at all, given that sector scoping may be enough for the samples on the
+  ladder.
 - **Opt-in per entity** via a `vis_culled` tag: enemy players/AI = tagged;
   teammates, projectiles-in-flight, world objects = untagged (always replicate).
   Team relationships come from game data (the filter asks "does client C get

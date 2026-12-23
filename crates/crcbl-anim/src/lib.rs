@@ -11,8 +11,8 @@
 //! are the consumer of. There is no GPU skinning here — the skinning dispatch
 //! is `crcbl-render`'s (`skinning.rs`), and it takes a [`Palette`] this crate
 //! produced. Blend layers, masks, additive layers, 2D blend spaces and the
-//! remaining post ops (sockets, look-at) are not here; `docs/backlog.md`
-//! carries them.
+//! remaining post ops (sockets, look-at) are not here;
+//! `docs/backlog/anim-state-machine-gaps.md` carries them.
 //!
 //! ```text
 //! Skeleton   joints in palette order — parent index, inverse bind, rest pose

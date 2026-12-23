@@ -79,7 +79,8 @@
 //! finished before the machine decides anything else, which is what keeps a
 //! fade from being interrupted half way into a pose that is neither end. A
 //! trigger set during a fade waits: triggers persist until consumed. Interrupt
-//! rules are recorded as deferred in `docs/backlog.md`.
+//! rules are recorded as deferred in
+//! `docs/backlog/anim-state-machine-gaps.md`.
 //!
 //! An exit time is reached when the current state's time stands at or past it
 //! — or, for a looping state, when this step's advance carried the time across

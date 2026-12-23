@@ -25,3 +25,8 @@
   needs an occluder within one radius behind a silhouette), and
   `run-alcove-views.sh` holds neither `--camera` nor the `--force-*` flags (read
   the `[HUD]` line).
+- **The comparison seam undercounts draws:** `FrameCounters`' `draws`,
+  `instances` and `drawn` leave out `Ssao::add_passes`'s second march (13
+  against 14 on the mesh demo, 2026-11-01). Count the seam term in
+  `recorded_fullscreen`, or say on `FrameCounters` that the counters describe
+  the frame without it. Tests comparing counters hold `ssao_split_switch`.

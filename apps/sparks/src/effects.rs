@@ -4,7 +4,8 @@
 //! milestone asks of this sample: two from its stock list — impact sparks and a
 //! smoke puff — and the "deliberately hostile effect (max spam)" its budget
 //! claim is about. Every one is a value in this file rather than a `.ron` on
-//! disk, because the asset format is a later slice; `docs/backlog.md` says so.
+//! disk, because the asset format is a later slice
+//! (`docs/backlog/particles-gpu-system.md`).
 //!
 //! # Colour over lifetime arrives as a material row, and that is a finding
 //!

@@ -3,8 +3,8 @@
 //!
 //! # Why this scenario exists
 //!
-//! `docs/backlog.md` records the 2026-09-06 decision that put an ECS bench
-//! ahead of any parallel schedule: a runner that overlaps systems is only worth
+//! `docs/notes/simulation.md` records the decision that put an ECS bench ahead
+//! of any parallel schedule: a runner that overlaps systems is only worth
 //! its complexity if a tick of a realistic schedule gets cheaper, and nothing
 //! had ever timed one. Without `--workers` this is that baseline, every system
 //! in order on one thread; with it, the schedule ticks each of its stages on a

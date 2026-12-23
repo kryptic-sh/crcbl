@@ -40,13 +40,15 @@ Record; the built part of the plan is `crcbl_render`'s `mesh_pool`,
 `occlusion_cull`, `timing`, `cull_stats` and `debug_draw`, with `cull.slang`,
 `draw_gen.slang` and `mesh_cluster.slang`, and `apps/quarry` rendering each
 `GeometryPath` against a golden. What it left open is in `docs/backlog.md` under
-_`Bindless` has no implementation_, _No transparent pass, and therefore no depth
-sort_, _Camera-relative rendering: the f64 sector offset table_, the per-cluster
-occlusion in `docs/backlog/rendering-occlusion-cull-gaps.md`, _The GPU-driven
-exit criteria have never been measured_ and the RenderDoc bullet in _Findings
-the roadmap carried that nothing else did_. It specified stage 3: turning "draws
-a mesh" into a GPU-driven renderer where the CPU uploads deltas and records a
-near-constant command stream and the GPU decides what draws.
+_The GPU-driven exit criteria have never been measured_ and the RenderDoc bullet
+in _Findings the roadmap carried that nothing else did_; and in
+[camera-relative rendering](../backlog/rendering-camera-relative.md),
+[the transparency plan](../plan/53-transparency.md) and, for the per-cluster
+occlusion, the
+[occlusion cull gaps](../backlog/rendering-occlusion-cull-gaps.md). `Bindless`
+has no implementation (its record is below). It specified stage 3: turning
+"draws a mesh" into a GPU-driven renderer where the CPU uploads deltas and
+records a near-constant command stream and the GPU decides what draws.
 
 Code cites the plan as "topic 03 §3.5", "§3.3's second half" or "the 2026-07-27
 correction". Those numbers resolve here:
@@ -182,10 +184,10 @@ bias (`SHADOW_LOD_BIAS`), hand-authored precedence at import
 (`crcbl_scene::lod_resolve`), `crcbl lod stats|gen`, and the LOD tint,
 screen-error heatmap and frozen-selection debug views. What it left open is in
 `docs/backlog.md` under _Topic 25's MVP is closed; what remains, and one
-coverage hole it found_ and its entries, _LOD: joint-weight-aware collapse for
-skinned meshes_, _Three of the four QEM properties quarry claims to prove are
-not implemented_, _What `crcbl lod` left owed_ and _What `crcbl_scene::simplify`
-owes_.
+coverage hole it found_ and its entries,
+[skinned collapse](../backlog/rendering-lod-skinned-collapse.md), _Three of the
+four QEM properties quarry claims to prove are not implemented_, _What
+`crcbl lod` left owed_ and _What `crcbl_scene::simplify` owes_.
 
 Code cites the plan as "topic 25's hysteresis", "topic 25's uniform cut", "topic
 25's observable", by a section's name, or by a step of the build. Those resolve
@@ -382,8 +384,13 @@ the probe volume's scroll; the motion-vector target; mips and anisotropy
 the spatial upscale; the gradient sky and Hillaire's atmosphere. Row (f) was
 refused. The open rows — blended transparency, block compression, grading, MSAA,
 the motion-vector consumers, HDR output and foundation (c) — are in
-`docs/backlog.md` under _The rendering-gap survey's open rows (from the deleted
-43-render-standards plan, 2026-09-24)_.
+[transparency](../plan/53-transparency.md),
+[block-compressed pages](../backlog/rendering-block-compressed-pages.md),
+[colour grading](../backlog/rendering-colour-grading-and-lens.md),
+[antialiasing](../backlog/rendering-antialiasing-gaps.md),
+[temporal passes](../backlog/rendering-temporal-passes.md),
+[HDR output](../backlog/rendering-hdr-display-output.md) and
+[ray tracing](../backlog/rendering-ray-tracing.md).
 
 Code cites the plan as "topic 43 §2", "topic 43's filtering rung", "row (d)" or
 "topic 43 prices a rung". Those resolve here:
@@ -422,13 +429,13 @@ pass on the desktop adapter, on lavapipe and in the browser, read off
 `crcbl_render::PassStats` — not a sentence saying it is cheap. The software and
 browser tiers pay tens of times the desktop cost and are the tiers every golden
 runs on, so the desktop number alone is not a price. The per-machine baseline is
-`docs/backlog.md`'s _Profiling: five of the eight gaps are still open_. Two
-prices the delivery table recorded: row (a)'s depth prepass costs 20.6/20.4 ms
-against the full stage's 22.9/24.2 ms on lavapipe over 144 dunes patches at
-640x480, and 0.073–0.074 ms either way on an RX 7900 XTX; row (e)'s 1024 boxes
-at 256x192 cost 0.030/0.031 ms on the RX 7900 XTX against the forward pass's
-0.013/0.014, and 1.865/2.187 ms on lavapipe against its 0.134/0.159. Neither has
-a browser figure.
+in [the profiling gaps](../backlog/tooling-profiling-gaps.md). Two prices the
+delivery table recorded: row (a)'s depth prepass costs 20.6/20.4 ms against the
+full stage's 22.9/24.2 ms on lavapipe over 144 dunes patches at 640x480, and
+0.073–0.074 ms either way on an RX 7900 XTX; row (e)'s 1024 boxes at 256x192
+cost 0.030/0.031 ms on the RX 7900 XTX against the forward pass's 0.013/0.014,
+and 1.865/2.187 ms on lavapipe against its 0.134/0.159. Neither has a browser
+figure.
 
 **Every `forward` figure includes the pass's fused full-extent clears**
 (measured 2026-09-05). The pass clears the scene colour, reflectivity and motion
@@ -643,10 +650,10 @@ Record; the built part of the plan is clustered forward (`light_cluster.slang`,
 `specular_aa_kernel`, and `crcbl_shaders::ltc` with `Light::Rect` and
 `FLAG_FILL`. What it left open is in
 [area lights](../backlog/rendering-area-light-gaps.md) and
-[reflections](../backlog/rendering-reflections-gaps.md), and in
-`docs/backlog.md` under _Ray-traced lighting (P7C) is not built_, the
-normal-length bullet of _Normal maps: what the tangent and page rungs left_ and
-_What the light list left owed_. It was split out of
+[reflections](../backlog/rendering-reflections-gaps.md),
+[ray tracing](../backlog/rendering-ray-tracing.md), and in `docs/backlog.md`
+under the normal-length bullet of _Normal maps: what the tangent and page rungs
+left_ and _What the light list left owed_. It was split out of
 `docs/plan/18-render-features.md` on 2026-08-27.
 
 Code cites the plan as "topic 44's rung 3", "topic 44's rule" or "topic 44's
@@ -2753,10 +2760,9 @@ carry a temporal blend now that it never runs on a golden's tier — C2 stands
 until this is answered, and the fixed-pattern every-probe-every-frame update is
 the default; (ii) what the seam adds — an acceleration-structure build and
 refit, a ray-query capability, and the storage the hit shading reads — which is
-foundation (c), now `docs/backlog.md`'s _Foundation (c): the
-acceleration-structure seam_; (iii) whether ray-traced shadows and reflections
-join the RT tier as a preset above the atlas and SSR, which is a pricing
-question once the queries exist.
+foundation (c), now in [ray tracing](../backlog/rendering-ray-tracing.md); (iii)
+whether ray-traced shadows and reflections join the RT tier as a preset above
+the atlas and SSR, which is a pricing question once the queries exist.
 
 The survey that led here stays below for the record.
 
@@ -2937,9 +2943,9 @@ in the probe design; a contained escalation later).
 Nothing here is started until question 1 is answered.
 
 **Where it sits in the schedule (2026-08-30):** the bake tool itself is
-foundation (c) (`docs/backlog.md`, _Foundation (c): the acceleration-structure
-seam_), and candidate 1's probe volume is its first output — so the tool is
-scheduled, and its first output waits on question 1, not the other way round.
+foundation (c) ([ray tracing](../backlog/rendering-ray-tracing.md)), and
+candidate 1's probe volume is its first output — so the tool is scheduled, and
+its first output waits on question 1, not the other way round.
 
 ### The mesh goldens absorb a whole-frame darkening of a few per cent (2026-08-27)
 

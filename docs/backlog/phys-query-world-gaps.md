@@ -19,3 +19,10 @@ Turned boxes and capsules reach queries; left:
 - Not observed by any test: tie-breaking two parts of one compound in the
   closest sweep (an equivalent mutation), `follow`'s comparison with the stored
   numbers, a windowed play of a tipping block or a shipped tumbling `Mesh`.
+- Sphere overlaps: horde's `separation_push` could read the hit (it would change
+  hashes; not done). Untested through the world: a sphere deep behind a mesh
+  triangle, a compound of turned parts, and the hull arms.
+- `ClientQueryWorld`, built 2026-10-06 (declined options in its docs): no sample
+  feeds it replicas (puppet's statics only), only `SectorId::ZERO`, a shape
+  change is not followed, and [plan 30](../plan/30-player-kit.md)'s camera-boom
+  extras are not built.

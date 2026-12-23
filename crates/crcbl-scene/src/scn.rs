@@ -88,8 +88,8 @@
 //!
 //! # What is not here
 //!
-//! Each is owed in `docs/backlog.md`, under _What the deleted 06-assets-scenes
-//! plan left unbuilt_ and the entries it names.
+//! Each is owed in the backlog: `docs/backlog/assets-scene-format-leftovers.md`,
+//! `assets-hot-reload-gaps.md` and `assets-bake-and-cooked-mesh.md`.
 //!
 //! - **Dirty-chunk tracking.** It exists to make an editor's save cheap, and
 //!   [`Scene::save`] rewrites every chunk the manifest names.

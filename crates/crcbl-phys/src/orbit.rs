@@ -414,7 +414,7 @@ fn bracket(residual: &impl Fn(f64) -> (f64, f64), alpha: f64, dt: f64) -> (f64, 
     clippy::disallowed_methods,
     reason = "crcbl_core::trig saturates past a million radians, which a long propagate's \
               anomaly passes, and no hyperbolic functions are constructed yet; \
-              docs/backlog.md carries both"
+              docs/backlog/phys-constructed-maths.md carries both"
 )]
 fn stumpff(psi: f64) -> (f64, f64) {
     /// Below this the closed forms cancel catastrophically and the series is

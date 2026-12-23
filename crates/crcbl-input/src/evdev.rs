@@ -102,7 +102,8 @@
 //! game that turns Steam Input on (`crcbl-steam`'s `SteamPads`) would see the
 //! pad twice, once from each, so `crcbl::engine::steam::steam_input` replaces
 //! this backend rather than polling beside it; a vendor filter here is what
-//! would let the two run together, and `docs/backlog.md` carries it.
+//! would let the two run together
+//! (`docs/backlog/steam-review-findings.md`).
 //!
 //! # Not on other targets
 //!

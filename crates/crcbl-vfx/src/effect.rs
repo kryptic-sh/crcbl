@@ -2,9 +2,10 @@
 //! fixed menu of modifiers that act on them.
 //!
 //! `docs/plan/20-particles.md` gives this in RON, and this is the same shape in
-//! Rust. The asset format is deliberately not here — `docs/backlog.md` says why
-//! — so an effect is written as a value and the parser is the slice that adds
-//! `EffectDesc: Deserialize` and nothing else.
+//! Rust. The asset format is deliberately not here —
+//! `docs/backlog/particles-gpu-system.md` carries it — so an effect is written
+//! as a value and the parser is the slice that adds `EffectDesc: Deserialize`
+//! and nothing else.
 //!
 //! # The modifier menu is a struct, not a list
 //!

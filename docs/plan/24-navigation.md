@@ -15,8 +15,8 @@ step, the query API and the arena sample are all still unbuilt. One dependency
 is worth stating before the work is scheduled, because it is not obvious from
 this document: step 1 below voxelizes **physics colliders**. `crcbl-phys` gained
 the static `TriangleMesh` a walkable world is made of on 2026-09-23; the
-heightfield form is still owed (`docs/backlog.md`, _Static trimesh / heightfield
-colliders with a BVH midphase_).
+heightfield form is still owed
+([physics against its plan](../backlog/phys-world-plan-gaps.md)).
 
 ## Pipeline: colliders → navmesh (Recast-lineage, ours)
 

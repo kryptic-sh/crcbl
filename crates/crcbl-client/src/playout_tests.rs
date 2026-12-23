@@ -436,7 +436,7 @@ fn bursty_delivery_keeps_the_picture_moving_once_converged() {
     );
 }
 
-/// Drive the backlog's burst probe: a client at [`BURST_TICK_HZ`] fed
+/// Drive the burst probe: a client at [`BURST_TICK_HZ`] fed
 /// snapshots of [`ENTITY`] moving [`STEP`] a tick, held and released
 /// [`BURST`] at a time, for twice [`BURST_SETTLE`]. After each client update
 /// `frame` sees the client, the server tick, and whether a burst landed on
@@ -480,8 +480,7 @@ fn run_burst_probe(
     client
 }
 
-/// The server tick rate of the burst probe ([`run_burst_probe`]), the
-/// backlog's.
+/// The server tick rate of the burst probe ([`run_burst_probe`]).
 const BURST_TICK_HZ: u32 = 240;
 
 /// Snapshots per burst, and server ticks between bursts.

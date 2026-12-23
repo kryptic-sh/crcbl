@@ -28,7 +28,7 @@
 //!
 //! No asset format either: an effect is a value, and the RON schema, the bake
 //! and the hot reload are one slice with the authoring workbench that drives
-//! them. `docs/backlog.md` records both, and what it would take.
+//! them. `docs/backlog/particles-gpu-system.md` records both.
 //!
 //! # Determinism
 //!

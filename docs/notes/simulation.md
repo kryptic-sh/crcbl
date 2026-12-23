@@ -314,9 +314,30 @@ and the debug check — then a parallel run (2026-10-06), after
 `crcbl bench --scenario ecs` gave it a baseline. The run is not option 2 as
 written: nothing is opt-in per system and nothing rests on an unchecked promise.
 The schedule groups systems into stages by their checked declarations and ticks
-a stage across a job pool the host hands it, opt-in per world.
-`docs/backlog.md`'s _ECS access declarations and the parallel schedule_ records
-the decisions and the numbers.
+a stage across a job pool the host hands it, opt-in per world. What is left is
+in [ECS storage](../backlog/ecs-storage-and-queries.md).
+
+Decided 2026-10-05 and 2026-10-06: declaring access is required, with no default
+(a default of "touches nothing" is the vacuous graph again); asked once, at
+registration; the assert covers `tick` only, in debug builds; the runner is off
+until a host calls `set_pool`; stages are greedy runs of consecutive systems
+rather than a DAG, so order stays registration order; only `tick` runs on the
+pool. Declined: declarations over other systems' data or the entity allocator
+(no tick can reach either), a `Result` from `register_system`, and typed handles
+instead of names.
+
+`crcbl bench --scenario ecs`, 2026-10-06, Ryzen 9 9950X3D, Windows, release
+(eight systems, four stages, 200 ticks, 20 warm-up), per-tick p50 in µs; the
+serial baseline before the runner read 520.6, 52.1 and 5.3:
+
+| entities | no pool | 0 workers | 1     | 3     | 7     | 15    |
+| -------- | ------- | --------- | ----- | ----- | ----- | ----- |
+| 10000    | 513.8   | 514.5     | 389.2 | 327.4 | 273.2 | 274.5 |
+| 1000     | 51.6    | 51.5      | 40.3  | 36.3  | 35.4  | 40.6  |
+| 100      | 5.2     | 5.3       | 4.4   | 4.7   | 7.5   | 15.8  |
+
+Three of the four stages hold one system each, so 10000 entities stop at about
+half the serial tick: that is the stage shape's ceiling, not the pool's.
 
 **DECISION NEEDED — which of these P8 does.** They are not the same slice:
 
@@ -801,11 +822,13 @@ the netcode section below records; `crcbl-client`'s interpolation and
 `GameModule` on a `Server` against an `InMemoryTransport`, which met the stage's
 "smooth at mismatched tick and render rates" exit criterion at any `--tick-hz`.
 
-What it left unbuilt is in `docs/backlog.md` under _ECS, server and client (from
-the deleted 04-ecs-server-client plan, 2026-09-24)_: a client id for
-`replicate`, the headless binary and the input script for the determinism test.
-Per-system tick time is built (`Schedule::set_clock`, `SystemStats::tick_time`).
-The `cargo tree` guard is built: `tools/check-no-renderer-deps.sh`, run by
+What it left unbuilt: a client id for `replicate`
+([vis culling](../plan/31-vis-culling.md)) and the input script for the
+determinism test
+([physics against its plan](../backlog/phys-world-plan-gaps.md)). The headless
+server it owed is `towers --serve` and `crcbl edit --serve`. Per-system tick
+time is built (`Schedule::set_clock`, `SystemStats::tick_time`). The
+`cargo tree` guard is built: `tools/check-no-renderer-deps.sh`, run by
 `.github/workflows/ci.yml`'s `linux` job.
 
 - **Systems own arrays; an entity is only an id.** `Entity` is a generational id
@@ -883,9 +906,15 @@ The `cargo tree` guard is built: `tools/check-no-renderer-deps.sh`, run by
   apply-next policy, prediction's future rollback trigger), one past
   `MAX_INPUT_LEAD` is refused and counted, and each target tick holds
   `MAX_CLIENT_INPUTS_PER_TICK`. So a module's `ClientInputs` is the input for
-  its tick, in tick order. The backlog's _Client tick alignment and the jitter
-  buffer: what the input lead leaves_ has the stepped interval's policy and what
-  is left.
+  its tick, in tick order. What is left is in
+  [playout and input lead](../backlog/net-playout-and-input-lead.md).
+- **Considered and declined for the clocks:** a whole-tick input margin (it held
+  every input a tick on a loopback and 105 tests failed), a ±0.5% slew bound
+  (inputs late for seconds), anchoring playback to the fastest arrival, keeping
+  RFC 3550's `4J` beside the quantile, one histogram sample per snapshot,
+  NetEq's 500 ms resample interval and bucket upper edge, and clamping playback
+  to the oldest frame held instead of sizing the buffer (the stall becomes a
+  skip).
 - **Stage 4's determinism was same-binary, same-machine**, only as far as the
   1000-tick smoke test needed. The physics plan's cross-target rule, next
   section, supersedes it.
@@ -945,14 +974,23 @@ solver section below built L2 and L3 through its rung 5. `apps/orbit` flies the
 L1 row, `apps/towers` the trigger and swept-bolt slice, and `apps/puppet` and
 `apps/breach` walk the controller over steps and slopes.
 
-What it left unbuilt is in `docs/backlog.md` under _Physics (from the deleted
-05-physics plan, 2026-09-24)_: bubbles and the per-sector broadphase,
-heightfields, buoyancy and wind forces, the debug suite, the camera-relative
-upload, the rest of the constructed maths, what the client-side query world
-left, design-speed bullet tests, and the tick substeps and `crcbl sim` gaps in
-`docs/backlog/phys-world-plan-gaps.md`. Orbit's moon transfer and 3D view, which
-the stage's acceptance test needs, are under _orbit_.
+What it left unbuilt is in the backlog: bubbles, heightfields, design-speed
+bullets, substeps and `crcbl sim` in
+[physics against its plan](../backlog/phys-world-plan-gaps.md),
+[buoyancy and wind](../backlog/phys-buoyancy-and-wind-drag.md),
+[the debug suite](../backlog/phys-debug-view.md),
+[camera-relative upload](../backlog/rendering-camera-relative.md),
+[constructed maths](../backlog/phys-constructed-maths.md) and
+[the client query world](../backlog/phys-query-world-gaps.md). Orbit's moon
+transfer and 3D view, which the stage's acceptance test needs, are under
+_orbit_.
 
+- **A sphere overlap answers a hit** (2026-10-05): one `OverlapHit` per
+  collider, strictly positive depth, so a touch is not reported. Answering hits
+  cost `crcbl bench --scenario phys`'s steering-shaped query phase about a fifth
+  at a dense crowd (28.18 results a query: 1420–1450 µs boolean before,
+  1745–1771 µs hits); the ids-only forms give back about two thirds (1551–1560
+  µs). The `sphere_overlaps_*` predicates are answered by the same measurement.
 - **The layer table is the contract.** L0/L1/CCD gate the MVP; L2 was a stretch
   and L3 post-MVP, and solver work never blocks the sample ladder. Each layer is
   shippable alone and a later one never rewrites an earlier one.
@@ -1220,12 +1258,13 @@ the Soft Step solver (`contact/solver.rs`), islands and sleep
 per-group substeps (`joint.rs`, `contact/joint/`, `contact/group.rs`), and
 beside the ladder compound bodies (`compound_shape.rs`), query layers and
 `PhysicsSystem::put_to_sleep`; `apps/tumble` has a room for each rung. What it
-left open is in `docs/backlog.md` under _Contact solver L2/L3: rungs 0 to 5
-built, and what they left_, _Contact solver rung 6: colouring, the wide kernel
-and parallel stages_, _`crcbl phys stack --check` and the solver's profiler
-rows_, _Physics debug suite: draw, scrub, query visualiser_ and _Buoyancy and
-wind force providers_ (rung 7). It specified topic 5's L2 (contacts) and L3
-(constraints), which ragdolls, grenades, dropped loot and vehicles need.
+left open is in the backlog:
+[the solver's leftovers](../backlog/phys-contact-solver-leftovers.md),
+[rung 6 and `phys stack --check`](../backlog/phys-contact-rung6.md),
+[the debug suite](../backlog/phys-debug-view.md) and
+[buoyancy](../backlog/phys-buoyancy-and-wind-drag.md) (rung 7). It specified
+topic 5's L2 (contacts) and L3 (constraints), which ragdolls, grenades, dropped
+loot and vehicles need.
 
 Code cites the plan as "contact-solver rung 3", "contact-solver decision 4" or
 by a section's name. Those resolve here:
@@ -1381,12 +1420,13 @@ the ones that change what a reader would assume.
   held ten seconds, top box sunk 2.76 cm, 99.7% of ids persisted; 766 µs a tick
   in the solver and 186 µs in the narrow phase, release build, Ryzen 9 9950X3D,
   one thread, scalar `f64`.
-- **Rung 3: turning is judged by angular speed**, not the farthest point's
-  speed; **a kinematic body wakes what it touches only while it moves**;
-  kinematic and static bodies join no island; **a static placed on a sleeper
-  wakes it**, a rule decision 4 does not list; **contacts stay in one pool**, a
-  sleeping island's skipped on a look at their records (96 µs a tick for the pit
-  at rest); **a stack sleeps before it is still** (2.4 mm aside, where awake it
+- **Rung 3: a body is still only if its angular speed and its farthest point's
+  speed are both under threshold** (d67a72df; first angular speed alone); **a
+  kinematic body wakes what it touches only while it moves**; kinematic and
+  static bodies join no island; **a static placed on a sleeper wakes it**, a
+  rule decision 4 does not list; **contacts stay in one pool**, a sleeping
+  island's skipped on a look at their records (96 µs a tick for the pit at
+  rest); **a stack sleeps before it is still** (2.4 mm aside, where awake it
   creeps back to 0.39 mm). Measured: a base-20 pyramid asleep at tick 59, 850 µs
   a tick awake against 1.6 µs asleep.
 - **Rung 4: a path stops if it gets a linear slop into a shape, or deeper than
@@ -1415,6 +1455,22 @@ the ones that change what a reader would assume.
 - **Compounds: each part is a broadphase proxy of its own**, so every contact is
   a part pair's and ids, the SAT cache and warm starting apply unchanged; mass
   sums the parts at one density, counting an overlap once per part.
+
+**Decided 2026-09-25:**
+
+- **The rotation rule stays split** (joint impulses turn bodies in full,
+  contacts keep the midpoint rule): each is the measured better one in its own
+  solve. Unify when stacking is retuned, and measure both scenes then.
+- **A group's stiffness keeps scaling with its substeps**: one knob makes a
+  column stand, and an explicit stiffness can be added later.
+- **An island sleeps however deep its contacts are.** EW's slug asleep 2.7 mm
+  into a table was an authoring overlap; a depth check could keep an island
+  awake forever. Revisit if a correctly authored scene sleeps interpenetrated.
+- **Tumble's Tower room keeps two systems**, so the pyramid's counters stay
+  comparable with Box3D's benchmark.
+- **Three test bounds widened in rungs 2 and 3 were accepted** (wall penetration
+  any tick 5 cm, the pyramid's 3 mm sideways drift, sleep off in four solver
+  tests): none hides a regression.
 
 **Considered and declined:**
 
@@ -1447,19 +1503,21 @@ clips from glTF, cooked to engine curves, played through blend trees and a
 data-driven state machine, skinned on the GPU — with `apps/puppet` as its
 forcing function. Built from it: the source stage (`crcbl_scene::gltf_import`'s
 `read_skins` and `read_clips` into `GltfSkin`, `GltfClip` and `GltfChannel`);
-the conversion into `crcbl-anim`'s types in `apps/viewer/src/anim.rs`
-(`skeleton_of`, `joint_of`); `crcbl_anim`'s `Skeleton`, `Clip` with
+the skeleton conversion into `crcbl-anim`'s types in
+`crcbl::scene_rig::skeleton_of`, the clip conversion in
+`apps/viewer/src/anim.rs`; `crcbl_anim`'s `Skeleton`, `Clip` with
 `Clip::sample_into`, `Pose`, `Palette`, `blend_into` and `BlendSpace1d`; the
 state machine with animation events and root motion (`crcbl_anim::machine`,
 2026-10-06), which puppet plays idle, run and jump through; two-bone IK
 (`crcbl_anim::ik::{solve_two_bone, rotate_joint}`, with no production caller);
 GPU skinning (`crates/crcbl-render/src/skinning.rs` over
 `crates/crcbl-shaders/shaders/skinning.slang`) with the double-buffered region
-feeding the motion target; and viewer's skeleton overlay. The rest is in
-`docs/backlog.md` under _Animation (from the deleted 17-animation plan,
-2026-09-24)_. Skinning's rules are here rather than in `docs/notes/rendering.md`
-so the pose side and the GPU side of one pipeline read together; the rendering
-notes point here.
+feeding the motion target; and viewer's skeleton overlay. The rest is in the
+backlog: [the cook and golden poses](../backlog/anim-cook-and-golden-poses.md),
+[the state machine](../backlog/anim-state-machine-gaps.md) and
+[the skinning prepass](../backlog/skinning-prepass-gaps.md). Skinning's rules
+are here rather than in `docs/notes/rendering.md` so the pose side and the GPU
+side of one pipeline read together; the rendering notes point here.
 
 Code and docs cite the plan by its evaluation-stack steps, its delivery steps,
 its "GPU skinning" section and its 2026-07-27 correction. Those resolve here:
@@ -1517,9 +1575,9 @@ flight, and only the current state's events fire during a fade.
 asset.** Not on `crcbl-scene`, not on `gltf`, so a browser build that only plays
 cooked clips links no glTF parser; `ron` was already in every graph that reaches
 the crate through `crcbl`. The glTF to `Skeleton` conversion is index
-bookkeeping belonging to whoever holds both crates — today
-`apps/viewer/src/anim.rs`, where `skeleton_of` walks `skin.joints()` in order so
-a palette index stays the one `JOINTS_0` means.
+bookkeeping belonging to whoever holds both crates — `crcbl::scene_rig`, where
+`skeleton_of` walks `skin.joints()` in order so a palette index stays the one
+`JOINTS_0` means (clips still convert in `apps/viewer/src/anim.rs`).
 
 **The source format is glTF, read unresampled.** No new source format: import
 extends the asset pipeline, and the importer keeps the file's own keyframes in
@@ -1595,11 +1653,14 @@ a pattern press a named action (`emit.rs`); the binding sketch's RON asset
 loads its controls from; `ActionMap::last_device`; the in-memory
 `ActionMap::rebind`; the `GamepadEvent` seam (`gamepad.rs`) with the evdev,
 XInput, GameController and Web Gamepad backends; and `ActionMap::virtual_stick`,
-driven by `crcbl_ui::touch`'s `TouchStick` in `apps/horde`. The rest is in
-`docs/backlog.md` under _Input: patterns, RON bindings, rebind persistence and
-every gamepad backend_, _Input: the inspector shipped; the rebind screen and
-`crcbl input` are owed_ and _Input thread, stacked `InputTickState`, last-N
-ring_.
+driven by `crcbl_ui::touch`'s `TouchStick` in `apps/horde`. The rest is in the
+backlog: [bindings and hints](../backlog/input-binding-and-hint-gaps.md),
+[gamepads](../backlog/input-gamepad-gaps.md),
+[the inspector and tools](../backlog/input-inspector-and-rebind-tools.md) and
+[the unbuilt topology](../backlog/jobs-unbuilt-topology.md). Since then:
+`ActionMap::last_device` stays one notion, any activity; a second "last device
+that drove an action" was declined (2026-10-06), since a mouse over a menu must
+show hover though nothing binds motion.
 
 Code cites the plan by its layers, its pattern evaluator, its binding sketch and
 its quirk-table scoping. Those resolve here:
@@ -1638,8 +1699,7 @@ resolution path — debuggability designed in, built 2026-10-06:
 `ActionMap::set_tracing` records each press's consuming context and reading
 bindings (`crcbl_input::trace`), and `crcbl::input_inspector::InputInspector`
 shows them in the debug panel beside the raw state, the stack and every action's
-value. The decisions behind it are in `docs/backlog.md` under _Input: the
-inspector shipped; the rebind screen and `crcbl input` are owed_.
+value. The trace's decisions are in `crcbl_input::trace`'s docs.
 
 **Pattern semantics are defined by unit-test tables, never by playtesting.** The
 plan made the evaluator a pure function over timestamped edges. As built it runs

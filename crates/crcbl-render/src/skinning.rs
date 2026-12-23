@@ -86,11 +86,11 @@
 //! In [`Skinning::begin_frame`], by name, before anything is uploaded. The
 //! shader clamps every index against the palette length, so a malformed asset
 //! draws wrongly rather than reading past a storage buffer — but a clamp is a
-//! containment, not a diagnosis, and `docs/backlog.md` records that
-//! `crcbl-scene` cannot do better because a glTF primitive does not know its
-//! skin at import time. This call does: it is handed the palette and the
-//! bindings together, and it is the last place either is a Rust value. See
-//! [`SkinningError::JointOutOfRange`].
+//! containment, not a diagnosis, and `docs/backlog/skinning-prepass-gaps.md`
+//! records that `crcbl-scene` cannot do better because a glTF primitive does
+//! not know its skin at import time. This call does: it is handed the palette
+//! and the bindings together, and it is the last place either is a Rust value.
+//! See [`SkinningError::JointOutOfRange`].
 //!
 //! Every joint is checked when the bindings change. A frame handing over the
 //! same bindings as the one before tests each range's palette length against
@@ -2427,11 +2427,11 @@ mod tests {
     /// **A binding naming a joint the palette has not got is refused, loudly
     /// and by name.**
     ///
-    /// The gap `docs/backlog.md` records: `crcbl-scene` cannot make this check
-    /// because a glTF primitive does not know its skin at import, and the
-    /// shader can only clamp. This call knows both, so it is where the refusal
-    /// belongs — and the message has to name the vertex, or a rigger is left
-    /// with "somewhere in this mesh".
+    /// The gap `docs/backlog/skinning-prepass-gaps.md` records: `crcbl-scene`
+    /// cannot make this check because a glTF primitive does not know its skin
+    /// at import, and the shader can only clamp. This call knows both, so it is
+    /// where the refusal belongs — and the message has to name the vertex, or a
+    /// rigger is left with "somewhere in this mesh".
     #[test]
     fn a_binding_naming_a_joint_the_palette_has_not_got_is_refused() {
         let (recorder, device, _queue) = open();

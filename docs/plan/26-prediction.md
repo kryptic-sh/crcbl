@@ -17,7 +17,8 @@ eviction), determinism hashing (`crcbl_server::sim_hash::hash_world`, driven by
 `crcbl_input::InputTickState` is a flat `Vec<(String, ActionValue)>` with no
 stacking, swap or last-N ring; and **module equivalence**, which is P6A and has
 no wasm host. Steps 1–3 of the delivery list below therefore begin with that
-groundwork, not with rollback. `docs/backlog.md` carries it.
+groundwork, not with rollback
+([the input ring](../backlog/jobs-unbuilt-topology.md)).
 
 ## Client prediction
 

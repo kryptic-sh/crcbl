@@ -1,4 +1,4 @@
-# Four CI gaps found by reading
+# CI gaps found by reading
 
 2026-12-23
 
@@ -15,3 +15,5 @@ None reproduced or fixed.
 - **`tools/check-browser-gate-demos.sh` counts a job that never runs**: every
   `--headless` step it wants is in `probe-macos`, which is `if: false`. Fixed by
   slice C2 of [plan 70](../plan/70-file-splits-web-and-ci.md).
+- **Nothing runs `web/tools/error-scope-bench.mjs`**, so commit `7a0d6ee`'s
+  figures for per-flush error scopes are the only ones.

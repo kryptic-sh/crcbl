@@ -8,6 +8,8 @@ Aerial perspective under reflections and water is in
 - A mirror shows the sky without the sun: `sky_environment` reads the sky-view
   LUT, and only `sky.slang` adds the disc (Hillaire and Unreal do the same).
   Whether it is wanted is the question: a body that bright reflected may fizz.
+- No cubemap sky, for a scene whose environment is an authored image rather than
+  a planet. Its own rung, not blocked by the atmosphere; no design.
 - A disc smaller than a pixel is not prefiltered, so it pops as it moves. The
   energy-correct form is `θ = max(θ_sun, pixel)` with the radiance divided to
   match, which needs the pixel's angle in `SkyParams` and ties a golden to the

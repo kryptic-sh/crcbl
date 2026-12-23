@@ -19,3 +19,9 @@ For EW's corpses, the owner's highest EW priority.
   low rail below or a gap it threads, and takes the first point that stands, not
   the nearest.
 - **The debug view** draws no contacts, and no frame of it has been looked at.
+- **Untested:** the spawn path removing bodies when a joint is refused, a
+  non-uniform skeleton scale, spawn at a different scale.
+- **Tethered ends:** over 32 perturbed blows the tethered peak was 0.144–0.178 m
+  against a 0.172 m chest, and 8 runs ended 1.7–4.1 cm apart where the rest
+  ended within 2.1 mm (2026-11-01). Whether those tethers slept before
+  converging was not looked into.
