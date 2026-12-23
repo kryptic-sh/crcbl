@@ -271,6 +271,14 @@ export function findBrowser(fail) {
  * refusal to expose WebGPU when the GPU feature status is anything short of
  * fully enabled — the box a headless runner lands in whether its adapter is
  * SwiftShader, a paravirtual Metal device or a WARP one.
+ *
+ * `--enable-unsafe-swiftshader` was measured on 2026-12-23, on Linux with
+ * Chrome 159.0.8154.58. Under `--headless=new` the other `swiftshader` flags
+ * left `requestAdapter()` resolving to `null`, and adding this one got the
+ * SwiftShader adapter: a texture it cleared, copied to a buffer, held the right
+ * colour. No canvas was tried. Headed on Xvfb, the same browser got that
+ * adapter without it. Which Chromium change asks for it is not known. It is
+ * "unsafe" for untrusted content, and these gates load only their own pages.
  */
 function gpuFlags(mode) {
   if (mode !== 'hardware') {
@@ -279,6 +287,7 @@ function gpuFlags(mode) {
       '--use-webgpu-adapter=swiftshader',
       '--enable-features=Vulkan',
       '--use-vulkan=swiftshader',
+      '--enable-unsafe-swiftshader',
     ];
   }
   if (process.platform === 'darwin') {
@@ -300,9 +309,11 @@ function gpuFlags(mode) {
  * The flags, and why each one is here.
  *
  * Every one of these was measured rather than copied — on Chromium 150 first,
- * and the SwiftShader set again on 151. Without the WebGPU pair for the chosen
- * mode, `navigator.gpu.requestAdapter()` resolves to `null` in headless and a
- * demo stops at its own "this browser has no WebGPU" banner.
+ * and the SwiftShader set again on 151; `--enable-unsafe-swiftshader` came
+ * later, on 159, and {@link gpuFlags} says what was measured. Without the
+ * WebGPU pair for the chosen mode, `navigator.gpu.requestAdapter()` resolves to
+ * `null` in headless and a demo stops at its own "this browser has no WebGPU"
+ * banner.
  *
  * `extra` is the caller's own, inserted before the GPU flags: the demo gate
  * fixes a window size there so its pixel counts mean the same thing on every

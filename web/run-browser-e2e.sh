@@ -202,6 +202,11 @@
 #                                       with, or the compositor cannot read the
 #                                       canvas back and `toDataURL` returns
 #                                       uninitialised memory
+#     --enable-unsafe-swiftshader       the software mode's too: on Linux, a
+#                                       headless Chrome 159 given the software
+#                                       mode's flags above got no adapter without
+#                                       it. The measurement is at `gpuFlags` in
+#                                       `web/tools/browser-launch.mjs`
 #     XDG_CONFIG_HOME=<throwaway>       not a flag: some distributions' launcher
 #                                       appends `~/.config/chromium-flags.conf`
 #                                       to the command line. One containing

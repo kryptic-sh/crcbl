@@ -240,21 +240,6 @@ itself uses. `windows` 0.101 is out (seen 2026-12-23 in
 put two copies in the tree, which `cargo deny` refuses, and would mix 0.62
 interfaces with 0.101 traits. Move when `cpal` and `accesskit_windows` do.
 
-## Pages: no WebGPU adapter in the Linux browser goldens (2026-12-23)
-
-`pages.yml`'s "hold the browser's pixels against the goldens (linux)" job has
-failed on every push to `main` since `5bf7b0f` (2026-12-21):
-`navigator.gpu.requestAdapter() returned no adapter`, before any scene renders.
-The Windows and macOS comparisons, the site build and its deploy pass.
-
-Between the last green run (49190348329, `9a36eb3`) and the first red one, the
-`ubuntu-26.04` runner image moved from Chrome 158.0.8127.88 to 159.0.8154.58,
-and nothing crcbl renders with changed. So the browser is the likely cause; that
-is not proven. To settle it: run the job with Chrome 158, then find what 159
-needs to offer its software (SwiftShader) adapter, starting from the flags that
-`web/run-render-harness-e2e.sh` passes. Until then no Linux browser output is
-compared, and the job doesn't gate a release.
-
 ## Dependencies held back at the 0.23.0 cut (2026-12-23)
 
 **Compatible releases held**, each because it asks for a second copy of a
