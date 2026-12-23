@@ -1,5 +1,5 @@
 //! A platform the mixer has no backend for yet: macOS until its backend
-//! lands (`docs/backlog.md`, "System audio control").
+//! lands (`docs/backlog/mixer-macos-and-unverified.md`).
 //!
 //! [`Backend`] has no values, so a [`Mixer`](crate::Mixer) cannot exist here:
 //! [`open`] is the one function that answers, and it answers

@@ -1191,3 +1191,13 @@ first run fit in one go.
 waits on, has already built each crate from its own tarball against the others'
 on the same commit. Verifying again would spend the rate-limited job's hours
 recompiling the engine one crate at a time.
+
+## CI speed: ideas not taken (2026-10)
+
+- **Moving `Check the forward pass on Metal` into `mtl-e2e`** (2026-10-31): the
+  step is larger than half the gap between the two halves, so `mtl-e2e` would
+  become the longer critical path. Balancing needs the step split or a smaller
+  suite moved.
+- **Building the wasm once** is already done through the `site` artifact;
+  reordering the matrix does nothing (start order measured as random); `sccache`
+  and profile tweaks do not help, since compilation is not where the time goes.

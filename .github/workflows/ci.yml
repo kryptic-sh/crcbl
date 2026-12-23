@@ -3576,7 +3576,7 @@ jobs:
             crates/crcbl-net/fuzz/coverage/decoder/
           if-no-files-found: ignore
 
-  # **pikr's condition on the SVG renderer** (`docs/backlog.md`, S28): it must
+  # **pikr's condition on the SVG renderer** (`docs/notes/tooling.md`): it must
   # draw real icon themes, judged icon by icon against resvg. The themes cannot
   # be committed (Papirus is GPL-3.0, Adwaita's icons CC-BY-SA), so they are
   # fetched here, and resvg is a tool on the runner, not a dependency of any
@@ -4297,8 +4297,8 @@ jobs:
   # check each channel's file against the current version's release, once it
   # exists. It needs no token and no `release` environment; the dry runs read
   # the changelog and the current release's .sha256 files. `package` already
-  # packs every crate; a crates.io dry run waits for the shared action (see
-  # docs/backlog.md).
+  # packs every crate; a crates.io dry run waits for the switch to the shared
+  # action (docs/backlog/ci-shared-release-actions.md).
   rehearse-release:
     name: rehearse the release (dry run; publishes on v* tags)
     if:

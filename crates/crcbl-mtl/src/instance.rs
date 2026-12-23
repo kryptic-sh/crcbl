@@ -331,8 +331,8 @@ impl Instance for MetalInstance {
     }
 
     /// Checks the handle and answers `None`: which GPU drives a window's
-    /// display is not asked here yet. `docs/backlog.md` names the call that
-    /// would answer it.
+    /// display is not asked here yet. `docs/backlog/adapter-choice-gaps.md`
+    /// names the call that would answer it.
     fn display_adapter(&self, surface: SurfaceHandle) -> Result<Option<AdapterId>, HalError> {
         self.inner.check_surface(surface)?;
         Ok(None)

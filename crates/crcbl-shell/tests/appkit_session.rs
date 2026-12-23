@@ -672,7 +672,7 @@ mod macos {
     /// pre-edit, with what cursor, how each one ends, what the input context
     /// is restricted to and where the view says the caret is. What it cannot
     /// prove is that a real input method gives way to the restriction, which
-    /// `docs/backlog.md` carries.
+    /// `docs/backlog/shell-input-method-gaps.md` carries.
     ///
     /// # Nothing here needs the keyboard but the last check
     ///

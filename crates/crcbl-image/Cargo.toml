@@ -49,7 +49,7 @@ theme = []
 # PNG through the crate the workspace already uses for it (`crcbl-sprite`,
 # `crcbl-golden`, `crcbl-scene`). Every other format this crate grows is
 # written here: the owner's direction of 2026-10-16, recorded in
-# `docs/backlog.md` under S28.
+# `docs/notes/tooling.md`.
 png = { workspace = true, optional = true }
 crcbl-error = { workspace = true }
 # SVG text's fonts: the system's, through the workspace's lookup crate, and

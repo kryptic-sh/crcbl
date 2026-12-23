@@ -1083,7 +1083,8 @@ impl Shell for AppKitShell {
     ///   the system when to draw.** A display link (`CADisplayLink` from an
     ///   `NSView`, macOS 14) or the window's occlusion state could pace
     ///   [`FrameReady`](ShellEvent::FrameReady), and neither is wired, so it
-    ///   comes at the next [`pump`](Shell::pump). `docs/backlog.md` carries it.
+    ///   comes at the next [`pump`](Shell::pump).
+    ///   `docs/backlog/platform-scope-calls.md` carries it.
     fn caps(&self) -> ShellCaps {
         self.caps
     }

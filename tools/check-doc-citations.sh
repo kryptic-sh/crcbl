@@ -46,6 +46,10 @@ allowed() {
     # `org-rules` block of `AGENTS.md`. This repository has neither under those
     # names: `docs/plan/00-overview.md` lists its plans.
     'docs/plan/00-index.md' | 'docs/plan/NN-kebab-name.md') return 0 ;;
+    # The same block's names for a plan list and two docs this repository does
+    # not have. The change that adds one of them takes it off this line, or a
+    # wrong citation of it passes.
+    'docs/plan/README.md' | 'docs/README.md' | 'docs/declined.md') return 0 ;;
   esac
   return 1
 }

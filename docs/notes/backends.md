@@ -4212,3 +4212,52 @@ space was the first key the app acted on. `remove_keyboard` drops the seat's
 keymap with its keyboard, so no stale map can outlive a call. Likewise
 `wtype j j j` reached the shell as three `j` presses with spaces between,
 nothing merged.
+
+## The shell, transparency and mixer work for lyr and pikr (2026-10)
+
+**The owner's rule of 2026-10-17** (relayed by lyr): every feature built for lyr
+and pikr works on every backend — Wayland, X11, Win32, AppKit, and Vulkan, D3D12
+and Metal where it touches the GPU — and where a backend genuinely cannot, it
+fails loudly (a missing `ShellCaps` flag or a named error), never succeeds
+silently.
+
+Alternatives not taken, so they are not re-proposed without new information. The
+decisions themselves are in the code they shaped.
+
+- A theme loader drawing XCursor images into Wayland cursor buffers: it
+  disagrees with the user's theme and is a second presentation path in the
+  shell.
+- Input-region hit testing by pixel alpha (2026-10-19): a GPU readback per
+  pointer move.
+- Narrower `set_panel_size` / `set_panel_margins` calls beside
+  `Shell::set_panel` (2026-10-19): a call per field.
+- External interface paths in `crcbl-wl-scanner`: a cross-protocol reference
+  resolves only within one emit set, so an outside program carries its own copy
+  of the core tables, which is harmless on its own connection. Revisit if two
+  crates must share proxies on one connection.
+- A `GpuContextDesc::transparent` field (a second statement of what the window
+  says), and preferring premultiplied alpha whenever a surface offers it.
+- A desktop test of Win32's `FocusRefused` (2026-10-16): no deterministic
+  refusal can be provoked from one process. A child process that takes and locks
+  the foreground is the candidate if one is wanted.
+- Describing adapters on parallel threads: no gain, since D3D12 serialises
+  device creation. DRED is not the start-up cost either (a median of 287.6 ms
+  without its settings, 284.4 ms with them, in 20 mirrored pairs, 2026-10-29).
+- A shared helper for `in_a_traced_process`, which the tests of `crcbl-app` and
+  `crcbl` each carry; it would belong in `crcbl-spawn`.
+- For the mixer: `pactl`, `wpctl` and other programs, and `libpulse` by `dlopen`
+  or binding, against the owner's constraint that users install nothing; the
+  `pulseaudio` crate, because the owner wanted the protocol written in
+  `crcbl-mixer` itself; ALSA ioctls, which reach only a card's hardware
+  controls.
+
+Behaviours that are not bugs:
+
+- An injected Win32 arrow, Home, End, Insert or Delete key needs
+  `KEYEVENTF_EXTENDEDKEY`, or `keybd_event` sends the unprefixed scan code and
+  it reads as the numpad key (seen by lyr, 2026-10-20).
+- Windows shell icons are straight alpha: `IShellItemImageFactory::GetImage`
+  bitmaps are not premultiplied (measured by pikr, 2026-10-20).
+- On a Windows machine with two AMD driver packages registered, Vulkan lists
+  every AMD GPU twice and `CRCBL_ADAPTER=discrete` refuses as ambiguous; run the
+  Vulkan suites there unpinned (2026-10-27).

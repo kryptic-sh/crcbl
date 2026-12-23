@@ -4,10 +4,10 @@
 //! changes the default audio endpoint: the Sound control panel does it through
 //! this private COM interface. The owner chose it over answering
 //! [`Action::MakeDefault`](crate::Action::MakeDefault) with
-//! [`MixerError::Unsupported`] on Windows (2026-10-22, `docs/backlog.md`,
-//! "System audio control"), knowing a Windows update could change or remove
-//! it; a class or interface that is no longer there fails `CoCreateInstance`,
-//! and that answers [`MixerError::Unsupported`] rather than anything worse.
+//! [`MixerError::Unsupported`] on Windows (2026-10-22), knowing a Windows
+//! update could change or remove it; a class or interface that is no longer
+//! there fails `CoCreateInstance`, and that answers
+//! [`MixerError::Unsupported`] rather than anything worse.
 //!
 //! **The declaration** is the community one, as AudioDeviceCmdlets carries it
 //! (`SOURCE/IPolicyConfig.cs` and `PolicyConfigClient.cs`, checked

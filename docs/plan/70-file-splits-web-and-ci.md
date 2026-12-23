@@ -127,15 +127,15 @@ repeat (C7, C8). Decision 1 asks the owner.
 
 ### What the workflows repeat
 
-| Repeated                                                                     | Where it belongs                                                                                                  |
-| ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `setup-rust-toolchain` then `rust-cache`, in most jobs                       | `kryptic-sh/actions`' `rust-setup`, which `wasm32`, `freebsd` and `package` already use (C8)                      |
-| The "Check the browser gate's assumptions" step, in `pages.yml`, `ci.yml`    | A local action, `find-browser`: it knows this repository's gates (C7)                                             |
-| The four `CRCBL_VK_*` values on every run step of `vk-e2e` and its mesh half | The job's `env` (C7)                                                                                              |
-| The `MTL_*` blocks of the Metal jobs                                         | Nowhere: the steps differ (`assert` and `nslog`)                                                                  |
-| The golden-diff upload step                                                  | Nowhere: a short call with its own artifact name                                                                  |
-| The dispatch `if:` of each job                                               | Nowhere: each names its own id, and `dispatch-selection` greps `ci.yml` for it                                    |
-| `apt-packages`, `cargo-tool`                                                 | Local actions already. `cargo-tool` stays for the cache `kryptic-sh/actions` lacks (backlog, the release actions) |
+| Repeated                                                                     | Where it belongs                                                                                                                        |
+| ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `setup-rust-toolchain` then `rust-cache`, in most jobs                       | `kryptic-sh/actions`' `rust-setup`, which `wasm32`, `freebsd` and `package` already use (C8)                                            |
+| The "Check the browser gate's assumptions" step, in `pages.yml`, `ci.yml`    | A local action, `find-browser`: it knows this repository's gates (C7)                                                                   |
+| The four `CRCBL_VK_*` values on every run step of `vk-e2e` and its mesh half | The job's `env` (C7)                                                                                                                    |
+| The `MTL_*` blocks of the Metal jobs                                         | Nowhere: the steps differ (`assert` and `nslog`)                                                                                        |
+| The golden-diff upload step                                                  | Nowhere: a short call with its own artifact name                                                                                        |
+| The dispatch `if:` of each job                                               | Nowhere: each names its own id, and `dispatch-selection` greps `ci.yml` for it                                                          |
+| `apt-packages`, `cargo-tool`                                                 | Local actions already. `cargo-tool` stays for the cache `kryptic-sh/actions` lacks ([backlog](../backlog/ci-shared-release-actions.md)) |
 
 The local composite actions get Dependabot updates through the
 `/.github/actions/*` entry of `dependabot.yml`.
@@ -310,14 +310,15 @@ land alone, ahead of the rest of the plan.
    read none of the four. The pull request's jobs pass and log the same browser
    path.
 8. **C8: `rust-setup`** in the jobs that still pair the two actions, and in C2's
-   local action, one commit per file. The `miri` jobs stay (backlog).
-   `publish-crates` stays too, since only a tag runs it. `target` becomes
-   `targets`. Proof: every job green, with a dispatch for `build`, which a pull
-   request skips; `RUSTFLAGS`, `CARGO_BUILD_WARNINGS` and the toolchain version
-   read the same in a job's log. `gh workflow run cron.yml --ref <branch>`
-   covers `win32-ime`. The cache restore is read on the second `main` run for
-   `ci.yml`, which saves on `main` only; `pages.yml` and `verify.yml` save on
-   any ref, so a branch's second run shows theirs.
+   local action, one commit per file. The `miri` jobs stay
+   ([backlog](../backlog/ci-shared-release-actions.md)). `publish-crates` stays
+   too, since only a tag runs it. `target` becomes `targets`. Proof: every job
+   green, with a dispatch for `build`, which a pull request skips; `RUSTFLAGS`,
+   `CARGO_BUILD_WARNINGS` and the toolchain version read the same in a job's
+   log. `gh workflow run cron.yml --ref <branch>` covers `win32-ime`. The cache
+   restore is read on the second `main` run for `ci.yml`, which saves on `main`
+   only; `pages.yml` and `verify.yml` save on any ref, so a branch's second run
+   shows theirs.
 9. **C9: the `gate` object.** The closures and shared values listed above move
    while the groups are still in the driver.
 10. **C10: group C, first half:** `knobs`, `walk`, `range`, `practice`, `zone`,

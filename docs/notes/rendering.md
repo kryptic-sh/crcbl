@@ -5079,3 +5079,11 @@ each is compared: `crcbl`, `lantern` and `quarry` on radv, `alcove` and
 `sundial` on lavapipe, with the other adapter holding each within
 `Tolerance::RASTERISER`. The browser gate compares the same files, so the demo
 site draws the corrected filter as soon as the Pages run after this lands.
+
+## UI text and upscale: what was not taken (2026-10-31)
+
+- **A compute upscale** (the cost is texture sample rate, not dispatch), **FSR1
+  EASU** (more maths, about 12 texels, no cheaper on two CUs), and **folding the
+  SSAO upsample into `forward`** (moves the cost).
+- **Reusing the `harfrust` buffer**: a steady UI frame shapes nothing, so it
+  would only speed up the first frame.

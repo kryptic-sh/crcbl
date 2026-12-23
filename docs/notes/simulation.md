@@ -2140,3 +2140,20 @@ and nothing compares bracket's output across platforms: every assertion in the
 crate is a bound, and the browser gate reads that `error:` is a number and that
 matches are being played. bracket is not one of the crates named by
 "Cross-target determinism: the CPU side takes `libm`".
+
+## Animation and ragdoll: what was tried and not taken (2026-11)
+
+- **Composing the palette as `Affine3A` or 3×4** drops the `Mat4` product's
+  `w·0` terms, which decide signed zeros and NaN spread, so it is not
+  bit-identical; about 6% at most.
+- **Sampling clips by timeline** (e7814a87, reverted): grouping channels by
+  equal keyframe times saved about 6% of instructions and cost wall time; EW
+  measured its raid-demo tick about 10% slower. Cause unconfirmed. Profile any
+  further search-saving attempt with hardware counters first.
+- **Writing `cone` for circular ragdoll rigs** (2026-11-01): older builds reject
+  the newer fields either way.
+- **A ragdoll head sized from the neck chain** gives 27% and 6% of the mass on
+  the Unreal and long-necked humanoids.
+- **A twist held at its stop on a swung ball turns the swing round**, which is
+  inherent to the swing-twist split (Box3D's and Jolt's too), not a bug: 2.04
+  rad of swing drift under a 6 N·m axial torque at a 0.8 rad swing.

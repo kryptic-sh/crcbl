@@ -1723,3 +1723,41 @@ already happened, the repair is to collapse each expanded object by hand against
 `git diff` and re-check, not to re-run the formatter. Verified by doing it: the
 towers slice's gate-file diff went from 312 insertions and 9 deletions to 273
 and 3, the three remaining deletions being the comment it meant to replace.
+
+## Image codecs, SVG icons and system fonts (2026-10)
+
+- **crcbl writes its own decoders** (the owner's direction, 2026-10-16), rather
+  than `zune-jpeg`, `resvg` and `image`: safe Rust makes a hand-written
+  decoder's worst case a refused file or a capped allocation, given the fuzz
+  target and the limits. PNG stays on the `png` crate until
+  [plan 61](../plan/61-image-without-crates.md).
+- **pikr's condition on the SVG renderer** (2026-10-16): real icon themes render
+  correctly, and an unsupported element or attribute is a decode error, never a
+  partial image. The themes cannot be committed (Papirus is GPL-3.0, Adwaita's
+  icons CC-BY-SA), so CI's `svg corpus` job downloads them and compares with the
+  resvg command-line tool.
+- **Where crcbl differs from resvg on purpose:** `gradientTransform` is
+  inherited through `href`, as SVG and the browsers do (most of breeze's large
+  differences); strokes of circles are closer to the exact annulus and dash
+  lengths on curves finer; hairlines antialias differently.
+- **System fonts come from `crcbl-font`, not `fontdb`**, and on Linux it loads
+  `libfontconfig.so.1` at run time rather than reading its configuration
+  (2026-10-16).
+
+## A disposable PulseAudio daemon for the mixer tests (2026-10-22)
+
+`crates/crcbl-mixer/tests/pulse_live.rs` changes the server it runs on, so give
+it one of its own. A rootless podman container from `debian:stable-slim` with
+`pulseaudio` and `pulseaudio-utils`, run with `--user 1000:1000` and a
+bind-mounted directory as `HOME`, running
+`pulseaudio -n -F custom.pa --exit-idle-time=-1 --daemonize=no`, where
+`custom.pa` loads
+`module-native-protocol-unix socket=/shared/native auth-cookie-enabled=1 auth-anonymous=0`,
+two `module-null-sink`s and a `module-null-source`. Copy the cookie out with
+`podman exec … cat`, and reach the socket through a short symlink, since a Unix
+socket's path is capped near 108 bytes. The daemon must run as another user than
+the client, or it admits the client by its user and never reads the cookie.
+
+In a live test against a desktop's server, do not switch a card's profile back
+at once: WirePlumber then named the card's new nodes with a `.2` suffix that
+outlived later switches. Wait for the old nodes to go.

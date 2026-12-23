@@ -33,8 +33,9 @@
 //! **A process that dies without `ABM_REMOVE` leaves the space reserved**
 //! until Explorer restarts, and nothing here can run after a hard crash. A
 //! panic unwinds through [`Drop`](Win32Shell), which removes it.
-//! `docs/backlog.md` carries the crash-safe path. If the shell refuses
-//! `ABM_NEW`, the panel is placed as `Reserve::None` and a warning says so.
+//! `docs/backlog/shell-panels-popups-gaps.md` carries the crash-safe path. If
+//! the shell refuses `ABM_NEW`, the panel is placed as `Reserve::None` and a
+//! warning says so.
 //!
 //! # Placed again when the desktop moves
 //!

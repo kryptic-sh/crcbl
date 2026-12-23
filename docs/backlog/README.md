@@ -1,0 +1,98 @@
+# Backlog
+
+Open work only, one line per item: its title, linked to its file in this
+directory, and its issue number if it has one. The commit that closes an item
+deletes its file and its line.
+
+## Waiting on the owner
+
+- [Publish secrets: the `release` environment or the organisation](ci-publish-secrets-environment.md)
+- [CI speed: two calls that trade coverage or process](ci-speed-calls.md)
+- [New dependencies asked for, one answer each](dependency-calls.md)
+- [Start the file splits, or hold them](file-splits-go-ahead.md)
+- [crcbl-image: what `Limits` counts, and JPEG block smoothing](image-limits-and-smoothing-calls.md)
+- [crcbl-image without external crates: plan 61's decisions](image-plan-61-decisions.md)
+- [Local gate runs fill the disk](local-gate-fills-the-disk.md)
+- [Platform scope: iOS, web Caps Lock, AppKit seams, the emoji golden](platform-scope-calls.md)
+- [Skinning: a retained skin-binding API](skinning-retained-bindings.md)
+- [Published crates' tests read files outside their package](tests-reading-outside-their-package.md)
+
+## Next
+
+- [Speed up CI: Pages sets the push cycle](ci-speed.md)
+- [lyr and pikr: standing requests and what is left](lyr-pikr-open-needs.md)
+
+## Rendering
+
+- [Engine features no game can build on yet](engine-missing-genre-features.md)
+- [A failed `ForwardRenderer::build` leaks the probe gather](forward-build-leaks-probe-gather.md)
+- [Start-up pipelines: what the parallel build left](rendering-startup-pipelines.md)
+- [Start-up uploads that still submit and wait on their own](rendering-startup-uploads.md)
+- [Transparent windows and opacity groups: rendering gaps](transparency-and-opacity-rendering-gaps.md)
+- [Upscale and SSAO upsample on an iGPU's low tier](upscale-ssao-igpu-cost.md)
+
+## GPU backends
+
+- [Adapter choice: what is unbuilt or unverified](adapter-choice-gaps.md)
+- [Two driver bugs to report upstream](driver-bugs-to-report.md)
+
+## Physics and animation
+
+- [Palette and IK cost after the incremental compute](palette-and-ik-compute-cost.md)
+- [EW's engaged raid tick p95 rose about 6% in 0.16](physics-engaged-tick-p95-rise.md)
+- [Ragdoll joint limits: what the three layers left](ragdoll-joint-limit-leftovers.md)
+
+## UI and text
+
+- [System fonts: lookup and mapping gaps](font-lookup-and-mapping.md)
+- [No localisation layer](localisation-layer.md)
+- [Accessibility: AppKit and what the tree does not say](ui-accessibility-gaps.md)
+- [Text shaping, line breaking and bidi: what is not done](ui-text-breaking-and-bidi-gaps.md)
+- [Paragraphs, colour emoji and scrollbars: what is not built](ui-text-paragraph-emoji-gaps.md)
+- [UI text frame cost: what kept layouts left](ui-text-shaping-cost.md)
+
+## Shell and platforms
+
+- [Windows sees only XInput gamepads](input-gamepads-beyond-xinput.md)
+- [Idle inhibit, URL opening, window icon and tearing](shell-desktop-integration.md)
+- [Frame pacing, input region and transparency: gaps](shell-frame-pacing-region-transparency.md)
+- [Input methods: bugs, X11 client and unverified paths](shell-input-method-gaps.md)
+- [Panels and popups: what is missing or unverified](shell-panels-popups-gaps.md)
+- [Platform paths no test or machine has run](shell-platform-coverage.md)
+- [X11: what the RandR `Connection` left](x11-randr-connection-leftovers.md)
+
+## Assets and images
+
+- [crcbl-image: decoder and lookup leftovers](image-decoder-leftovers.md)
+- [infr's image generation needs from crcbl-image](image-infr-generation.md)
+- [crcbl-image JPEG differs from libjpeg-turbo on some files](image-jpeg-libjpeg-differences.md)
+- [SVG rendering: what is refused or unverified](image-svg-gaps.md)
+- [glTF import: extensions and attributes not read](scene-gltf-import-gaps.md)
+- [No entity hierarchy, attachments or prefabs](scene-hierarchy-and-prefabs.md)
+
+## Audio
+
+- [A lost or switched output device is never recovered](audio-output-device-loss.md)
+- [crcbl-mixer: macOS backend and unverified paths](mixer-macos-and-unverified.md)
+
+## Web
+
+- [The JavaScript syntax check checks almost nothing](web-js-syntax-check.md)
+
+## CI and release
+
+- [Intermittent CI failures not yet explained](ci-flaky-tests.md)
+- [Four CI gaps found by reading](ci-gaps-cron-apt-scripts.md)
+- [Scope PR CI runs to the jobs a change needs](ci-scope-pr-runs.md)
+- [Shared release actions: what is left to switch](ci-shared-release-actions.md)
+- [Dependencies held back](dependencies-held-back.md)
+
+## Samples and apps
+
+- [Blessing Quarry's goldens writes one over another](quarry-bless-overwrites-golden.md)
+
+## Tooling and docs
+
+- [`crcbl-error`: compile gaps against `thiserror`](crcbl-error-gaps-against-thiserror.md)
+- [What the whole-codebase reviews did not read](review-coverage-gaps.md)
+- [Stale comments and one rename that waits for a shader edit](stale-source-comments.md)
