@@ -50,6 +50,9 @@ Comments that no longer hold:
   `docs/backlog.md` sketches `--out` and a scene argument; they are in
   [the bake](assets-bake-and-cooked-mesh.md) and
   [physics against its plan](phys-world-plan-gaps.md) now.
+- `crcbl save restore`'s refusal (`crcbl-cli/src/save_args.rs`) names
+  `docs/backlog.md`; the reason is in [saves](save-format-and-verbs-gaps.md)
+  now.
 - `ssao_upsample_bentless.slang` carries header comments copied from its parent,
   counts included.
 - `CharacterController`'s slide (`crcbl-phys/src/character.rs`) says an upright

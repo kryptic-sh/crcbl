@@ -240,8 +240,9 @@ browser's own gate and the demo site's deploy.
   output needs no `SharedArrayBuffer`, so it survives Pages' inability to set
   COOP/COEP; the source is always driven at 48 kHz and resampled with phase and
   carry frames across blocks, because passing a device rate down would detune
-  every asset and corrupt the pitch cues rules 3 and 4 depend on. `MAX_VOICES`,
-  priority and stealing are not in the crate; `docs/backlog.md` carries that.
+  every asset and corrupt the pitch cues rules 3 and 4 depend on. A voice budget
+  steals by priority and then age; what it lacks is in
+  [mixer gaps](../backlog/audio-mixer-gaps.md).
 - **`crcbl-store`** — persistence in layers: `StorageSource`, settings, saves,
   the replay writer/reader, the crash ring, and the web half (`FetchSource`,
   `OpfsStorage`). OPFS has no `rename`, so `write_atomic`'s guarantee is split
@@ -300,9 +301,9 @@ pass and its `batch_count`, `PhysicsWorld::broadphase_stats`, the
 `overlap_sphere_into` allocation, the server's tick/sweep order, `Sprite`'s
 `#[non_exhaustive]`, and the wasm32 rustdoc gate.
 
-**What is still open** lives in `docs/backlog.md` and nowhere else: music
-streaming and ducking, the voice limit and stealing, the absent entity-shaped
-overlap query, angular velocity, the BVH-traversal-order neighbour sum, horde's
+**What is still open** lives in the backlog and nowhere else: music streaming
+and ducking, a distance term in voice stealing, the absent entity-shaped overlap
+query, angular velocity, the BVH-traversal-order neighbour sum, horde's
 arena-size decision, the unrun windowed native path, and the fact that every
 performance number in this project was taken on an offscreen image ring rather
 than a real swapchain.
@@ -414,9 +415,9 @@ UI inspector (`docs/backlog.md`, _The debug overlay, and what is left of it_).
 The console, the counters, the debug-draw layer and the network module have
 landed; the network module is the netgraph, `crcbl::lan::netgraph` (2026-10-04:
 round trip, jitter, loss, resends, bandwidth and snapshot size per link, with
-graphs; tick-lead is left, in `docs/backlog.md`). Both already name these; this
-is the same work with an earlier start and a stated obligation on samples, not a
-second plan.
+graphs, and a joiner's tick lead). Both already name these; this is the same
+work with an earlier start and a stated obligation on samples, not a second
+plan.
 
 Breakout and flappy were the retrofit consumers, and they are the check that the
 panel is genuinely modular: neither has a network module to show, because both
@@ -691,7 +692,8 @@ tables):
   which still binds lives in `crates/crcbl/tests/render_e2e.rs`'s module docs,
   beside the code it constrains: **do not split the golden references per
   backend**, and why `max_channel_delta` rather than a mean-error budget.
-- **Sample→engine seams** (`docs/backlog.md` carries what is left) — a standing
+- **Sample→engine seams**
+  ([what is left](../backlog/samples-soak-and-harness-gaps.md)) — a standing
   sweep rather than a phase. When two samples carry the same machinery, it
   belongs behind an engine seam; when they carry the same _content_, it does
   not. The forcing argument is not tidiness: a hand-copied capability list left

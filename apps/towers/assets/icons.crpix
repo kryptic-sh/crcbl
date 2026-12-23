@@ -14,8 +14,8 @@
 #
 # **Placeholder art, typed by hand.** No artist drew these and no image tool
 # made them: they are text in this file, which is the source `build.rs` bakes,
-# so what a reviewer reads is the picture that loads. `docs/backlog.md` records
-# what an art pass would replace.
+# so what a reviewer reads is the picture that loads.
+# `docs/backlog/towers-play-gaps.md` records what an art pass would replace.
 crpix: 16 16 4 10 1
 
 palette:

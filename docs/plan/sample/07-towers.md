@@ -130,9 +130,8 @@ losing plans out. The economy is load-bearing with it: that plan costs far more
 than an opening purse, so the bounties the early rows pay are the only way it
 gets built, which `crate::wave`'s
 `the_bounties_pay_for_the_plan_the_last_rows_need` is the arithmetic for. **What
-those numbers are not is designed** — `docs/backlog.md` records that they were
-reached by a sweep and what it would take to price the three kinds from what
-each is for.
+those numbers are not is designed** — they were reached by a sweep
+([towers' play gaps](../../backlog/towers-play-gaps.md)).
 
 **It is on the demo site**, at `/demos/towers/`, from the same build that runs
 natively — rule 7 is met and the exit criterion below that asks for a web build
@@ -193,8 +192,9 @@ slice.
 **The engine gap the slice found is a spline type.** Nothing in `crcbl-phys` or
 `crcbl-scene` offers one, so `path` measures straight legs between `map::PATH`'s
 waypoints and a creep turns a corner in a single tick. That is sample code over
-kinematic bodies, exactly as the bullet below predicted; `docs/backlog.md`
-carries it rather than the sample working around it.
+kinematic bodies, exactly as the bullet below predicted;
+[towers' play gaps](../../backlog/towers-play-gaps.md) carries it rather than
+the sample working around it.
 
 **What the slices do not have, stated as gaps rather than as decisions.** Rule
 11 is **half met, not exempted**: the build menu's icons are `.crpix`, but
@@ -205,24 +205,24 @@ B bullet below: every event is a cue played from where it happened, heard from
 the camera, but of the "audio grammar in anger" bullet above only the panning
 with the camera is built. Nothing tells an off-screen wave apart by ear beyond
 what the grammar's distance and direction already give, and nothing muffles a
-lane behind terrain — `crcbl-audio` has no occlusion, and this field has no
-terrain to be behind. Rule 12 is half met — the three selectors are on the debug
-panel, the `[HUD]` line and the summary, but there is no flag to hold a path
-below what the device offers. **The pointer and a finger reach the game inside
-the canvas** through the build menu (slice 3b part A, below); the page also
-keeps its row of buttons **outside** the canvas — plot, kind, build and upgrade,
-in `web/demos/towers/main.js` — which synthesise the very `keydown`/`keyup` pair
-the canvas listens for, because the browser gate still clicks the row rather
-than the canvas and moving that check is unwritten (`docs/backlog.md`). The
-debug panel has a "lan" section during a LAN session — the port, the players and
-the largest snapshot on a host, the session on a joiner — and beside it the
-netgraph's "net" section (`crcbl::lan::netgraph`, 2026-10-04): a row per peer on
-a host and the one link on a joiner, with round trip, its deviation, loss,
-resends, bandwidth and the snapshot's size, and a graph of the round trip, the
-loss and the snapshot. A joiner's rows add its playout: the buffer's depth, the
-playout delay, the arrival jitter (RFC 3550) and the tick lead, which carries
-the two clocks' start difference until something steers the client's tick
-(`docs/backlog.md`).
+lane behind terrain: this field has no terrain to be behind. Rule 12 is half met
+— the three selectors are on the debug panel, the `[HUD]` line and the summary,
+but there is no flag to hold a path below what the device offers. **The pointer
+and a finger reach the game inside the canvas** through the build menu (slice 3b
+part A, below); the page also keeps its row of buttons **outside** the canvas —
+plot, kind, build and upgrade, in `web/demos/towers/main.js` — which synthesise
+the very `keydown`/`keyup` pair the canvas listens for, because the browser gate
+still clicks the row rather than the canvas and moving that check is unwritten
+([towers' play gaps](../../backlog/towers-play-gaps.md)). The debug panel has a
+"lan" section during a LAN session — the port, the players and the largest
+snapshot on a host, the session on a joiner — and beside it the netgraph's "net"
+section (`crcbl::lan::netgraph`, 2026-10-04): a row per peer on a host and the
+one link on a joiner, with round trip, its deviation, loss, resends, bandwidth
+and the snapshot's size, and a graph of the round trip, the loss and the
+snapshot. A joiner's rows add its playout: the buffer's depth, the playout
+delay, the arrival jitter (RFC 3550) and the tick lead, which carries the two
+clocks' start difference until something steers the client's tick
+([playout and input lead](../../backlog/net-playout-and-input-lead.md)).
 
 **What it is waiting on, and it is not one thing.**
 
@@ -431,8 +431,8 @@ the two clocks' start difference until something steers the client's tick
   it and its own field, with a `SESSION ENDED` warning naming how, and the
   lobby's browser listening again; `--join` and `--browse` show the end on their
   panel instead. **Not built:** the wasm client, which the LAN rule rules out.
-  `docs/backlog.md`'s _What towers' LAN co-op shipped without_ has each with
-  what it would take.
+  [Towers' LAN and save gaps](../../backlog/towers-lan-save-gaps.md) has what is
+  left.
 
 ## Exit criteria
 

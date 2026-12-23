@@ -584,14 +584,15 @@ here.
 Record; the built part of the plan is `crcbl-webgpu`, the `wasm32` build with no
 `wasm-bindgen`, the WGSL artifacts, `crcbl::web`, the audio worklet feed, OPFS
 storage, `web/run-browser-e2e.sh`, `web/run-cross-backend-e2e.sh` and the demos
-under `web/demos`. What it left open is in `docs/backlog.md`: the browser budget
-under _Horde has no browser budget of its own_ and _Quarry's two human
-judgements and its browser budget are untaken_, Firefox and WebKit in the P5B
-threads bullet under _P5B — the job system, and the two decisions in front of
-it_, the fetch wrapper under _`crcbl-assets` after stage 6 task 2_, and the
-editor in [the editor in a browser](../backlog/editor-in-browser.md). It
-specified stage 10: games in the browser on WebGPU and `wasm32`, a track of its
-own that taxes every earlier stage with design constraints.
+under `web/demos`. What it left open is in
+[horde's scale](../backlog/horde-scale-gaps.md) and in `docs/backlog.md`: the
+browser budget under _Quarry's two human judgements and its browser budget are
+untaken_, Firefox and WebKit in the P5B threads bullet under _P5B — the job
+system, and the two decisions in front of it_, the fetch wrapper under
+_`crcbl-assets` after stage 6 task 2_, and the editor in
+[the editor in a browser](../backlog/editor-in-browser.md). It specified stage
+10: games in the browser on WebGPU and `wasm32`, a track of its own that taxes
+every earlier stage with design constraints.
 
 Code cites the plan as "stage 10", "topic 10's risk list" or "the 2026-07-27
 correction". Its tasks were numbered 4 to 6, and those numbers are what the

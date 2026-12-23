@@ -10,8 +10,10 @@
   30 s real-rate run never reached the cap. Measure late-game drops first.
 - **`Mixer::fill` drops finished voices** on the audio thread, which can release
   the last sample `Arc` there. Fill priced at 0.072 ms p50 for 128 voices
-  without contention; the locks it takes are under _The audio callback locks,
-  and there is no command ring_ in `docs/backlog.md`.
+  without contention.
+- **The callback takes `Mutex`es** the game thread also takes, where the plan
+  wanted a lock-free command ring. Whether a contended one ever causes a dropout
+  is unmeasured; the ring is the answer if it does.
 - **Delay lines** (`crcbl_audio::itd`) are heap vectors, allocated even at zero
   ITD; fixed arrays grow `Voice` by their payload.
 - QOA decoding builds a temporary per encoded frame (asset loading only; no

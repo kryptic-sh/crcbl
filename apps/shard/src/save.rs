@@ -116,7 +116,8 @@
 //! that is what keeps a tampered payload from producing an occupancy map that
 //! disagrees with its own placements: the kit paints the map itself and refuses
 //! an overlap, so the grid a resumed session holds is one that was actually
-//! placeable. `docs/backlog.md` carries the serde path's version of this.
+//! placeable. `docs/backlog/inventory-kit-gaps.md` carries the serde path's
+//! version of this.
 
 use std::path::Path;
 

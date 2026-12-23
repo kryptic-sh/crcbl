@@ -13,9 +13,10 @@
 //! interpolation and the glTF importer's, neither of which is a curve a game
 //! can put a body on. So this module measures **straight legs between
 //! waypoints**, which is sample code over kinematic bodies exactly as that
-//! document predicted. The gap is recorded in `docs/backlog.md` rather than
-//! papered over here; what a spline would change is the corners, where a creep
-//! currently turns in one tick.
+//! document predicted. The gap is recorded in
+//! `docs/backlog/towers-play-gaps.md` rather than papered over here; what a
+//! spline would change is the corners, where a creep currently turns in one
+//! tick.
 //!
 //! # Distance is the state, not a leg index and a fraction
 //!

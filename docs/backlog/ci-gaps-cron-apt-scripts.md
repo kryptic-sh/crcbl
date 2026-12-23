@@ -17,3 +17,7 @@ None reproduced or fixed.
   slice C2 of [plan 70](../plan/70-file-splits-web-and-ci.md).
 - **Nothing runs `web/tools/error-scope-bench.mjs`**, so commit `7a0d6ee`'s
   figures for per-flush error scopes are the only ones.
+- **`decoder-fuzz` installs ALSA headers it has no use for:** `ci.yml`'s comment
+  says the fuzz crate reaches `crcbl-audio`, and
+  `crates/crcbl-net/fuzz/Cargo.lock` holds no `crcbl-audio`, `cpal` or `alsa`.
+  Not checked: that the job passes without the step.

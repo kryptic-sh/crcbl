@@ -2830,9 +2830,8 @@ const LOADOUT_WINDOW_SHARE = 0.9;
  * it and a dark corner — which held fewer colours than the panel drawn over it.
  * Every threshold on flatness sits inside that. The luminance gap is 97 bytes
  * wide in the first and 128 in the second, and this asks for a fifth of the
- * smaller: the gate runs on SwiftShader in CI, and this machine's Chromium
- * reports no pixel at all under that adapter, so there is no second reading to
- * bound it with.
+ * smaller. The gate runs on SwiftShader in CI, where Pages run 49168163620
+ * read 50.91 moved against 0.16 of drift.
  */
 const LOADOUT_LUMA_SWING = 20;
 

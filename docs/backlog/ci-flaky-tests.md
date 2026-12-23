@@ -46,3 +46,7 @@ Re-run only the failed job; treat a second failure on the same commit as real.
   `kIOGPUCommandBufferCallbackErrorHang`), which no deadline changes. If it
   recurs, split the frame's submission; a smaller field means re-measuring the
   strand and fin claims.
+- **`a_session_changing_more_than_a_datagram_holds_updates_back_and_converges`**
+  (`crcbl-server`'s `host::udp_tests`) passed `WAIT_LIMIT` once in a local run
+  beside three compiling worktrees (2026-10-06). Real loopback against wall
+  time: only a failure on an idle machine or in CI counts.

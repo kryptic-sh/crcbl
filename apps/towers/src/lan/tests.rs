@@ -1109,7 +1109,8 @@ fn next_move(game: &Game, plan: &[tower::Kind], owns: impl Fn(usize) -> bool) ->
 /// bring every wave forward the moment the table lets them, so the field is as
 /// crowded as a team that wins gets it. Every snapshot the host sends is
 /// fitted to [`MAX_UNRELIABLE_PAYLOAD`]; none may need to hold an update back
-/// or be refused. The largest is printed, for `docs/backlog.md`.
+/// or be refused. The largest is printed, for whoever weighs the budget's
+/// per-field masks.
 #[test]
 fn the_towers_snapshot_fits_one_datagram_through_the_table_with_nothing_held_back() {
     let mut rig = Rig::playing(usize::from(MAX_PLAYERS) - 1);

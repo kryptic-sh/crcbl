@@ -127,7 +127,7 @@ deletes its file and its line.
 - [No localisation layer](localisation-layer.md)
 - [UI emission and panels: unpriced candidates](perf-candidates-ui.md)
 - [Accessibility: AppKit and what the tree does not say](ui-accessibility-gaps.md)
-- [Debug overlay: what entity selection does not do](ui-debug-tools-gaps.md)
+- [Debug overlay: entity selection and netgraph gaps](ui-debug-tools-gaps.md)
 - [Inspector and `crcbl-reflect`: what they cannot do](ui-inspector-reflect-gaps.md)
 - [UI layout, styles and drawing: what is not built](ui-layout-style-draw-gaps.md)
 - [Menus and the debug panels on the UI tree: what is left](ui-menu-panel-gaps.md)
@@ -139,6 +139,8 @@ deletes its file and its line.
 - [UI text frame cost: what kept layouts left](ui-text-shaping-cost.md)
 - [Valgrind reports uninitialised values in `Ui`, undiagnosed](ui-valgrind-uninitialised-report.md)
 - [Tree widgets and focus: what is not built](ui-widget-gaps.md)
+- [Drag-drop: scrolling, multi-select, outside a grid and real fingers](ui-drag-drop-gaps.md)
+- [Accessibility and look settings have no owner](ui-accessibility-settings.md)
 
 ## Shell and platforms
 
@@ -162,6 +164,8 @@ deletes its file and its line.
 - [Steam: built features nothing drives](steam-unused-features.md)
 - [Steam: review findings not fixed](steam-review-findings.md)
 - [Steam: the game-server API and shipping support](steam-server-and-shipping.md)
+- [Saves: header fields, the second writer, restore and CLI saves](save-format-and-verbs-gaps.md)
+- [Settings: overrides a browser cannot take, and the confirm prompt's gaps](settings-layers-and-confirm-gaps.md)
 
 ## Assets and images
 
@@ -171,6 +175,7 @@ deletes its file and its line.
 - [crcbl-image JPEG differs from libjpeg-turbo on some files](image-jpeg-libjpeg-differences.md)
 - [SVG rendering: what is refused or unverified](image-svg-gaps.md)
 - [Item catalogues past `u16` are accepted and corrupted](inventory-catalog-limits.md)
+- [Grid inventory: what the kit does not have yet](inventory-kit-gaps.md)
 - [Loading, import and cooking: unpriced candidates](perf-candidates-loading.md)
 - [glTF import: extensions and attributes not read](scene-gltf-import-gaps.md)
 - [No entity hierarchy, attachments or prefabs](scene-hierarchy-and-prefabs.md)
@@ -184,8 +189,11 @@ deletes its file and its line.
 - [A lost or switched output device is never recovered](audio-output-device-loss.md)
 - [crcbl-mixer: macOS backend and unverified paths](mixer-macos-and-unverified.md)
 - [Audio: unpriced candidates](perf-candidates-audio.md)
-- [`AudioEvent` carries no bus](audio-event-has-no-bus.md)
+- [`AudioEvent` is sent by nobody and carries no bus](audio-event-has-no-bus.md)
 - [The samples copy their cue plumbing: `CueDeck`](audio-sample-cue-deck.md)
+- [Mixer: no limiter or ducking, unread settings, stealing by priority only](audio-mixer-gaps.md)
+- [Audio occlusion: thickness, moving emitters, own colliders and no ear](audio-occlusion-gaps.md)
+- [Audio: per-sample goldens, the planned tests and the trainer](audio-tests-and-tools.md)
 
 ## Networking
 
@@ -194,6 +202,11 @@ deletes its file and its line.
 - [A `GameModule` cannot receive a client command](net-game-command-path.md)
 - [Replay: playback, the subverbs and the viewers are unbuilt](net-replay-playback.md)
 - [Replay recording: what it misses and cannot reproduce](net-replay-recording-gaps.md)
+- [UDP transport: peer limits, channels, buffers and backend tokens](net-udp-transport-gaps.md)
+- [Snapshot budget: sectors, relevance, prediction and untuned rates](net-snapshot-budget-gaps.md)
+- [LAN discovery and lobbies: never run between two machines](net-lan-real-network.md)
+- [Sector subscription and entity migration are design only](net-sector-subscription.md)
+- [Player identity: trust tiers, moderation and what keys on `PlayerId`](net-player-identity-gaps.md)
 
 ## Web
 
@@ -202,6 +215,7 @@ deletes its file and its line.
 - [The jobs gate's `no-init-tls` red check can still pass](web-jobs-gate-can-miss-tls-sabotage.md)
 - [quarry stops drawing after a blur on a Mac, and `probe-macos` is off](web-quarry-stops-drawing-on-mac.md)
 - [WebGPU: render behaviour no gate reads](web-unread-render-checks.md)
+- [Browser storage: no IndexedDB fallback, quota or durable write](web-persistence-gaps.md)
 
 ## CI and release
 
@@ -230,6 +244,11 @@ deletes its file and its line.
 - [Editor: inspector fields, variants and the undo test](editor-inspector-command-gaps.md)
 - [Editor: paths, save-as and recovery gaps](editor-files-and-recovery-gaps.md)
 - [Served scenes: what the edit server and a joined editor lack](editor-served-scene-gaps.md)
+- [Samples: soaks, a stale-handle session and two holes in tests](samples-soak-and-harness-gaps.md)
+- [Horde: the default enemy cap and the browser scale number](horde-scale-gaps.md)
+- [Viewer: three exit criteria unmet](viewer-exit-criteria.md)
+- [Towers: balance, map checks, presentation and the dev camera](towers-play-gaps.md)
+- [Towers: LAN co-op and save leftovers](towers-lan-save-gaps.md)
 
 ## Tooling and docs
 

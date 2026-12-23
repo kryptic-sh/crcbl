@@ -116,9 +116,9 @@
 //! # What is not here yet
 //!
 //! No root motion (the rig's clips are in place; `crcbl-anim` proves root
-//! motion on its own), no footstep *sound* (puppet plays no audio, so a
-//! footstep is a counted event), no socket and no touch controls: those are
-//! the rest of milestones 2 to 4, and `docs/backlog.md` carries the list (the
+//! motion on its own), no footstep *sound* (a footstep is a counted event, not
+//! yet a cue), no socket and no touch controls: those are the rest of
+//! milestones 2 to 4, and `docs/plan/sample/09-puppet.md` carries the list (the
 //! engine's sockets: `docs/backlog/anim-state-machine-gaps.md`). Two things are
 //! visible in the picture rather than merely absent from it, and both are named
 //! where they are: the slopes are **rounded** mounds rather than ramps ([`map`]

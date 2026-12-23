@@ -21,8 +21,8 @@
 //! a stylesheet, restyled live. What is deliberately not here is the rest the
 //! document files under P10 — the two themes and the runtime switcher, the
 //! widget gallery, the UI inspector, the ability row's and ticker's port onto
-//! the tree, and the per-theme golden frames. `docs/backlog.md` records each
-//! one.
+//! the tree, and the per-theme golden frames. `docs/plan/sample/04-hud.md`
+//! records each one.
 //!
 //! # It is a real client/server sample
 //!

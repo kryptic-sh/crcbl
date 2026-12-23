@@ -48,11 +48,11 @@ far comes from a 2D sample.
   browser through OPFS.
 - **The grid-inventory kit gets a consumer.** Topic 34 was written for breach,
   and this doc used to say shard should be its _second_ consumer — a kit with
-  one consumer is that consumer's shape wearing a kit's name. `docs/backlog.md`
-  settled it the other way on 2026-09-06, because breach's inventory sits in
-  milestones that are native-only by that sample's own reasoning and nothing was
-  forcing the kit at all: shard builds it, breach adopts it, and **breach's
-  adoption is what the original sentence was really asking for**.
+  one consumer is that consumer's shape wearing a kit's name. That was settled
+  the other way on 2026-09-06, because breach's inventory sits in milestones
+  that are native-only by that sample's own reasoning and nothing was forcing
+  the kit at all: shard builds it, breach adopts it, and **breach's adoption is
+  what the original sentence was really asking for**.
 - **A real browser budget for real 3D content**, including how close the build
   comes to the wasm32 address-space ceiling — the first sample whose content
   could plausibly approach it. Measured on 2026-09-07, and it does not: the
@@ -166,16 +166,17 @@ grid on the character, `I` opens the panel that draws it, a pointer drag moves
 items between cells, and the save carries the grid — placements, rotations,
 counts and stack ids — across a resume. That grid is
 `docs/plan/34-inventory.md`'s kit, `crates/crcbl-inventory`, and **shard is its
-first consumer rather than its second**: `docs/backlog.md`'s decision of
-2026-09-06 is that shard forces the kit and breach adopts it later, which is the
-one place this doc's original plan was overtaken. The exit criterion that
-depends on it — "used without a single engine change made on its behalf" — is
-**met**: nothing in `crcbl-inventory`, `crcbl-ui` or `crcbl` changed for either
-slice, and what shard wanted from them is filed as topic 34 findings. Since then
-the engine has taken over two pieces shard and breach each carried: the pointer
-drag is `crcbl_ui::grid_drag` (2026-09-23), the typed drag-drop the findings
-asked for, and a hovered cell asks `Grid::can_move_within` rather than trying a
-move on a cloned grid (2026-09-25).
+first consumer rather than its second**: the decision of 2026-09-06 is that
+shard forces the kit and breach adopts it later, which is the one place this
+doc's original plan was overtaken. The exit criterion that depends on it — "used
+without a single engine change made on its behalf" — is **met**: nothing in
+`crcbl-inventory`, `crcbl-ui` or `crcbl` changed for either slice, and what
+shard wanted from them is in
+[the kit's gaps](../../backlog/inventory-kit-gaps.md). Since then the engine has
+taken over two pieces shard and breach each carried: the pointer drag is
+`crcbl_ui::grid_drag` (2026-09-23), the typed drag-drop the findings asked for,
+and a hovered cell asks `Grid::can_move_within` rather than trying a move on a
+cloned grid (2026-09-25).
 
 **Level and rarity arrived together**, because each is what makes the other
 worth having. Felling a foe is worth `foe::Kind::experience` — a warden is five
@@ -314,8 +315,9 @@ run over.
   kit is consumed through `crcbl::inventory`, the drag was built inside the
   sample out of `UiState`'s press capture, and the findings — a typed drag-drop
   capability, a `PointerUpdate::pixels` to match `TouchUpdate`'s, a
-  `Grid::relink` for a loaded grid — went to `docs/backlog.md`. The typed drag
-  has since shipped as `crcbl_ui::grid_drag` and shard uses it.
+  `Grid::relink` for a loaded grid — went to
+  [the kit's gaps](../../backlog/inventory-kit-gaps.md). The typed drag has
+  since shipped as `crcbl_ui::grid_drag` and shard uses it.
 
 **Milestone 2**
 

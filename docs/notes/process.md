@@ -1429,7 +1429,7 @@ uncertainty.
   left is under _The debug overlay, and what is left of it_ in
   `docs/backlog.md`. Netcode's netgraph has landed too (2026-10-04,
   `crcbl::lan::netgraph`, once the UDP transport could measure itself); what it
-  left is under _Netgraph HUD, LAN discovery_ in `docs/backlog.md`. _Changes
+  left is in [the netgraph's gaps](../backlog/ui-debug-tools-gaps.md). _Changes
   it_: a sample that needs one of those sooner, which is the same argument that
   moved the frame-timing core.
 

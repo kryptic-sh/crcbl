@@ -366,8 +366,9 @@ mod tests {
     /// what the bytes say**: the committed field cut at every length is
     /// refused as truncated, and with each bit flipped in turn it is refused
     /// or read back as a map that encodes to exactly those bytes. Towers has
-    /// no fuzz crate (`docs/backlog.md` says why), so this sweep is what holds
-    /// the decoder against bytes nobody chose.
+    /// no fuzz crate (its one dependency is the `crcbl` facade, so one would
+    /// compile the whole engine), so this sweep is what holds the decoder
+    /// against bytes nobody chose.
     #[test]
     fn every_cut_and_every_flipped_bit_is_refused_or_read_as_written() {
         let whole = Map::built_in().to_wire();

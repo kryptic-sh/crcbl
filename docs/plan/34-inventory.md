@@ -41,19 +41,19 @@ editor asset browser wants it); the kit is FPS-era with breach.
 >
 > Still unbuilt from this part: drag sources and targets outside a `CellGrid`,
 > auto-scroll at a scrolling container's edge, multi-select drags and
-> cross-window drags; `docs/backlog.md`'s _Drag-drop on pad, keyboard and touch_
-> entry carries them.
+> cross-window drags; [drag-drop's gaps](../backlog/ui-drag-drop-gaps.md) has
+> the rest.
 >
 > **The styling half is not how the feedback arrives.** This section hangs
 > feedback on `:drop-ok` / `:drop-bad` pseudo-classes "like everything else
 > (topic 7)". `crcbl-ui` does now have a stylesheet system — `crcbl_ui::style`
 > parses CSS with selectors and pseudo-classes — but it has no `:drop-ok` or
-> `:drop-bad`, and `docs/backlog.md`'s 2026-09-06 decision stands: the
-> capability is built against widget state, egui's and imgui's shape, and the
-> panel decides what an accepting or refusing cell looks like.
+> `:drop-bad`, and the decision of 2026-09-06 stands: the capability is built
+> against widget state, egui's and imgui's shape, and the panel decides what an
+> accepting or refusing cell looks like.
 >
-> Also unbuilt: the first consumer named below. `apps/editor` exists, but it has
-> no asset browser.
+> The first consumer named below is not one: `apps/editor`'s asset browser
+> (2026-10-01) drags with its own code.
 >
 > **Part 2, the grid kit: built, and consumed twice.** `crates/crcbl-inventory`
 > is the model half — one `Grid` with an occupancy map and an optional tag
@@ -64,11 +64,11 @@ editor asset browser wants it); the kit is FPS-era with breach.
 > `src/panel.rs` (the grid drawn and dragged), a pickup intent bit through the
 > wire, and the grid inside its save payload. **Not one line of the engine
 > changed on that sample's behalf**, which is `sample/15-shard.md`'s own exit
-> criterion; what shard wanted and did not get is in `docs/backlog.md` as topic
-> 34 findings. `apps/breach` is the second consumer as of 2026-09-07 — the rig a
-> first-person player carries, with the trigger gated on it holding a weapon —
-> and it took no engine change either; see "Decided" below for what the second
-> consumer measured.
+> criterion; what shard wanted and did not get is in
+> [the kit's gaps](../backlog/inventory-kit-gaps.md). `apps/breach` is the
+> second consumer as of 2026-09-07 — the rig a first-person player carries, with
+> the trigger gated on it holding a weapon — and it took no engine change
+> either; see "Decided" below for what the second consumer measured.
 >
 > **The move protocol and the stash: built 2026-10-06.** `crcbl_inventory`'s
 > `Inventory::apply` takes the six commands below — `Move`, `Split`, `Merge`,
@@ -82,8 +82,7 @@ editor asset browser wants it); the kit is FPS-era with breach.
 > and a stash is the same single transaction. `crcbl_inventory::stash` writes
 > the stashes and the mint to a versioned, checksummed file through the server's
 > `StorageSource`. `apps/breach`'s drag is a `Command::Move`; no sample runs a
-> server that keeps a stash. `docs/backlog.md`'s _The move protocol and the
-> stash_ records each decision.
+> server that keeps a stash. The crate's module docs record each decision.
 >
 > What of this document is still unbuilt is the Delivery table below: the rest
 > of part 1 (above), nesting and the rollup through it, mounts and coverage,
@@ -357,19 +356,19 @@ UI just doesn't wait to look responsive.
 
 ## Delivery
 
-| Slice                                                                                                                                                                                                                                                    | Phase                                               |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| UI drag-drop capability: ✅ grid sources and targets, ghost, pointer + pad/keyboard/touch paths and quick-moves (2026-10-06, `crcbl_ui::grid_drag`); sources and targets outside a grid, auto-scroll, multi-select and cross-window not built            | wave 1 (editor asset browser is the first consumer) |
-| ✅ Uniform grid model (+ filters) + placement/rotation + stacking — `crcbl-inventory`, consumed by `apps/shard` and `apps/breach`                                                                                                                        | shipped 2026-09-07                                  |
-| Nesting: grids inside grids, depth cap and cycle rejection                                                                                                                                                                                               | FPS-era                                             |
-| Mounts and coverage; gear as the grids it provides                                                                                                                                                                                                       | FPS-era                                             |
-| ✅ Persistence: **server-side PlayerId stash store** and store-crossing transactions — `crcbl_inventory::stash`. A carried grid in a game's own save is shipped too — `apps/shard/src/save.rs` writes placements, ids and rotations at payload version 2 | shipped 2026-10-06                                  |
-| Items as entities: stable identity as replicated components                                                                                                                                                                                              | FPS-era                                             |
-| Command protocol + server validation + atomic moves: ✅ shipped 2026-10-06 (`Inventory::apply`). Access grants and the commands' wire form: not built                                                                                                    | FPS-era                                             |
-| Client optimism + pending/rollback UX                                                                                                                                                                                                                    | FPS-era                                             |
-| Icon bake (`crcbl icon bake`) + 3D inspect view. A grid UI exists as a _game's_, in `apps/shard/src/panel.rs`; the engine's is part 1                                                                                                                    | FPS-era                                             |
-| Weight/volume rollup → player-kit encumbrance. `Grid::weight_g` is the flat sum over one grid; the rollup needs nesting                                                                                                                                  | FPS-era                                             |
-| Contested-loot policy hooks, container types (mag-only, quick-slots)                                                                                                                                                                                     | breach-driven                                       |
+| Slice                                                                                                                                                                                                                                                    | Phase              |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
+| UI drag-drop capability: ✅ grid sources and targets, ghost, pointer + pad/keyboard/touch paths and quick-moves (2026-10-06, `crcbl_ui::grid_drag`); sources and targets outside a grid, auto-scroll, multi-select and cross-window not built            | wave 1             |
+| ✅ Uniform grid model (+ filters) + placement/rotation + stacking — `crcbl-inventory`, consumed by `apps/shard` and `apps/breach`                                                                                                                        | shipped 2026-09-07 |
+| Nesting: grids inside grids, depth cap and cycle rejection                                                                                                                                                                                               | FPS-era            |
+| Mounts and coverage; gear as the grids it provides                                                                                                                                                                                                       | FPS-era            |
+| ✅ Persistence: **server-side PlayerId stash store** and store-crossing transactions — `crcbl_inventory::stash`. A carried grid in a game's own save is shipped too — `apps/shard/src/save.rs` writes placements, ids and rotations at payload version 2 | shipped 2026-10-06 |
+| Items as entities: stable identity as replicated components                                                                                                                                                                                              | FPS-era            |
+| Command protocol + server validation + atomic moves: ✅ shipped 2026-10-06 (`Inventory::apply`). Access grants and the commands' wire form: not built                                                                                                    | FPS-era            |
+| Client optimism + pending/rollback UX                                                                                                                                                                                                                    | FPS-era            |
+| Icon bake (`crcbl icon bake`) + 3D inspect view. A grid UI exists as a _game's_, in `apps/shard/src/panel.rs`; the engine's is part 1                                                                                                                    | FPS-era            |
+| Weight/volume rollup → player-kit encumbrance. `Grid::weight_g` is the flat sum over one grid; the rollup needs nesting                                                                                                                                  | FPS-era            |
+| Contested-loot policy hooks, container types (mag-only, quick-slots)                                                                                                                                                                                     | breach-driven      |
 
 ## Risks
 
@@ -389,13 +388,12 @@ UI just doesn't wait to look responsive.
 ## Decided: shard forced the kit (2026-09-06, built 2026-09-07)
 
 Sample rule 13 — a topic that can name no adopting sample is not ready to be
-built — was the question this document waited on, and the answer is in
-`docs/backlog.md` under the same heading: **option 1, the kit is built from
-`apps/shard` and `apps/breach` adopts it later as the second consumer.** Growing
-a kit from the consumer that needs it first and then proving it with a second is
-how every engine's UI kit arrives; the risk both plans name — "a kit with one
-consumer is that consumer's shape wearing a kit's name" — is real and is what
-breach's adoption is for.
+built — was the question this document waited on, and the answer is **option 1,
+the kit is built from `apps/shard` and `apps/breach` adopts it later as the
+second consumer.** Growing a kit from the consumer that needs it first and then
+proving it with a second is how every engine's UI kit arrives; the risk both
+plans name — "a kit with one consumer is that consumer's shape wearing a kit's
+name" — is real and is what breach's adoption is for.
 
 What that risk looks like in the built crate, so the second consumer knows where
 to push: the shipped model is everything shard's loot loop needed and nothing it
@@ -409,10 +407,10 @@ yet, and breach is what will find them.
 `src/panel.rs`, with no engine change either. What the second consumer used that
 the first did not is the tag vocabulary — the trigger asks whether the rig holds
 anything tagged `weapon`. What neither has touched, after two consumers, is
-`Grid::filter`, `split`/`merge`, any rotation but `Deg0`, and nesting; those
-stay the parts with no consumer. The findings breach filed are in
-`docs/backlog.md` beside shard's: `ItemDef` has no room for a game's own
-numbers, and a tag question costs a slot scan.
+`Grid::filter`, `split`/`merge`, `Grid::rotate` (a player's turn) and nesting;
+those stay the parts with no consumer. The findings breach filed are in
+[the kit's gaps](../backlog/inventory-kit-gaps.md) beside shard's: `ItemDef` has
+no room for a game's own numbers, and a tag question costs a slot scan.
 
 ## Correction (design review, 2026-07-27)
 

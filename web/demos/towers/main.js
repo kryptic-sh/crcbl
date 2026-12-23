@@ -37,8 +37,9 @@ import { bootDemo } from '../../engine/demo.js';
  * buttons predate it. **They stay while the browser gate clicks them** rather
  * than the canvas: `web/tools/browser-e2e.mjs`'s `towers` row reads one of them
  * reach the game, and moving that check into the canvas is unwritten —
- * `docs/backlog.md` says what it would take. They are outside the canvas, so
- * they go with the hint text rather than with engine code.
+ * `docs/backlog/towers-play-gaps.md` says what it would take. They are
+ * outside the canvas, so they go with the hint text rather than with engine
+ * code.
  *
  * **THEY SYNTHESISE THE KEY RATHER THAN CALLING ANYTHING.** Each dispatches the
  * `keydown`/`keyup` pair `web/engine/shell.js` already listens for on the

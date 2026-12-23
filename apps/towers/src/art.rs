@@ -15,7 +15,8 @@
 //! drawn as another.
 //!
 //! **The art is a placeholder, typed by hand** — `assets/icons.crpix` says so,
-//! and `docs/backlog.md` records what an art pass would replace.
+//! and `docs/backlog/towers-play-gaps.md` records what an art pass would
+//! replace.
 
 use crcbl::sprite::load::{Loaded, load_baked};
 use crcbl::ui::image::{AtlasError, AtlasImage, ImageAtlas};

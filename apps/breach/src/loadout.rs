@@ -16,8 +16,8 @@
 //! is breach's is the content — the item table, how big the rig is, and what a
 //! player spawns holding — and nothing here reaches into the crate's internals.
 //! Not one line of the engine changed on this sample's behalf; what breach
-//! wanted from the kit and did not get is in `docs/backlog.md` as topic-34
-//! findings.
+//! wanted from the kit and did not get is in
+//! `docs/backlog/inventory-kit-gaps.md`.
 //!
 //! # The grid is the source of truth for the one thing it can decide
 //!
@@ -116,8 +116,9 @@ pub fn catalog() -> &'static Catalog {
 ///
 /// Unfiltered, like shard's. A filter is what the plan makes an equipment slot
 /// out of, and milestone 0 equips nothing: a rig that refused an item would be
-/// refusing it for a rule this sample does not have. `docs/backlog.md` carries
-/// that the filter is still a feature with no consumer.
+/// refusing it for a rule this sample does not have.
+/// `docs/backlog/inventory-kit-gaps.md` carries that the filter is still a
+/// feature with no consumer.
 ///
 /// # Panics
 ///

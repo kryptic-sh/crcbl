@@ -29,9 +29,8 @@
 //!
 //! # Everything is a box, and this time that is not a compromise
 //!
-//! `apps/puppet/src/map.rs` had to build its slopes out of spheres, because
-//! `crcbl-phys`'s colliders are a sphere, an axis-aligned box and a Y-aligned
-//! capsule and there is no wedge among them. An indoor range is boxes all the
+//! `apps/puppet/src/map.rs` builds its slopes out of spheres, chosen while
+//! `crcbl-phys`'s boxes could not turn. An indoor range is boxes all the
 //! way down — floor, four walls, a ceiling, a kerb, three posts and three
 //! plates — so the mesh and the collider are the same cuboid to the last
 //! millimetre and nothing here is approximated at all.

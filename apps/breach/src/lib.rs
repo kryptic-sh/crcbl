@@ -118,7 +118,7 @@
 //! bots and the wire behave exactly as they did — because the point of a second
 //! consumer is to prove the kit, not to change the game around it. Not one line
 //! of the engine changed on this sample's behalf; what breach wanted and did
-//! not get is in `docs/backlog.md` as topic-34 findings.
+//! not get is in `docs/backlog/inventory-kit-gaps.md`.
 //!
 //! Two things are absent from the picture rather than merely from the feature
 //! list, and both are deliberate: **the player is invisible**, because a

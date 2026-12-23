@@ -115,7 +115,8 @@ impl Placement {
 /// keeps a loaded grid usable without a second, catalogue-taking step that a
 /// caller could forget. A save that has been tampered with below its own
 /// checksum can therefore carry an occupancy map that disagrees with its
-/// placements, and nothing here re-derives one; `docs/backlog.md` carries that.
+/// placements, and nothing here re-derives one
+/// (`docs/backlog/inventory-kit-gaps.md`).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Grid {
     w: u8,

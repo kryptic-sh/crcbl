@@ -17,7 +17,7 @@
 //! It does not re-simulate. `crcbl_server::Host::resimulate` does, but it needs
 //! a host built like the recorded one — the game's world, module and registry —
 //! and the CLI has no way to build a game's host without the game's code
-//! (`docs/backlog.md`, the replay input section's entry).
+//! (`docs/backlog/net-replay-recording-gaps.md`).
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};

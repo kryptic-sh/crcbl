@@ -34,7 +34,7 @@ FPS-era, with breach; the capture seam is useful earlier.
 > None of that argues against the design below, which is why it is kept whole.
 > It does mean the first slice is further from the front of the queue than the
 > table suggests: the capture seam is genuinely standalone, and everything after
-> it waits on ducking, the gate and a transport.
+> it waits on ducking, the gate and a networked breach.
 
 ## Modes
 

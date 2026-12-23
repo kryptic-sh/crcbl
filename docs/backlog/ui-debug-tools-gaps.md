@@ -1,4 +1,4 @@
-# Debug overlay: what entity selection does not do
+# Debug overlay: entity selection and netgraph gaps
 
 2026-10-05
 
@@ -16,3 +16,17 @@ sandbox (`apps/sandbox/src/scene.rs`). Nothing here is requested.
 - A browser build's panel says `untimed`: `MonotonicTime` reads `Instant`, which
   panics on `wasm32-unknown-unknown`, and a `performance.now()` import is one
   `web/tools/check-exports.mjs` refuses. Adding it is its own decision.
+
+## Netgraph
+
+`crcbl::lan::netgraph` is built; its module docs hold the decisions.
+
+- **The Steam path has no figures:** `SteamTransport` has no `link_stats`. It is
+  FFI work (`GetConnectionRealTimeStatus`, the struct's layout and drift check,
+  the fake library) and needs a mapping: Steam reports no round-trip deviation
+  or resend count, and zero for either would read as a perfect link.
+- Bandwidth is a number, not a graph. A `net` console command was declined (a
+  second renderer of the panel).
+- The graph was never seen on screen, every figure was checked over loopback or
+  scripted links, towers' waiting-on-a-join branch is untested, and nobody has
+  read `towers --serve`'s per-player lines in a terminal.

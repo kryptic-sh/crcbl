@@ -61,8 +61,9 @@ synthetic population instead of needing a real playerbase. The **integrity gate
 to connect, and it is the more interesting half.
 
 What it adds as engine work: **LAN host discovery** — hosts announce on the
-local network, clients enumerate them. Its design is in `docs/backlog.md` under
-_Netgraph HUD, LAN discovery_.
+local network, clients enumerate them. It is built (`crcbl_net::udp::discovery`,
+`crcbl::lan`) and
+[never run between two machines](../../backlog/net-lan-real-network.md).
 
 ## Proves (the whole competitive spine, as one game)
 
@@ -224,10 +225,12 @@ with nothing in it fires nothing. Nothing else moved — the round loop, the bot
 and the wire behave exactly as they did, which is what says this adoption
 changed the container and not the game — and no line of the engine changed on
 its behalf, which is what `apps/shard` claimed of its own adoption and what a
-second consumer is for. What the kit is still missing is in `docs/backlog.md`
-under topic 34; what breach itself still owes it is a reload that empties a
-magazine, filtered grids for attachments and armour, and a drop verb, none of
-which milestone 0 has a weapon model to hang on.
+second consumer is for. What the kit is still missing is in
+[its gaps](../../backlog/inventory-kit-gaps.md); what breach itself still owes
+it is a reload that empties a magazine, filtered grids for attachments and
+armour, and a drop verb, none of which milestone 0 has a weapon model to hang
+on. The loadout is not saved either: breach has no save at all (`apps/shard`'s
+`save.rs` is the shape), and nothing needs one before milestone 2's buy menu.
 
 Two absences are visible in the picture rather than merely missing from the
 feature list, and both are deliberate. **The player is invisible**, because a

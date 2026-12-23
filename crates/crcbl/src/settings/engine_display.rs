@@ -23,9 +23,9 @@
 //! borderless window is not a costlier frame, it is a different place for the
 //! same one. So both keys **replace** the game's opening choice, as
 //! [`antialiasing`](super::antialiasing) replaces the resolve slot — decided
-//! 2026-10-05 and recorded in `docs/backlog.md`. What still outranks the file
-//! is the command line: `--fullscreen` and a `--pacing` other than `auto` are
-//! the person starting the run saying what they want for it.
+//! 2026-10-05. What still outranks the file is the command line: `--fullscreen`
+//! and a `--pacing` other than `auto` are the person starting the run saying
+//! what they want for it.
 
 use crcbl_shell::DisplayMode;
 use crcbl_store::StorageError;

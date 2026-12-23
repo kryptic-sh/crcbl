@@ -92,9 +92,8 @@ pub const SPAWN: DVec3 = DVec3::new(0.0, 0.0, 8.0);
 
 /// One block of cover: where it stands, how big it is, and what it is called.
 ///
-/// Axis-aligned, like everything else in this sample — `crcbl-phys` has a
-/// sphere, an axis-aligned box and a Y-aligned capsule, and a blockout of boxes
-/// is one where the mesh and the collider are the same cuboid to the last
+/// Axis-aligned, like everything else in this sample: a blockout of boxes is
+/// one where the mesh and the collider are the same cuboid to the last
 /// millimetre.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Cover {

@@ -213,11 +213,10 @@ What it left unbuilt: the rest of the scene verbs and the CLI client in
 [the CLI gaps](../backlog/editor-scene-cli-gaps.md), `crcbl phys --check` in
 [rung 6](../backlog/phys-contact-rung6.md), `sim`'s scene argument and input
 script in [physics against its plan](../backlog/phys-world-plan-gaps.md),
-`import --out` in [the bake](../backlog/assets-bake-and-cooked-mesh.md); and in
-`docs/backlog.md`, `crcbl save restore` and payload decoding under
-_`crcbl save list|dump|diff|restore`_, whose other three verbs landed
-2026-10-05; the device bench scenarios are in
-[the profiling gaps](../backlog/tooling-profiling-gaps.md).
+`import --out` in [the bake](../backlog/assets-bake-and-cooked-mesh.md);
+`crcbl save restore` and payload decoding in
+[saves](../backlog/save-format-and-verbs-gaps.md); the device bench scenarios
+are in [the profiling gaps](../backlog/tooling-profiling-gaps.md).
 
 Code cites the plan as "topic 11", by its invariant and by its design rules.
 Those resolve here:
@@ -286,9 +285,10 @@ and `crcbl_ui::budget`), to which `crcbl-render`'s `FrameTimings` and
 deleted, and `crcbl_ui::hud` keeps only `Anchor`.
 
 What it left unbuilt is in the `ui-*` items of `docs/backlog/`, and in
-`docs/backlog.md` under _The debug overlay, and what is left of it_, _Netgraph
-HUD, LAN discovery_, _World-anchored debug text is not built_ and _The debug
-draw layer's console switch is one bit, not a category set_.
+[the netgraph's gaps](../backlog/ui-debug-tools-gaps.md), and in
+`docs/backlog.md` under _The debug overlay, and what is left of it_,
+_World-anchored debug text is not built_ and _The debug draw layer's console
+switch is one bit, not a category set_.
 
 Code cites the plan as "stage 7" or "topic 7", and by rung, by architecture
 section and by debug-tool item. Those resolve here:

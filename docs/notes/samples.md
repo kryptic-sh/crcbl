@@ -8,11 +8,13 @@ considered and declined, and lessons. Open work lives in `docs/backlog.md`.
 The plans for breakout (01), asteroids (02), horde (03) and flappy (12) were
 deleted on 2026-09-24: every milestone each one named is built. What they still
 owe — exit-criterion measurements, one editor test, one debug-tools session and
-two design decisions — is in `docs/backlog.md` under _The sample plans — what
-they still owe_, one heading per sample. Each sample's gate and what it proves
-stay in the ladder table of `docs/plan/sample/00-samples-overview.md`. What
-follows is what still binds: the decisions, their reasons and, for horde, the
-only copy of its scale measurement.
+two design decisions — is in
+[soaks and harnesses](../backlog/samples-soak-and-harness-gaps.md) and
+[horde's scale](../backlog/horde-scale-gaps.md), with horde's arena-size
+decision still in `docs/backlog.md`. Each sample's gate and what it proves stay
+in the ladder table of `docs/plan/sample/00-samples-overview.md`. What follows
+is what still binds: the decisions, their reasons and, for horde, the only copy
+of its scale measurement.
 
 ### flappy (12): why a second game, and what it settled
 
@@ -302,8 +304,8 @@ met by `par_for` alone, without a parallel ECS schedule.
 
 The plans for viewer (05), quarry (14), sundial (18), alcove (19) and options
 (20) were deleted on 2026-09-24 with most of each one built. What they still owe
-is in `docs/backlog.md`: viewer's and quarry's under their own headings in _The
-sample plans — what they still owe_; sundial's in
+is in [viewer's exit criteria](../backlog/viewer-exit-criteria.md), quarry's own
+heading in `docs/backlog.md`; sundial's in
 [its shadow tests](../backlog/sundial-shadow-test-gaps.md); alcove's in
 [the AO tests](../backlog/rendering-ao-test-gaps.md); options' under
 _`apps/options` — what the first slice left_. Sundial's and alcove's ray-traced
@@ -700,11 +702,10 @@ seam past its band (`SEAM_BLEED`'s doc carries the sweep).
 
 The plans for lantern (13), bracket (16) and tumble (24) were deleted on
 2026-09-25 with about half or more of each one built. What they still owe is in
-`docs/backlog.md`: lantern's and bracket's under their own headings in _The
-sample plans — what they still owe_, lantern's ray-traced half under _Ray
-tracing and the acceleration structures are unbuilt_; tumble's in
-`docs/backlog/tumble-unbuilt-scope.md`, with the solver rungs its last two rooms
-wait on in [rung 6](../backlog/phys-contact-rung6.md) and
+`docs/backlog.md`: lantern's and bracket's under their own headings, lantern's
+ray-traced half under _Ray tracing and the acceleration structures are unbuilt_;
+tumble's in `docs/backlog/tumble-unbuilt-scope.md`, with the solver rungs its
+last two rooms wait on in [rung 6](../backlog/phys-contact-rung6.md) and
 [buoyancy](../backlog/phys-buoyancy-and-wind-drag.md). Each sample's gate and
 what it proves stay in the ladder table of
 `docs/plan/sample/00-samples-overview.md`. What follows is what still binds.
@@ -1621,12 +1622,13 @@ property together. Documented in `apps/asteroids/src/balance.rs`'s header.
 A read-only review of every crate under `apps/` (except `apps/crcbl-sample-test`
 and `apps/render-harness`), the `crcbl new` template, `web/demos/*/main.js` and
 `web/tools/`, asking what code carries the same knowledge in two or more demos
-and belongs in the engine. The owed work it found is in `docs/backlog.md` under
-"The demo seam"; this is the half that must not be re-proposed and the half that
-was not looked at. The review's own diff counts were taken over comment-stripped
-bodies; the parent re-ran four of them (`hud`/`orbit` `gpu.rs`: 8 lines, all the
-sample's name; `hud`/`shard` `menu.rs`: 2 lines; the nine golden scripts; the
-template's feature list) and they held.
+and belongs in the engine. What it found and left is in
+[soaks and harnesses](../backlog/samples-soak-and-harness-gaps.md); this is the
+half that must not be re-proposed and the half that was not looked at. The
+review's own diff counts were taken over comment-stripped bodies; the parent
+re-ran four of them (`hud`/`orbit` `gpu.rs`: 8 lines, all the sample's name;
+`hud`/`shard` `menu.rs`: 2 lines; the nine golden scripts; the template's
+feature list) and they held.
 
 ### Already hoisted — do not re-propose
 

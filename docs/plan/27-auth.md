@@ -21,17 +21,12 @@ the transport never branches on tier — it sees "authenticated: yes/no, plus
 PlayerId claims" and games gate features on that (ranked requires tier 3; the
 topic 23 "no competitive claims" caveat resolves here).
 
-> **None of the three tiers exists, and tier 1's row overstates even the
-> baseline** (2026-08-27). `crcbl_net::handshake::Hello` carries a protocol
-> version, an engine build id and a schema hash; there is no tier field, no
-> `PlayerId`, and no notion of "authenticated" anywhere above the transport. And
-> tier 1's guarantee column reads "encrypted vs passive snooping", which is
-> stronger than the tree in two directions at once: nothing encrypts at all, and
-> the one thing that _is_ built — `crcbl_net::auth`'s per-session HMAC — is
-> keyed on a resume token that travels in the clear inside `Accept`, so a
-> passive observer of the handshake can forge as well as read. The honest tier-0
-> row today is "no confidentiality, and integrity only against an attacker who
-> did not see the handshake".
+> **None of the three tiers exists** (2026-08-27; re-read 2026-12-24).
+> `crcbl_net::handshake::Hello` carries a protocol version, an engine build id,
+> a schema hash and a self-asserted `PlayerId` (below); there is no tier field
+> and no notion of "authenticated" anywhere above the transport. Tier 1's
+> encryption is built on the native UDP transport (`crcbl_net::seal`); Steam
+> encrypts on its own, and the in-memory transport has no wire.
 
 ## Tier 3: connect tokens (netcode.io model, hardened)
 
@@ -80,9 +75,10 @@ The flow that keeps game servers backend-independent at connect time:
 > **128-bit** id the client draws once and keeps (`crcbl_store::identity`),
 > carried in every `Hello` and **self-asserted** — anyone who learns an id can
 > present it. The server-local denylist exists (`crcbl_server::Denylist`,
-> towers' `--serve` console); `crcbl admin` does not. The decisions and what is
-> left are in `docs/backlog.md`, _`PlayerId`: built self-asserted, and what it
-> unblocked_.
+> towers' `--serve` console); `crcbl admin` does not. The decisions are in
+> [the simulation notes](../notes/simulation.md) and `crcbl_core::player`'s
+> docs; what is left is in
+> [player identity](../backlog/net-player-identity-gaps.md).
 
 ## Ranked-integrity chain (what tier 3 buys)
 
@@ -193,9 +189,11 @@ OAuth, scaling — that's the backend project.
 
 **No hosted infrastructure exists in this project, so tier 3 as written has no
 deployment.** Sessions are LAN — direct connect by address, or a host found
-through local-network discovery (designed in `docs/backlog.md`, _Netgraph HUD,
-LAN discovery_) — and web builds have no networking at all. What this document
-specifies is not wrong; what changes is which parts have a consumer.
+through local-network discovery (built: `crcbl_net::udp::discovery` and
+`crcbl::lan`;
+[never run between two machines](../backlog/net-lan-real-network.md)) — and web
+builds have no networking at all. What this document specifies is not wrong;
+what changes is which parts have a consumer.
 
 ### What survives, and where it is proven
 

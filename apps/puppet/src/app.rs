@@ -725,7 +725,7 @@ mod tests {
     /// through `Gpu::from_context`, so a map that could not be made resident is
     /// a failure here — but the picture is not, and nothing in this summary
     /// would change if the frame drew the committed blockout beside the slab the
-    /// character walks. `docs/backlog.md` carries that gap.
+    /// character walks. `docs/plan/sample/09-puppet.md` carries that gap.
     ///
     /// The one-slab scene puts the spawn where the committed one does not, so
     /// where the run *ends* is the answer: the circuit walks a couple of metres

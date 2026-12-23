@@ -89,8 +89,7 @@
 //! fits* is [`crcbl::inventory`] — `docs/plan/34-inventory.md`'s kit, of which
 //! this sample is the first consumer — and **not one line of the engine changed
 //! for it**, which is that plan's own exit criterion. What the kit did not offer
-//! is filed as a topic-34 finding rather than built here: `docs/backlog.md`
-//! carries the list.
+//! is filed rather than built here: `docs/backlog/inventory-kit-gaps.md`.
 //!
 //! # What the character keeps
 //!

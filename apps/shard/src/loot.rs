@@ -95,8 +95,9 @@ pub const GRID_H: u8 = 4;
 ///
 /// It is a distance and nothing else: there is no line of sight on the pickup,
 /// so a stack on the far side of a doorpost within this radius can be taken
-/// through the stone. `docs/backlog.md` carries that as the reach-and-line-of-
-/// sight validation `docs/plan/34-inventory.md` asks a server for.
+/// through the stone. `docs/backlog/inventory-kit-gaps.md` carries that;
+/// `docs/plan/34-inventory.md` asks a server to validate reach and line of
+/// sight.
 pub const LOOT_REACH_M: f64 = 2.5;
 
 /// The published seed: the loot everybody who loads the page finds.

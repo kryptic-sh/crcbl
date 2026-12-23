@@ -93,7 +93,8 @@ as towers' build-menu icons are, rather than a `SpriteRenderer` pass, because
 everything this sample draws is still the UI pass's page. What stays geometry is
 data rather than chrome — the bodies, which the Scope keeps for 3D, and the
 trajectory — and the readouts stay text. The art is placeholder, written as
-text.
+text. The markers stand upright, since the UI's image quad has no rotation, so
+the map's ship shows no heading.
 
 **Milestone 1 is built with one substitution (re-checked 2026-09-25):** landing
 is `touch_down`'s radius test in `apps/orbit/src/game.rs` — altitude against the
@@ -103,9 +104,9 @@ against. Nor is there a physics scrub after a crashed landing, and the exit
 criteria's drift bound is not recorded here: the one figure in the tree is the
 `DRIFT` bound inside `crcbl-phys`'s
 `ten_thousand_revolutions_leave_the_orbit_where_it_was`, which bounds the
-propagator rather than this sample's flight. `docs/backlog.md` carries each —
-_`apps/orbit` — what the first slice left_ and _Orbit's crash scrub and its
-drift record are owed_.
+propagator rather than this sample's flight. No golden frame pins the picture.
+The physics scrub is in [the debug suite](../../backlog/phys-debug-view.md), and
+`docs/backlog.md`'s _`apps/orbit` — what the first slice left_ has the rest.
 
 ## Exit criteria
 

@@ -12,7 +12,6 @@ module docs of `patterns.rs`, `binding_asset.rs` and `hint.rs`.
 - `from_ron` builds a fresh map only, no sample has a `--bindings` flag, only
   horde uses an asset (and it binds no pad or pattern), and a record refusal
   points at its end.
-- No `crcbl-store` profile type for rebind overrides (nothing asked).
 - **Hints:** the engine gives labels, not art. Not built: localised labels,
   layout-aware key labels (AZERTY's Z prints `W`), DualShock 4 versus DualSense,
   per-player hints. Horde's menu buttons press real keys, so a pad confirm makes

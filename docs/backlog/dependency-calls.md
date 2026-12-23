@@ -21,3 +21,10 @@ Each is a new dependency (or a new edge to one), so it is the owner's call.
   key-to-string table read through `AssetSource`. Recommendation (not an
   answer): the own table, because `AssetSource` and `HintLabels` already give
   loading and overrides.
+- **`socket2` in `crcbl-net`**, for address reuse (more than one LAN announcer a
+  machine) and socket buffer sizing ([LAN](net-lan-real-network.md),
+  [UDP](net-udp-transport-gaps.md)). Options: add it; have one announcer answer
+  for several local hosts (no dependency, and it lifts the one-host limit, not
+  the buffer one); keep `std` as it is. Recommendation (not an answer): keep
+  `std` as it is, because one host a machine works and a dropped burst only
+  costs resends.

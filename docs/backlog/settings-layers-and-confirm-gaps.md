@@ -1,0 +1,19 @@
+# Settings: overrides a browser cannot take, and the confirm prompt's gaps
+
+2026-10-05
+
+`crcbl::settings::launch` and `confirm` are built; their module docs hold the
+decisions.
+
+- **The browser takes no `--set`** and `crcbl::impl_web_pending!` boots
+  `Options::default()` without `Common::install_settings`, so a web sample that
+  declared game defaults would not get them. None declares any yet.
+- `apps/sandbox` takes no `--set` (its parser is its own), and no environment
+  variable overrides a key.
+- `crcbl settings list` cannot see a game's compiled-in defaults, and lists a
+  value the game would refuse as the file spells it.
+- **Confirm prompt:** Escape does not revert (the pause toggle in
+  `Loop::frame_body` would have to yield); a second finger cannot press it; the
+  options rows show the file's word, not `--fullscreen`'s or `--pacing`'s.
+- No windowed run or real swapchain has shown the prompt or a kept change.
+- No `resolution` row: [quality keys](rendering-quality-preset-rows.md).

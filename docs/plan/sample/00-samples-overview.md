@@ -35,7 +35,7 @@ ships with spatial audio, and publishes as a wasm demo on the GitHub Pages site
 
 | #   | Sample                                                                                                                                              | Roadmap gate                 | Proves                                                                                                                             |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| 01  | ◐ breakout — every milestone built, plan deleted 2026-09-24; rules in `docs/notes/samples.md`, the rest in `docs/backlog.md`                        | S1 (P0–P4A)                  | 2D path, minimal ECS, in-memory server loop, game UI, swept-sphere CCD, panning audio                                              |
+| 01  | ◐ breakout — every milestone built, plan deleted 2026-09-24; rules in `docs/notes/samples.md`, the rest in [the backlog](../../backlog/README.md)   | S1 (P0–P4A)                  | 2D path, minimal ECS, in-memory server loop, game UI, swept-sphere CCD, panning audio                                              |
 | 12  | ✅ flappy — done, plan deleted 2026-09-24; rules in `docs/notes/samples.md`                                                                         | S1B (needs nothing past P4A) | That the engine has no breakout-shaped assumptions; procedural churn, one-input latency, seeded determinism                        |
 | 02  | ◐ asteroids — every milestone built, plan deleted 2026-09-24; rules in `docs/notes/samples.md`, the rest in `docs/backlog.md`                       | S2 (P5–P6)                   | Entity churn, generational ids, broadphase churn, segment CCD, first forces                                                        |
 | 03  | ◐ horde — every milestone built, plan deleted 2026-09-24; rules and the scale measurement in `docs/notes/samples.md`, the rest in `docs/backlog.md` | S3 (P7–P8)                   | GPU-driven renderer at scale, flat CPU cost claim, 10k-body queries                                                                |
@@ -122,7 +122,7 @@ builds for `wasm32`, and every one of them ships on the demo site;
 missing from it is a sample nobody visits. What each of those crates has and has
 not built is in its own doc's status section — for breakout, flappy, asteroids,
 horde, viewer, lantern, quarry, bracket, sundial, alcove, options and tumble,
-whose docs were folded away, in `docs/backlog.md`, with their rules and recorded
+whose docs were folded away, in the backlog, with their rules and recorded
 measurements in `docs/notes/samples.md` — and, fresher than either, in the
 module header of its `src/lib.rs`. **arena, mirrors, meadow, mane, relief and
 sift have no `apps/` directory at all**, and each doc says what it is waiting on

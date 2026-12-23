@@ -77,12 +77,11 @@ standing decision, so this is the plan holding rather than a slip.
 
 **The dependency chain, from the outside in.** Milestone 1 — the
 interpolation-only version that is the recorded "before" — needs a real wire
-between two machines, and `crcbl-net`'s UDP transport (`crcbl_net::udp`,
-2026-09-30) is wired to no server or client yet, with no LAN host discovery.
-Milestones 2 and 3 need prediction, reconciliation and server-side rewind, which
-`docs/plan/26-prediction.md` designs and nothing implements. Milestone 4's
-eight-client soak needs both, plus a `Server` that holds more than one transport
-and one session manager, which it does not.
+between two machines: `crcbl::lan` over `crcbl_net::udp` since 2026-10-01,
+though never run between two. Milestones 2 and 3 need prediction, reconciliation
+and server-side rewind, which `docs/plan/26-prediction.md` designs and nothing
+implements. Milestone 4's eight-client soak needs both; `crcbl_server::Host`
+already holds a session a player.
 
 **One ingredient is already in hand**, and it is the one this doc expected arena
 to force: the condition simulator above. The other half arena would have driven,

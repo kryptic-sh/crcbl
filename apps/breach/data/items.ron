@@ -15,7 +15,7 @@
 // **There is no damage, range or capacity here**, because `ItemDef` has no room
 // for one: it carries a name, a footprint, tags, a stack maximum, a weight and
 // the placeholder cell. `game::RANGE_M` is still a constant of this sample's,
-// and `docs/backlog.md` carries the finding.
+// and `docs/backlog/inventory-kit-gaps.md` carries the finding.
 //
 // `letter` and `colour` are the placeholder cell `apps/breach/src/panel.rs`
 // draws. There is no icon atlas: `crcbl icon bake` is not a verb yet, and

@@ -42,8 +42,8 @@
 //! `cos` is [`crcbl_core::trig::cos`], the engine's constructed one, and `√` is
 //! exactly rounded by IEEE-754, so a coefficient is the same bits on every
 //! target. The gain from [`Occlusion::through`] goes through `powf`, which is
-//! not — the crate-wide transcendental policy in `docs/backlog.md` (_Audio's
-//! transcendentals and deny_) covers it with every other `powf` here.
+//! not — `docs/backlog/phys-constructed-maths.md` carries it with every other
+//! `powf` here.
 //!
 //! # A clear voice is the voice it was before
 //!
@@ -182,9 +182,9 @@ pub struct AcousticMaterial {
     /// transmission loss through a real partition follows its mass per unit
     /// area (the mass law), which is density times thickness — and a ray that
     /// reports where it enters a collider and not where it leaves has no
-    /// thickness to multiply by. `docs/backlog.md` (_Occlusion (rule 5)_)
-    /// carries that as owed; until then the cutoff and attenuation are the
-    /// whole of what a crossing costs.
+    /// thickness to multiply by. `docs/backlog/audio-occlusion-gaps.md` carries
+    /// that as owed; until then the cutoff and attenuation are the whole of
+    /// what a crossing costs.
     pub density: f32,
     /// The lowpass cutoff a sound heard through this is filtered at, in hertz.
     pub muffle_cutoff_hz: f32,

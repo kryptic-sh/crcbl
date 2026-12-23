@@ -37,7 +37,7 @@
 //! its auto-drop, drawn as a map view over the flight instruments. The moon's
 //! frame exists and a ship that reached it would be handed over, but nothing
 //! flies there yet, and the bodies are drawn as a map rather than in 3D.
-//! `docs/backlog.md` records both.
+//! `docs/plan/sample/06-orbit.md` records both.
 
 pub mod app;
 mod args;

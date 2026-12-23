@@ -34,8 +34,8 @@
 //! A drop target's answer comes back as a [`DropFeedback`] on the hovered cell
 //! of the [`GridResponse`], the same way a button's hover comes back as a
 //! [`ButtonState`]: the panel decides what an accepting or refusing cell looks
-//! like. That is egui's and imgui's shape, and it is `docs/backlog.md`'s
-//! decision of 2026-09-06 — drag-drop is not waiting on a CSS subset.
+//! like. That is egui's and imgui's shape, decided on 2026-09-06: drag-drop is
+//! not waiting on a CSS subset.
 //!
 //! # One drag, any number of grids
 //!

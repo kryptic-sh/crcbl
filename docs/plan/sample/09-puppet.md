@@ -95,8 +95,8 @@ imported from a stock glTF with zero manual fixup" **entirely unmet**: it is the
 asset-pipeline honesty check, and a rig the sample authored cannot answer it.
 
 **One engine limit is visible in the picture rather than merely absent from the
-feature list**: the slopes are **rounded**, because `crcbl-phys` has no oriented
-box to make a wedge out of.
+feature list**: the slopes are **rounded** mounds. They were chosen before box
+colliders could turn (2026-10-01), and the map has not taken a flat ramp since.
 
 **And the controller's camera-agnosticism is now evidence rather than a
 comment.** `crcbl::phys::CharacterController` takes a world-space displacement
@@ -119,13 +119,16 @@ none. What milestone 4 still owes: the **touch** device world (puppet has no
 on-screen controls), the camera on the right stick, and rebinding the walk
 itself, which a single captured input cannot replace.
 
-Not built — root motion in puppet, the footstep cues, the socket prop, and the
+Not built — root motion in puppet, the footstep sound, the socket prop, and the
 touch half of the device-swap showcase. The state machine, the run, the jump and
-footstep events are built. `docs/backlog.md` carries the list. **Milestone 5's
-other half is done**: `apps/puppet/src/web.rs` is the `wasm32` front end,
-`web/demos/puppet/` is its page and `puppet` is a row in `web/build.sh`'s
-`DEMOS`. What that milestone still owes is the golden frames — `apps/puppet` has
-no `tests/` directory, so nothing pins a pose.
+footstep events are built. Also open: no test reads the renderer's half of
+`--scene` (milestone 5's golden frames would), and `map.rs`'s `CAPACITIES` caps
+a `--scene` map, refused loudly. A gentle stick push, past the walk's dead zone
+and short of the activity threshold, walks while the prompt stays on the keys.
+**Milestone 5's other half is done**: `apps/puppet/src/web.rs` is the `wasm32`
+front end, `web/demos/puppet/` is its page and `puppet` is a row in
+`web/build.sh`'s `DEMOS`. What that milestone still owes is the golden frames —
+`apps/puppet` has no `tests/` directory, so nothing pins a pose.
 
 ## Exit criteria
 

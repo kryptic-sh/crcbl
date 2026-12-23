@@ -5,7 +5,9 @@ considered and declined, and lessons. Open work lives in `docs/backlog.md`.
 
 ### Cross-target determinism: the CPU side takes `libm` (2026-08-27, decided 2026-09-06)
 
-Decision record; the decision is in `docs/backlog.md`.
+Decision record; **re-decided 2026-09-17**: CPU determinism-bearing maths is
+constructed in-engine (`crcbl_core::trig`), not taken from the `libm` crate.
+What is left is [constructed maths](../backlog/phys-constructed-maths.md).
 
 This supersedes the 2026-08-30 "no libm on either side" reading recorded below,
 which was about shaders; the decision above splits the two sides.
@@ -28,7 +30,7 @@ specification. Either way the test conventions in `docs/notes/process.md` apply.
 
 ### The transcendental policy is decided; the deny mechanism is not built (2026-08-27, decided 2026-09-06)
 
-Decision record; the decision is in `docs/backlog.md`.
+Decision record; **re-decided 2026-09-17**, as above.
 
 The text below was written while the policy was open; it is kept for the
 argument, not for its verdict.
@@ -67,8 +69,8 @@ demonstrates a trust model where the host is adversarial.
 
 ### Nothing in this document is built, and most of its prerequisites are missing too (2026-08-27)
 
-Record; the work this entry still owes is in `docs/backlog.md` under this
-heading.
+Record; what voice still owes is in [plan 32](../plan/32-voip.md)'s status
+block.
 
 **Decisions already taken, kept so they are not re-argued:** acoustic echo
 cancellation is out of scope (research-grade DSP; ship a noise gate and ducking,
@@ -80,7 +82,7 @@ and Safari, so it is a capability check and never a requirement.
 
 ### The grid-inventory kit (2026-08-27)
 
-Decision record; the decision is in `docs/backlog.md`.
+Decision record.
 
 **Decided 2026-09-06, built 2026-09-07.** The bind was: topic 34 is written for
 breach, and `sample/15-shard.md` was explicit that shard is meant to be the
@@ -138,12 +140,10 @@ The kit's first consumer, and the measurements and decisions it produced.
 
 **What the engine gained: nothing.** That is `sample/15-shard.md`'s exit
 criterion, and it held — no line of `crcbl-inventory`, `crcbl-ui` or `crcbl`
-changed for this slice. What shard wanted and worked around is in
-`docs/backlog.md` as topic 34 findings: a typed drag-drop capability (shard
-builds one out of `UiState::interact`'s press capture, inside `panel::draw`, and
-would delete it the day part 1 exists), a `PointerUpdate::pixels` to match
-`TouchUpdate::pixels` (the engine's own `surface_pixels` is private, so shard
-re-derives it), and the `Grid::relink` question below.
+changed for this slice. What shard wanted and worked around: a typed drag-drop
+capability (since built, `crcbl_ui::grid_drag`), a `PointerUpdate::pixels` to
+match `TouchUpdate::pixels` (since built), and the `Grid::relink` question, in
+[the kit's gaps](../backlog/inventory-kit-gaps.md).
 
 **The floor is derived, not saved.** An instance is on the floor exactly when
 the foe that left it is down and its stack is not in the character's grid, so
@@ -155,11 +155,11 @@ sides of a resume. The sabotage — dropping the "is it already carried" check �
 brings the looted stack back on the floor _and_ in the grid.
 
 **The save writes placements and replays them through `Grid::place`** rather
-than serialising a `Grid`. That sidesteps the backlog's "a loaded grid's
-occupancy map is not re-derived" entirely: the kit paints the map itself and
-refuses an overlap, so a payload's grid is one that was actually placeable.
-Nothing about that closes the entry — a consumer using serde still needs
-`relink` — but it is the shape a consumer can use today.
+than serialising a `Grid`. That sidesteps
+[the kit's](../backlog/inventory-kit-gaps.md) un-re-derived occupancy map: the
+kit paints the map itself and refuses an overlap, so a payload's grid is one
+that was actually placeable. Nothing about that closes the entry — a consumer
+using serde still needs `relink` — but it is the shape a consumer can use today.
 
 **Measured: the loot reach is 2.5 m, and 2.0 was wrong.** A living foe's
 collider stops the walk, so the character is held about 2.14 m from its centre
@@ -210,8 +210,12 @@ length check going red instead.
 ### The move protocol and the stash, as built (2026-10-06)
 
 The kit's server half: `crcbl_inventory::Inventory`, its six commands and the
-stash. The decisions are listed in `docs/backlog.md` under _The move protocol
-and the stash_; this is what the slice measured.
+stash. The decisions are in the crate's module docs (`command`, `inventory`,
+`stash`); two rejected alternatives they do not name are validating everything
+and then applying infallibly (a take-all's later placements depend on its
+earlier ones, so validation would be a second first-fit), and the stash in
+`crcbl-store` (every user of it would link the optional kit) or in an
+`Inventory<K>` generic over its owner key. This is what the slice measured.
 
 **The atomicity is in the type, not in each command.** `Inventory::apply` runs
 the command body against copies of the containers it touches, and that body
@@ -249,7 +253,7 @@ not re-litigated when a fleet is first imagined.
 
 ### DECIDED — who forces the grid-inventory kit (2026-08-26)
 
-Decision record; the decision is in `docs/backlog.md`.
+Decision record; the decision is option 1, under _The grid-inventory kit_ above.
 
 Every demo in `docs/plan/sample/` that can run in a browser now does —
 `web/build.sh`'s array holds seventeen, and the three that do not are `towers`,
@@ -294,8 +298,8 @@ milestone 1 can be built around it.
 bit-for-bit identical, over every array. That holds on one machine. It does
 **not** hold across platforms, because `particle::direction` goes through
 `f32::sin_cos` for both shapes and libm differs between glibc, Apple and MSVC —
-the same limit `docs/backlog.md` already records for the engine's other float
-output.
+the same limit [constructed maths](../backlog/phys-constructed-maths.md) records
+for the engine's other float output.
 
 Everything else in the step is exactly-rounded: the hash is integer arithmetic,
 the integrator is `+`, `*` and a divide (drag is backward Euler,
@@ -500,14 +504,12 @@ format (`event.rs`); the `[engine.audio]` bus keys, read by
 `SettingsSource::apply_audio_gains` in asteroids, breakout, flappy and horde;
 and one golden buffer, `crates/crcbl-audio/tests/burst-reference.wav`.
 
-What it left unbuilt is in `docs/backlog.md` under _Audio (from the deleted
-13-audio plan, 2026-09-24)_: the limiter and mix snapshots, the pool and a
-distance term in stealing, ITD smoothing, occlusion, the transcendental deny,
-per-sample goldens and `crcbl audio render`, the overlay, cue inspector, grammar
-trainer and music streaming, the four unread audio settings, the unit and
-property tests, the lock-free command path, and server-event audio.
-`AudioEvent`'s missing bus slot is under _The audio buses have no wire slot and
-no limiter_.
+What it left unbuilt is in the audio items of `docs/backlog/`:
+[the mixer](../backlog/audio-mixer-gaps.md),
+[occlusion](../backlog/audio-occlusion-gaps.md),
+[tests and tools](../backlog/audio-tests-and-tools.md),
+[`AudioEvent`](../backlog/audio-event-has-no-bus.md) and
+[the constructed maths](../backlog/phys-constructed-maths.md).
 
 Code cites the plan as "topic 13" and by rule, section and slice. Those resolve
 here:
@@ -671,11 +673,11 @@ migration chain and its engine-version and scene-reference header fields, with
 saves from outside the game through `SaveReader`; `apps/options`, the settings
 screen; and `apps/shard`, whose save loads natively and in a browser.
 
-What it left unbuilt is in `docs/backlog.md` under _Persistence (from the
-deleted 14-persistence plan, 2026-09-24)_: the header's per-system versions and
-thumbnail, saves over `SnapshotWriter`, the game-defaults and CLI layers,
-profiles, `crcbl save restore`, a CLI-triggered save, apply-on-confirm, browser
-fallbacks and quota, accessibility settings, and the test matrix.
+What it left unbuilt is in [saves](../backlog/save-format-and-verbs-gaps.md),
+[settings](../backlog/settings-layers-and-confirm-gaps.md),
+[browser storage](../backlog/web-persistence-gaps.md),
+[rebinding](../backlog/input-inspector-and-rebind-tools.md) and
+[accessibility settings](../backlog/ui-accessibility-settings.md).
 
 Code cites the plan as "topic 14". Those resolve here:
 
@@ -944,7 +946,7 @@ time is built (`Schedule::set_clock`, `SystemStats::tick_time`). The
   module, live or replayed — and `Host::resimulate` re-runs a fresh host from
   them and names the first tick whose hash it does not reproduce. A game's own
   reactions to `Host::events` happen outside the module and are not replayed
-  (`docs/backlog.md` has the gap).
+  ([replay recording's gaps](../backlog/net-replay-recording-gaps.md)).
 
 Other documents cite the plan as "stage 4". Those resolve here:
 
@@ -1122,17 +1124,23 @@ conformance suite (`conformance.rs`). Since then `crcbl-steam`'s
 (`docs/notes/backends.md`, _What the deleted 42-steam plan left behind_) — so a
 network transport exists, but it is Valve's relay, not this plan's UDP layer.
 
-What it left unbuilt is in `docs/backlog.md` under _Netcode (from the deleted
-23-netcode plan, 2026-09-24)_: the UDP layer and its crypto, the missing
-channels, quantisation and the priority encoder, the netgraph and LAN discovery,
-multi-sector subscription and entity migration, and the test matrix.
+What it left unbuilt is in
+[the UDP transport](../backlog/net-udp-transport-gaps.md),
+[the snapshot budget](../backlog/net-snapshot-budget-gaps.md),
+[LAN discovery](../backlog/net-lan-real-network.md),
+[the netgraph](../backlog/ui-debug-tools-gaps.md),
+[sector subscription](../backlog/net-sector-subscription.md) and
+[player identity](../backlog/net-player-identity-gaps.md).
 
 - **Every packet on every network transport is AEAD-sealed (LOCKED).** No
   plaintext mode on the wire and no "disable crypto" flag. `InMemoryTransport`
   is the only plaintext path, because it never touches a network. The HMAC in
-  `auth.rs` is not this: its key, the `ResumeToken`, travels in the clear in the
-  handshake's `Accept`, so it defends only against a spoofer who did not see the
-  handshake.
+  `auth.rs` is not this: it authenticates only, and its key derives from the
+  `ResumeToken` in the handshake's `Accept`, which the UDP transport seals.
+  **Steam's own encryption satisfies the rule** (decided 2026-09-25) on one
+  condition: no P2P call passes a connection option, so `Unencrypted` is never
+  set. Valve documents the sockets as AES-GCM sealed; nothing here has verified
+  it on the wire, and a second seal would pay twice.
 - **Crypto primitives are audited RustCrypto crates behind a seam; the protocol
   is ours.** Rolling a cipher is the one from-scratch the project refuses. The
   handshake, nonce discipline and framing are written here: nonces derive from
@@ -1153,8 +1161,9 @@ multi-sector subscription and entity migration, and the test matrix.
   session a player: a second hello for a connected player is refused as a
   duplicate, which the client retries; one for a player whose link dropped
   replaces the lost session. A ban is refused at the handshake with its reason,
-  permanently for that client. The decisions are recorded in `docs/backlog.md`,
-  _`PlayerId`: built self-asserted, and what it unblocked_. **A module reads a
+  permanently for that client. A duplicate is refused rather than the first
+  connection kicked, which would let anyone who knows an id boot its player, and
+  a resume naming another player is an invalid session token. **A module reads a
   peer's player as a tick input** (`ClientInputs::player`), so it is recorded
   with the roster — each join in a `.crpl` names its player, format version 4 —
   and a re-simulation hands the module the recorded one: the same answer live
@@ -1726,9 +1735,7 @@ Gamepad source's `mapping === "standard"` gate.
 
 **User rebinds are diffs over game defaults.** Never a copy of the whole binding
 set, so a game update's new defaults reach players who rebound something else.
-Where the diff is stored is open: the plan put it in the profile (topic 14,
-RON), and `crcbl_store::settings::SettingsStack` could carry it today;
-`docs/backlog.md` holds that fork.
+The diffs are stored in the profile (`crcbl_store::profile`'s `profile.toml`).
 
 **Per-device ids at the shell boundary from day one**, because an event stream
 that never said which keyboard pressed a key cannot be retrofitted for local
@@ -2058,9 +2065,9 @@ Data channels with **manually exchanged connection codes**: peer A creates the
 connection, waits for ICE gathering to complete so candidates are embedded in
 the SDP, and the compressed base64 of that is a "code" pasted to peer B, who
 answers with one of their own. No signalling server. It maps onto the netcode
-channel semantics (_The channel table_ in `docs/backlog.md`) **better than
-WebSocket would have** — DataChannel offers both ordered-reliable and
-unordered-unreliable, so the unreliable channel survives.
+channel semantics ([the UDP transport](../backlog/net-udp-transport-gaps.md))
+**better than WebSocket would have** — DataChannel offers both ordered-reliable
+and unordered-unreliable, so the unreliable channel survives.
 
 Against it: a third transport to maintain; a JS shim owning `RTCPeerConnection`
 (the same `extern "C"` shape `crcbl-audio`'s web module already uses, so no

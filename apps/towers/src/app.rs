@@ -46,7 +46,8 @@
 //! **The page still has its row of buttons**, outside the canvas:
 //! `web/demos/towers/main.js` puts the plot cursor, the three kinds, `B` and `U`
 //! under the field and synthesises the key each stands for. It is kept while the
-//! browser gate's canvas click is unwritten — `docs/backlog.md` says why.
+//! browser gate's canvas click is unwritten
+//! (`docs/backlog/towers-play-gaps.md`).
 //!
 //! # `C` is the dev camera's
 //!

@@ -7,7 +7,7 @@
 //! [`DrawList::text`]. There is no widget type in this file and no styling
 //! system behind it. The vitals panel, the minimap frame and the wave banner
 //! moved onto the tree and the stylesheet — [`crate::styled`] — and are drawn
-//! before this; porting the rest is owed (`docs/backlog.md`).
+//! before this; porting the rest is owed (`docs/plan/sample/04-hud.md`).
 //!
 //! ```text
 //!                                                 145
