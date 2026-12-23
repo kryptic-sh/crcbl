@@ -3,75 +3,74 @@
 What was raised and not finished. A changelog says what shipped; this says what
 did not, and why. Delete an entry when it ships — `git log` is the history.
 
+## Stale comments about the WebGPU probes (2026-12-23)
+
+Three comments still describe a time before the backend. Found while writing
+plan 63, not fixed there:
+
+- The header of `web/engine/gpu-probe.js` says the engine has no WebGPU backend
+  yet and that the file goes once one installs its channel. It also names
+  `browser-e2e.mjs` as what drives it; `probe-e2e.mjs` does.
+- The doc of `Probe::channel` in `crates/crcbl-webgpu/src/probe.rs` says the
+  module should be deleted when a real backend installs a channel.
+- The doc of the private `SurfaceCapsProbe` there says the module goes when an
+  `impl Instance` needs one. That impl exists, with its own public
+  `instance::SurfaceCapsProbe`. Slice W2 of
+  [plan 63](plan/63-file-splits-webgpu.md) deletes this enum, and the comment
+  with it.
+
+## The JavaScript syntax check cannot fail (2026-12-23)
+
+The "Syntax-check the shim" step of `.github/workflows/pages.yml` runs
+`node --check` over globs. Node checks only the first file named, and passes a
+broken ES module in a `.js` file when no `package.json` sets the type; no
+`package.json` is tracked. Seen on Node 24.8.0 with planted errors: both cases
+exit 0. `web/harness/` and `web/jobs/` are not in the globs either, and the
+`node --check` line in `web/README.md` claims every file parses. Every tracked
+`.js` and `.mjs` file under `web/` passes
+`node --input-type=module --check < "$f"` today. The fix is slice W13 of
+[plan 63](plan/63-file-splits-webgpu.md); it can land alone, ahead of the plan.
+
+## A failed `ForwardRenderer::build` leaks the probe gather (2026-12-23)
+
+`build` in `crates/crcbl-render/src/forward.rs` stores the new `ProbeGather` in
+its `Rollback` and takes it back out on the next line, so a later `?` drops it
+without `destroy`, and its buffers, layouts and pipeline live until the device
+goes. Only a description with `ProbeUpdate::EveryFrame` builds one. Found by
+reading, not reproduced. Fix it before `build` is cut
+([plan 64](plan/64-file-splits-render.md), R25), with a partial-build test that
+fails after the gather.
+
+## Blessing Quarry's goldens writes one over another (2026-12-23)
+
+`the_three_paths_committed_goldens_agree_at_both_dolly_stops` in
+`apps/quarry/tests/device/goldens.rs` compares committed PNGs through
+`Golden::check`. Under `CRCBL_BLESS=1` that call writes the reference, so it
+puts the indirect-count image into `mesh-shader-dolly-start.png`, unless the
+mesh-shader test writes after it. Found by reading. It should use
+`crcbl_golden::compare`, which writes nothing.
+
+## `FRAME_UNIFORMS_SIZE` waits for a shader edit to be renamed (2026-12-23)
+
+`crcbl_shaders::mesh::FRAME_UNIFORMS_SIZE` is a size in bytes, so the naming
+rules make it `FRAME_UNIFORMS_BYTES`. The Render refactor plan renames the other
+byte sizes and leaves this one: comments in `mesh.slang` and `grass.slang` name
+it, and a comment edit changes their source hashes. Rename it in the next change
+that edits both shaders and rebuilds their artifacts.
+
 ## Write a refactor plan: file sizes, seams and names (asked by the owner, 2026-12-23)
 
-`AGENTS.md` now carries the org-wide rules on file size, seams, splitting and
-naming. Write the plan that brings this repo in line with them, as a
-`NN-file-splits.md` under `docs/plan/` with the next free topic number and a row
-in `docs/plan/00-overview.md`. No split starts before the plan is reviewed.
+**Partly written, 2026-12-23.** The frame is
+[62-file-splits](plan/62-file-splits.md): the survey with every file and its
+area, the order of the areas, the repository-wide names and the counted idiom
+findings. Two areas are written: WebGPU in
+[63-file-splits-webgpu](plan/63-file-splits-webgpu.md) and Render in
+[64-file-splits-render](plan/64-file-splits-render.md). Still to write, one at a
+time, under the numbers the frame's table gives them: Engine, Native GPU, Shell,
+Libraries, Apps, and Web and CI. No split starts before the plan is reviewed.
 
-Past the limits (over 1,500 production or 3,000 test lines), the 12 furthest
-past their limit, of 79, measured at `734ffdcf` with inline `#[cfg(test)]`
-modules counted as tests:
-
-| File                                      | Production | Tests  |
-| ----------------------------------------- | ---------- | ------ |
-| `crates/crcbl-webgpu/src/probe.rs`        | 15,922     | 8,034  |
-| `crates/crcbl-render/src/forward.rs`      | 12,230     | 11,734 |
-| `crates/crcbl/src/engine.rs`              | 8,048      | 9,057  |
-| `crates/crcbl/src/screenshot.rs`          | 7,862      | 1,033  |
-| `crates/crcbl-dx12/src/device.rs`         | 5,220      | 9,961  |
-| `crates/crcbl-shell/src/wayland/mod.rs`   | 5,156      | 632    |
-| `crates/crcbl/tests/hal_seam_e2e.rs`      | 0          | 9,596  |
-| `crates/crcbl-vk/src/device.rs`           | 4,632      | 118    |
-| `crates/crcbl/tests/render_e2e.rs`        | 0          | 8,825  |
-| `crates/crcbl-render/src/forward/view.rs` | 4,197      | 0      |
-| `apps/horde/src/game.rs`                  | 4,143      | 0      |
-| `crates/crcbl-mtl/src/device.rs`          | 3,925      | 3,928  |
-
-Every file in the table is hand-written, none generated or vendored. A row with
-no production lines is a test file past the test limit.
-
-Already in this file, to fold into the plan rather than repeat: _Four source
-files are past the size where anyone can hold them_ (`probe.rs`'s seams, and the
-open choice between splitting it and deleting the parts the shipped backend
-replaced), the `device.rs` split notes under _What MTL3 left open_ and _What DX2
-left open_, the `crcbl-x11/src/ffi.rs` note under _`crcbl-x11`: what the dsplr
-slice left_, _`crates/crcbl/src/engine.rs` is past the size anyone can hold_,
-the `device.rs` note under _What DX3 left open_, and the note that
-_`web/tools/browser-e2e.mjs` has outgrown one file_.
-
-The survey counts only `.rs` files; `web/` is unmeasured.
-
-Between 1,000 and 1,500 production lines, to check for a second responsibility:
-`apps/puppet/src/map.rs` (1,485), `crates/crcbl-sprite/src/load.rs` (1,484),
-`crates/crcbl-vk/src/instance.rs` (1,457), `crates/crcbl-hal/src/device.rs`
-(1,452), `apps/viewer/src/gpu.rs` (1,444), `apps/lantern/src/room.rs` (1,442),
-`crates/crcbl-image/src/jpeg.rs` (1,442), `crates/crcbl-client/src/lib.rs`
-(1,438) and 64 more.
-
-The plan needs:
-
-- **Seams.** Read each file whole and list its responsibilities; name each new
-  module for what it owns. The line counts say where to look, not where to cut.
-- **`mesh.slang`, a question to answer.**
-  `crates/crcbl-shaders/shaders/mesh.slang` is about 6,500 lines and cannot be
-  split through includes: there is no `#include`, and the manifest hashes one
-  source per artifact. `AGENTS.md` exempts a shader body from the line limits
-  and splits one only when a build can no longer be followed through its
-  conditionals. Can each build of it still be followed? If not, what split
-  works? Tests in `crates/crcbl-shaders/src/` read it with `include_str!` to
-  hold other shaders' copies to it, so a split moves what they compare.
-- **Long functions** that need cutting at their steps, whatever their file's
-  size (not measured yet).
-- **Names** that break the naming rules, listed from a read of the config keys,
-  environment variables, CLI flags, constants, tests and modules (not checked
-  yet). The rules bind existing names too: before 1.0, one that breaks them is
-  renamed by this plan or when its area is worked on, in a commit of its own.
-  Known already: `SITE_DIR`, `PROFILE` and `THREADED_SITE_DIR` in `web/build.sh`
-  lack the `CRCBL_` prefix and are to be renamed.
-- **Order:** one slice per file, set against the other open plans and branches
-  that touch the same files.
+What each of those files holds, and the backlog notes each area folds in, are in
+the frame.
 
 ## The shared release actions: what is left, and what changed (2026-12-14)
 
@@ -30151,35 +30150,17 @@ the four. `crates/crcbl-webgpu/src/probe.rs` is still the largest, but only just
 `crates/crcbl/tests/hal_seam_e2e.rs` and `apps/horde/src/game.rs` have since
 joined the same size class and are named nowhere in this entry.
 
-**`forward.rs` and `engine.rs` have no expiry and nobody has looked for their
-seams.** That sentence used to close this entry as an aside; it is now the
-entry. `probe.rs` at least has an argument attached, below.
+**`engine.rs` has no expiry and nobody has looked for its seams.**
+`forward.rs`'s are in [plan 64](plan/64-file-splits-render.md), and `probe.rs`
+has an argument attached, below.
 
-`probe.rs` carries several responsibilities that have visible seams already:
-request encoding, the `StreamChannel` transport, the wasm export shim
-(`pub mod shim`), the replayer, and the reply format — and `mod tests` is
-roughly a third of it. Splitting along those seams is mechanical.
+**`probe.rs`'s split-or-delete question is answered in
+[plan 63](plan/63-file-splits-webgpu.md), and waits for the owner.** It reads
+who calls what: every export is driven by the probe gate, so the plan splits the
+file and deletes only its copy of `SurfaceCapsProbe`.
 
-**The argument against splitting it rested on a false premise, corrected
-2026-09-02.** Its module doc said the module was transitional because
-`crcbl::backend`'s registry entry for `BackendKind::WebGpu` "still refuses, so
-nothing installs the channel". That entry refuses **on native only**:
-`crcbl::backend`'s registration is `auto: cfg!(target_arch = "wasm32")` and its
-`open` starts a real `crcbl_webgpu::WebGpuInstanceOpen`, whose `start` calls
-`channel.install()`. On `wasm32` — the only target a demo runs on — the backend
-has arrived and does install its own channel; the probe's exports read zero
-there because `crcbl_webgpu::web::install` refuses to replace a live channel,
-which is the opposite reason. `probe.rs`'s own header was rewritten to say so.
-
-So "it goes when the backend lands" is not a deferral any more: the backend has
-landed and the module did not go, because what it is still for is the probe page
-that reaches `navigator.gpu` before any engine start-up. The decision is the
-user's and it is now between **split it** and **delete the parts the shipped
-backend replaced**, rather than between splitting and waiting. Nothing here is
-blocked either way.
-
-`forward.rs` and `engine.rs` have no such expiry and no one has looked for their
-seams; that is a gap in this entry, not a judgement that they are fine.
+No one has looked for the seams of `engine.rs`; that is a gap in this entry, not
+a judgement that it is fine.
 
 **Also joined since, and named nowhere above:** `crates/crcbl/src/screenshot.rs`
 is now in the same size class (2026-09-06 audit).
@@ -30288,10 +30269,12 @@ under the same heading. What is still open:
   exports to be deleted once the HAL path worked. Neither happened:
   `web/engine/demo.js`'s frame loop is still the only drain, and
   `crcbl-webgpu`'s `probe` module is not only alive but is the primary browser
-  gate, now running groups G through AM. `web/engine/demo.js` contains a comment
-  reading as though the split were deliberate. Say which it is — if
-  `hal/channel` superseded the requirement, the plan's version should not be
-  resurrected from git by the next reader.
+  gate, now running groups G through AM. Plan
+  [63](plan/63-file-splits-webgpu.md) recommends keeping the module, since its
+  exports hold single commands to exact values; the drain question stays open.
+  `web/engine/demo.js` contains a comment reading as though the split were
+  deliberate. Say which it is — if `hal/channel` superseded the requirement, the
+  plan's version should not be resurrected from git by the next reader.
 
 ## The published site went 15 commits stale, and three causes did it (2026-09-02)
 

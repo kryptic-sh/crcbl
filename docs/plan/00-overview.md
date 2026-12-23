@@ -161,6 +161,9 @@ Cross-cutting topic docs (identity, no ordering implied):
 | 59    | [59-tessellation.md](59-tessellation.md)                                                    | Tessellation: displacement baked into clusters, patterns diced at run time |
 | 60    | [60-profiler.md](60-profiler.md)                                                            | The profiler: CPU, GPU and driver counters, captures, comparison, viewers  |
 | 61    | [61-image-without-crates.md](61-image-without-crates.md)                                    | crcbl-image as its own code: PNG in-house, text stack a separate call      |
+| 62    | [62-file-splits.md](62-file-splits.md)                                                      | Files into modules: the survey, the area order, names and checks           |
+| 63    | [63-file-splits-webgpu.md](63-file-splits-webgpu.md)                                        | The WebGPU area of topic 62: `crcbl-webgpu` and its JavaScript             |
+| 64    | [64-file-splits-render.md](64-file-splits-render.md)                                        | The Render area of topic 62: the render crates and their suites            |
 
 Sequencing is the [ROADMAP](ROADMAP.md)'s job: phases P0–P4A build the full
 engine base (window → render → sim → physics slice → UI slice → audio) before
