@@ -453,8 +453,6 @@ reach everything:
 - **`RandrLib` needs libxcb-randr 1.12 or newer (2016)**, because it resolves
   `xcb_randr_get_monitors`; an older library leaves the shell with one
   whole-screen monitor and `Connection` without RandR.
-- **`crcbl-x11/src/ffi.rs` keeps growing** with each extension; split it into
-  core and RandR modules as a move-only change.
 - **`Connection::set_reply_timeout` leaves three waits without a deadline.**
   `Connection::connect` (the setup and RandR's `QueryVersion`) runs before a
   timeout can be set; a connect-time timeout would need the setup read by hand

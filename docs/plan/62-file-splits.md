@@ -14,7 +14,7 @@ all of them. Each area has its own file; the table says which are written.
 | Render     | `crcbl-render`, `-frame`, `-shaders`, the render test suites    | [64-file-splits-render.md](64-file-splits-render.md)         |
 | Engine     | `crcbl`, `crcbl-app`, `-cli`, `-server`, `-client`              | [65-file-splits-engine.md](65-file-splits-engine.md)         |
 | Native GPU | `crcbl-hal`, `-vk`, `-mtl`, `-dx12`, `-dcomp`, the seam suite   | [66-file-splits-native-gpu.md](66-file-splits-native-gpu.md) |
-| Shell      | `crcbl-shell`, `-x11`, `-wayland` and their probes and scanner  | 67, not written yet                                          |
+| Shell      | `crcbl-shell`, `-x11`, `-wayland` and their probes and scanner  | [67-file-splits-shell.md](67-file-splits-shell.md)           |
 | Libraries  | the other crates: ui, scene, phys, input, image, sprite, and on | 68, not written yet                                          |
 | Apps       | `apps/`                                                         | 69, not written yet                                          |
 | Web and CI | the rest of `web/`, `.github/`, the rest of `tools/`            | 70, not written yet                                          |
@@ -63,7 +63,7 @@ lines are not listed.
 | Engine     |            8 |     25,128 | 17,507 |              4 |       5,026 |
 | Native GPU |           13 |     31,743 | 32,938 |             11 |      13,277 |
 | Shell      |           15 |     23,533 | 25,404 |             11 |      13,255 |
-| Libraries  |           10 |     20,062 |  7,445 |             19 |      22,392 |
+| Libraries  |            9 |     17,780 |  7,445 |             19 |      22,392 |
 | Apps       |           11 |     19,587 | 19,263 |             12 |      15,380 |
 | Web and CI |            2 |      4,489 | 11,995 |              1 |       1,396 |
 
@@ -151,32 +151,32 @@ read, so its verdicts, seams, long functions and names are open.
 | `crates/crcbl-dx12/src/adapter.rs`                 |      1,068 |    664 | Native GPU | leave: describing an adapter          |
 | `crates/crcbl-vk/src/adapter.rs`                   |      1,067 |    967 | Native GPU | leave; a cut (N24)                    |
 | `crates/crcbl-dx12/src/debug.rs`                   |      1,025 |    524 | Native GPU | leave: device error reports           |
-| `crates/crcbl-shell/tests/wayland_e2e.rs`          |          0 |  5,349 | Shell      | not written yet                       |
-| `crates/crcbl-shell/src/wayland/mod.rs`            |      5,156 |    632 | Shell      | not written yet                       |
-| `crates/crcbl-shell/tests/x11_e2e.rs`              |          0 |  4,567 | Shell      | not written yet                       |
-| `crates/crcbl-shell/tests/win32_e2e.rs`            |          0 |  4,027 | Shell      | not written yet                       |
-| `crates/crcbl-shell/src/win32/shell/tests.rs`      |          0 |  3,495 | Shell      | not written yet                       |
-| `crates/crcbl-shell/tests/appkit_session.rs`       |          0 |  3,149 | Shell      | not written yet                       |
-| `crates/crcbl-x11/src/ffi.rs`                      |      2,805 |     97 | Shell      | not written yet                       |
-| `crates/crcbl-shell/src/win32/shell.rs`            |      2,372 |      0 | Shell      | not written yet                       |
-| `crates/crcbl-shell/src/headless.rs`               |      2,345 |  2,021 | Shell      | not written yet                       |
-| `crates/crcbl-shell/src/win32/ffi.rs`              |      2,147 |    506 | Shell      | not written yet                       |
-| `crates/crcbl-shell/src/appkit/shell.rs`           |      2,108 |    281 | Shell      | not written yet                       |
-| `crates/crcbl-shell/src/x11/e2e.rs`                |      1,931 |      0 | Shell      | not written yet                       |
-| `crates/crcbl-shell/src/wayland/e2e.rs`            |      1,564 |      0 | Shell      | not written yet                       |
-| `crates/crcbl-shell/src/web/mod.rs`                |      1,554 |  1,161 | Shell      | not written yet                       |
-| `crates/crcbl-shell/src/appkit/view.rs`            |      1,551 |    119 | Shell      | not written yet                       |
-| `crates/crcbl-x11/src/randr.rs`                    |      1,383 |     57 | Shell      | not written yet                       |
-| `crates/crcbl-x11/src/connection.rs`               |      1,378 |    254 | Shell      | not written yet                       |
-| `crates/crcbl-shell/src/win32/proc.rs`             |      1,338 |    463 | Shell      | not written yet                       |
-| `crates/crcbl-shell/src/appkit/window.rs`          |      1,290 |     74 | Shell      | not written yet                       |
-| `crates/crcbl-shell/src/lib.rs`                    |      1,276 |      0 | Shell      | not written yet                       |
-| `crates/crcbl-shell/src/x11/mod.rs`                |      1,177 |    115 | Shell      | not written yet                       |
-| `crates/crcbl-shell/src/x11/shell.rs`              |      1,170 |      0 | Shell      | not written yet                       |
-| `crates/crcbl-shell/src/win32/input.rs`            |      1,107 |      0 | Shell      | not written yet                       |
-| `crates/crcbl-shell/src/appkit/ffi.rs`             |      1,054 |      0 | Shell      | not written yet                       |
-| `crates/crcbl-shell/src/linux/xkb.rs`              |      1,047 |    217 | Shell      | not written yet                       |
-| `crates/crcbl-shell/src/appkit/session_support.rs` |      1,035 |      0 | Shell      | not written yet                       |
+| `crates/crcbl-shell/tests/wayland_e2e.rs`          |          0 |  5,349 | Shell      | by subject (S20)                      |
+| `crates/crcbl-shell/src/wayland/mod.rs`            |      5,156 |    632 | Shell      | modules (S7)                          |
+| `crates/crcbl-shell/tests/x11_e2e.rs`              |          0 |  4,567 | Shell      | by subject (S21)                      |
+| `crates/crcbl-shell/tests/win32_e2e.rs`            |          0 |  4,027 | Shell      | by subject (S22)                      |
+| `crates/crcbl-shell/src/win32/shell/tests.rs`      |          0 |  3,495 | Shell      | by subject (S13)                      |
+| `crates/crcbl-shell/tests/appkit_session.rs`       |          0 |  3,149 | Shell      | by subject (S23)                      |
+| `crates/crcbl-x11/src/ffi.rs`                      |      2,805 |     97 | Shell      | split (S3)                            |
+| `crates/crcbl-shell/src/win32/shell.rs`            |      2,372 |      0 | Shell      | split (S12)                           |
+| `crates/crcbl-shell/src/headless.rs`               |      2,345 |  2,021 | Shell      | tests out, split (S10)                |
+| `crates/crcbl-shell/src/win32/ffi.rs`              |      2,147 |    506 | Shell      | split (S11)                           |
+| `crates/crcbl-shell/src/appkit/shell.rs`           |      2,108 |    281 | Shell      | tests out, split (S16)                |
+| `crates/crcbl-shell/src/x11/e2e.rs`                |      1,931 |      0 | Shell      | split (S6)                            |
+| `crates/crcbl-shell/src/wayland/e2e.rs`            |      1,564 |      0 | Shell      | split (S8)                            |
+| `crates/crcbl-shell/src/web/mod.rs`                |      1,554 |  1,161 | Shell      | tests out, `shim` (S2)                |
+| `crates/crcbl-shell/src/appkit/view.rs`            |      1,551 |    119 | Shell      | split (S17)                           |
+| `crates/crcbl-x11/src/randr.rs`                    |      1,383 |     57 | Shell      | leave: one extension                  |
+| `crates/crcbl-x11/src/connection.rs`               |      1,378 |    254 | Shell      | errors out (S4)                       |
+| `crates/crcbl-shell/src/win32/proc.rs`             |      1,338 |    463 | Shell      | split (S14)                           |
+| `crates/crcbl-shell/src/appkit/window.rs`          |      1,290 |     74 | Shell      | split (S18)                           |
+| `crates/crcbl-shell/src/lib.rs`                    |      1,276 |      0 | Shell      | leave: the `Shell` trait              |
+| `crates/crcbl-shell/src/x11/mod.rs`                |      1,177 |    115 | Shell      | split (S5)                            |
+| `crates/crcbl-shell/src/x11/shell.rs`              |      1,170 |      0 | Shell      | leave: the seam impl; a cut (S5)      |
+| `crates/crcbl-shell/src/win32/input.rs`            |      1,107 |      0 | Shell      | split (S15)                           |
+| `crates/crcbl-shell/src/appkit/ffi.rs`             |      1,054 |      0 | Shell      | leave: one set of bindings            |
+| `crates/crcbl-shell/src/linux/xkb.rs`              |      1,047 |    217 | Shell      | loading out (S9)                      |
+| `crates/crcbl-shell/src/appkit/session_support.rs` |      1,035 |      0 | Shell      | leave: one job                        |
 | `crates/crcbl-ui/src/menu.rs`                      |      2,661 |  2,483 | Libraries  | not written yet                       |
 | `crates/crcbl-phys/src/world.rs`                   |      2,472 |  1,484 | Libraries  | not written yet                       |
 | `crates/crcbl-steam/src/testing.rs`                |      2,282 |      0 | Libraries  | not written yet                       |
@@ -250,7 +250,7 @@ One area at a time, one writer in the repository at a time.
    silently").
 5. **Shell.** Five commits touched its large files in the month before this
    plan. Start when that settles.
-6. **Libraries.** Ten separate files; any can go alone.
+6. **Libraries.** Nine separate files past a limit; any can go alone.
 7. **Apps.** Nothing depends on them.
 8. **Web and CI.** Last: `ci.yml` had ten commits in that month, and a workflow
    change can only be proven by running it.
@@ -268,9 +268,9 @@ unknown; the Vulkan SDK action bump (49) edits `ci.yml`. None touches the WebGPU
 area.
 
 Backlog notes each writer folds in: Native GPU's notes are in plan 66, and the
-DX3 one is deleted from the backlog; Shell has the `ffi.rs` note under
-_`crcbl-x11`: what the dsplr slice left_; Engine's note is folded into plan 65;
-Web and CI has the note that `browser-e2e.mjs` has outgrown one file; Render has
+DX3 one is deleted from the backlog; Shell's `ffi.rs` note is folded into plan
+67 and deleted from the backlog; Engine's note is folded into plan 65; Web and
+CI has the note that `browser-e2e.mjs` has outgrown one file; Render has
 `mesh.slang`: can each build of it still be followed through its conditionals,
 and if not, what split works without `#include`?
 
@@ -302,8 +302,8 @@ other tools set: the scripts stop reading them and do not refuse them. The two
 | `CI_USER_HOME`        | `CRCBL_CI_USER_HOME`            | `ci.yml`                | Web and CI |
 
 The expected-failure lists are already read under prefixed names. The `HYPR_*`
-and `SWAY_*` variables of the compositor scripts pass between sourced files; the
-Shell writer checks which of them are exported.
+and `SWAY_*` variables of the compositor scripts pass between sourced files and
+none is exported (plan 67), so none is renamed.
 
 ### CLI flags
 
@@ -331,6 +331,7 @@ Counted at `4636a2e4`. Each area fixes its own share, after its moves.
 | `#[allow]` attributes with no `reason`, of 264                            |   252 | a read of each attribute's whole text; `git grep '\[allow('` finds them |
 | `.unwrap()` in production lines, not audited for input                    |   141 | the survey's test-block rule                                            |
 | `fn get_…` in `src/`                                                      |    35 | `git grep -E '\bfn get_[a-z]' -- 'crates/*/src/*.rs' 'apps/*/src/*.rs'` |
+| Hand-written `impl Error` outside test code, in `crates/*/src`            |    94 | `impl … Error for` lines, less the one in a test module                 |
 
 - The eight lints are `or_fun_call`, `unused_peekable` (both `deny`),
   `assigning_clones`, `format_push_string`, `manual_let_else`, `map_unwrap_or`,
@@ -342,6 +343,21 @@ Counted at `4636a2e4`. Each area fixes its own share, after its moves.
   with relative include paths. In `crcbl-image`'s `webp`, `crcbl-shell`'s `web`
   and `crcbl-ui`'s `font` they lose one level; in `crcbl-ui`'s `style`,
   `include_str!("default.css")` becomes `"style/default.css"`.
+- `AGENTS.md` asks every error type to derive `crcbl_error::Error`. The 94
+  hand-written impls are in `crcbl` (18), `crcbl-input` (8), `crcbl-ui` (7),
+  `crcbl-anim` (6), `crcbl-phys` (5), `crcbl-sprite` (5), `crcbl-core`,
+  `crcbl-shaders` and `crcbl-x11` (4 each), `crcbl-app`, `-audio`, `-client`,
+  `-net`, `-server`, `-vfx` and `-wl-scanner` (3 each), `crcbl-console`, `-ecs`
+  and `-wayland` (2 each), and `crcbl-golden`, `-jobs`, `-mixer`, `-ragdoll`,
+  `-rand` and `-store` (1 each). The apps hold 20 more. No area's slices convert
+  them: it is one change of its own, after the last area's moves. Users see no
+  change to variants, fields or `From`. The impls of `crcbl-x11`,
+  `crcbl-wayland` and `crcbl-wl-scanner` leave `source()` at `None`, and it
+  stays so only if no field is marked: `#[from]` or `#[source]` alone would
+  print the inner text twice in a chain where `Display` already includes it. So
+  `Error::Connection`, `Error::Protocol` and `ScanError::Xml` take
+  `#[error(transparent)]`, and the `error` field of `ConnectError::Failed` stays
+  unmarked. The other crates' `source()` methods were not read.
 - No `static mut`, `once_cell` or `lazy_static` was found, and no third-party
   error crate.
 
@@ -393,3 +409,11 @@ Each area file lists its own. For the whole work:
 3. **Refuse the old environment names?** Recommended: `SITE_DIR` and
    `THREADED_*` for one release, since a silently ignored one gives a passing
    run of the wrong site; `PORT` and `PROFILE` not.
+4. **Do `crcbl-x11`, `crcbl-wayland` and `crcbl-wl-scanner` take `crcbl_error`,
+   or does the rule get an exception for them?** Their manifests say they have
+   no dependencies on purpose. `crcbl-error` is a proc macro that depends on
+   `syn`, `quote` and `proc-macro2`, and adds nothing at run time. dsplr's lock
+   file already holds all three, but `crcbl-error` itself is new to it.
+   `crcbl-shell` already depends on `crcbl-error`, yet its build script, which
+   runs the scanner, would then wait for `syn` (unmeasured). Recommended: take
+   it, and reword the three manifest comments.
