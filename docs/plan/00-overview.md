@@ -167,6 +167,7 @@ Cross-cutting topic docs (identity, no ordering implied):
 | 65    | [65-file-splits-engine.md](65-file-splits-engine.md)                                        | The Engine area of topic 62: engine, app, CLI, server and client crates    |
 | 66    | [66-file-splits-native-gpu.md](66-file-splits-native-gpu.md)                                | The Native GPU area of topic 62: the HAL, native backends and seam suite   |
 | 67    | [67-file-splits-shell.md](67-file-splits-shell.md)                                          | The Shell area of topic 62: the windowing crates and both Linux bindings   |
+| 68    | [68-file-splits-libraries.md](68-file-splits-libraries.md)                                  | The Libraries area of topic 62: the crates no other area holds             |
 
 Sequencing is the [ROADMAP](ROADMAP.md)'s job: phases P0–P4A build the full
 engine base (window → render → sim → physics slice → UI slice → audio) before

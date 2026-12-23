@@ -15,7 +15,7 @@ all of them. Each area has its own file; the table says which are written.
 | Engine     | `crcbl`, `crcbl-app`, `-cli`, `-server`, `-client`              | [65-file-splits-engine.md](65-file-splits-engine.md)         |
 | Native GPU | `crcbl-hal`, `-vk`, `-mtl`, `-dx12`, `-dcomp`, the seam suite   | [66-file-splits-native-gpu.md](66-file-splits-native-gpu.md) |
 | Shell      | `crcbl-shell`, `-x11`, `-wayland` and their probes and scanner  | [67-file-splits-shell.md](67-file-splits-shell.md)           |
-| Libraries  | the other crates: ui, scene, phys, input, image, sprite, and on | 68, not written yet                                          |
+| Libraries  | the other crates: ui, scene, phys, input, image, sprite, and on | [68-file-splits-libraries.md](68-file-splits-libraries.md)   |
 | Apps       | `apps/`                                                         | 69, not written yet                                          |
 | Web and CI | the rest of `web/`, `.github/`, the rest of `tools/`            | 70, not written yet                                          |
 
@@ -45,13 +45,13 @@ and planned on its own, in the one file.
 
 Measured on 2026-12-23 at `4636a2e4`, over tracked files. For Rust, an inline
 `#[cfg(test)]` module and every file that is only compiled for tests count as
-tests; the tree holds 657,344 production and 618,622 test lines of Rust. For
+tests; the tree holds 653,099 production and 622,867 test lines of Rust. For
 JavaScript, the Node and browser checks under `web/tools/` count as tests.
 Shader bodies are exempt from the limits, and generated shader artifacts are
 left out.
 
 The table lists every file past a limit (over 1,500 production or 3,000 test
-lines) and every other file over 1,000 production lines: 86 past a limit, 79 of
+lines) and every other file over 1,000 production lines: 85 past a limit, 78 of
 them Rust, and 72 more to check for a second responsibility. A file of the
 second kind is split only if it has one. Test scripts and test files under 3,000
 lines are not listed.
@@ -177,35 +177,34 @@ read, so its verdicts, seams, long functions and names are open.
 | `crates/crcbl-shell/src/appkit/ffi.rs`             |      1,054 |      0 | Shell      | leave: one set of bindings            |
 | `crates/crcbl-shell/src/linux/xkb.rs`              |      1,047 |    217 | Shell      | loading out (S9)                      |
 | `crates/crcbl-shell/src/appkit/session_support.rs` |      1,035 |      0 | Shell      | leave: one job                        |
-| `crates/crcbl-ui/src/menu.rs`                      |      2,661 |  2,483 | Libraries  | not written yet                       |
-| `crates/crcbl-phys/src/world.rs`                   |      2,472 |  1,484 | Libraries  | not written yet                       |
-| `crates/crcbl-steam/src/testing.rs`                |      2,282 |      0 | Libraries  | not written yet                       |
-| `crates/crcbl-ui/src/draw_list.rs`                 |      2,124 |      0 | Libraries  | not written yet                       |
-| `crates/crcbl-scene/src/gltf_import.rs`            |      1,944 |      0 | Libraries  | not written yet                       |
-| `crates/crcbl-phys/src/system.rs`                  |      1,834 |  1,353 | Libraries  | not written yet                       |
-| `crates/crcbl-input/src/lib.rs`                    |      1,811 |  1,541 | Libraries  | not written yet                       |
-| `crates/crcbl-image/src/svg/render.rs`             |      1,715 |      0 | Libraries  | not written yet                       |
-| `crates/crcbl-ui/src/tree/mod.rs`                  |      1,655 |      0 | Libraries  | not written yet                       |
-| `crates/crcbl-steam/src/ffi/structs.rs`            |      1,564 |    584 | Libraries  | not written yet                       |
-| `crates/crcbl-image/src/jpeg.rs`                   |      1,442 |  1,144 | Libraries  | not written yet                       |
-| `crates/crcbl-scene/src/gltf_render.rs`            |      1,339 |  1,431 | Libraries  | not written yet                       |
-| `crates/crcbl-phys/src/character.rs`               |      1,421 |    841 | Libraries  | not written yet                       |
-| `crates/crcbl-phys/src/contact/mod.rs`             |      1,365 |      0 | Libraries  | not written yet                       |
-| `crates/crcbl-scene/src/scn.rs`                    |      1,324 |      0 | Libraries  | not written yet                       |
-| `crates/crcbl-ui/src/style/property.rs`            |      1,299 |    718 | Libraries  | not written yet                       |
-| `crates/crcbl-audio/src/mixer.rs`                  |      1,184 |  1,288 | Libraries  | not written yet                       |
-| `crates/crcbl-net/src/delta.rs`                    |      1,066 |  1,250 | Libraries  | not written yet                       |
-| `crates/crcbl-core/src/log.rs`                     |      1,208 |    503 | Libraries  | not written yet                       |
-| `crates/crcbl-ui/src/tree/focus/mod.rs`            |      1,144 |      0 | Libraries  | not written yet                       |
-| `crates/crcbl-steam/src/callbacks.rs`              |      1,131 |    277 | Libraries  | not written yet                       |
-| `crates/crcbl-phys/src/broadphase.rs`              |      1,119 |    685 | Libraries  | not written yet                       |
-| `crates/crcbl-store/src/web/opfs.rs`               |      1,114 |    571 | Libraries  | not written yet                       |
-| `crates/crcbl-ui/src/grid_drag/mod.rs`             |      1,080 |      0 | Libraries  | not written yet                       |
-| `crates/crcbl-ui/src/console/panel.rs`             |      1,065 |      0 | Libraries  | not written yet                       |
-| `crates/crcbl-ui/src/font/mod.rs`                  |      1,041 |    143 | Libraries  | not written yet                       |
-| `crates/crcbl-phys/src/contact/joint/mod.rs`       |      1,030 |    125 | Libraries  | not written yet                       |
-| `crates/crcbl-steam/src/ffi/manifest.rs`           |      1,016 |     59 | Libraries  | not written yet                       |
-| `crates/crcbl-phys/src/contact/solver.rs`          |      1,004 |     70 | Libraries  | not written yet                       |
+| `crates/crcbl-ui/src/menu.rs`                      |      2,661 |  2,483 | Libraries  | split                                 |
+| `crates/crcbl-phys/src/world.rs`                   |      2,472 |  1,484 | Libraries  | split                                 |
+| `crates/crcbl-ui/src/draw_list.rs`                 |      2,124 |      0 | Libraries  | split                                 |
+| `crates/crcbl-scene/src/gltf_import.rs`            |      1,944 |      0 | Libraries  | split                                 |
+| `crates/crcbl-phys/src/system.rs`                  |      1,834 |  1,353 | Libraries  | split                                 |
+| `crates/crcbl-input/src/lib.rs`                    |      1,811 |  1,541 | Libraries  | split                                 |
+| `crates/crcbl-image/src/svg/render.rs`             |      1,715 |      0 | Libraries  | split                                 |
+| `crates/crcbl-ui/src/tree/mod.rs`                  |      1,655 |      0 | Libraries  | split                                 |
+| `crates/crcbl-steam/src/ffi/structs.rs`            |      1,564 |    584 | Libraries  | leave: a declarative list             |
+| `crates/crcbl-image/src/jpeg.rs`                   |      1,442 |  1,144 | Libraries  | split                                 |
+| `crates/crcbl-scene/src/gltf_render.rs`            |      1,339 |  1,431 | Libraries  | split                                 |
+| `crates/crcbl-phys/src/character.rs`               |      1,421 |    841 | Libraries  | split                                 |
+| `crates/crcbl-phys/src/contact/mod.rs`             |      1,365 |      0 | Libraries  | split                                 |
+| `crates/crcbl-scene/src/scn.rs`                    |      1,324 |      0 | Libraries  | split                                 |
+| `crates/crcbl-ui/src/style/property.rs`            |      1,299 |    718 | Libraries  | split                                 |
+| `crates/crcbl-audio/src/mixer.rs`                  |      1,184 |  1,288 | Libraries  | split                                 |
+| `crates/crcbl-net/src/delta.rs`                    |      1,066 |  1,250 | Libraries  | split                                 |
+| `crates/crcbl-core/src/log.rs`                     |      1,208 |    503 | Libraries  | split                                 |
+| `crates/crcbl-ui/src/tree/focus/mod.rs`            |      1,144 |      0 | Libraries  | split                                 |
+| `crates/crcbl-steam/src/callbacks.rs`              |      1,131 |    277 | Libraries  | leave: one table                      |
+| `crates/crcbl-phys/src/broadphase.rs`              |      1,119 |    685 | Libraries  | leave: one BVH                        |
+| `crates/crcbl-store/src/web/opfs.rs`               |      1,114 |    571 | Libraries  | split                                 |
+| `crates/crcbl-ui/src/grid_drag/mod.rs`             |      1,080 |      0 | Libraries  | split                                 |
+| `crates/crcbl-ui/src/console/panel.rs`             |      1,065 |      0 | Libraries  | split                                 |
+| `crates/crcbl-ui/src/font/mod.rs`                  |      1,041 |    143 | Libraries  | split                                 |
+| `crates/crcbl-phys/src/contact/joint/mod.rs`       |      1,030 |    125 | Libraries  | split                                 |
+| `crates/crcbl-steam/src/ffi/manifest.rs`           |      1,016 |     59 | Libraries  | leave: a declarative list             |
+| `crates/crcbl-phys/src/contact/solver.rs`          |      1,004 |     70 | Libraries  | leave: one solver                     |
 | `apps/horde/src/game/tests.rs`                     |          0 |  4,490 | Apps       | not written yet                       |
 | `apps/horde/src/game.rs`                           |      4,143 |      0 | Apps       | not written yet                       |
 | `apps/sundial/tests/golden.rs`                     |          0 |  4,047 | Apps       | not written yet                       |
@@ -250,7 +249,8 @@ One area at a time, one writer in the repository at a time.
    silently").
 5. **Shell.** Five commits touched its large files in the month before this
    plan. Start when that settles.
-6. **Libraries.** Nine separate files past a limit; any can go alone.
+6. **Libraries.** Nine files past a limit, eight of them to split; any can go
+   alone.
 7. **Apps.** Nothing depends on them.
 8. **Web and CI.** Last: `ci.yml` had ten commits in that month, and a workflow
    change can only be proven by running it.
@@ -329,7 +329,7 @@ Counted at `4636a2e4`. Each area fixes its own share, after its moves.
 | Shared clippy lints not in `[workspace.lints.clippy]`                     |     8 | read of the root `Cargo.toml`                                           |
 | `mod.rs` files under `src/`, beside files that sit as `x.rs` next to `x/` |    31 | `git ls-files 'crates/*/src/*mod.rs' 'apps/*/src/*mod.rs'`              |
 | `#[allow]` attributes with no `reason`, of 264                            |   252 | a read of each attribute's whole text; `git grep '\[allow('` finds them |
-| `.unwrap()` in production lines, not audited for input                    |   141 | the survey's test-block rule                                            |
+| `.unwrap()` in production lines, not audited for input                    |    78 | the survey's test-block rule                                            |
 | `fn get_…` in `src/`                                                      |    35 | `git grep -E '\bfn get_[a-z]' -- 'crates/*/src/*.rs' 'apps/*/src/*.rs'` |
 | Hand-written `impl Error` outside test code, in `crates/*/src`            |    94 | `impl … Error for` lines, less the one in a test module                 |
 
