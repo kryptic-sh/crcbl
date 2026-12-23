@@ -7,9 +7,8 @@ did not, and why. Delete an entry when it ships — `git log` is the history.
 
 `ci.yml` now uses `kryptic-sh/actions` v0.9.0, pinned by commit, for the GitHub
 release, the dependency checks, the toolchain of the Linux check jobs and the
-AUR, Homebrew and Scoop channels. Nothing below has run: the workflow was edited
-and checked statically only, so the first push to main (`rehearse-release`) and
-the next tag are its tests.
+AUR, Homebrew and Scoop channels. v0.23.0 was the first release through them
+(run 51227357851), and every channel was checked by hand.
 
 - **The owner's step: put the publish secrets in the `release` environment.**
   The environment exists, with a `v*` tag policy and no secrets. Run
