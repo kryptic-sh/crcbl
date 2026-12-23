@@ -169,6 +169,7 @@ Cross-cutting topic docs (identity, no ordering implied):
 | 67    | [67-file-splits-shell.md](67-file-splits-shell.md)                                          | The Shell area of topic 62: the windowing crates and both Linux bindings   |
 | 68    | [68-file-splits-libraries.md](68-file-splits-libraries.md)                                  | The Libraries area of topic 62: the crates no other area holds             |
 | 69    | [69-file-splits-apps.md](69-file-splits-apps.md)                                            | The Apps area of topic 62: demos, the editor, the viewer and the sandbox   |
+| 70    | [70-file-splits-web-and-ci.md](70-file-splits-web-and-ci.md)                                | The Web and CI area of topic 62: web pages and gates, workflows, scripts   |
 
 Sequencing is the [ROADMAP](ROADMAP.md)'s job: phases P0–P4A build the full
 engine base (window → render → sim → physics slice → UI slice → audio) before

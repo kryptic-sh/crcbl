@@ -6,7 +6,7 @@ size", "Finding a seam", "Splitting is a move", "Naming" and "Rust".
 
 The work is too large for one writer, so it is planned area by area. This file
 is the frame: what is measured, how the areas are ordered, and what holds for
-all of them. Each area has its own file; the table says which are written.
+all of them. Each area has its own file.
 
 | Area       | Holds                                                           | Plan                                                         |
 | ---------- | --------------------------------------------------------------- | ------------------------------------------------------------ |
@@ -17,7 +17,7 @@ all of them. Each area has its own file; the table says which are written.
 | Shell      | `crcbl-shell`, `-x11`, `-wayland` and their probes and scanner  | [67-file-splits-shell.md](67-file-splits-shell.md)           |
 | Libraries  | the other crates: ui, scene, phys, input, image, sprite, and on | [68-file-splits-libraries.md](68-file-splits-libraries.md)   |
 | Apps       | `apps/`                                                         | [69-file-splits-apps.md](69-file-splits-apps.md)             |
-| Web and CI | the rest of `web/`, `.github/`, the rest of `tools/`            | 70, not written yet                                          |
+| Web and CI | the rest of `web/`, `.github/`, the rest of `tools/`            | [70-file-splits-web-and-ci.md](70-file-splits-web-and-ci.md) |
 
 Libraries is not one thing to understand: each crate there is its own part, read
 and planned on its own, in the one file.
@@ -69,8 +69,8 @@ lines are not listed.
 
 The line columns count the files past a limit, not the whole area.
 
-For an area that is not written, the figures are all that is known: no file was
-read, so its verdicts, seams, long functions and names are open.
+The verdicts come from the area files, which read the code; their seams, long
+functions and names are there.
 
 | File                                               | Production |  Tests | Area       | Verdict                               |
 | -------------------------------------------------- | ---------: | -----: | ---------- | ------------------------------------- |
@@ -228,9 +228,9 @@ read, so its verdicts, seams, long functions and names are open.
 | `apps/tumble/src/bridge.rs`                        |      1,087 |    114 | Apps       | leave: one room                       |
 | `apps/lantern/src/gpu.rs`                          |      1,019 |    387 | Apps       | leave: one GPU bundle                 |
 | `apps/breach/src/app.rs`                           |      1,017 |    897 | Apps       | leave: one hosted game                |
-| `web/tools/browser-e2e.mjs`                        |          0 | 11,995 | Web and CI | not written yet                       |
-| `.github/workflows/ci.yml`                         |      4,489 |      0 | Web and CI | not written yet                       |
-| `.github/workflows/pages.yml`                      |      1,396 |      0 | Web and CI | not written yet                       |
+| `web/tools/browser-e2e.mjs`                        |          0 | 11,995 | Web and CI | by group and feature (C3 to C13)      |
+| `.github/workflows/ci.yml`                         |      4,489 |      0 | Web and CI | leave: one job graph (C7, C8)         |
+| `.github/workflows/pages.yml`                      |      1,396 |      0 | Web and CI | verification out (C2)                 |
 
 ## Order of the areas
 
@@ -271,9 +271,10 @@ area.
 Backlog notes each writer folds in: Native GPU's notes are in plan 66, and the
 DX3 one is deleted from the backlog; Shell's `ffi.rs` note is folded into plan
 67 and deleted from the backlog; Engine's note is folded into plan 65; Web and
-CI has the note that `browser-e2e.mjs` has outgrown one file; Render has
-`mesh.slang`: can each build of it still be followed through its conditionals,
-and if not, what split works without `#include`?
+CI's note that `browser-e2e.mjs` had outgrown one file is folded into plan 70
+and deleted from the backlog; Render has `mesh.slang`: can each build of it
+still be followed through its conditionals, and if not, what split works without
+`#include`?
 
 ## Names across the repository
 

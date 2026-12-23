@@ -19,6 +19,31 @@ plan 63, not fixed there:
   [plan 63](plan/63-file-splits-webgpu.md) deletes this enum, and the comment
   with it.
 
+## Four CI gaps found while planning the Web and CI splits (2026-12-23)
+
+Found by reading; none reproduced or fixed.
+
+- **A failed `audit` or `win32-ime` job opens no issue.** The `report` job of
+  `.github/workflows/cron.yml` needs only `deny` and `miri`, so a scheduled
+  failure of the other two is silent, which is what that job exists to prevent.
+  The text of the issue it opens also names only `cargo-deny` and miri.
+- **`apt-packages` can be cut off before its last retry.** With a restored
+  archive its timeouts add up to 600 s, past the 8-minute cap on the step that
+  calls it in `linux`, `decoder-fuzz`, `svg-corpus`, `package`, `build` and
+  `pages.yml`'s `render-harness`. The comment in
+  `.github/actions/apt-packages/action.yml` says no caller is capped that low,
+  and its error message names a budget of 450 s. The callers capped at 10
+  minutes have no margin either.
+- **`run-metal-stage-link.sh` cannot pass with the pinned compiler.**
+  `crates/crcbl-shaders/tests/run-metal-stage-link.sh` requires `slangc` 2026.14
+  exactly, while `compile-shaders.sh` and CI pin 2026.18.2. No workflow or
+  script runs it.
+- **`tools/check-browser-gate-demos.sh` counts a job that never runs.** It wants
+  a `--headless` step per demo in `pages.yml`, and every such step is in
+  `probe-macos`, which is `if: false`. It passes, and says each demo is run by
+  both browser-gate jobs. The fix is to say which job is disabled; slice C2 of
+  [plan 70](plan/70-file-splits-web-and-ci.md) edits the script and makes it.
+
 ## The JavaScript syntax check cannot fail (2026-12-23)
 
 The "Syntax-check the shim" step of `.github/workflows/pages.yml` runs
@@ -58,17 +83,12 @@ byte sizes and leaves this one: comments in `mesh.slang` and `grass.slang` name
 it, and a comment edit changes their source hashes. Rename it in the next change
 that edits both shaders and rebuilds their artifacts.
 
-## Write a refactor plan: file sizes, seams and names (asked by the owner, 2026-12-23)
+## Refactor by file: planned, not started (asked by the owner, 2026-12-23)
 
-**Partly written, 2026-12-23.** The frame is
-[62-file-splits](plan/62-file-splits.md): the survey with every file and its
-area, the order of the areas, the repository-wide names and the counted idiom
-findings. The table there says which areas are written. The rest follow one at a
-time, under the numbers it gives them. No split starts before the plan is
-reviewed and the owner says so.
-
-What each of those files holds, and the backlog notes each area folds in, are in
-the frame.
+Every area has a plan. [62-file-splits](plan/62-file-splits.md) is the frame,
+with the survey, the order of the areas and the repository-wide names; files 63
+to 70 plan one area each. Nothing is split yet, and nothing starts before the
+plans are reviewed and the owner says so.
 
 ## The shared release actions: what is left, and what changed (2026-12-14)
 
@@ -121,7 +141,7 @@ AUR, Homebrew and Scoop channels. v0.23.0 was the first release through them
   action cannot save its cache on main only, which this file's `rust-cache`
   comments say a 10 GB cache limit requires), and every job's own toolchain
   setup outside the check jobs. Moving the e2e, GPU, coverage and fuzz jobs to
-  `rust-setup` is a change of its own.
+  `rust-setup` is slice C8 of [plan 70](plan/70-file-splits-web-and-ci.md).
 - **`CI result` (job `ci-result`) is the verdict to require on a pull request.**
   It needs every check job and not the tag-only publish jobs, so a new check job
   has to be added to its `needs`, to `github-release` and to
@@ -30290,7 +30310,8 @@ with `cancel-in-progress: false`, leaving `pages.yml` a fast deploy pipeline
 whose cancellation applies to the deploy alone; the repo already has this shape
 in `cron.yml` for `miri`. Precedent: separating a publish pipeline from its
 verification pipeline is what every project does once a burst of pushes starts
-cancelling the checks. Work: not done — `pages.yml` still sets
+cancelling the checks. Work: not done, and it is slice C2 of
+[plan 70](plan/70-file-splits-web-and-ci.md). `pages.yml` still sets
 `cancel-in-progress` at the workflow level and there is no separate verification
 workflow. The measurement that sharpened the choice, the three-hour Windows leg
 that is fixed, and the four options are in docs/notes/ci.md under the same
@@ -34674,10 +34695,6 @@ docs/notes/browser.md under the same heading.
   `pointercancel` and scrolls the page 233px, and all three are asserted. But it
   proves Chromium's gesture recogniser honours the rule, not a real phone's.
   **Nothing here has run on a phone.**
-- **`web/tools/browser-e2e.mjs` has outgrown one file.** Group F is
-  self-contained apart from `check`/`evaluate`/`until`/`hud`, so the seam is
-  obvious; splitting it means handing a driver's closures to a module. Worth
-  doing, not done.
 - **The paddle is read out of the rendered frame, not the HUD.** Breakout's HUD
   carries `Ball x` and `reset_ball` pins the ball while it is unlaunched, so no
   logged value moves with the paddle; the check counts blue pixels in the bottom
