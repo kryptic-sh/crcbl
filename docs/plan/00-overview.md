@@ -164,6 +164,8 @@ Cross-cutting topic docs (identity, no ordering implied):
 | 62    | [62-file-splits.md](62-file-splits.md)                                                      | Files into modules: the survey, the area order, names and checks           |
 | 63    | [63-file-splits-webgpu.md](63-file-splits-webgpu.md)                                        | The WebGPU area of topic 62: `crcbl-webgpu` and its JavaScript             |
 | 64    | [64-file-splits-render.md](64-file-splits-render.md)                                        | The Render area of topic 62: the render crates and their suites            |
+| 65    | [65-file-splits-engine.md](65-file-splits-engine.md)                                        | The Engine area of topic 62: engine, app, CLI, server and client crates    |
+| 66    | [66-file-splits-native-gpu.md](66-file-splits-native-gpu.md)                                | The Native GPU area of topic 62: the HAL, native backends and seam suite   |
 
 Sequencing is the [ROADMAP](ROADMAP.md)'s job: phases P0–P4A build the full
 engine base (window → render → sim → physics slice → UI slice → audio) before

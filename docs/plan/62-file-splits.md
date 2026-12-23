@@ -8,16 +8,16 @@ The work is too large for one writer, so it is planned area by area. This file
 is the frame: what is measured, how the areas are ordered, and what holds for
 all of them. Each area has its own file; the table says which are written.
 
-| Area       | Holds                                                           | Plan                                                 |
-| ---------- | --------------------------------------------------------------- | ---------------------------------------------------- |
-| WebGPU     | `crcbl-webgpu`, its JavaScript half and that half's Node checks | [63-file-splits-webgpu.md](63-file-splits-webgpu.md) |
-| Render     | `crcbl-render`, `-frame`, `-shaders`, the render test suites    | [64-file-splits-render.md](64-file-splits-render.md) |
-| Engine     | `crcbl`, `crcbl-app`, `-cli`, `-server`, `-client`              | 65, not written yet                                  |
-| Native GPU | `crcbl-hal`, `-vk`, `-mtl`, `-dx12`, `-dcomp`, the seam suite   | 66, not written yet                                  |
-| Shell      | `crcbl-shell`, `-x11`, `-wayland` and their probes and scanner  | 67, not written yet                                  |
-| Libraries  | the other crates: ui, scene, phys, input, image, sprite, and on | 68, not written yet                                  |
-| Apps       | `apps/`                                                         | 69, not written yet                                  |
-| Web and CI | the rest of `web/`, `.github/`, the rest of `tools/`            | 70, not written yet                                  |
+| Area       | Holds                                                           | Plan                                                         |
+| ---------- | --------------------------------------------------------------- | ------------------------------------------------------------ |
+| WebGPU     | `crcbl-webgpu`, its JavaScript half and that half's Node checks | [63-file-splits-webgpu.md](63-file-splits-webgpu.md)         |
+| Render     | `crcbl-render`, `-frame`, `-shaders`, the render test suites    | [64-file-splits-render.md](64-file-splits-render.md)         |
+| Engine     | `crcbl`, `crcbl-app`, `-cli`, `-server`, `-client`              | [65-file-splits-engine.md](65-file-splits-engine.md)         |
+| Native GPU | `crcbl-hal`, `-vk`, `-mtl`, `-dx12`, `-dcomp`, the seam suite   | [66-file-splits-native-gpu.md](66-file-splits-native-gpu.md) |
+| Shell      | `crcbl-shell`, `-x11`, `-wayland` and their probes and scanner  | 67, not written yet                                          |
+| Libraries  | the other crates: ui, scene, phys, input, image, sprite, and on | 68, not written yet                                          |
+| Apps       | `apps/`                                                         | 69, not written yet                                          |
+| Web and CI | the rest of `web/`, `.github/`, the rest of `tools/`            | 70, not written yet                                          |
 
 Libraries is not one thing to understand: each crate there is its own part, read
 and planned on its own, in the one file.
@@ -45,14 +45,14 @@ and planned on its own, in the one file.
 
 Measured on 2026-12-23 at `4636a2e4`, over tracked files. For Rust, an inline
 `#[cfg(test)]` module and every file that is only compiled for tests count as
-tests; the tree holds 659,425 production and 616,541 test lines of Rust. For
+tests; the tree holds 657,344 production and 618,622 test lines of Rust. For
 JavaScript, the Node and browser checks under `web/tools/` count as tests.
 Shader bodies are exempt from the limits, and generated shader artifacts are
 left out.
 
 The table lists every file past a limit (over 1,500 production or 3,000 test
 lines) and every other file over 1,000 production lines: 86 past a limit, 79 of
-them Rust, and 74 more to check for a second responsibility. A file of the
+them Rust, and 72 more to check for a second responsibility. A file of the
 second kind is split only if it has one. Test scripts and test files under 3,000
 lines are not listed.
 
@@ -61,9 +61,9 @@ lines are not listed.
 | WebGPU     |           13 |     39,307 | 32,022 |              2 |       2,226 |
 | Render     |           14 |     33,922 | 41,507 |             12 |      14,478 |
 | Engine     |            8 |     25,128 | 17,507 |              4 |       5,026 |
-| Native GPU |           13 |     32,268 | 32,413 |             12 |      14,330 |
+| Native GPU |           13 |     31,743 | 32,938 |             11 |      13,277 |
 | Shell      |           15 |     23,533 | 25,404 |             11 |      13,255 |
-| Libraries  |           10 |     20,062 |  7,445 |             20 |      23,876 |
+| Libraries  |           10 |     20,062 |  7,445 |             19 |      22,392 |
 | Apps       |           11 |     19,587 | 19,263 |             12 |      15,380 |
 | Web and CI |            2 |      4,489 | 11,995 |              1 |       1,396 |
 
@@ -115,43 +115,42 @@ read, so its verdicts, seams, long functions and names are open.
 | `crates/crcbl-render/src/volumetric.rs`            |      1,072 |      0 | Render     | leave: one pass                       |
 | `crates/crcbl-shaders/src/meshlet.rs`              |      1,069 |    730 | Render     | leave: small demo part                |
 | `crates/crcbl-shaders/src/ltc.rs`                  |      1,010 |    569 | Render     | `fit` (R24)                           |
-| `crates/crcbl/src/engine.rs`                       |      8,048 |  9,057 | Engine     | not written yet                       |
-| `crates/crcbl/src/screenshot.rs`                   |      7,862 |  1,033 | Engine     | not written yet                       |
-| `crates/crcbl-app/src/present/tests.rs`            |          0 |  3,062 | Engine     | not written yet                       |
-| `crates/crcbl-cli/tests/cli.rs`                    |          0 |  3,056 | Engine     | not written yet                       |
-| `crates/crcbl-app/src/present.rs`                  |      2,830 |      0 | Engine     | not written yet                       |
-| `crates/crcbl-cli/src/args.rs`                     |      2,641 |  1,299 | Engine     | not written yet                       |
-| `crates/crcbl/src/scene_edit.rs`                   |      2,022 |      0 | Engine     | not written yet                       |
-| `crates/crcbl-server/src/host.rs`                  |      1,725 |      0 | Engine     | not written yet                       |
-| `crates/crcbl-client/src/lib.rs`                   |      1,438 |  1,476 | Engine     | not written yet                       |
-| `crates/crcbl/src/debug_console.rs`                |      1,224 |    175 | Engine     | not written yet                       |
-| `crates/crcbl/src/web.rs`                          |      1,187 |    635 | Engine     | not written yet                       |
-| `crates/crcbl/src/registry.rs`                     |      1,177 |      0 | Engine     | not written yet                       |
-| `crates/crcbl-dx12/src/device.rs`                  |      5,220 |  9,961 | Native GPU | not written yet                       |
-| `crates/crcbl/tests/hal_seam_e2e.rs`               |          0 |  9,596 | Native GPU | not written yet                       |
-| `crates/crcbl-hal/src/null/tests.rs`               |          0 |  5,748 | Native GPU | not written yet                       |
-| `crates/crcbl-vk/src/device.rs`                    |      4,632 |    118 | Native GPU | not written yet                       |
-| `crates/crcbl-mtl/src/device.rs`                   |      3,925 |  3,928 | Native GPU | not written yet                       |
-| `crates/crcbl-mtl/src/command.rs`                  |      3,517 |    224 | Native GPU | not written yet                       |
-| `crates/crcbl-hal/src/null/mod.rs`                 |      3,434 |      0 | Native GPU | not written yet                       |
-| `crates/crcbl-dx12/src/command.rs`                 |      3,266 |     37 | Native GPU | not written yet                       |
-| `crates/crcbl-vk/src/command.rs`                   |      1,954 |     75 | Native GPU | not written yet                       |
-| `crates/crcbl-hal/src/null/record.rs`              |      1,725 |    332 | Native GPU | not written yet                       |
-| `crates/crcbl-mtl/src/binding.rs`                  |      1,514 |  1,649 | Native GPU | not written yet                       |
-| `crates/crcbl-hal/src/pipeline.rs`                 |      1,546 |    662 | Native GPU | not written yet                       |
-| `crates/crcbl-vk/src/pipeline.rs`                  |      1,535 |     83 | Native GPU | not written yet                       |
-| `crates/crcbl-vk/src/instance.rs`                  |      1,457 |    431 | Native GPU | not written yet                       |
-| `crates/crcbl-hal/src/device.rs`                   |      1,452 |    135 | Native GPU | not written yet                       |
-| `crates/crcbl-mtl/src/swapchain.rs`                |      1,244 |  1,293 | Native GPU | not written yet                       |
-| `crates/crcbl-mtl/src/pipeline.rs`                 |      1,291 |      0 | Native GPU | not written yet                       |
-| `crates/crcbl-hal/src/capability.rs`               |      1,239 |    680 | Native GPU | not written yet                       |
-| `crates/crcbl-dx12/src/pipeline.rs`                |      1,198 |    172 | Native GPU | not written yet                       |
-| `crates/crcbl-dx12/src/binding.rs`                 |      1,151 |    655 | Native GPU | not written yet                       |
-| `crates/crcbl-dx12/src/instance.rs`                |      1,085 |    906 | Native GPU | not written yet                       |
-| `crates/crcbl-dx12/src/adapter.rs`                 |      1,068 |    664 | Native GPU | not written yet                       |
-| `crates/crcbl-vk/src/adapter.rs`                   |      1,067 |    967 | Native GPU | not written yet                       |
-| `crates/crcbl-mtl/src/mesh_proof.rs`               |      1,053 |      0 | Native GPU | not written yet                       |
-| `crates/crcbl-dx12/src/debug.rs`                   |      1,025 |    524 | Native GPU | not written yet                       |
+| `crates/crcbl/src/engine.rs`                       |      8,048 |  9,057 | Engine     | tests out, modules (E2, E13)          |
+| `crates/crcbl/src/screenshot.rs`                   |      7,862 |  1,033 | Engine     | tests out, modules (E3, E14)          |
+| `crates/crcbl-app/src/present/tests.rs`            |          0 |  3,062 | Engine     | by subject (E4)                       |
+| `crates/crcbl-cli/tests/cli.rs`                    |          0 |  3,056 | Engine     | by command (E6)                       |
+| `crates/crcbl-app/src/present.rs`                  |      2,830 |      0 | Engine     | four modules (E4, E15)                |
+| `crates/crcbl-cli/src/args.rs`                     |      2,641 |  1,299 | Engine     | a module per command (E5)             |
+| `crates/crcbl/src/scene_edit.rs`                   |      2,022 |      0 | Engine     | five modules (E7)                     |
+| `crates/crcbl-server/src/host.rs`                  |      1,725 |      0 | Engine     | three modules (E8)                    |
+| `crates/crcbl-client/src/lib.rs`                   |      1,438 |  1,476 | Engine     | four modules (E9)                     |
+| `crates/crcbl/src/debug_console.rs`                |      1,224 |    175 | Engine     | `commands` (E10)                      |
+| `crates/crcbl/src/web.rs`                          |      1,187 |    635 | Engine     | `logger`, `exports` (E11)             |
+| `crates/crcbl/src/registry.rs`                     |      1,177 |      0 | Engine     | leave: one job                        |
+| `crates/crcbl-dx12/src/device.rs`                  |      5,220 |  9,961 | Native GPU | tests out, modules (N5, N6, N22)      |
+| `crates/crcbl/tests/hal_seam_e2e.rs`               |          0 |  9,596 | Native GPU | by subject (N20)                      |
+| `crates/crcbl-hal/src/null/tests.rs`               |          0 |  5,748 | Native GPU | by subject (N2)                       |
+| `crates/crcbl-vk/src/device.rs`                    |      4,632 |    118 | Native GPU | modules, `handle.rs` (N4, N21)        |
+| `crates/crcbl-mtl/src/device.rs`                   |      3,400 |  4,453 | Native GPU | tests out, modules (N7, N8, N23)      |
+| `crates/crcbl-mtl/src/command.rs`                  |      3,517 |    224 | Native GPU | modules (N11)                         |
+| `crates/crcbl-hal/src/null/mod.rs`                 |      3,434 |      0 | Native GPU | `null.rs`, modules (N1)               |
+| `crates/crcbl-dx12/src/command.rs`                 |      3,266 |     37 | Native GPU | modules (N10)                         |
+| `crates/crcbl-vk/src/command.rs`                   |      1,954 |     75 | Native GPU | modules (N9)                          |
+| `crates/crcbl-hal/src/null/record.rs`              |      1,725 |    332 | Native GPU | three modules (N3)                    |
+| `crates/crcbl-mtl/src/binding.rs`                  |      1,514 |  1,649 | Native GPU | `plan`, `apply` (N13)                 |
+| `crates/crcbl-hal/src/pipeline.rs`                 |      1,546 |    662 | Native GPU | `bindings`, `state` (N18)             |
+| `crates/crcbl-vk/src/pipeline.rs`                  |      1,535 |     83 | Native GPU | `bindings`, `graphics` (N12)          |
+| `crates/crcbl-vk/src/instance.rs`                  |      1,457 |    431 | Native GPU | `surface.rs` (N16), a cut (N24)       |
+| `crates/crcbl-hal/src/device.rs`                   |      1,452 |    135 | Native GPU | leave: the seam's traits              |
+| `crates/crcbl-mtl/src/swapchain.rs`                |      1,244 |  1,293 | Native GPU | `surface.rs` (N15)                    |
+| `crates/crcbl-mtl/src/pipeline.rs`                 |      1,291 |      0 | Native GPU | leave: pipelines                      |
+| `crates/crcbl-hal/src/capability.rs`               |      1,239 |    680 | Native GPU | `parity` (N19)                        |
+| `crates/crcbl-dx12/src/pipeline.rs`                |      1,198 |    172 | Native GPU | leave: pipelines                      |
+| `crates/crcbl-dx12/src/binding.rs`                 |      1,151 |    655 | Native GPU | `heap`, `plan`, `write` (N14)         |
+| `crates/crcbl-dx12/src/instance.rs`                |      1,085 |    906 | Native GPU | `surface.rs` (N17)                    |
+| `crates/crcbl-dx12/src/adapter.rs`                 |      1,068 |    664 | Native GPU | leave: describing an adapter          |
+| `crates/crcbl-vk/src/adapter.rs`                   |      1,067 |    967 | Native GPU | leave; a cut (N24)                    |
+| `crates/crcbl-dx12/src/debug.rs`                   |      1,025 |    524 | Native GPU | leave: device error reports           |
 | `crates/crcbl-shell/tests/wayland_e2e.rs`          |          0 |  5,349 | Shell      | not written yet                       |
 | `crates/crcbl-shell/src/wayland/mod.rs`            |      5,156 |    632 | Shell      | not written yet                       |
 | `crates/crcbl-shell/tests/x11_e2e.rs`              |          0 |  4,567 | Shell      | not written yet                       |
@@ -188,7 +187,6 @@ read, so its verdicts, seams, long functions and names are open.
 | `crates/crcbl-image/src/svg/render.rs`             |      1,715 |      0 | Libraries  | not written yet                       |
 | `crates/crcbl-ui/src/tree/mod.rs`                  |      1,655 |      0 | Libraries  | not written yet                       |
 | `crates/crcbl-steam/src/ffi/structs.rs`            |      1,564 |    584 | Libraries  | not written yet                       |
-| `crates/crcbl-sprite/src/load.rs`                  |      1,484 |     27 | Libraries  | not written yet                       |
 | `crates/crcbl-image/src/jpeg.rs`                   |      1,442 |  1,144 | Libraries  | not written yet                       |
 | `crates/crcbl-scene/src/gltf_render.rs`            |      1,339 |  1,431 | Libraries  | not written yet                       |
 | `crates/crcbl-phys/src/character.rs`               |      1,421 |    841 | Libraries  | not written yet                       |
@@ -243,11 +241,13 @@ One area at a time, one writer in the repository at a time.
    large files in the month before this plan.
 2. **Render.** `forward.rs` is the next largest, and the most planned features
    land there: plans 29, 33, 53, 55, 57, 58 and 59 add to these files.
-3. **Engine.** `engine.rs` and `screenshot.rs`; plans 26, 55 and 56 name these
-   crates.
-4. **Native GPU.** The backends are apart from each other, and D3D12 and Metal
-   are deferred (plan 09), so this can wait. Moving `crcbl-hal`'s `pipeline.rs`
-   needs the reading tests of slice W1 (see "What breaks silently").
+3. **Engine.** `engine.rs` and `screenshot.rs`; plans 22, 26, 54 and 60 add to
+   these crates.
+4. **Native GPU.** The backends are apart from each other. D3D12 has resumed for
+   defects and Metal stays deferred (plan 09), so D3D12's split goes before its
+   next defect fix, and only Metal's can wait. Moving `crcbl-hal`'s
+   `pipeline.rs` needs the reading tests of slice W1 (see "What breaks
+   silently").
 5. **Shell.** Five commits touched its large files in the month before this
    plan. Start when that settles.
 6. **Libraries.** Ten separate files; any can go alone.
@@ -262,16 +262,17 @@ counters) edits `writer.rs`, `reader.rs` and `gpu-replay.js`, so it waits for
 WebGPU's move slices or goes before them whole.
 
 Open branches and pull requests on 2026-12-23: the two `windows` bumps (pull
-requests 45 and 46) change manifests only, so far; the Vulkan SDK action bump
-(49) edits `ci.yml`. None touches the WebGPU area.
+requests 45 and 46) change manifests and the lockfile; 46 already fails CI jobs,
+`linux` and `windows` among them, and whether `crcbl-dx12` needs code for it is
+unknown; the Vulkan SDK action bump (49) edits `ci.yml`. None touches the WebGPU
+area.
 
-Backlog notes each writer folds in: Native GPU has _What MTL3 left open_, _What
-DX2 left open_ and _What DX3 left open_; Shell has the `ffi.rs` note under
-_`crcbl-x11`: what the dsplr slice left_; Engine has _`engine.rs` is past the
-size anyone can hold_; Web and CI has the note that `browser-e2e.mjs` has
-outgrown one file; Render has `mesh.slang`: can each build of it still be
-followed through its conditionals, and if not, what split works without
-`#include`?
+Backlog notes each writer folds in: Native GPU's notes are in plan 66, and the
+DX3 one is deleted from the backlog; Shell has the `ffi.rs` note under
+_`crcbl-x11`: what the dsplr slice left_; Engine's note is folded into plan 65;
+Web and CI has the note that `browser-e2e.mjs` has outgrown one file; Render has
+`mesh.slang`: can each build of it still be followed through its conditionals,
+and if not, what split works without `#include`?
 
 ## Names across the repository
 
@@ -310,13 +311,14 @@ Shell writer checks which of them are exported.
 flag and every sample's, with the unit in the name (Engine area). The names
 behind it follow: `DEFAULT_SIM_TICK_RATE`, `SimArgs::tick_rate`, `MAX_TICK_RATE`
 (in `crcbl-cli`, and the public one in `crcbl::args`) and the `tick-rate` lookup
-in `docgen.rs`. An old flag is refused as unknown, so nothing is silent.
+in `docgen.rs`. An old flag is refused as unknown, so the flag is not silent.
+The `tick_rate` key of `sim --json` and `replay --json` is renamed with it (plan
+65); a script that reads the old key gets nothing and no error.
 
 ### Config keys
 
 Settings keys are dotted TOML, which the project section of `AGENTS.md` keeps.
-No rename was found in the key constants, but the catalogue was not audited:
-that is the Engine writer's.
+Plan 65 audited the catalogue and renames `engine.video.fov`.
 
 ## Rust idiom across the repository
 

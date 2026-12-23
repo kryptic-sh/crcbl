@@ -63,11 +63,9 @@ that edits both shaders and rebuilds their artifacts.
 **Partly written, 2026-12-23.** The frame is
 [62-file-splits](plan/62-file-splits.md): the survey with every file and its
 area, the order of the areas, the repository-wide names and the counted idiom
-findings. Two areas are written: WebGPU in
-[63-file-splits-webgpu](plan/63-file-splits-webgpu.md) and Render in
-[64-file-splits-render](plan/64-file-splits-render.md). Still to write, one at a
-time, under the numbers the frame's table gives them: Engine, Native GPU, Shell,
-Libraries, Apps, and Web and CI. No split starts before the plan is reviewed.
+findings. The table there says which areas are written. The rest follow one at a
+time, under the numbers it gives them. No split starts before the plan is
+reviewed and the owner says so.
 
 What each of those files holds, and the backlog notes each area folds in, are in
 the frame.
@@ -16781,19 +16779,6 @@ while open (a target that moves under the thumb), or add a CLOSE cap to the
 keyboard's control row (a fifth key in a row already carrying shift, the layer
 key, space and backspace).
 
-### `crates/crcbl/src/engine.rs` is past the size anyone can hold (2026-08-31)
-
-Measured with `wc -l` on 2026-08-31, after the touch-console slice added a
-`console_button` field, contact routing and three tests to it. The button itself
-went into a sibling module (`crates/crcbl/src/engine/console_button.rs`) beside
-`pause.rs` rather than into the file, which is the seam this module already has
-— `Loop`'s controls are each their own module — so the same seam is what a split
-would follow.
-
-Not attempted as part of that slice: it is its own task, it would collide with
-concurrent work in the same tree, and the rule is that a split moves code in one
-step and changes behaviour in another. Flagged rather than filed as done.
-
 ### No drop feedback while a drag is in the air, on any backend (2026-08-31)
 
 **A seam gap, not a backend one.** X11 now answers `XdndPosition` for every
@@ -30148,22 +30133,18 @@ excuse because `crcbl-dx12` is DEFERRED. That excuse now covers the smallest of
 the four. `crates/crcbl-webgpu/src/probe.rs` is still the largest, but only just
 — `forward.rs` is within a few per cent of it now.
 `crates/crcbl/tests/hal_seam_e2e.rs` and `apps/horde/src/game.rs` have since
-joined the same size class and are named nowhere in this entry.
+joined the same size class.
 
-**`engine.rs` has no expiry and nobody has looked for its seams.**
-`forward.rs`'s are in [plan 64](plan/64-file-splits-render.md), and `probe.rs`
+**`engine.rs`'s and `screenshot.rs`'s splits are in
+[plan 65](plan/65-file-splits-engine.md),** `forward.rs`'s in
+[plan 64](plan/64-file-splits-render.md), and `device.rs`'s and
+`hal_seam_e2e.rs`'s in [plan 66](plan/66-file-splits-native-gpu.md). `probe.rs`
 has an argument attached, below.
 
 **`probe.rs`'s split-or-delete question is answered in
 [plan 63](plan/63-file-splits-webgpu.md), and waits for the owner.** It reads
 who calls what: every export is driven by the probe gate, so the plan splits the
 file and deletes only its copy of `SurfaceCapsProbe`.
-
-No one has looked for the seams of `engine.rs`; that is a gap in this entry, not
-a judgement that it is fine.
-
-**Also joined since, and named nowhere above:** `crates/crcbl/src/screenshot.rs`
-is now in the same size class (2026-09-06 audit).
 
 ## What the windowed swapchain e2e still does not reach (2026-08-22)
 
@@ -32836,10 +32817,7 @@ docs/notes/backends.md under the same heading.
   `supportsCounterSampling` queries. What stays unmeasured is that runner: CI's
   Mac advertises no `counterSets`, so both features read clear there and every
   Metal timing this project has is absent rather than zero.
-- **`device.rs` has outgrown one file and should be split** — the pools, the
-  resource create/destroy pairs, submission and readback are separable
-  responsibilities. Wants to be a move-only change so a reviewer can see it is
-  only a move.
+- **`device.rs`'s split is in [plan 66](plan/66-file-splits-native-gpu.md).**
 - **`DepthStencilAttachment::read_only` is read and deliberately not acted on.**
   Metal has no image layouts, so there is nothing to set.
 
@@ -32990,13 +32968,8 @@ The device-and-resources slice. Everything below is in `crates/crcbl-dx12`.
   _texel_ count exponent, and the byte range it implies depends on a view's
   element stride that no adapter query knows.
 
-- **`device.rs`'s implementation half is still over the size a module should
-  reach.** The seam DX2 named — the descriptor validation, `check_image`,
-  `check_view_type` and `build_views` — was split into `validate.rs` on
-  2026-08-07 as a move, and the file is still the implementation half of the
-  device. The next seam is not named; `crcbl-mtl`'s device.rs carries the same
-  warning with its own candidates (the pools, the create/destroy pairs,
-  submission, readback).
+- **The rest of `device.rs`'s split is in
+  [plan 66](plan/66-file-splits-native-gpu.md).**
 
 - **The slice runs on WARP and nowhere else.** Its whole suite passed on
   `windows-latest` on the first attempt, which is a behavioural result and not a
@@ -33058,10 +33031,6 @@ The command-list, render-pass and clear slice. All in `crates/crcbl-dx12`.
   inside execution blocks in `wait_idle`'s `INFINITE` fence wait, so it surfaces
   as nextest's SLOW-then-SIGKILL. The test name identifies it; the stage marker
   does not.
-
-- **`device.rs` grew again.** The descriptor-validation split DX3 was waiting
-  for landed on 2026-08-07 (see the DX2 entry above); the file is still the
-  implementation half of the device.
 
 ## What the DX12 swapchain and present-feedback slice left open
 
@@ -36681,10 +36650,9 @@ instead, are in `docs/notes/browser.md` under this heading.
 ### `crates/crcbl/src/web.rs` is now the size that was the reason for the move
 
 It holds the status codes, the log queue, `App`/`Stage`/`WebLoop`/`WebPending`
-and `web_exports!`. The seam if it needs splitting is that last one — the macro
-and its expansion are a separate responsibility from the state machine they
-drive — but it would have to become `crates/crcbl/src/web/` with `mod.rs` and
-`exports.rs`, which was outside this task's file set.
+and `web_exports!`. Its split is slice E11 of
+[plan 65](plan/65-file-splits-engine.md), which moves the log queue and the
+macro out.
 
 ## The command stream's contract, read from the other side
 
@@ -37518,3 +37486,35 @@ each test its own process and passes 180 of 180, so CI never sees this.
 - **Fix:** give the loader tests a lock of their own (pass the lock to
   `exclusive` and `shared`, or serialize the tests). Until then, use
   `cargo nextest run -p crcbl-vk`.
+
+## `SharedGpu::open` leaks its surface when `Presenter::finish` fails (2026-12-23)
+
+`SharedGpu::open` makes a surface and passes it to `Presenter::finish`. `finish`
+returns on a failed `create_swapchain` or `create_semaphore` without destroying
+it, and the shared instance lives on, so nothing else does. When the semaphore
+fails, the swapchain is left too.
+
+`Presenter::start_device` also returns without `destroy_surface` when
+`swapchain_config` or `request_device` fails. The native backends leak nothing
+there, since the instance is dropped and takes what is left (read in
+`crcbl-vk`). On WebGPU nothing sends `DestroySurface`, so the replayer keeps its
+canvas context.
+
+Read from the code, not reproduced. Slice E15 of
+[plan 65](plan/65-file-splits-engine.md) cuts `start_device` and keeps its
+behaviour, so each of these is a change of its own.
+
+## Duplicated helpers across the GPU backends (2026-12-23)
+
+Found while planning the file splits
+([plan 66](plan/66-file-splits-native-gpu.md)) and left out of it: a move
+changes no behaviour and adds no public item.
+
+- `resolve_count`: `crcbl-dx12` and `crcbl-mtl` each carry a clamping form of
+  the private one in `crcbl-hal`'s `resource.rs`.
+- `next_owner_id`: one each in the Vulkan, D3D12, Metal and null backends.
+- The handle tag, stamp and lookup functions: `crcbl-dx12`'s `handle.rs`, and
+  their twins in the `device.rs` of `crcbl-vk` and `crcbl-mtl`.
+
+Sharing them is a refactor of its own, after plan 66's moves, and adds public
+items to `crcbl-hal`.
