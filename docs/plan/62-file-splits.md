@@ -16,7 +16,7 @@ all of them. Each area has its own file; the table says which are written.
 | Native GPU | `crcbl-hal`, `-vk`, `-mtl`, `-dx12`, `-dcomp`, the seam suite   | [66-file-splits-native-gpu.md](66-file-splits-native-gpu.md) |
 | Shell      | `crcbl-shell`, `-x11`, `-wayland` and their probes and scanner  | [67-file-splits-shell.md](67-file-splits-shell.md)           |
 | Libraries  | the other crates: ui, scene, phys, input, image, sprite, and on | [68-file-splits-libraries.md](68-file-splits-libraries.md)   |
-| Apps       | `apps/`                                                         | 69, not written yet                                          |
+| Apps       | `apps/`                                                         | [69-file-splits-apps.md](69-file-splits-apps.md)             |
 | Web and CI | the rest of `web/`, `.github/`, the rest of `tools/`            | 70, not written yet                                          |
 
 Libraries is not one thing to understand: each crate there is its own part, read
@@ -205,29 +205,29 @@ read, so its verdicts, seams, long functions and names are open.
 | `crates/crcbl-phys/src/contact/joint/mod.rs`       |      1,030 |    125 | Libraries  | split                                 |
 | `crates/crcbl-steam/src/ffi/manifest.rs`           |      1,016 |     59 | Libraries  | leave: a declarative list             |
 | `crates/crcbl-phys/src/contact/solver.rs`          |      1,004 |     70 | Libraries  | leave: one solver                     |
-| `apps/horde/src/game/tests.rs`                     |          0 |  4,490 | Apps       | not written yet                       |
-| `apps/horde/src/game.rs`                           |      4,143 |      0 | Apps       | not written yet                       |
-| `apps/sundial/tests/golden.rs`                     |          0 |  4,047 | Apps       | not written yet                       |
-| `apps/asteroids/src/game.rs`                       |      2,424 |  2,778 | Apps       | not written yet                       |
-| `apps/viewer/src/app.rs`                           |      1,975 |  2,587 | Apps       | not written yet                       |
-| `apps/editor/src/app.rs`                           |      2,451 |      0 | Apps       | not written yet                       |
-| `apps/editor/src/panel.rs`                         |      2,121 |    620 | Apps       | not written yet                       |
-| `apps/towers/src/game.rs`                          |      1,919 |  1,076 | Apps       | not written yet                       |
-| `apps/breakout/src/game.rs`                        |      1,506 |  1,795 | Apps       | not written yet                       |
-| `apps/towers/src/app.rs`                           |      1,531 |  1,117 | Apps       | not written yet                       |
-| `apps/breach/src/game.rs`                          |      1,517 |    753 | Apps       | not written yet                       |
-| `apps/options/src/app.rs`                          |      1,429 |  1,938 | Apps       | not written yet                       |
-| `apps/puppet/src/map.rs`                           |      1,485 |  1,000 | Apps       | not written yet                       |
-| `apps/viewer/src/gpu.rs`                           |      1,444 |  1,033 | Apps       | not written yet                       |
-| `apps/lantern/src/room.rs`                         |      1,442 |  1,402 | Apps       | not written yet                       |
-| `apps/shard/src/game.rs`                           |      1,328 |    837 | Apps       | not written yet                       |
-| `apps/flappy/src/game.rs`                          |      1,307 |  1,191 | Apps       | not written yet                       |
-| `apps/towers/src/map.rs`                           |      1,301 |    690 | Apps       | not written yet                       |
-| `apps/orbit/src/game.rs`                           |      1,300 |    327 | Apps       | not written yet                       |
-| `apps/shard/src/app.rs`                            |      1,221 |    981 | Apps       | not written yet                       |
-| `apps/tumble/src/bridge.rs`                        |      1,087 |    114 | Apps       | not written yet                       |
-| `apps/lantern/src/gpu.rs`                          |      1,019 |    387 | Apps       | not written yet                       |
-| `apps/breach/src/app.rs`                           |      1,017 |    897 | Apps       | not written yet                       |
+| `apps/horde/src/game/tests.rs`                     |          0 |  4,490 | Apps       | split by subject (A1)                 |
+| `apps/horde/src/game.rs`                           |      4,143 |      0 | Apps       | nine modules (A2)                     |
+| `apps/sundial/tests/golden.rs`                     |          0 |  4,047 | Apps       | split by claim (A3)                   |
+| `apps/asteroids/src/game.rs`                       |      2,424 |  2,778 | Apps       | split (A6)                            |
+| `apps/viewer/src/app.rs`                           |      1,975 |  2,587 | Apps       | `documents`, `boot` (A7)              |
+| `apps/editor/src/app.rs`                           |      2,451 |      0 | Apps       | split (A4)                            |
+| `apps/editor/src/panel.rs`                         |      2,121 |    620 | Apps       | split (A5)                            |
+| `apps/towers/src/game.rs`                          |      1,919 |  1,076 | Apps       | split (A8)                            |
+| `apps/breakout/src/game.rs`                        |      1,506 |  1,795 | Apps       | `intent` (A11)                        |
+| `apps/towers/src/app.rs`                           |      1,531 |  1,117 | Apps       | `controls`, `boot` (A9)               |
+| `apps/breach/src/game.rs`                          |      1,517 |    753 | Apps       | `intent`, `warmup`, `view` (A10)      |
+| `apps/options/src/app.rs`                          |      1,429 |  1,938 | Apps       | `rows` (A15)                          |
+| `apps/puppet/src/map.rs`                           |      1,485 |  1,000 | Apps       | `draw` (A12)                          |
+| `apps/viewer/src/gpu.rs`                           |      1,444 |  1,033 | Apps       | `reload` (A14)                        |
+| `apps/lantern/src/room.rs`                         |      1,442 |  1,402 | Apps       | leave: one authored room              |
+| `apps/shard/src/game.rs`                           |      1,328 |    837 | Apps       | leave: one simulation                 |
+| `apps/flappy/src/game.rs`                          |      1,307 |  1,191 | Apps       | leave: one simulation                 |
+| `apps/towers/src/map.rs`                           |      1,301 |    690 | Apps       | `draw` (A13)                          |
+| `apps/orbit/src/game.rs`                           |      1,300 |    327 | Apps       | leave: one flight simulation          |
+| `apps/shard/src/app.rs`                            |      1,221 |    981 | Apps       | leave: one hosted game                |
+| `apps/tumble/src/bridge.rs`                        |      1,087 |    114 | Apps       | leave: one room                       |
+| `apps/lantern/src/gpu.rs`                          |      1,019 |    387 | Apps       | leave: one GPU bundle                 |
+| `apps/breach/src/app.rs`                           |      1,017 |    897 | Apps       | leave: one hosted game                |
 | `web/tools/browser-e2e.mjs`                        |          0 | 11,995 | Web and CI | not written yet                       |
 | `.github/workflows/ci.yml`                         |      4,489 |      0 | Web and CI | not written yet                       |
 | `.github/workflows/pages.yml`                      |      1,396 |      0 | Web and CI | not written yet                       |
@@ -251,7 +251,8 @@ One area at a time, one writer in the repository at a time.
    plan. Start when that settles.
 6. **Libraries.** Nine files past a limit, eight of them to split; any can go
    alone.
-7. **Apps.** Nothing depends on them.
+7. **Apps.** Only `crcbl-cli` depends on one (`editor`, which depends on three
+   demos).
 8. **Web and CI.** Last: `ci.yml` had ten commits in that month, and a workflow
    change can only be proven by running it.
 
