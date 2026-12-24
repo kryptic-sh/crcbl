@@ -241,7 +241,6 @@ deletes its file and its line.
 - [A browser cannot copy or paste](web-clipboard.md)
 - [Browser gates: what no operating system or demo covers](web-demo-gate-coverage.md)
 - [The jobs gate's `no-init-tls` red check can still pass](web-jobs-gate-can-miss-tls-sabotage.md)
-- [The JavaScript syntax check checks almost nothing](web-js-syntax-check.md)
 - [The browser leak check fails on rings that fill late](web-leak-check-ring-bounds.md)
 - [Browser storage: no IndexedDB fallback, quota or durable write](web-persistence-gaps.md)
 - [quarry stops drawing after a blur on a Mac, and `probe-macos` is off](web-quarry-stops-drawing-on-mac.md)
