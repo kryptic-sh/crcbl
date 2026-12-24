@@ -40,6 +40,7 @@ pub mod encoder;
 pub mod instance;
 pub mod open;
 mod pending;
+mod swapchain;
 mod tracking;
 
 #[cfg(test)]
