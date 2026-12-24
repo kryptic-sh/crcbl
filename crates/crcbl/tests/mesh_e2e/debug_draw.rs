@@ -105,8 +105,8 @@ fn world_texel(camera: &Camera, at: Vec3) -> (f32, f32) {
 /// frame drawn with it off is the frame this layer does not draw and every check
 /// below would then be measuring the clear. `mesh_e2e` runs under `cargo
 /// nextest`, which gives each test a process of its own, so the switch is this
-/// process's alone — `crates/crcbl-render/src/forward/tests.rs`'s own check
-/// carries the same note.
+/// process's alone — `crates/crcbl-render/src/forward/tests/effect_passes.rs`'s
+/// own check carries the same note.
 fn debug_frame(
     on: bool,
     place: impl FnOnce(&mut ForwardRenderer),
