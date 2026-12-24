@@ -150,12 +150,15 @@ import {
   ReplyWriter,
 } from './gpu-reply.js';
 import {
-  BINDING_COUNT_DEVICE_MAX,
-  BUFFER_BINDING_WHOLE,
-  MAX_BUFFER_BINDING,
   webgpuBindingLayoutFor,
   webgpuShaderStageFor,
 } from './gpu-replay/binding.js';
+import {
+  createBindGroup,
+  createBindGroupLayout,
+  destroyBindGroup,
+  destroyBindGroupLayout,
+} from './gpu-replay/bind-groups.js';
 import {
   BLOCK_FOOTPRINT,
   COPY_BYTES_PER_ROW_ALIGNMENT,
@@ -171,22 +174,13 @@ import {
   ERROR_SCOPE_FILTERS,
   MAX_PENDING_ERRORS,
   MAX_REASON_CHARS,
-  NO_ADAPTER_REASON,
   ReplayError,
   SurfaceCapsError,
   SurfaceError,
 } from './gpu-replay/errors.js';
+import { halFeaturesFor, webgpuFeaturesFor } from './gpu-replay/features.js';
 import {
-  featureBitIndices,
-  featuresFromNames,
-  halFeaturesFor,
-  webgpuFeaturesFor,
-} from './gpu-replay/features.js';
-import {
-  TEXTURE_DIMENSION,
-  VIEW_DIMENSION,
   attachmentPlanesFor,
-  subresourceCount,
   webgpuTextureAspectFor,
   webgpuTextureFormatFor,
 } from './gpu-replay/format.js';
@@ -197,32 +191,50 @@ import {
   halLimitsFor,
   requiredLimitsFor,
 } from './gpu-replay/limits.js';
+import { LOAD_OP, STORE_OP } from './gpu-replay/pipeline-state.js';
 import {
-  BLEND_FACTOR,
-  BLEND_OPERATION,
-  COLOR_WRITE_BIT,
-  CULL_MODE,
-  FRONT_FACE,
-  LOAD_OP,
-  PRIMITIVE_TOPOLOGY,
-  STENCIL_OPERATION,
-  STORE_OP,
-} from './gpu-replay/pipeline-state.js';
+  createComputePipeline,
+  createGraphicsPipeline,
+  createPipelineLayout,
+  createShaderModule,
+  destroyComputePipeline,
+  destroyGraphicsPipeline,
+  destroyPipelineLayout,
+  destroyShaderModule,
+} from './gpu-replay/pipelines.js';
 import {
-  SAMPLER_COMPARE_FUNCTION,
-  SAMPLER_FILTER,
+  acquireNextFrame,
+  createOffscreenSurface,
+  createSurface,
+  createSwapchain,
+  destroySurface,
+  destroySwapchain,
+  enumerateAdapters,
+  present,
+  reconfigureSwapchain,
+  replyNoAdapter,
+  requestDevice,
+  surfaceCaps,
+} from './gpu-replay/presentation.js';
+import {
+  createBuffer,
+  createImage,
+  createImageView,
+  createQuerySet,
+  createSampler,
+  destroyBuffer,
+  destroyImage,
+  destroyImageView,
+  destroyQuerySet,
+  destroySampler,
+} from './gpu-replay/resources.js';
+import {
   webgpuAddressModesFor,
   webgpuMaxAnisotropyFor,
 } from './gpu-replay/sampler.js';
-import {
-  CANVAS_BASE_FORMAT,
-  OFFSCREEN_SURFACE,
-  surfaceCapsFor,
-  webgpuAlphaModeFor,
-} from './gpu-replay/surface-caps.js';
+import { webgpuAlphaModeFor } from './gpu-replay/surface-caps.js';
 import {
   GPU_BUFFER_USAGE,
-  GPU_TEXTURE_USAGE,
   webgpuBufferUsageFor,
   webgpuTextureUsageFor,
 } from './gpu-replay/usage.js';
@@ -719,7 +731,7 @@ export class Replayer {
 
   /**
    * The query sets that are live right now, on the same terms — each the
-   * `{ set, count }` {@link Replayer#createQuerySet} filed.
+   * `{ set, count }` {@link createQuerySet} filed.
    *
    * @type {HandleTable<{ set: GPUQuerySet, count: number }>}
    */
@@ -977,7 +989,7 @@ export class Replayer {
    * honoured has nowhere else to go, and the two alternatives are both wrong
    * here rather than merely worse:
    *
-   *   * A throw, as `#createSurface` makes for a canvas it cannot resolve,
+   *   * A throw, as {@link createSurface} makes for a canvas it cannot resolve,
    *     abandons the rest of the frame — every command after the create,
    *     including the draws that would have used it. That is right for a
    *     surface, which fails once at start-up because a *page* is misconfigured
@@ -1164,97 +1176,99 @@ export class Replayer {
       }
       switch (command.name) {
         case 'EnumerateAdapters':
-          this.#enumerateAdapters(sequence);
+          enumerateAdapters(this.#state, sequence);
           break;
         case 'RequestDevice':
-          this.#requestDevice(sequence, command);
+          requestDevice(this.#state, sequence, command, (info) =>
+            this.#loseDevice(info)
+          );
           break;
         case 'CreateSurface':
-          this.#createSurface(sequence, command);
+          createSurface(this.#state, sequence, command);
           break;
         case 'CreateOffscreenSurface':
-          this.#createOffscreenSurface(command);
+          createOffscreenSurface(this.#state, command);
           break;
         case 'DestroySurface':
-          this.#destroySurface(command);
+          destroySurface(this.#state, command);
           break;
         case 'CreateBuffer':
-          this.#createBuffer(sequence, command);
+          createBuffer(this.#state, sequence, command);
           break;
         case 'DestroyBuffer':
-          this.#destroyBuffer(command);
+          destroyBuffer(this.#state, command);
           break;
         case 'CreateImage':
-          this.#createImage(sequence, command);
+          createImage(this.#state, sequence, command);
           break;
         case 'DestroyImage':
-          this.#destroyImage(command);
+          destroyImage(this.#state, command);
           break;
         case 'CreateImageView':
-          this.#createImageView(sequence, command);
+          createImageView(this.#state, sequence, command);
           break;
         case 'DestroyImageView':
-          this.#destroyImageView(command);
+          destroyImageView(this.#state, command);
           break;
         case 'CreateSampler':
-          this.#createSampler(sequence, command);
+          createSampler(this.#state, sequence, command);
           break;
         case 'DestroySampler':
-          this.#destroySampler(command);
+          destroySampler(this.#state, command);
           break;
         case 'CreateBindGroupLayout':
-          this.#createBindGroupLayout(sequence, command);
+          createBindGroupLayout(this.#state, sequence, command);
           break;
         case 'DestroyBindGroupLayout':
-          this.#destroyBindGroupLayout(command);
+          destroyBindGroupLayout(this.#state, command);
           break;
         case 'CreateBindGroup':
-          this.#createBindGroup(sequence, command);
+          createBindGroup(this.#state, sequence, command);
           break;
         case 'DestroyBindGroup':
-          this.#destroyBindGroup(command);
+          destroyBindGroup(this.#state, command);
           break;
         case 'CreateShaderModule':
-          this.#createShaderModule(sequence, command);
+          createShaderModule(this.#state, sequence, command);
           break;
         case 'DestroyShaderModule':
-          this.#destroyShaderModule(command);
+          destroyShaderModule(this.#state, command);
           break;
         case 'CreatePipelineLayout':
-          this.#createPipelineLayout(sequence, command);
+          createPipelineLayout(this.#state, sequence, command);
           break;
         case 'DestroyPipelineLayout':
-          this.#destroyPipelineLayout(command);
+          destroyPipelineLayout(this.#state, command);
           break;
         case 'CreateComputePipeline':
-          this.#createComputePipeline(sequence, command);
+          createComputePipeline(this.#state, sequence, command);
           break;
         case 'DestroyComputePipeline':
-          this.#destroyComputePipeline(command);
+          destroyComputePipeline(this.#state, command);
           break;
         case 'CreateGraphicsPipeline':
-          this.#createGraphicsPipeline(sequence, command);
+          createGraphicsPipeline(this.#state, sequence, command);
           break;
         case 'DestroyGraphicsPipeline':
-          this.#destroyGraphicsPipeline(command);
+          destroyGraphicsPipeline(this.#state, command);
           break;
         case 'SurfaceCaps':
-          this.#surfaceCaps(sequence);
+          surfaceCaps(this.#state, sequence);
           break;
         case 'CreateSwapchain':
-          this.#createSwapchain(sequence, command);
+          createSwapchain(this.#state, sequence, command);
           break;
         case 'AcquireNextFrame':
-          this.#acquireNextFrame(sequence, command);
+          acquireNextFrame(this.#state, sequence, command);
           break;
         case 'Present':
-          this.#present(sequence, command);
+          present(this.#state, sequence, command);
           break;
         case 'DestroySwapchain':
-          this.#destroySwapchain(command);
+          destroySwapchain(this.#state, command);
           break;
         case 'ReconfigureSwapchain':
-          this.#reconfigureSwapchain(sequence, command);
+          reconfigureSwapchain(this.#state, sequence, command);
           break;
         case 'CreateCommandEncoder':
           this.#createCommandEncoder(sequence, command);
@@ -1365,10 +1379,10 @@ export class Replayer {
           this.#destroyCommandBuffer(command);
           break;
         case 'CreateQuerySet':
-          this.#createQuerySet(sequence, command);
+          createQuerySet(this.#state, sequence, command);
           break;
         case 'DestroyQuerySet':
-          this.#destroyQuerySet(command);
+          destroyQuerySet(this.#state, command);
           break;
         case 'ResetQuerySet':
           this.#resetQuerySet(sequence, command);
@@ -1386,2021 +1400,12 @@ export class Replayer {
   }
 
   /**
-   * Asks the browser for an adapter and queues the answer for a later frame.
-   *
-   * The request is deferred to a microtask rather than issued inline, so that
-   * `replay` cannot be handed a `navigator.gpu` whose `requestAdapter` does its
-   * work synchronously and thereby make one frame's cost depend on the browser.
-   * Every path below queues exactly one reply.
-   *
-   * @param {bigint} sequence
-   */
-  #enumerateAdapters(sequence) {
-    this.#state.inFlight += 1;
-    Promise.resolve()
-      .then(() => {
-        if (!this.#state.gpu)
-          throw new Error('navigator.gpu is not available here');
-        return this.#state.gpu.requestAdapter();
-      })
-      .then((adapter) => {
-        if (adapter) this.#adapter(sequence, adapter);
-        else this.#noAdapter(sequence, NO_ADAPTER_REASON);
-      })
-      .catch((error) => this.#noAdapter(sequence, String(error)))
-      .finally(() => {
-        this.#state.inFlight -= 1;
-      });
-  }
-
-  /**
-   * Opens a device on the adapter the enumeration granted, and queues the
-   * answer for a later frame.
-   *
-   * Deferred to a microtask and answered exactly once on every path, as
-   * `#enumerateAdapters` is and for the same reasons.
-   *
-   * THE DESCRIPTOR IS CHECKED BEFORE THE BROWSER IS ASKED, and each refusal is
-   * something WebGPU has no way to express:
-   *
-   *   * an `adapter` id no enumeration granted — the id is a position in the
-   *     list this replayer answered with, and there is nothing to open;
-   *   * a required feature with no `GPUFeatureName` behind it. `requiredFeatures`
-   *     can only carry names, so such a bit cannot be passed on, and dropping it
-   *     would grant a device the caller declared it could not use.
-   *
-   * Optional features go the other way: only the ones this adapter actually has
-   * are asked for, because `requestDevice` fails the *whole* request over a
-   * feature the adapter lacks — which would turn "nice to have" into fatal.
-   *
-   * THE LIMITS ASKED FOR ARE THE ADAPTER'S OWN CEILINGS, not the
-   * specification's defaults: those defaults allow eight storage buffers per
-   * shader stage and `crcbl-render` binds fourteen in one compute layout, so a
-   * default device refuses that layout and every pipeline and draw behind it.
-   * `DeviceDesc` carries no limits to ask with — `crcbl_hal::Limits` has no
-   * per-stage binding field for the caller to have named one in — so the policy
-   * is `crcbl-wgpu`'s, which opens its device with `adapter.limits()`. See
-   * {@link requiredLimitsFor}.
-   *
-   * A DEVICE LOST LATER IS NOT THIS. `GPUDevice.lost` and `uncapturederror`
-   * report a device that opened and then failed, and a `DeviceFailed` answers
-   * only the request itself. That is `Device::take_error`'s territory, and the
-   * listener registered below is where this replayer picks it up: WebGPU
-   * reports a validation failure or an allocation failure **on the device
-   * rather than to the call**, so a `createBuffer` whose descriptor the browser
-   * refuses looks like a success here and says so a turn of the event loop
-   * later. Registered once for the device's whole life rather than around each
-   * command — see {@link Replayer#takeError} — and unguarded, because a
-   * `GPUDevice` is an `EventTarget` in every implementation and a stub that is
-   * not one should fail loudly rather than quietly stop reporting errors.
-   *
-   * `GPUDevice.lost` IS WATCHED, AND NOT THROUGH THAT QUEUE. It is a promise
-   * that settles once and means the device is gone rather than that a call
-   * failed, so handing it to the error queue would report a dead device as one
-   * more error to log and carry on from — which is why it went unwatched while
-   * this channel had no device-lost path. It has one now: a `ReadbackFailed`
-   * becomes a `HalError::DeviceLost` on the far side, so a loss has somewhere to
-   * arrive that says what it is. {@link Replayer#loseDevice} is what the
-   * listener runs, and it makes the loss terminal rather than another entry in
-   * a log. Registered here, unguarded, for the `uncapturederror` listener's
-   * reason: `lost` is a promise on every `GPUDevice`, and a stub that has none
-   * should fail loudly rather than quietly stop watching for the one failure
-   * nothing else on this channel reports.
-   *
-   * @param {bigint} sequence
-   * @param {{ adapter: number, label: string | null, requiredFeatures: bigint,
-   *           optionalFeatures: bigint,
-   *           compatibleSurface: { index: number, generation: number } | null }} command
-   */
-  #requestDevice(sequence, command) {
-    this.#state.inFlight += 1;
-    Promise.resolve()
-      .then(() => {
-        const adapter = this.#state.adapters[command.adapter];
-        if (!adapter) {
-          throw new DeviceRequestError(
-            'NoSuchAdapter',
-            `no adapter ${command.adapter} has been enumerated`
-          );
-        }
-        // A `compatibleSurface` is *dropped*, not refused. WebGPU has no
-        // surface-specific device — `requestDevice` takes no surface and every
-        // device a browser opens can present to any canvas — so the field is a
-        // carried-over Vulkan-ism with no WebGPU meaning. Refusing over it would
-        // fail device-open under the real engine, which passes the surface it
-        // just created; ignoring it opens the same device the caller would get
-        // by omitting it, which is the correct one.
-        const required = webgpuFeaturesFor(command.requiredFeatures);
-        if (required.unsatisfiable !== 0n) {
-          throw new DeviceRequestError(
-            'UnsupportedFeatures',
-            'no WebGPU feature satisfies required crcbl_hal::Features ' +
-              `0x${required.unsatisfiable.toString(16)} ` +
-              `(bit${featureBitIndices(required.unsatisfiable).length === 1 ? '' : 's'} ` +
-              `${featureBitIndices(required.unsatisfiable).join(', ')})`,
-            required.unsatisfiable
-          );
-        }
-        const missing = required.names.filter(
-          (name) => !adapter.features?.has(name)
-        );
-        if (missing.length > 0) {
-          // The adapter's own gap rather than WebGPU's: the names exist, this
-          // adapter does not have them. Reported with the bits that named them,
-          // so the far side sees the same shape either way.
-          throw new DeviceRequestError(
-            'UnsupportedFeatures',
-            `the adapter does not have required ${missing.join(', ')}`,
-            featuresFromNames(missing)
-          );
-        }
-        const optional = webgpuFeaturesFor(command.optionalFeatures).names;
-        return adapter.requestDevice({
-          ...(command.label === null ? {} : { label: command.label }),
-          requiredFeatures: [
-            ...required.names,
-            ...optional.filter((name) => adapter.features?.has(name)),
-          ],
-          requiredLimits: requiredLimitsFor(adapter),
-        });
-      })
-      .then((device) => {
-        // Before the device is held, so that a device this replayer cannot
-        // listen to is a failed request rather than a live device with no error
-        // channel behind it.
-        device.addEventListener('uncapturederror', (event) => {
-          // `event.error` is a `GPUError`, whose `message` is the whole of what
-          // the browser has to say. Named as the device's own rather than
-          // attributed to a command, and this is now the *narrower* of the two
-          // paths into that queue rather than the only one:
-          // {@link Replayer#openErrorScopes} scopes each flush, and a scope is
-          // exclusive, so everything a command issued is captured there and
-          // arrives with the sequence range it came from. What is left for this
-          // listener is what happens with no flush open — an error from the
-          // continuation of a `mapAsync`, a device opening, anything the browser
-          // reports between frames — and for those there genuinely is no
-          // currently-executing command, so a number here would be a guess
-          // dressed as attribution.
-          this.#deviceError(
-            `the device reported ${String(event.error?.message ?? event.error)}`
-          );
-        });
-        // Attached before the device is held, for the listener's reason: a
-        // device whose loss this replayer cannot hear about must be a failed
-        // request rather than a live device that will die silently.
-        device.lost.then((info) => this.#loseDevice(info));
-        this.#state.device = device;
-        this.#state.replies.device(sequence, halDeviceCapsFor(device));
-        this.#state.queued = true;
-      })
-      .catch((error) => {
-        this.#state.replies.deviceFailed(
-          sequence,
-          String(error).slice(0, MAX_REASON_CHARS),
-          error instanceof DeviceRequestError ? error.unsupported : 0n
-        );
-        this.#state.queued = true;
-      })
-      .finally(() => {
-        this.#state.inFlight -= 1;
-      });
-  }
-
-  /**
-   * Resolves a canvas key to its `GPUCanvasContext` and holds it against the
-   * surface handle wasm allocated.
-   *
-   * Synchronous, unlike the two commands above, because nothing here is a
-   * promise: `getContext` answers in the call. There is no reply either — the
-   * handle came in with the command, so nothing on the far side is waiting to
-   * learn it.
-   *
-   * THE CONTEXT IS DELIBERATELY NOT CONFIGURED, and this is the paragraph that
-   * exists because "we forgot" and "not here on purpose" look identical in
-   * code. `GPUCanvasContext.configure` takes a `GPUDevice`, and this is
-   * `Instance::create_surface` — an `Instance` method, which the seam lets a
-   * caller make before any device exists, and `crcbl-render` does exactly that:
-   * the surface is what `DeviceDesc::compatible_surface` names when the device
-   * is *then* requested. Configuring here would need a device this replayer may
-   * not have, and would pick a format, alpha mode and size that belong to a
-   * swapchain nobody has described yet. That configure call is swapchain
-   * creation's, in a later slice.
-   *
-   * A LOOKUP THAT FAILS THROWS. Both ways it can — no canvas under that key, or
-   * a canvas that will not give up a `webgpu` context — are the page being
-   * wrong rather than the stream being malformed, and {@link SurfaceError} is
-   * where the choice is argued.
-   *
-   * @param {bigint} sequence
-   * @param {{ surface: { index: number, generation: number }, canvasId: number }} command
-   */
-  #createSurface(sequence, command) {
-    const canvas = this.#state.canvases.get(command.canvasId);
-    if (!canvas) {
-      throw new SurfaceError(
-        'NoSuchCanvas',
-        `no canvas is registered under id ${command.canvasId}`,
-        sequence,
-        command.canvasId
-      );
-    }
-    // `'webgpu'` and never a variable: it is the one context type a surface can
-    // present through, and a canvas that already handed out a `'2d'` context
-    // answers `null` here rather than throwing.
-    const context = canvas.getContext('webgpu');
-    if (!context) {
-      throw new SurfaceError(
-        'NoCanvasContext',
-        `canvas ${command.canvasId} gave up no webgpu context — this browser ` +
-          'has no WebGPU, or the canvas is already bound to another context',
-        sequence,
-        command.canvasId
-      );
-    }
-    this.#state.surfaces.insert(command.surface, context);
-  }
-
-  /**
-   * Marks a surface id as offscreen — the counterpart of {@link Replayer#createSurface}
-   * for a target that names no canvas.
-   *
-   * NOTHING IS RESOLVED AND NOTHING IS ALLOCATED HERE, and for the same reason
-   * `#createSurface` configures no context: a surface is created before any
-   * device exists, and an offscreen ring is `device.createTexture` calls that
-   * need one. There is also no extent or format yet — {@link SurfaceTarget}'s
-   * offscreen variant deliberately carries no size, and the format belongs to
-   * the swapchain — so both arrive with `CreateSwapchain`, which is where the
-   * ring is built. All this does is file {@link OFFSCREEN_SURFACE} under the
-   * handle, so a later `CreateSwapchain` naming it takes the ring branch instead
-   * of the canvas `configure` branch.
-   *
-   * SYNCHRONOUS AND WITH NO REPLY, exactly as the canvas surface pair is: wasm
-   * allocated the handle and moved on.
-   *
-   * @param {{ surface: { index: number, generation: number } }} command
-   */
-  #createOffscreenSurface(command) {
-    this.#state.surfaces.insert(command.surface, OFFSCREEN_SURFACE);
-  }
-
-  /**
-   * Lets go of a surface's context.
-   *
-   * A DESTROY OF AN EMPTY SLOT IS A NO-OP, not an error, and that is the
-   * stream's rule rather than this file's convenience: `crcbl-render` destroys
-   * a resource whose creation returned an `Err` before it applies `?`, so an id
-   * nothing ever created still arrives here. `crcbl-webgpu`'s own decoder
-   * consults no table for the same reason. {@link HandleTable#remove} is
-   * already that behaviour — and it is also the no-op for a handle whose index
-   * has been *reissued* since, which a table keyed on the index alone could not
-   * tell from the live occupant.
-   *
-   * Dropping the reference is the whole of the release. There is no
-   * `unconfigure` to make because {@link Replayer#surfaces}'s contexts are
-   * never configured — see `#createSurface` — and the swapchain slice that
-   * starts configuring them is the one that has to unconfigure here.
-   *
-   * @param {{ surface: { index: number, generation: number } }} command
-   */
-  #destroySurface(command) {
-    this.#state.surfaces.remove(command.surface);
-  }
-
-  /**
-   * Configures a canvas swapchain: resolves the surface's `GPUCanvasContext` and
-   * calls `configure`, then files `{ context, format }` under the handle wasm
-   * allocated.
-   *
-   * SWAPCHAIN CREATION ON WEBGPU IS A CANVAS `configure`, not an allocation — the
-   * `configure` `#createSurface` deliberately does not make, because it needs a
-   * device this replayer may not have had then and a format nobody had described
-   * yet. Both exist now: the device is open and the descriptor carries the
-   * format. Synchronous and with no reply, as the surface pair is.
-   *
-   * `imageCount` AND `presentMode` ARE CARRIED AND DROPPED, the way a compute
-   * pipeline's `workgroupSize` is: a browser only offers fifo and manages its own
-   * buffering, so a canvas `configure` has no knob for either. `extent` is
-   * informational too — the canvas owns its size — so it is read for nothing here.
-   * Everything that can go wrong goes to {@link Replayer#takeError}: no device, a
-   * surface that resolves to no context, a format or alpha mode a canvas cannot
-   * express, or a `configure` that throws — the last four in
-   * {@link Replayer#configureSwapchain}, which
-   * {@link Replayer#reconfigureSwapchain} shares.
-   *
-   * @param {bigint} sequence
-   * @param {object} command
-   */
-  #createSwapchain(sequence, command) {
-    const named = `swapchain ${command.swapchain.index}.${command.swapchain.generation} (command ${sequence})`;
-    if (!this.#state.device) {
-      this.#deviceError(`${named} was configured before any device opened`);
-      return;
-    }
-    const context = this.#state.surfaces.get(command.surface);
-    if (context === undefined) {
-      this.#deviceError(
-        `${named} names surface ${command.surface.index}.${command.surface.generation}, ` +
-          'which this replayer holds no live surface under'
-      );
-      return;
-    }
-    if (context === OFFSCREEN_SURFACE) {
-      this.#configureOffscreenSwapchain(named, command);
-      return;
-    }
-    this.#configureSwapchain(named, command, context);
-  }
-
-  /**
-   * Re-configures an already-configured swapchain in place — the same descriptor
-   * {@link Replayer#createSwapchain} takes, on a swapchain this replayer already
-   * holds.
-   *
-   * WEBGPU HAS NO SEPARATE RECONFIGURE: it is `context.configure(...)` called a
-   * second time, so the format, usage and alpha mode change while the canvas keeps
-   * its size and the handle stays valid. This resolves the EXISTING swapchain
-   * entry rather than the surface — the context to reconfigure is the one already
-   * filed — and re-runs the same map-and-`configure` body
-   * {@link Replayer#configureSwapchain} holds, which OVERWRITES the stored
-   * `{ context, format }` so a later acquire or copy sees the new format.
-   *
-   * A RECONFIGURE NAMING NO CONFIGURED SWAPCHAIN GOES TO THE ERROR QUEUE, as a
-   * far-side ordering bug rather than a throw — the same treatment
-   * {@link Replayer#acquireNextFrame} gives an unresolved swapchain.
-   *
-   * @param {bigint} sequence
-   * @param {object} command
-   */
-  #reconfigureSwapchain(sequence, command) {
-    const named = `swapchain ${command.swapchain.index}.${command.swapchain.generation} (command ${sequence})`;
-    if (!this.#state.device) {
-      this.#deviceError(`${named} was reconfigured before any device opened`);
-      return;
-    }
-    const entry = this.#state.swapchains.get(command.swapchain);
-    if (entry === undefined) {
-      this.#deviceError(
-        `${named} was reconfigured, and this replayer holds none configured under it`
-      );
-      return;
-    }
-    if (entry.ring !== undefined) {
-      // An offscreen ring has no `configure` to re-run: its size and format are
-      // baked into `GPUTexture`s, so a reconfigure destroys the old ring and
-      // builds a new one at the descriptor's extent and format under the same
-      // handle, exactly as the canvas branch overwrites its stored format.
-      for (const texture of entry.ring) texture.destroy();
-      this.#configureOffscreenSwapchain(named, command);
-      return;
-    }
-    this.#configureSwapchain(named, command, entry.context);
-  }
-
-  /**
-   * Maps the descriptor's format and alpha, calls `configure` on `context`, and
-   * files `{ context, format }` under the command's swapchain handle — the body
-   * {@link Replayer#createSwapchain} and {@link Replayer#reconfigureSwapchain}
-   * share.
-   *
-   * THE `COPY_SRC` IN THE USAGE IS DELIBERATE AND LOAD-BEARING. `SwapchainDesc`
-   * carries no usage field, and a canvas context defaults to `RENDER_ATTACHMENT`
-   * only — which cannot be copied *from*. The WebGPU backend configures the canvas
-   * as a copy source as well, a benign superset of the render-target usage, so an
-   * acquired frame can be read back and used as a copy source. Without it the
-   * present probe's `copyTextureToBuffer` off the acquired texture would be a
-   * validation error, and the golden-image path could never read a presented
-   * frame.
-   *
-   * {@link HandleTable#insert} REPLACES whatever the index held, so a reconfigure
-   * updates the stored format in place — which is the point, since a later acquire
-   * or copy must see the format the reconfigure changed to.
-   *
-   * AN sRGB FORMAT IS CONFIGURED AS ITS BASE AND REACHED THROUGH `viewFormats`,
-   * and that is the whole of why the browser build is not dark.
-   * `GPUCanvasConfiguration.format` takes only `bgra8unorm` and `rgba8unorm` and
-   * refuses an `-srgb` one outright, so an engine that asked for
-   * `Bgra8UnormSrgb` — which is what {@link surfaceCapsFor} offers it and what
-   * `preferred_format()` picks — could not be answered by passing the name
-   * through. `viewFormats` is exactly the mechanism: the canvas is configured
-   * with the *base* format, which is still the browser's own preferred one and
-   * so still costs no copy per present, and the frames it hands back may be
-   * viewed through the counterpart named here. {@link Replayer#acquireNextFrame}
-   * is what creates that view, off the format this stores.
-   *
-   * @param {string} named A phrase naming the swapchain and command, for errors.
-   * @param {object} command
-   * @param {GPUCanvasContext} context The context to configure.
-   */
-  #configureSwapchain(named, command, context) {
-    const format = webgpuTextureFormatFor(
-      command.format,
-      this.#state.device.features
-    );
-    if (format.reason !== null) {
-      this.#deviceError(`${named} ${format.reason}`);
-      return;
-    }
-    const alpha = webgpuAlphaModeFor(command.compositeAlpha);
-    if (alpha.reason !== null) {
-      this.#deviceError(`${named} ${alpha.reason}`);
-      return;
-    }
-    // A base format is configured as itself and viewed as itself; an sRGB one is
-    // configured as the base it reinterprets and named in `viewFormats`. See the
-    // method docs — the frame's view is created in `format.name` either way.
-    const base = CANVAS_BASE_FORMAT[format.name] ?? format.name;
-    try {
-      context.configure({
-        device: this.#state.device,
-        format: base,
-        viewFormats: base === format.name ? [] : [format.name],
-        // COPY_SRC beside RENDER_ATTACHMENT: the acquired frame must be readable
-        // as a copy source. See the method docs — this is the load-bearing line.
-        usage: GPU_TEXTURE_USAGE.RENDER_ATTACHMENT | GPU_TEXTURE_USAGE.COPY_SRC,
-        alphaMode: alpha.mode,
-      });
-    } catch (error) {
-      this.#deviceError(`${named} could not be configured: ${String(error)}`);
-      return;
-    }
-    this.#state.swapchains.insert(command.swapchain, {
-      context,
-      format: format.name,
-    });
-  }
-
-  /**
-   * Allocates an offscreen swapchain's ring of textures and files it under the
-   * command's swapchain handle — the offscreen counterpart of
-   * {@link Replayer#configureSwapchain}.
-   *
-   * WHERE THE CANVAS BRANCH CALLS `context.configure`, THIS OWNS ITS TEXTURES.
-   * There is no canvas to hand back frames, so the ring is `imageCount`
-   * `GPUTexture`s this replayer creates at the descriptor's extent and format,
-   * and `AcquireNextFrame` hands out the next one in place of
-   * `context.getCurrentTexture()`. `imageCount` and `extent` are the load-bearing
-   * fields here — the canvas branch drops both because a canvas owns its own
-   * buffering and size, but an offscreen ring has neither unless this reads them.
-   *
-   * THE `RENDER_ATTACHMENT | COPY_SRC` USAGE IS THE CANVAS BRANCH'S, and for its
-   * reason: a frame is drawn into as a render target and then read back as a copy
-   * source, so the golden path's `copyTextureToBuffer` off an acquired texture is
-   * valid. See {@link Replayer#configureSwapchain}'s note on that pair.
-   *
-   * EVERYTHING THAT CAN GO WRONG GOES TO {@link Replayer#takeError}: a format the
-   * device cannot express, an `imageCount` of zero (a ring with no textures could
-   * never answer an acquire), or a `createTexture` that throws. The device is
-   * already known present — {@link Replayer#createSwapchain} checks it before
-   * resolving the surface.
-   *
-   * @param {string} named A phrase naming the swapchain and command, for errors.
-   * @param {object} command
-   */
-  #configureOffscreenSwapchain(named, command) {
-    const format = webgpuTextureFormatFor(
-      command.format,
-      this.#state.device.features
-    );
-    if (format.reason !== null) {
-      this.#deviceError(`${named} ${format.reason}`);
-      return;
-    }
-    if (command.imageCount < 1) {
-      this.#deviceError(
-        `${named} asks for an offscreen ring of ${command.imageCount} textures, and a ring ` +
-          'with none could never answer an acquire'
-      );
-      return;
-    }
-    const { width, height } = command.extent;
-    const ring = [];
-    try {
-      for (let i = 0; i < command.imageCount; i += 1) {
-        ring.push(
-          this.#state.device.createTexture({
-            label: command.label ?? undefined,
-            size: [width, height, 1],
-            format: format.name,
-            // The canvas branch's usage: a render target that is also readable as
-            // a copy source, so an acquired frame can be read back.
-            usage:
-              GPU_TEXTURE_USAGE.RENDER_ATTACHMENT | GPU_TEXTURE_USAGE.COPY_SRC,
-          })
-        );
-      }
-    } catch (error) {
-      for (const texture of ring) texture.destroy();
-      this.#deviceError(
-        `${named} could not allocate its offscreen ring: ${String(error)}`
-      );
-      return;
-    }
-    this.#state.swapchains.insert(command.swapchain, {
-      ring,
-      index: 0,
-      format: format.name,
-    });
-  }
-
-  /**
-   * Acquires the swapchain's current frame and files it and its view under the
-   * handles wasm allocated.
-   *
-   * SYNCHRONOUS AND DETERMINISTIC ON WEBGPU — `getCurrentTexture()` answers in the
-   * call — so there is no reply; wasm allocated the image and view handles and
-   * moved on. The acquired `GPUTexture` is filed under `image` exactly as
-   * `CreateImage` files a created one, and its `createView()` under `view` exactly
-   * as `CreateImageView` files a created view, so every command downstream that
-   * names either resolves it through the tables it already reads.
-   *
-   * A SWAPCHAIN THAT RESOLVES TO NOTHING GOES TO THE ERROR QUEUE and does not
-   * throw — a far side that acquired before it configured, which is the ordering
-   * bug {@link Replayer#takeError} exists to keep from taking the frame down.
-   *
-   * @param {bigint} sequence
-   * @param {object} command
-   */
-  #acquireNextFrame(sequence, command) {
-    const named = `acquire (command ${sequence})`;
-    const entry = this.#state.swapchains.get(command.swapchain);
-    if (entry === undefined) {
-      this.#deviceError(
-        `${named} names swapchain ${command.swapchain.index}.${command.swapchain.generation}, ` +
-          'which this replayer holds no configured swapchain under'
-      );
-      return;
-    }
-    let texture;
-    if (entry.ring !== undefined) {
-      // The offscreen branch hands out the next texture in the ring, in place of
-      // the canvas `getCurrentTexture()`, and advances the index — the way a
-      // canvas rolls its own buffer once a frame is presented. The acquired
-      // texture is filed under `command.image` as a specific object, so a later
-      // readback reads exactly this frame regardless of where the index has since
-      // moved.
-      texture = entry.ring[entry.index];
-      entry.index = (entry.index + 1) % entry.ring.length;
-    } else {
-      try {
-        texture = entry.context.getCurrentTexture();
-      } catch (error) {
-        this.#deviceError(
-          `${named} could not get the current texture: ${String(error)}`
-        );
-        return;
-      }
-    }
-    this.#state.images.insert(command.image, texture);
-    // Borrowed, not owned — see {@link Replayer#swapchainImages}.
-    this.#state.swapchainImages.add(texture);
-    // NAMED RATHER THAN DEFAULTED, AND THAT IS THE sRGB ENCODE. A canvas is
-    // configured with a linear base format — `configure` refuses an `-srgb` one
-    // — so a defaulted view is linear and every pass above the seam, which
-    // writes display-referred values and leaves the encode to the hardware,
-    // lands unencoded and presents a transfer function too dark.
-    // {@link Replayer#configureSwapchain} put the sRGB counterpart in the
-    // canvas's `viewFormats`, so this view is the format the engine asked for.
-    // The offscreen ring stores its textures' own format, so naming it there is
-    // the default spelled out.
-    const view = texture.createView({ format: entry.format });
-    this.#state.imageViews.insert(command.view, view);
-    // A swapchain frame is a colour target and has neither plane: WebGPU has no
-    // presentable depth format, so `GPUCanvasConfiguration.format` and the
-    // offscreen ring's are colour by construction. Recorded rather than left out
-    // so that every view in `#imageViews` has an entry in `#viewPlanes`, which
-    // is what lets a missing one be a bug rather than a shrug.
-    this.#state.viewPlanes.set(view, { depth: false, stencil: false });
-  }
-
-  /**
-   * Presents a swapchain — a documented NO-OP.
-   *
-   * WEBGPU HAS NO EXPLICIT PRESENT: the browser composites the configured canvas
-   * on its own `requestAnimationFrame`, so there is nothing to call and this
-   * touches nothing. It is here so the command is recognised rather than thrown,
-   * exactly as `PipelineBarrier` is.
-   *
-   * A NON-EMPTY `waits` IS REFUSED BY NAME, the way {@link Replayer#submit}'s is:
-   * WebGPU has no semaphores, so there is nothing to wait on, and silently
-   * dropping a wait is a synchronisation bug. `presentId` is dropped because
-   * WebGPU has no present-completion query to number.
-   *
-   * @param {bigint} sequence
-   * @param {object} command
-   */
-  #present(sequence, command) {
-    if (command.waits.length > 0) {
-      this.#deviceError(
-        `present (command ${sequence}) carries ${command.waits.length} wait(s), and WebGPU has ` +
-          'no semaphores to satisfy them — the browser composites the configured canvas on its ' +
-          'own requestAnimationFrame'
-      );
-    }
-    // Otherwise nothing: the present is the browser's rAF composite, which this
-    // replayer does not and cannot drive.
-  }
-
-  /**
-   * Unconfigures a swapchain's canvas context and lets go of its slot.
-   *
-   * `GPUCanvasContext.unconfigure()` is the counterpart of the `configure`
-   * {@link Replayer#createSwapchain} made, and it is what makes destroying a
-   * swapchain an explicit op on this seam. A destroy that names nothing live is a
-   * no-op in both of its ways — an empty slot and a stale generation — because
-   * {@link HandleTable#remove} answers `undefined` for both, so a stale handle is
-   * left alone exactly as every other destroy leaves one.
-   *
-   * @param {{ swapchain: { index: number, generation: number } }} command
-   */
-  #destroySwapchain(command) {
-    const entry = this.#state.swapchains.remove(command.swapchain);
-    if (entry === undefined) return;
-    if (entry.ring !== undefined) {
-      // An offscreen ring owns its textures, so releasing it is destroying each
-      // one — the counterpart of the canvas branch's `unconfigure`.
-      for (const texture of entry.ring) texture.destroy();
-    } else {
-      entry.context.unconfigure();
-    }
-  }
-
-  /**
-   * Creates a buffer on the open device and files it under the handle wasm
-   * allocated.
-   *
-   * Synchronous, as the surface pair is: `createBuffer` answers in the call.
-   * There is no reply either — the handle came in with the command — so
-   * everything that can go wrong goes to {@link Replayer#takeError}, which is
-   * where that choice is argued. Four things can, and each is refused *before*
-   * the browser is asked except the last:
-   *
-   *   * no device. `Device::create_buffer` is a device method, so a stream that
-   *     carries one before its `RequestDevice` has settled is asking this
-   *     replayer for something it has not got. Recording it is what makes an
-   *     ordering bug visible at the command that was too early.
-   *   * a usage flag or a memory location with nothing behind it in WebGPU —
-   *     see {@link webgpuBufferUsageFor}, which names the flag.
-   *   * a size no `GPUSize64` can carry exactly. The wire's size is a `u64` and
-   *     WebGPU's is a JavaScript number, so anything past
-   *     `Number.MAX_SAFE_INTEGER` would be passed on rounded — a buffer of a
-   *     size nobody asked for, created successfully. Refused with the number
-   *     written out, rather than silently made a little smaller or larger.
-   *   * a `createBuffer` that throws. Most WebGPU failures do not throw — an
-   *     invalid usage combination or a size over `maxBufferSize` is reported
-   *     asynchronously, which is what the `uncapturederror` listener in
-   *     `#requestDevice` is for — but an allocation failure may, and a throw
-   *     out of `replay` here would take the frame down for the reason
-   *     {@link Replayer#takeError} says it must not.
-   *
-   * @param {bigint} sequence
-   * @param {{ buffer: { index: number, generation: number },
-   *           label: string | null, size: bigint, usage: string[],
-   *           memory: string }} command
-   */
-  #createBuffer(sequence, command) {
-    const named = `buffer ${command.buffer.index}.${command.buffer.generation} (command ${sequence})`;
-    if (!this.#state.device) {
-      this.#deviceError(`${named} was created before any device opened`);
-      return;
-    }
-    const usage = webgpuBufferUsageFor(command.usage, command.memory);
-    if (usage.unsatisfiable.length > 0) {
-      this.#deviceError(
-        `${named} asks for ${usage.unsatisfiable.join(', ')}, which WebGPU has no GPUBufferUsage bit for`
-      );
-      return;
-    }
-    if (command.size > BigInt(Number.MAX_SAFE_INTEGER)) {
-      this.#deviceError(
-        `${named} asks for ${command.size} bytes, which is past the largest size a GPUSize64 carries exactly`
-      );
-      return;
-    }
-    let buffer;
-    try {
-      buffer = this.#state.device.createBuffer({
-        // A descriptor with no label passes none rather than an empty one, as
-        // `#requestDevice` does. WebGPU cannot tell the two apart afterwards —
-        // `GPUObjectBase.label` is `''` either way — but what is sent is still
-        // what the seam said.
-        ...(command.label === null ? {} : { label: command.label }),
-        size: Number(command.size),
-        usage: usage.bits,
-      });
-    } catch (error) {
-      this.#deviceError(`${named} could not be created: ${String(error)}`);
-      return;
-    }
-    this.#state.buffers.insert(command.buffer, buffer);
-  }
-
-  /**
-   * Destroys a buffer and lets go of its slot.
-   *
-   * `GPUBuffer.destroy()` is the release — it drops the allocation at once
-   * rather than waiting for the object to be collected, which is the whole
-   * point of an explicit destroy on this seam — and the slot goes with it so
-   * nothing can reach a destroyed buffer through its handle.
-   *
-   * A DESTROY THAT NAMES NOTHING LIVE IS A NO-OP, in both of the ways it can:
-   * an empty slot, which the crate docs make legal because `crcbl-render`
-   * destroys a handle whose creation returned an `Err`, and a slot holding a
-   * *different generation*, which is a handle whose index has since been
-   * reissued. {@link HandleTable#remove} answers `undefined` for both, which is
-   * why this reads as one branch rather than two.
-   *
-   * @param {{ buffer: { index: number, generation: number } }} command
-   */
-  #destroyBuffer(command) {
-    this.#state.buffers.remove(command.buffer)?.destroy();
-  }
-
-  /**
-   * Creates a texture on the open device and files it under the handle wasm
-   * allocated.
-   *
-   * `#createBuffer`'s shape in every respect — synchronous, no reply, every
-   * failure into {@link Replayer#takeError} — with two refusals of its own that
-   * the buffer pair has no equivalent of, and one it deliberately does not make:
-   *
-   *   * a `Format` this device cannot use, or that this file has no
-   *     `GPUTextureFormat` for at all. See {@link webgpuTextureFormatFor}, which
-   *     is where the choice to refuse here rather than let the browser refuse is
-   *     argued.
-   *   * an `ImageType` this file has no `dimension` for, which is a decoder that
-   *     has grown a variant this table has not. Refused rather than defaulted to
-   *     `'2d'`, because `depth_or_layers` means the depth on a `D3` and the
-   *     layer count on everything else — so a guess here turns a volume into a
-   *     stack of slices with nothing downstream able to tell.
-   *   * **`mip_levels` and `samples` are passed on exactly as they arrived, zero
-   *     included.** The fixture carries a descriptor with both at zero, and no
-   *     device accepts either; that is a descriptor the browser refuses rather
-   *     than a stream this replayer should second-guess, which is the same
-   *     judgement `#createBuffer` makes about a size no device will allocate.
-   *
-   * @param {bigint} sequence
-   * @param {{ image: { index: number, generation: number },
-   *           label: string | null, imageType: string,
-   *           extent: { width: number, height: number, depthOrLayers: number },
-   *           format: string, mipLevels: number, samples: number,
-   *           usage: string[] }} command
-   */
-  #createImage(sequence, command) {
-    const named = `image ${command.image.index}.${command.image.generation} (command ${sequence})`;
-    if (!this.#state.device) {
-      this.#deviceError(`${named} was created before any device opened`);
-      return;
-    }
-    const dimension = TEXTURE_DIMENSION[command.imageType];
-    if (dimension === undefined) {
-      this.#deviceError(
-        `${named} asks for ImageType::${command.imageType}, which is no GPUTextureDimension`
-      );
-      return;
-    }
-    const format = webgpuTextureFormatFor(
-      command.format,
-      this.#state.device.features
-    );
-    if (format.reason !== null) {
-      this.#deviceError(`${named} ${format.reason}`);
-      return;
-    }
-    const usage = webgpuTextureUsageFor(command.usage);
-    if (usage.unsatisfiable.length > 0) {
-      this.#deviceError(
-        `${named} asks for ${usage.unsatisfiable.join(', ')}, which WebGPU has no GPUTextureUsage bit for`
-      );
-      return;
-    }
-    let texture;
-    try {
-      texture = this.#state.device.createTexture({
-        // No label rather than an empty one, as `#createBuffer` passes it.
-        ...(command.label === null ? {} : { label: command.label }),
-        dimension,
-        size: {
-          width: command.extent.width,
-          height: command.extent.height,
-          // The seam's one number under WebGPU's name for the same one. See
-          // `TEXTURE_DIMENSION` for why that is a translation rather than a
-          // coincidence.
-          depthOrArrayLayers: command.extent.depthOrLayers,
-        },
-        format: format.name,
-        mipLevelCount: command.mipLevels,
-        sampleCount: command.samples,
-        usage: usage.bits,
-      });
-    } catch (error) {
-      this.#deviceError(`${named} could not be created: ${String(error)}`);
-      return;
-    }
-    this.#state.images.insert(command.image, texture);
-  }
-
-  /**
-   * Destroys an image and lets go of its slot.
-   *
-   * `#destroyBuffer`'s twin exactly, including both no-ops: an empty slot and a
-   * slot holding a different generation are the same one branch, because
-   * {@link HandleTable#remove} answers `undefined` for both.
-   *
-   * **IT DOES NOT TOUCH THIS IMAGE'S VIEWS**, which is a decision rather than an
-   * omission. WebGPU makes every view of a destroyed texture unusable on its
-   * own, so there is nothing here that needs doing; and the stream carries a
-   * `DestroyImageView` for each view the caller made, so releasing them here
-   * would let go of slots the far side still believes in and whose ids it will
-   * destroy in their own command.
-   *
-   * @param {{ image: { index: number, generation: number } }} command
-   */
-  #destroyImage(command) {
-    const texture = this.#state.images.remove(command.image);
-    // A swapchain's own texture is released by its swapchain and by nothing
-    // else. Destroying an offscreen ring slot here would take a texture the
-    // engine is still being handed every few frames; a canvas texture expires
-    // on its own when the task that acquired it returns, so there is nothing to
-    // release either. Both are the handle being forgotten and no more.
-    if (texture !== undefined && !this.#state.swapchainImages.has(texture)) {
-      texture.destroy();
-    }
-  }
-
-  /**
-   * Creates a view of an image this replayer already holds, and files it under
-   * the handle wasm allocated.
-   *
-   * **THE ONE CREATION THAT READS A TABLE**, which is the whole of what makes it
-   * different from the three before it: a `GPUTextureView` comes from
-   * `GPUTexture.createView` and not from the device, so the image handle in the
-   * descriptor has to resolve to something live before there is anything to call
-   * at all.
-   *
-   * A HANDLE THAT RESOLVES TO NOTHING GOES TO THE ERROR QUEUE AND DOES NOT
-   * THROW, which is {@link Replayer#takeError}'s argument applied to the one
-   * case that most looks like it deserves a throw. It covers three faults at
-   * once — an image nothing ever created, one already destroyed, and a
-   * generation the slot has moved past — and all three are a far side that got
-   * its ordering wrong mid-frame, which is precisely the case that class says
-   * must not take the rest of the frame down with it. A throw would abandon
-   * every command after this one, including draws that have nothing to do with
-   * this view; and there is no reply to send, because wasm allocated the view's
-   * handle and moved on.
-   *
-   * THE SUBRESOURCE RANGE IS WHERE THE SENTINEL RESOLVES. See
-   * {@link subresourceCount}: `ImageSubresourceRange::ALL` reaches WebGPU as an
-   * *absent* member, which is how it spells "the rest", and passing the
-   * `4294967295` on the wire would be refused outright.
-   *
-   * @param {bigint} sequence
-   * @param {{ view: { index: number, generation: number },
-   *           label: string | null,
-   *           image: { index: number, generation: number },
-   *           viewType: string, format: string,
-   *           range: { aspect: string[], baseMip: number, mipCount: number,
-   *                    baseLayer: number, layerCount: number } }} command
-   */
-  #createImageView(sequence, command) {
-    const named = `image view ${command.view.index}.${command.view.generation} (command ${sequence})`;
-    if (!this.#state.device) {
-      this.#deviceError(`${named} was created before any device opened`);
-      return;
-    }
-    const image = this.#state.images.get(command.image);
-    if (image === undefined) {
-      this.#deviceError(
-        `${named} views image ${command.image.index}.${command.image.generation}, ` +
-          'which this replayer holds no live image under'
-      );
-      return;
-    }
-    const dimension = VIEW_DIMENSION[command.viewType];
-    if (dimension === undefined) {
-      this.#deviceError(
-        `${named} asks for ImageViewType::${command.viewType}, which is no GPUTextureViewDimension`
-      );
-      return;
-    }
-    const format = webgpuTextureFormatFor(
-      command.format,
-      this.#state.device.features
-    );
-    if (format.reason !== null) {
-      this.#deviceError(`${named} ${format.reason}`);
-      return;
-    }
-    const aspect = webgpuTextureAspectFor(command.range.aspect);
-    if (aspect.reason !== null) {
-      this.#deviceError(`${named} ${aspect.reason}`);
-      return;
-    }
-    const mipLevelCount = subresourceCount(command.range.mipCount);
-    const arrayLayerCount = subresourceCount(command.range.layerCount);
-    let view;
-    try {
-      view = image.createView({
-        ...(command.label === null ? {} : { label: command.label }),
-        dimension,
-        format: format.name,
-        aspect: aspect.aspect,
-        baseMipLevel: command.range.baseMip,
-        // Spread rather than assigned, so that the sentinel is an *absent*
-        // member and not a member holding `undefined`. WebIDL treats the two
-        // alike, and a reader of a recorded descriptor does not.
-        ...(mipLevelCount === undefined ? {} : { mipLevelCount }),
-        baseArrayLayer: command.range.baseLayer,
-        ...(arrayLayerCount === undefined ? {} : { arrayLayerCount }),
-      });
-    } catch (error) {
-      this.#deviceError(`${named} could not be created: ${String(error)}`);
-      return;
-    }
-    this.#state.imageViews.insert(command.view, view);
-    this.#state.viewPlanes.set(
-      view,
-      attachmentPlanesFor(command.format, aspect.aspect)
-    );
-  }
-
-  /**
-   * Lets go of an image view.
-   *
-   * **LETTING GO IS THE WHOLE OF THE RELEASE**, and that is WebGPU rather than a
-   * shortcut: a `GPUTextureView` has no `destroy()` — it holds no allocation of
-   * its own, it is a description of one — so there is nothing to call and
-   * dropping the reference is everything there is to do. `#destroySurface` is
-   * the same shape for the same kind of reason.
-   *
-   * A destroy naming nothing live is a no-op in both of its ways, exactly as
-   * every other destroy here.
-   *
-   * @param {{ view: { index: number, generation: number } }} command
-   */
-  #destroyImageView(command) {
-    this.#state.imageViews.remove(command.view);
-  }
-
-  /**
-   * Creates a sampler on the open device and files it under the handle wasm
-   * allocated.
-   *
-   * `#createBuffer`'s shape once more — synchronous, no reply, every failure
-   * into {@link Replayer#takeError} — and the creation with the *most* to decide
-   * before the browser is asked, because a `GPUSamplerDescriptor`'s members are
-   * a different shape from the seam's in three places. Each refusal is argued
-   * where the table or the function that makes it is: an address mode WebGPU has
-   * no word for at all ({@link webgpuAddressModesFor}); an anisotropy no
-   * `GPUSize32` can carry, or one WebGPU forbids beside these filters
-   * ({@link webgpuMaxAnisotropyFor}); and a filter or comparison name no table
-   * here claims, which is a decoder that has grown a variant this file has not.
-   *
-   * **A NON-FINITE CLAMP IS REFUSED HERE RATHER THAN LEFT TO THE BROWSER.**
-   * `lodMinClamp` and `lodMaxClamp` are WebIDL `float`s, and WebIDL refuses a
-   * NaN or an infinity for one with a `TypeError` naming neither the member nor
-   * the value — thrown out of `createSampler`, which this method would then
-   * report as "could not be created" and nothing more. Every `f32` bit pattern
-   * is a value the wire form claims, so the encoder carries them; this is the
-   * half that has to say which of them WebGPU cannot hold.
-   *
-   * **`lod_max`'s SENTINEL RESOLVES HERE, AND IT RESOLVES TO ITSELF.**
-   * `SamplerDesc::default` sets it to `f32::MAX` meaning "no limit", and the
-   * rule `docs/browser.md` sets is that a sentinel crosses
-   * verbatim and the replayer resolves it. What it must **not** resolve to is an
-   * absent member, which is how {@link subresourceCount} spells
-   * `ImageSubresourceRange::ALL` and which is exactly wrong here: WebGPU's
-   * default for an absent `lodMaxClamp` is a *number*, not "the rest", so
-   * omitting the member would silently replace "no limit" with a clamp — and a
-   * mip clamp is not a value anything downstream reports, so every sampler in
-   * the engine would quietly stop reaching its smallest mips with nothing
-   * anywhere to attribute it to. Both clamps are therefore always written.
-   *
-   * @param {bigint} sequence
-   * @param {{ sampler: { index: number, generation: number },
-   *           label: string | null, magFilter: string, minFilter: string,
-   *           mipFilter: string, addressMode: string[], lodMin: number,
-   *           lodMax: number, anisotropy: number,
-   *           compare: string | null }} command
-   */
-  #createSampler(sequence, command) {
-    const named = `sampler ${command.sampler.index}.${command.sampler.generation} (command ${sequence})`;
-    if (!this.#state.device) {
-      this.#deviceError(`${named} was created before any device opened`);
-      return;
-    }
-    // Named `mipmapFilter` from here on, which is WebGPU's spelling of the
-    // seam's `mip_filter` — see `SAMPLER_FILTER` for what a straight-through
-    // name would cost.
-    const [magFilter, minFilter, mipmapFilter] = [
-      command.magFilter,
-      command.minFilter,
-      command.mipFilter,
-    ].map((mode) => SAMPLER_FILTER[mode]);
-    if (
-      magFilter === undefined ||
-      minFilter === undefined ||
-      mipmapFilter === undefined
-    ) {
-      this.#deviceError(
-        `${named} asks for FilterMode::${command.magFilter}/${command.minFilter}/${command.mipFilter},` +
-          ' one of which is no GPUFilterMode'
-      );
-      return;
-    }
-    const address = webgpuAddressModesFor(command.addressMode);
-    if (address.reason !== null) {
-      this.#deviceError(`${named} ${address.reason}`);
-      return;
-    }
-    for (const [clamp, field] of [
-      [command.lodMin, 'lod_min'],
-      [command.lodMax, 'lod_max'],
-    ]) {
-      if (!Number.isFinite(clamp)) {
-        this.#deviceError(
-          `${named} asks for ${field} ${clamp}, which is no GPUSamplerDescriptor clamp`
-        );
-        return;
-      }
-    }
-    const anisotropy = webgpuMaxAnisotropyFor(command.anisotropy, [
-      magFilter,
-      minFilter,
-      mipmapFilter,
-    ]);
-    if (anisotropy.reason !== null) {
-      this.#deviceError(`${named} ${anisotropy.reason}`);
-      return;
-    }
-    // `null` is the absent comparison and stays absent; anything else has to be
-    // a name this table claims, because `GPUCompareFunction` is an enum and a
-    // string outside it is a `TypeError` rather than a default.
-    const compare =
-      command.compare === null
-        ? undefined
-        : SAMPLER_COMPARE_FUNCTION[command.compare];
-    if (command.compare !== null && compare === undefined) {
-      this.#deviceError(
-        `${named} asks for CompareOp::${command.compare}, which is no GPUCompareFunction`
-      );
-      return;
-    }
-    let sampler;
-    try {
-      sampler = this.#state.device.createSampler({
-        // No label rather than an empty one, as `#createBuffer` passes it.
-        ...(command.label === null ? {} : { label: command.label }),
-        addressModeU: address.modes[0],
-        addressModeV: address.modes[1],
-        addressModeW: address.modes[2],
-        magFilter,
-        minFilter,
-        mipmapFilter,
-        lodMinClamp: command.lodMin,
-        // Always written, never omitted — see this method's docs for what an
-        // absent member would substitute for "no limit".
-        lodMaxClamp: command.lodMax,
-        maxAnisotropy: anisotropy.maxAnisotropy,
-        // Spread rather than assigned, so an absent comparison is an *absent*
-        // member and not one holding `undefined`. WebIDL treats the two alike
-        // and a reader of a recorded descriptor does not — the same care
-        // `#createImageView` takes with the range's counts.
-        ...(compare === undefined ? {} : { compare }),
-      });
-    } catch (error) {
-      this.#deviceError(`${named} could not be created: ${String(error)}`);
-      return;
-    }
-    this.#state.samplers.insert(command.sampler, sampler);
-  }
-
-  /**
-   * Lets go of a sampler.
-   *
-   * **LETTING GO IS THE WHOLE OF THE RELEASE**, as it is for a view and for a
-   * surface's context: a `GPUSampler` has no `destroy()` — it holds no
-   * allocation of its own, it is a piece of filter state — so there is nothing
-   * to call.
-   *
-   * A destroy naming nothing live is a no-op in both of its ways, exactly as
-   * every other destroy here.
-   *
-   * @param {{ sampler: { index: number, generation: number } }} command
-   */
-  #destroySampler(command) {
-    this.#state.samplers.remove(command.sampler);
-  }
-
-  /**
-   * Creates a bind-group layout on the open device and files it under the handle
-   * wasm allocated.
-   *
-   * `#createSampler`'s shape once more — synchronous, no reply, every failure
-   * into {@link Replayer#takeError} — and the first creation whose body is a
-   * **list**. Three things about that are decisions rather than mechanics.
-   *
-   * **THE WHOLE LAYOUT IS REFUSED, NEVER AN ENTRY DROPPED.** A layout missing one
-   * of its bindings is not a smaller layout, it is a different one: the shader
-   * compiled against the full set declares a binding the pipeline layout says
-   * does not exist, and WebGPU refuses that at the *pipeline*, a command away
-   * from the layout that was wrong. So the loop below returns on the first entry
-   * it cannot express, leaving the slot empty and exactly one error naming the
-   * binding.
-   *
-   * **`count` IS THE ONE THAT MUST NOT BE SMOOTHED OVER.** WebGPU core has no
-   * binding arrays at all — `GPUBindGroupLayoutEntry` has no `count` member —
-   * so `1` is the only count that has a WebGPU spelling. The `u32::MAX` sentinel
-   * gets a message of its own rather than falling into the general one, because
-   * it is a different request: "as many as this device can" is the portable
-   * bindless declaration and a caller writing it wants a bindless page, where a
-   * caller writing `64` wants a fixed array. Accepting either and building a
-   * one-descriptor binding is the worst outcome available here, and it is the
-   * one the browser could not report: every later write to slot 1 upward names a
-   * descriptor that does not exist, and the error arrives against the *bind
-   * group*.
-   *
-   * **THE ENTRIES KEEP THEIR ORDER**, which is `gpu-stream.js`'s doing and this
-   * loop's to preserve. What this file does *not* re-check — the seam's own
-   * `check_entries` rules — is set out in the block above
-   * {@link webgpuShaderStageFor}, along with which side does check each of them.
-   *
-   * @param {bigint} sequence
-   * @param {{ layout: { index: number, generation: number },
-   *           label: string | null,
-   *           entries: Array<{ binding: number, visibility: string[],
-   *                            kind: object, count: number,
-   *                            flags: string[] }> }} command
-   */
-  #createBindGroupLayout(sequence, command) {
-    const named = `bind group layout ${command.layout.index}.${command.layout.generation} (command ${sequence})`;
-    if (!this.#state.device) {
-      this.#deviceError(`${named} was created before any device opened`);
-      return;
-    }
-    const entries = [];
-    for (const entry of command.entries) {
-      const at = `binding ${entry.binding}`;
-      if (entry.flags.length > 0) {
-        this.#deviceError(
-          `${named} sets ${entry.flags
-            .map((flag) => `BindingFlags::${flag}`)
-            .join(' | ')} on ${at}, and WebGPU has no bindless model at all: ` +
-            'every one of them needs Features::DESCRIPTOR_INDEXING, which no ' +
-            'WebGPU device reports'
-        );
-        return;
-      }
-      if (entry.count === BINDING_COUNT_DEVICE_MAX) {
-        this.#deviceError(
-          `${named} asks for as many descriptors as the device can hold on ${at} ` +
-            '(the u32::MAX count), and WebGPU has no binding arrays: a ' +
-            'GPUBindGroupLayoutEntry has no count member, so there is no number ' +
-            'the sentinel could resolve to'
-        );
-        return;
-      }
-      if (entry.count !== 1) {
-        this.#deviceError(
-          `${named} asks for ${entry.count} descriptors on ${at}, and WebGPU has ` +
-            'no binding arrays: a GPUBindGroupLayoutEntry has no count member, ' +
-            'and one descriptor is not what was asked for'
-        );
-        return;
-      }
-      const visibility = webgpuShaderStageFor(entry.visibility);
-      if (visibility.unsatisfiable.length > 0) {
-        this.#deviceError(
-          `${named} makes ${at} visible to ${visibility.unsatisfiable.join(', ')}, ` +
-            'which WebGPU has no GPUShaderStage bit for'
-        );
-        return;
-      }
-      const layout = webgpuBindingLayoutFor(entry.kind);
-      if (layout.reason !== null) {
-        this.#deviceError(`${named} ${at} ${layout.reason}`);
-        return;
-      }
-      entries.push({
-        binding: entry.binding,
-        visibility: visibility.bits,
-        ...layout.layout,
-      });
-    }
-    let made;
-    try {
-      made = this.#state.device.createBindGroupLayout({
-        // No label rather than an empty one, as `#createBuffer` passes it.
-        ...(command.label === null ? {} : { label: command.label }),
-        entries,
-      });
-    } catch (error) {
-      this.#deviceError(`${named} could not be created: ${String(error)}`);
-      return;
-    }
-    this.#state.bindGroupLayouts.insert(command.layout, made);
-  }
-
-  /**
-   * Lets go of a bind-group layout.
-   *
-   * **LETTING GO IS THE WHOLE OF THE RELEASE**, as it is for a sampler and a
-   * view: a `GPUBindGroupLayout` has no `destroy()` — it is a description rather
-   * than an allocation — so there is nothing to call.
-   *
-   * A destroy naming nothing live is a no-op in both of its ways, and here that
-   * is the **ordinary** path rather than an edge one: every layout this file
-   * refuses above leaves its handle empty, and the caller that pre-allocated the
-   * handle destroys it all the same.
-   *
-   * @param {{ layout: { index: number, generation: number } }} command
-   */
-  #destroyBindGroupLayout(command) {
-    this.#state.bindGroupLayouts.remove(command.layout);
-  }
-
-  /**
-   * Creates a bind group on the open device and files it under the handle wasm
-   * allocated.
-   *
-   * `#createBindGroupLayout`'s shape once more — synchronous, no reply, every
-   * failure into {@link Replayer#takeError} — and **the first creation that reads
-   * four tables**: the layout out of {@link Replayer#bindGroupLayouts}, and each
-   * entry's resource out of {@link Replayer#buffers},
-   * {@link Replayer#imageViews} or {@link Replayer#samplers}. A handle carries no
-   * kind, so the entry's discriminant is the only thing that says which table an
-   * id indexes; a stale one, one never created, or one resolved against the wrong
-   * table is a failure named by which resource and which kind.
-   *
-   * Three things WebGPU cannot express are refused rather than smoothed over,
-   * each because the seam can say it and WebGPU cannot:
-   *
-   *   * **a `Some` `variableCount`** — a runtime-sized array. WGSL has none, and a
-   *     `variableCount` could only pair with a `VARIABLE_COUNT` layout, which
-   *     `#createBindGroupLayout` already refuses — so this never reaches a layout
-   *     this replayer holds, and the honest answer is to refuse it here too.
-   *   * **a non-zero `array_index`** — the bindless write path. WebGPU indexes a
-   *     bind group by `binding` only; a `GPUBindGroupEntry` has no array-index
-   *     concept, and slice 5d refused every layout with a `count` above one, so no
-   *     layout this replayer holds could accept an element past the first. This is
-   *     a genuine "WebGPU cannot do it" case, handled like the others.
-   *   * **the whole layout, never one entry** — a bind group missing one of its
-   *     bindings is a different group WebGPU refuses at the draw, so the loop
-   *     returns on the first entry it cannot resolve.
-   *
-   * The `WHOLE_BUFFER` sentinel resolves here, to an *absent*
-   * `GPUBufferBinding.size` — see {@link BUFFER_BINDING_WHOLE} for why that is the
-   * right resolution where `lod_max`'s was not.
-   *
-   * @param {bigint} sequence
-   * @param {{ group: { index: number, generation: number },
-   *           label: string | null,
-   *           layout: { index: number, generation: number },
-   *           entries: Array<{ binding: number, arrayIndex: number,
-   *                            resource: object }>,
-   *           variableCount: number | null }} command
-   */
-  #createBindGroup(sequence, command) {
-    const named = `bind group ${command.group.index}.${command.group.generation} (command ${sequence})`;
-    if (!this.#state.device) {
-      this.#deviceError(`${named} was created before any device opened`);
-      return;
-    }
-    if (command.variableCount !== null) {
-      this.#deviceError(
-        `${named} sets variable_count ${command.variableCount}, and WebGPU has no ` +
-          'runtime-sized arrays: a layout that could accept one would carry ' +
-          'BindingFlags::VARIABLE_COUNT, which this backend refuses at layout creation'
-      );
-      return;
-    }
-    const layout = this.#state.bindGroupLayouts.get(command.layout);
-    if (layout === undefined) {
-      this.#deviceError(
-        `${named} is against layout ${command.layout.index}.${command.layout.generation}, ` +
-          'which this replayer holds no live bind group layout under'
-      );
-      return;
-    }
-    const entries = [];
-    for (const entry of command.entries) {
-      const at = `binding ${entry.binding}`;
-      if (entry.arrayIndex !== 0) {
-        this.#deviceError(
-          `${named} writes array index ${entry.arrayIndex} on ${at}, and WebGPU ` +
-            'indexes a bind group by binding only: a GPUBindGroupEntry has no ' +
-            'array-index concept, and no layout this backend builds has a count above one'
-        );
-        return;
-      }
-      const resource = this.#bindGroupResourceFor(named, at, entry.resource);
-      if (resource === undefined) return;
-      entries.push({ binding: entry.binding, resource });
-    }
-    let made;
-    try {
-      made = this.#state.device.createBindGroup({
-        // No label rather than an empty one, as `#createBuffer` passes it.
-        ...(command.label === null ? {} : { label: command.label }),
-        layout,
-        entries,
-      });
-    } catch (error) {
-      this.#deviceError(`${named} could not be created: ${String(error)}`);
-      return;
-    }
-    this.#state.bindGroups.insert(command.group, made);
-  }
-
-  /**
-   * The `GPUBindGroupEntry.resource` a decoded `BindingResource` becomes, or
-   * `undefined` after recording why it becomes none.
-   *
-   * The discriminant is what says which table a handle indexes — a buffer, a view
-   * and a sampler may hold identical bits — so each shape resolves against exactly
-   * one of them and a miss names both the resource and its kind. Returning
-   * `undefined` rather than throwing keeps a bind group naming a stale handle to
-   * the error queue, which is `#createImageView`'s judgement applied to three
-   * tables at once.
-   *
-   * @param {string} named The bind group, for the message.
-   * @param {string} at The binding, for the message.
-   * @param {{ name: string, buffer?: object, offset?: bigint, size?: bigint,
-   *           view?: object, sampler?: object }} resource
-   * @returns {object | undefined}
-   */
-  #bindGroupResourceFor(named, at, resource) {
-    switch (resource.name) {
-      case 'Buffer': {
-        const buffer = this.#state.buffers.get(resource.buffer);
-        if (buffer === undefined) {
-          this.#deviceError(
-            `${named} binds buffer ${resource.buffer.index}.${resource.buffer.generation} on ${at}, ` +
-              'which this replayer holds no live buffer under'
-          );
-          return undefined;
-        }
-        if (resource.offset > MAX_BUFFER_BINDING) {
-          this.#deviceError(
-            `${named} binds ${at} at offset ${resource.offset}, which is past the largest a GPUSize64 carries exactly`
-          );
-          return undefined;
-        }
-        // The sentinel becomes an *absent* size member, which is how WebGPU
-        // spells "to the end" — see BUFFER_BINDING_WHOLE. Spread rather than
-        // assigned, so it is absent and not a member holding `undefined`.
-        if (
-          resource.size !== BUFFER_BINDING_WHOLE &&
-          resource.size > MAX_BUFFER_BINDING
-        ) {
-          this.#deviceError(
-            `${named} binds ${at} with size ${resource.size}, which is past the largest a GPUSize64 carries exactly`
-          );
-          return undefined;
-        }
-        return {
-          buffer,
-          offset: Number(resource.offset),
-          ...(resource.size === BUFFER_BINDING_WHOLE
-            ? {}
-            : { size: Number(resource.size) }),
-        };
-      }
-      case 'ImageView': {
-        const view = this.#state.imageViews.get(resource.view);
-        if (view === undefined) {
-          this.#deviceError(
-            `${named} binds image view ${resource.view.index}.${resource.view.generation} on ${at}, ` +
-              'which this replayer holds no live image view under'
-          );
-          return undefined;
-        }
-        return view;
-      }
-      // The last shape, spelled out rather than left to a `default`: a variant
-      // added tomorrow must not be bound as a sampler by accident.
-      case 'Sampler': {
-        const sampler = this.#state.samplers.get(resource.sampler);
-        if (sampler === undefined) {
-          this.#deviceError(
-            `${named} binds sampler ${resource.sampler.index}.${resource.sampler.generation} on ${at}, ` +
-              'which this replayer holds no live sampler under'
-          );
-          return undefined;
-        }
-        return sampler;
-      }
-      default:
-        this.#deviceError(
-          `${named} binds a BindingResource::${resource.name} on ${at}, which this backend has no GPUBindGroupEntry resource for`
-        );
-        return undefined;
-    }
-  }
-
-  /**
-   * Lets go of a bind group.
-   *
-   * **LETTING GO IS THE WHOLE OF THE RELEASE**, as it is for a sampler, a view
-   * and a layout: a `GPUBindGroup` has no `destroy()` — it is a description of a
-   * binding rather than an allocation of its own — so there is nothing to call.
-   *
-   * A destroy naming nothing live is a no-op in both of its ways, exactly as
-   * every other destroy here.
-   *
-   * @param {{ group: { index: number, generation: number } }} command
-   */
-  #destroyBindGroup(command) {
-    this.#state.bindGroups.remove(command.group);
-  }
-
-  /**
-   * Creates a shader module on the open device and files it under the handle wasm
-   * allocated.
-   *
-   * `#createBuffer`'s shape — synchronous, no reply, every failure into
-   * {@link Replayer#takeError} — for a descriptor that carries **four artifacts
-   * and this backend consumes exactly one**. `spirv`, `msl` and `dxil` are fields
-   * of the command because the encoding is the seam's, but a WebGPU backend has
-   * no path for any of them — naga cannot take the `DrawParameters` SPIR-V this
-   * engine ships — so `crcbl-webgpu`'s device sends them empty and `wgsl` is the
-   * only field read here. Two of its states are decided before the browser is asked, and one is
-   * left to the browser exactly as `#createBuffer` leaves an allocation failure:
-   *
-   *   * **`wgsl` is `null` — refused, by name.** A module carrying no WGSL is
-   *     `ShaderModuleDesc::unusable` for this backend, and this is the same
-   *     synchronous refusal `#createBuffer` makes for a usage WebGPU has no bit
-   *     for: the two quieter answers are worse. Building an empty module would
-   *     file a shader no pipeline can use under the handle, and every pipeline
-   *     naming it would then fail with the reason nowhere near the creation.
-   *   * **`wgsl` is `''` — built.** An empty WGSL module is *valid* — one with no
-   *     entry points — and must not be confused with `null`; refusing it would
-   *     turn a real, if useless, module into a failure the seam does not have.
-   *   * **`wgsl` is source that will not compile — built anyway, and NOT inspected
-   *     here.** `createShaderModule` never throws for bad WGSL: WebGPU hands back
-   *     a `GPUShaderModule` regardless and reports compilation errors through the
-   *     async `getCompilationInfo()`, with some but not all also reaching
-   *     `uncapturederror`. Inspecting compilation info would mean deferring this
-   *     creation to a promise — the machinery `#enumerateAdapters` needs and the
-   *     whole buffer/image/sampler family deliberately does without — for a
-   *     failure that already has a home: a bad shader fails at pipeline creation
-   *     in a later slice, and the device's `uncapturederror` listener
-   *     (`#requestDevice`) feeds the same queue a `#createBuffer` throw does. So
-   *     this leaves it there rather than growing an async path the seam answers
-   *     positionally. `web/tools/browser-e2e.mjs` is where `getCompilationInfo()`
-   *     *is* read — off a known-good module, to prove compilation ran clean, which
-   *     is the browser's job and not this replay's.
-   *
-   * @param {bigint} sequence
-   * @param {{ module: { index: number, generation: number },
-   *           label: string | null, spirv: number[], wgsl: string | null,
-   *           msl: string | null,
-   *           dxil: { entryPoint: string, container: Uint8Array }[] }} command
-   */
-  #createShaderModule(sequence, command) {
-    const named = `shader module ${command.module.index}.${command.module.generation} (command ${sequence})`;
-    if (!this.#state.device) {
-      this.#deviceError(`${named} was created before any device opened`);
-      return;
-    }
-    if (command.wgsl === null) {
-      // Named the way `ShaderModuleDesc::unusable` names it: which formats were
-      // offered and which this backend needed. `spirv`/`msl`/`dxil` are the ones
-      // it was given and cannot use; WGSL is the one it needed and did not get.
-      const offered = [];
-      if (command.spirv.length > 0) offered.push('SPIR-V');
-      if (command.msl !== null) offered.push('MSL');
-      if (command.dxil.length > 0) offered.push('DXIL');
-      const given = offered.length > 0 ? offered.join(' and ') : 'nothing';
-      this.#deviceError(
-        `${named} was given ${given}, but this backend can only compile WGSL and the module carried none`
-      );
-      return;
-    }
-    let module;
-    try {
-      module = this.#state.device.createShaderModule({
-        // No label rather than an empty one, as `#createBuffer` passes it.
-        ...(command.label === null ? {} : { label: command.label }),
-        code: command.wgsl,
-      });
-    } catch (error) {
-      this.#deviceError(`${named} could not be created: ${String(error)}`);
-      return;
-    }
-    this.#state.shaderModules.insert(command.module, module);
-  }
-
-  /**
-   * Lets go of a shader module.
-   *
-   * **LETTING GO IS THE WHOLE OF THE RELEASE**, as it is for a sampler, a view, a
-   * layout and a bind group: a `GPUShaderModule` has no `destroy()` — it holds no
-   * allocation of its own — so there is nothing to call.
-   *
-   * A destroy naming nothing live is a no-op in both of its ways — an empty slot
-   * and a stale generation — exactly as every other destroy here, because
-   * {@link HandleTable#remove} answers `undefined` for both. This is the destroy
-   * `crcbl-render` leans on hardest, so the stale-generation no-op matters: it
-   * pre-allocates the handle, destroys it, and only then applies `?`, so the id
-   * may name a module whose creation failed and whose index has since been reused.
-   *
-   * @param {{ module: { index: number, generation: number } }} command
-   */
-  #destroyShaderModule(command) {
-    this.#state.shaderModules.remove(command.module);
-  }
-
-  /**
-   * Creates a pipeline layout on the open device and files it under the handle
-   * wasm allocated.
-   *
-   * `#createBindGroup`'s shape once more — synchronous, no reply, every failure
-   * into {@link Replayer#takeError} — and the second creation that reads the
-   * {@link Replayer#bindGroupLayouts} table: a pipeline layout is built from the
-   * bind-group layouts a shader's `@group(n)` will index. Two things are refused
-   * rather than smoothed over, each because the seam can say it and WebGPU
-   * cannot.
-   *
-   *   * **a `Some` `pushConstants`** — a push-constant range. **WebGPU has no push
-   *     constants at all**: WGSL cannot express one, so `Features::PUSH_CONSTANTS`
-   *     is on the never-set list above and there is no `GPUPipelineLayout` member
-   *     to carry a range. This is the case `crcbl_hal::Device::create_pipeline_layout`'s
-   *     own docs single out — it *must fail loudly rather than dropping the writes
-   *     later* — because a layout accepted with the range silently discarded
-   *     produces a pipeline whose per-draw constants go nowhere, and the failure
-   *     surfaces at whatever shader reads them rather than at the creation. So it
-   *     is refused here, before the browser is asked, exactly as `#createBuffer`
-   *     refuses `BufferUsage::DEVICE_ADDRESS` and `#createBindGroupLayout` refuses
-   *     a `VARIABLE_COUNT` entry.
-   *   * **a set handle that resolves to nothing** — a bind-group layout never
-   *     created, one already destroyed, or one at a generation the slot has moved
-   *     past. A handle carries no kind, so this is `#createImageView`'s judgement
-   *     applied to the pipeline-layout's set list: the miss names *which set
-   *     index* could not be resolved, and returns rather than throwing, because a
-   *     pipeline layout naming a stale layout is a far side that got its ordering
-   *     wrong mid-frame and taking the frame down would abandon every command
-   *     after it.
-   *
-   * **THE SET LIST KEEPS ITS ORDER**, which is `gpu-stream.js`'s doing and this
-   * loop's to preserve: `bindGroupLayouts` is what `@group(n)` indexes, so a
-   * reordered list binds the wrong set to the wrong slot — a failure WebGPU
-   * reports at the pipeline, a command away from the layout that was wrong.
-   *
-   * @param {bigint} sequence
-   * @param {{ layout: { index: number, generation: number },
-   *           label: string | null,
-   *           bindGroupLayouts: { index: number, generation: number }[],
-   *           pushConstants: { stages: string[], offset: number,
-   *                            size: number } | null }} command
-   */
-  #createPipelineLayout(sequence, command) {
-    const named = `pipeline layout ${command.layout.index}.${command.layout.generation} (command ${sequence})`;
-    if (!this.#state.device) {
-      this.#deviceError(`${named} was created before any device opened`);
-      return;
-    }
-    if (command.pushConstants !== null) {
-      const stages =
-        command.pushConstants.stages
-          .map((stage) => `ShaderStages::${stage}`)
-          .join(' | ') || '(no stages)';
-      this.#deviceError(
-        `${named} sets a push-constant range (${stages}, offset ${command.pushConstants.offset}, ` +
-          `size ${command.pushConstants.size}), and WebGPU has no push constants at all: WGSL ` +
-          'cannot express one, so Features::PUSH_CONSTANTS is never reported and a ' +
-          'GPUPipelineLayoutDescriptor has no member to carry the range'
-      );
-      return;
-    }
-    const bindGroupLayouts = [];
-    for (const [at, handle] of command.bindGroupLayouts.entries()) {
-      const bindGroupLayout = this.#state.bindGroupLayouts.get(handle);
-      if (bindGroupLayout === undefined) {
-        this.#deviceError(
-          `${named} names bind group layout ${handle.index}.${handle.generation} at set ${at}, ` +
-            'which this replayer holds no live bind group layout under'
-        );
-        return;
-      }
-      bindGroupLayouts.push(bindGroupLayout);
-    }
-    let made;
-    try {
-      made = this.#state.device.createPipelineLayout({
-        // No label rather than an empty one, as `#createBuffer` passes it.
-        ...(command.label === null ? {} : { label: command.label }),
-        bindGroupLayouts,
-      });
-    } catch (error) {
-      this.#deviceError(`${named} could not be created: ${String(error)}`);
-      return;
-    }
-    this.#state.pipelineLayouts.insert(command.layout, made);
-  }
-
-  /**
-   * Lets go of a pipeline layout.
-   *
-   * **LETTING GO IS THE WHOLE OF THE RELEASE**, as it is for a sampler, a view, a
-   * bind-group layout and a bind group: a `GPUPipelineLayout` has no `destroy()`
-   * — it is a description of a resource interface rather than an allocation — so
-   * there is nothing to call.
-   *
-   * A destroy naming nothing live is a no-op in both of its ways, and — like the
-   * bind-group layout's — that is the **ordinary** path rather than an edge one:
-   * every layout `#createPipelineLayout` refuses above (a `Some` range, an
-   * unresolvable set) leaves its handle empty, and the caller that pre-allocated
-   * the handle destroys it all the same.
-   *
-   * @param {{ layout: { index: number, generation: number } }} command
-   */
-  #destroyPipelineLayout(command) {
-    this.#state.pipelineLayouts.remove(command.layout);
-  }
-
-  /**
-   * Creates a compute pipeline on the open device and files it under the handle
-   * wasm allocated.
-   *
-   * `#createBuffer`'s shape — synchronous, no reply, every failure into
-   * {@link Replayer#takeError} — and **the first creation that resolves handles
-   * into two *different* non-buffer tables**: `layout` against
-   * {@link Replayer#pipelineLayouts} and `module` against
-   * {@link Replayer#shaderModules}. A handle carries no kind, so the two could
-   * hold identical bits; the field each arrived in is what says which table it
-   * indexes. Three things are decided here.
-   *
-   *   * **Either handle resolving to nothing goes to the error queue naming which
-   *     one** — the layout or the module — never a throw. This is
-   *     `#createPipelineLayout`'s set-resolution judgement with a sharper edge:
-   *     there are *two* tables, so the two failures must read distinctly, or a
-   *     stale layout and a stale module would be indistinguishable in the log. A
-   *     pipeline naming a stale resource is a far side that got its ordering wrong
-   *     mid-frame, and taking the frame down would abandon every command after it.
-   *   * **`workgroupSize` is carried on the wire and DROPPED here, and that is NOT
-   *     a refusal.** WebGPU — like Vulkan — reads the workgroup size from the
-   *     shader's `@workgroup_size(x, y, z)` attribute, not from the descriptor:
-   *     `GPUComputePipelineDescriptor` has no member for it, and only Metal reads
-   *     it from the descriptor, which is why `crcbl_hal::ComputePipelineDesc`
-   *     carries it at all. So this does not pass it and does not refuse it — the
-   *     authoritative copy is in the WGSL the module already carries, and the
-   *     descriptor's copy is a cross-check for backends that cannot see the
-   *     shader's. Dropping it changes nothing, unlike dropping a push-constant
-   *     range, which would lose data — which is why `#createPipelineLayout` refuses
-   *     a `Some` range and this passes `workgroupSize` by in silence.
-   *   * **`createComputePipeline` errors are async, exactly like
-   *     `createShaderModule`.** A bad entry point, or a shader/layout mismatch,
-   *     returns a `GPUComputePipeline` object and reports the error through
-   *     `uncapturederror` a task later — `createComputePipelineAsync` is the
-   *     alternative and is deliberately not used, because it would mean deferring
-   *     this creation to a promise, the machinery the whole buffer/image/pipeline
-   *     family does without. So this builds synchronously and lets the failure
-   *     surface through the device's `uncapturederror` listener
-   *     (`#requestDevice`) into the same queue a `#createBuffer` throw feeds.
-   *
-   * @param {bigint} sequence
-   * @param {{ pipeline: { index: number, generation: number },
-   *           label: string | null,
-   *           layout: { index: number, generation: number },
-   *           module: { index: number, generation: number },
-   *           entryPoint: string, workgroupSize: number[] }} command
-   */
-  #createComputePipeline(sequence, command) {
-    const named = `compute pipeline ${command.pipeline.index}.${command.pipeline.generation} (command ${sequence})`;
-    if (!this.#state.device) {
-      this.#deviceError(`${named} was created before any device opened`);
-      return;
-    }
-    const layout = this.#state.pipelineLayouts.get(command.layout);
-    if (layout === undefined) {
-      this.#deviceError(
-        `${named} names pipeline layout ${command.layout.index}.${command.layout.generation} as its layout, ` +
-          'which this replayer holds no live pipeline layout under'
-      );
-      return;
-    }
-    const module = this.#state.shaderModules.get(command.module);
-    if (module === undefined) {
-      this.#deviceError(
-        `${named} names shader module ${command.module.index}.${command.module.generation} as its compute stage, ` +
-          'which this replayer holds no live shader module under'
-      );
-      return;
-    }
-    let pipeline;
-    try {
-      // `command.workgroupSize` is deliberately not passed: WebGPU reads it from
-      // the module's `@workgroup_size`, and `GPUComputePipelineDescriptor` has no
-      // member for it. See the method docs.
-      pipeline = this.#state.device.createComputePipeline({
-        // No label rather than an empty one, as `#createBuffer` passes it.
-        ...(command.label === null ? {} : { label: command.label }),
-        layout,
-        compute: { module, entryPoint: command.entryPoint },
-      });
-    } catch (error) {
-      this.#deviceError(`${named} could not be created: ${String(error)}`);
-      return;
-    }
-    this.#state.computePipelines.insert(command.pipeline, pipeline);
-  }
-
-  /**
-   * Lets go of a compute pipeline.
-   *
-   * **LETTING GO IS THE WHOLE OF THE RELEASE**, as it is for a shader module and a
-   * pipeline layout: a `GPUComputePipeline` has no `destroy()` — it holds no
-   * allocation this side can free — so there is nothing to call.
-   *
-   * A destroy naming nothing live is a no-op in both of its ways — a stale
-   * generation and an empty slot — exactly as every other destroy here, because
-   * {@link HandleTable#remove} answers `undefined` for both. Like the
-   * pipeline-layout's, the empty slot is the *ordinary* case: every pipeline
-   * `#createComputePipeline` refuses above (an unresolvable layout or module)
-   * leaves its handle empty, and the caller that pre-allocated it destroys it all
-   * the same.
-   *
-   * @param {{ pipeline: { index: number, generation: number } }} command
-   */
-  #destroyComputePipeline(command) {
-    this.#state.computePipelines.remove(command.pipeline);
-  }
-
-  /**
-   * Creates a render pipeline on the open device and files it under the handle
-   * wasm allocated.
-   *
-   * **The largest descriptor on the seam**, and the one whose imperfect mappings
-   * are the substance of this slice. `#createComputePipeline`'s shape once more —
-   * synchronous, no reply, every failure into {@link Replayer#takeError} — with
-   * *three* handles resolved and several fields WebGPU cannot take as the seam
-   * spells them.
-   *
-   *   * **Three handles, three distinct misses.** `layout` resolves against
-   *     {@link Replayer#pipelineLayouts}; `vertexModule` and — when the fragment
-   *     is present — the fragment module against {@link Replayer#shaderModules}. A
-   *     handle carries no kind, so a miss names *which* — the layout, the vertex
-   *     module, or the fragment module — never a throw, for `#createImageView`'s
-   *     reason: a stale handle is a far side that got its ordering wrong mid-frame.
-   *   * **`vertex.buffers` is always `[]`.** The engine pulls geometry from
-   *     storage buffers — there is no vertex-buffer layout on this seam — so there
-   *     is nothing to describe and the empty array is the faithful translation.
-   *   * **`fragment: null` omits the whole `GPUFragmentState`** — a depth-only
-   *     pass (a shadow map, a prepass) — rather than passing an empty one.
-   *   * **`PolygonMode::Line` is refused.** Wireframe is `Features::POLYGON_MODE_LINE`,
-   *     native-only, and WebGPU has no core expression for it: there is no
-   *     `GPUPrimitiveState` member and a fill mode is the only one. `Fill`
-   *     proceeds; `Line` is refused by name, as `#createPipelineLayout` refuses a
-   *     push-constant range.
-   *   * **`depth_clamp` is `primitive.unclippedDepth`, feature-gated.** `true`
-   *     needs `depth-clip-control`; a device that did not enable it refuses `true`,
-   *     the way {@link webgpuTextureFormatFor} refuses a gated format against the
-   *     device's own features. `false` proceeds and sets nothing.
-   *   * **There is no stencil `reference` to drop.** WebGPU has no
-   *     `stencilReference` in the pipeline — it is per-pass state — and neither
-   *     does the seam, so nothing on the wire carries one and
-   *     {@link Replayer#setStencilReference} is the only thing that decides what
-   *     a draw compares against. Binding a pipeline must therefore leave the
-   *     pass's current reference alone, which on WebGPU it cannot help doing.
-   *   * **`DepthBias.constant` needs no check.** It is an `i32` on the seam for
-   *     the reason `GPUDepthBias` is one — both count the depth buffer's minimum
-   *     resolvable difference in whole units — so the decoded word is already in
-   *     range and already an integer, and there is nothing for WebIDL's
-   *     `[EnforceRange] long` conversion to throw on. `depthBiasSlopeScale` and
-   *     `depthBiasClamp` are floats and map directly.
-   *   * **`samples` must be 1 or 4.** WebGPU allows no other `count`; any other is
-   *     refused by name.
-   *   * **Each format goes through {@link webgpuTextureFormatFor}** — the
-   *     depth-stencil's and every colour target's — so a device-gated or unknown
-   *     format is refused here, at the command that asked, exactly as `#createImage`
-   *     does. An empty `targets` list with a fragment stage is a real
-   *     writes-nothing pass and proceeds.
-   *   * **`createRenderPipeline` errors are async**, exactly as
-   *     `#createComputePipeline` and `#createShaderModule`: built synchronously,
-   *     not awaited, a bad pipeline surfacing through the device's
-   *     `uncapturederror` listener rather than through `createRenderPipelineAsync`,
-   *     the machinery this family does without.
-   *
-   * @param {bigint} sequence
-   * @param {{ pipeline: { index: number, generation: number },
-   *           label: string | null,
-   *           layout: { index: number, generation: number },
-   *           vertexModule: { index: number, generation: number },
-   *           vertexEntryPoint: string,
-   *           fragment: { module: { index: number, generation: number },
-   *                       entryPoint: string } | null,
-   *           primitive: object, depthStencil: object | null,
-   *           multisample: object, colorTargets: object[] }} command
-   */
-  #createGraphicsPipeline(sequence, command) {
-    const named = `graphics pipeline ${command.pipeline.index}.${command.pipeline.generation} (command ${sequence})`;
-    if (!this.#state.device) {
-      this.#deviceError(`${named} was created before any device opened`);
-      return;
-    }
-    const layout = this.#state.pipelineLayouts.get(command.layout);
-    if (layout === undefined) {
-      this.#deviceError(
-        `${named} names pipeline layout ${command.layout.index}.${command.layout.generation} as its layout, ` +
-          'which this replayer holds no live pipeline layout under'
-      );
-      return;
-    }
-    const vertexModule = this.#state.shaderModules.get(command.vertexModule);
-    if (vertexModule === undefined) {
-      this.#deviceError(
-        `${named} names shader module ${command.vertexModule.index}.${command.vertexModule.generation} as its vertex stage, ` +
-          'which this replayer holds no live shader module under'
-      );
-      return;
-    }
-    let fragmentModule;
-    if (command.fragment !== null) {
-      fragmentModule = this.#state.shaderModules.get(command.fragment.module);
-      if (fragmentModule === undefined) {
-        this.#deviceError(
-          `${named} names shader module ${command.fragment.module.index}.${command.fragment.module.generation} as its fragment stage, ` +
-            'which this replayer holds no live shader module under'
-        );
-        return;
-      }
-    }
-
-    // PolygonMode::Line has no core WebGPU expression — wireframe is native-only.
-    if (command.primitive.polygonMode === 'Line') {
-      this.#deviceError(
-        `${named} asks for PolygonMode::Line, and WebGPU has no wireframe fill mode: ` +
-          'a line polygon mode is Features::POLYGON_MODE_LINE, which is native-only, ' +
-          'and a GPUPrimitiveState has no member for it'
-      );
-      return;
-    }
-    // depth_clamp maps to primitive.unclippedDepth, which is feature-gated.
-    let unclippedDepth = false;
-    if (command.primitive.depthClamp) {
-      if (!this.#state.device.features?.has('depth-clip-control')) {
-        this.#deviceError(
-          `${named} sets depth_clamp, which WebGPU spells primitive.unclippedDepth and gates ` +
-            'behind the depth-clip-control feature this device did not enable'
-        );
-        return;
-      }
-      unclippedDepth = true;
-    }
-    const primitive = {
-      topology: PRIMITIVE_TOPOLOGY[command.primitive.topology],
-      frontFace: FRONT_FACE[command.primitive.frontFace],
-      cullMode: CULL_MODE[command.primitive.cullMode],
-      ...(unclippedDepth ? { unclippedDepth: true } : {}),
-    };
-
-    let depthStencil;
-    if (command.depthStencil !== null) {
-      const ds = command.depthStencil;
-      const format = webgpuTextureFormatFor(
-        ds.format,
-        this.#state.device.features
-      );
-      if (format.reason !== null) {
-        this.#deviceError(`${named} depth-stencil ${format.reason}`);
-        return;
-      }
-      depthStencil = {
-        format: format.name,
-        depthWriteEnabled: ds.depthWrite,
-        depthCompare: SAMPLER_COMPARE_FUNCTION[ds.depthCompare],
-        // No range or integrality check: the seam's constant is an `i32` and
-        // `readDepthStencilState` decodes a signed word, so `[EnforceRange]`
-        // has nothing left to throw on. See the class docs above.
-        depthBias: ds.bias.constant,
-        depthBiasSlopeScale: ds.bias.slopeScale,
-        depthBiasClamp: ds.bias.clamp,
-      };
-      if (ds.stencil !== null) {
-        // One GPUStencilFaceState per facing. There is no `reference` to set:
-        // it is not a pipeline field in WebGPU and not one on the seam either —
-        // setStencilReference on the open pass is the only channel.
-        const faceToGpu = (face) => ({
-          compare: SAMPLER_COMPARE_FUNCTION[face.compare],
-          failOp: STENCIL_OPERATION[face.failOp],
-          depthFailOp: STENCIL_OPERATION[face.depthFailOp],
-          passOp: STENCIL_OPERATION[face.passOp],
-        });
-        depthStencil.stencilFront = faceToGpu(ds.stencil.front);
-        depthStencil.stencilBack = faceToGpu(ds.stencil.back);
-        depthStencil.stencilReadMask = ds.stencil.readMask;
-        depthStencil.stencilWriteMask = ds.stencil.writeMask;
-      }
-    }
-
-    const samples = command.multisample.samples;
-    if (samples !== 1 && samples !== 4) {
-      this.#deviceError(
-        `${named} asks for ${samples} samples, and WebGPU's multisample count must be 1 or 4`
-      );
-      return;
-    }
-    const multisample = {
-      count: samples,
-      // Every sample covered. The seam carries no mask — Metal's pipeline
-      // descriptor has no member for one — so the value is stated here rather
-      // than decoded, and `GPUMultisampleState.mask` defaults to this anyway.
-      mask: 0xffffffff,
-      alphaToCoverageEnabled: command.multisample.alphaToCoverage,
-    };
-
-    const targets = [];
-    for (const [at, target] of command.colorTargets.entries()) {
-      const format = webgpuTextureFormatFor(
-        target.format,
-        this.#state.device.features
-      );
-      if (format.reason !== null) {
-        this.#deviceError(`${named} colour target ${at} ${format.reason}`);
-        return;
-      }
-      let writeMask = 0;
-      for (const channel of target.writeMask)
-        writeMask |= COLOR_WRITE_BIT[channel];
-      const entry = { format: format.name, writeMask };
-      if (target.blend !== null) {
-        entry.blend = {
-          color: {
-            srcFactor: BLEND_FACTOR[target.blend.colorSrc],
-            dstFactor: BLEND_FACTOR[target.blend.colorDst],
-            operation: BLEND_OPERATION[target.blend.colorOp],
-          },
-          alpha: {
-            srcFactor: BLEND_FACTOR[target.blend.alphaSrc],
-            dstFactor: BLEND_FACTOR[target.blend.alphaDst],
-            operation: BLEND_OPERATION[target.blend.alphaOp],
-          },
-        };
-      }
-      targets.push(entry);
-    }
-
-    let pipeline;
-    try {
-      pipeline = this.#state.device.createRenderPipeline({
-        // No label rather than an empty one, as `#createBuffer` passes it.
-        ...(command.label === null ? {} : { label: command.label }),
-        layout,
-        // Empty buffers, always: vertex pulling is the only geometry path, so
-        // there is no vertex-buffer layout to describe. See the method docs.
-        vertex: {
-          module: vertexModule,
-          entryPoint: command.vertexEntryPoint,
-          buffers: [],
-        },
-        primitive,
-        ...(depthStencil === undefined ? {} : { depthStencil }),
-        multisample,
-        // Omit the fragment member entirely for a depth-only pass.
-        ...(command.fragment === null
-          ? {}
-          : {
-              fragment: {
-                module: fragmentModule,
-                entryPoint: command.fragment.entryPoint,
-                targets,
-              },
-            }),
-      });
-    } catch (error) {
-      this.#deviceError(`${named} could not be created: ${String(error)}`);
-      return;
-    }
-    this.#state.graphicsPipelines.insert(command.pipeline, pipeline);
-  }
-
-  /**
-   * Lets go of a graphics pipeline.
-   *
-   * **LETTING GO IS THE WHOLE OF THE RELEASE**, as it is for a compute pipeline: a
-   * `GPURenderPipeline` has no `destroy()` — it holds no allocation this side can
-   * free — so there is nothing to call.
-   *
-   * A destroy naming nothing live is a no-op in both of its ways — a stale
-   * generation and an empty slot — and, like the compute-pipeline's, the empty
-   * slot is the *ordinary* case: every pipeline `#createGraphicsPipeline` refuses
-   * above (a `Line` polygon mode, an unresolvable layout or module, a forbidden
-   * `samples` count) leaves its handle empty, and the caller that pre-allocated it
-   * destroys it all the same.
-   *
-   * @param {{ pipeline: { index: number, generation: number } }} command
-   */
-  #destroyGraphicsPipeline(command) {
-    this.#state.graphicsPipelines.remove(command.pipeline);
-  }
-
-  /**
    * Opens the implicit-current command encoder.
    *
-   * **No handle to file it under**, unlike every creation above: the encoder is
-   * the one `crcbl-hal`'s recording methods record into without naming it, so it
-   * is held in {@link #currentEncoder} rather than a table. {@link Replayer#finish}
-   * is what turns it into a command buffer at a handle.
+   * **No handle to file it under**, unlike every resource creation: the encoder
+   * is the one `crcbl-hal`'s recording methods record into without naming it,
+   * so it is held in {@link #currentEncoder} rather than a table.
+   * {@link Replayer#finish} is what turns it into a command buffer at a handle.
    *
    * `queue` is DROPPED, and that is not a refusal. WebGPU has one implicit queue,
    * `device.queue`, so there is no queue for a handle to select — the field
@@ -3824,7 +1829,7 @@ export class Replayer {
    * Refuses a push-constant write, by name.
    *
    * WebGPU HAS NO PUSH CONSTANTS AT ALL, so this arm routes UNCONDITIONALLY to
-   * the error queue, mirroring the refusal {@link Replayer#createPipelineLayout}
+   * the error queue, mirroring the refusal {@link createPipelineLayout}
    * already makes of a push-constant range.
    *
    * A push-constant range never survives `createPipelineLayout` — it is refused
@@ -4924,7 +2929,7 @@ export class Replayer {
   /**
    * Answers where a readback has got to, on the reply channel.
    *
-   * ANSWERED WITHIN THE CALL, like {@link Replayer#surfaceCaps}: the map runs on
+   * ANSWERED WITHIN THE CALL, like {@link surfaceCaps}: the map runs on
    * its own promise and this only reads the state it left, so deferring would add
    * a frame for nothing. A `'ready'` request answers {@link ReplyWriter#readbackReady}
    * with the copied bytes, a `'failed'` one {@link ReplyWriter#readbackFailed}
@@ -5031,79 +3036,6 @@ export class Replayer {
    */
   #destroyCommandBuffer(command) {
     this.#state.commandBuffers.remove(command.commandBuffer);
-  }
-
-  /**
-   * Creates a `GPUQuerySet` and files it under the handle wasm allocated.
-   *
-   * {@link Replayer#createBuffer}'s shape — synchronous, no reply, every failure
-   * to the error queue — with one refusal of its own beside the usual three.
-   *
-   * **`GPUQueryType` IS EXACTLY `'occlusion'` AND `'timestamp'`**, so a
-   * `PipelineStatistics` set has nothing to become and is refused by name.
-   *
-   * `'occlusion'` needs no `GPUFeatureName`, so nothing here consults the
-   * device's features for it: every device this replayer opens serves it.
-   * `'timestamp'` needs `'timestamp-query'`, and `createQuerySet` on a device
-   * without it throws — refused by name here instead, so the reason names the
-   * command rather than arriving as an uncaught validation error a frame later.
-   * The seam refuses the same set on the same flag before it is encoded, so this
-   * is the two halves agreeing rather than one of them deciding.
-   *
-   * @param {bigint} sequence
-   * @param {{ set: { index: number, generation: number }, label: string | null,
-   *           kind: string, count: number }} command
-   */
-  #createQuerySet(sequence, command) {
-    const named = `query set ${command.set.index}.${command.set.generation} (command ${sequence})`;
-    if (!this.#state.device) {
-      this.#deviceError(`${named} was created before any device opened`);
-      return;
-    }
-    if (command.kind !== 'Occlusion' && command.kind !== 'Timestamp') {
-      this.#deviceError(
-        `${named} asks for a ${command.kind} query set, and GPUQueryType is exactly ` +
-          "'occlusion' and 'timestamp', so there is no such set to create"
-      );
-      return;
-    }
-    if (
-      command.kind === 'Timestamp' &&
-      !this.#state.device.features?.has('timestamp-query')
-    ) {
-      this.#deviceError(
-        `${named} asks for a timestamp query set, and this device opened without the ` +
-          "'timestamp-query' feature"
-      );
-      return;
-    }
-    let set;
-    try {
-      set = this.#state.device.createQuerySet({
-        ...(command.label === null ? {} : { label: command.label }),
-        type: command.kind === 'Timestamp' ? 'timestamp' : 'occlusion',
-        count: command.count,
-      });
-    } catch (error) {
-      this.#deviceError(`${named} could not be created: ${String(error)}`);
-      return;
-    }
-    this.#state.querySets.insert(command.set, { set, count: command.count });
-  }
-
-  /**
-   * Destroys a query set and lets go of its slot.
-   *
-   * `GPUQuerySet.destroy()` is the release, exactly as it is for a buffer, and a
-   * destroy naming nothing live is a no-op in both of its ways — an empty slot
-   * and a stale generation. The empty slot is the ordinary case here rather than
-   * an edge one: a caller that asked for a timestamp set got an `Err` from the
-   * seam and still destroys the handle it pre-allocated.
-   *
-   * @param {{ set: { index: number, generation: number } }} command
-   */
-  #destroyQuerySet(command) {
-    this.#state.querySets.remove(command.set)?.set.destroy();
   }
 
   /**
@@ -5256,7 +3188,7 @@ export class Replayer {
    * objects and a submit for what the seam calls a read, and it is not an
    * extravagance — it is what the API offers.
    *
-   * ANSWERED LATER, like {@link Replayer#enumerateAdapters} and unlike
+   * ANSWERED LATER, like {@link enumerateAdapters} and unlike
    * {@link Replayer#pollReadback}: the map is a promise, so the reply is queued
    * when it settles rather than inside this call. The far side's
    * `Device::query_results` reports that the answer is not here yet and asks
@@ -5433,7 +3365,7 @@ export class Replayer {
   #openErrorScopes() {
     const device = this.#state.device;
     if (device === null || this.#state.lost !== null) return null;
-    // Unguarded, for the reason {@link Replayer#requestDevice} registers its
+    // Unguarded, for the reason {@link requestDevice} registers its
     // listener unguarded: `pushErrorScope` is on every `GPUDevice`, and a stub
     // that has none should fail loudly rather than quietly stop attributing.
     for (const filter of ERROR_SCOPE_FILTERS) device.pushErrorScope(filter);
@@ -5446,7 +3378,7 @@ export class Replayer {
    *
    * **THE CAPTURED ERRORS GO TO THE SAME LOG `uncapturederror` FEEDS, AND THAT
    * IS THE WHOLE POINT.** A scope is exclusive rather than additional: an error
-   * it captures never reaches the listener {@link Replayer#requestDevice}
+   * it captures never reaches the listener {@link requestDevice}
    * registered. So a `popErrorScope` whose result went anywhere but
    * {@link Replayer#deviceError} would not merely fail to attribute — it would
    * make the device stop reporting altogether, on a path where every gate stays
@@ -5603,7 +3535,7 @@ export class Replayer {
         // The adapter may well still be there — but a replayer that granted one
         // would then be asked to open a device on it, and this one is holding a
         // corpse. `NoAdapter` is the honest answer with the loss as its reason.
-        this.#noAdapter(sequence, reason);
+        replyNoAdapter(this.#state, sequence, reason);
         break;
       case 'RequestDevice':
         this.#state.replies.deviceFailed(
@@ -5696,77 +3628,6 @@ export class Replayer {
       messages.push(message);
     }
     this.#state.replies.deviceErrors(sequence, messages);
-    this.#state.queued = true;
-  }
-
-  /**
-   * Answers what a canvas surface on this instance will accept, or why it
-   * cannot.
-   *
-   * ANSWERED WITHIN THE CALL, unlike the two commands that make a round trip:
-   * nothing here is a promise, so deferring would only make the answer arrive a
-   * frame later than it has to. The reply still names the sequence, and the
-   * buffer still goes to wasm at the frame boundary.
-   *
-   * NOTHING IS LOOKED UP, BECAUSE THE COMMAND NAMES NOTHING. `surface_caps` is
-   * per-surface and per-adapter on this seam because Vulkan's is: presentation
-   * support is a property of a queue family. WebGPU has no such query — the
-   * canvas formats come from `navigator.gpu`, whichever canvas and whichever
-   * adapter — so the two ids the HAL call takes are validated by an
-   * `impl Instance` against its own tables and never travel. This replayer's
-   * surface table and adapter list are therefore not consulted here, which is a
-   * decision rather than an omission.
-   *
-   * WHAT IS LEFT CAN STILL FAIL, AND DOES NOT THROW. `surfaceCapsFor` refuses a
-   * canvas format this seam has no `Format` for, and the reply writer refuses a
-   * field it will not encode; both are the `Err` half of a call whose `Err` half
-   * is ordinary — see {@link SurfaceCapsError} — so both are replies. Every path
-   * below queues exactly one, and a record that will not encode is rolled back
-   * whole by the writer before the failure is written, so nothing half-written
-   * can reach the buffer.
-   *
-   * @param {bigint} sequence
-   */
-  #surfaceCaps(sequence) {
-    try {
-      this.#state.replies.surfaceCaps(
-        sequence,
-        surfaceCapsFor(this.#state.gpu)
-      );
-    } catch (error) {
-      this.#state.replies.surfaceCapsFailed(
-        sequence,
-        String(error).slice(0, MAX_REASON_CHARS),
-        // Anything this file did not anticipate — a browser with no
-        // `navigator.gpu`, a reply the writer refused — is `Backend` too: the
-        // cause that promises nothing, which is the only honest thing to say
-        // about a failure nobody wrote a branch for.
-        error instanceof SurfaceCapsError
-          ? error.code
-          : SURFACE_CAPS_FAILURE.BACKEND
-      );
-    }
-    this.#state.queued = true;
-  }
-
-  /**
-   * @param {bigint} sequence
-   * @param {GPUAdapter} adapter
-   */
-  #adapter(sequence, adapter) {
-    // Kept for the device request that may name it, by the id this reply gives
-    // it — which is `0`, because `requestAdapter()` grants one adapter or none.
-    this.#state.adapters = [adapter];
-    this.#state.replies.adapter(sequence, halAdapterInfoFor(adapter));
-    this.#state.queued = true;
-  }
-
-  /**
-   * @param {bigint} sequence
-   * @param {string} reason
-   */
-  #noAdapter(sequence, reason) {
-    this.#state.replies.noAdapter(sequence, reason.slice(0, MAX_REASON_CHARS));
     this.#state.queued = true;
   }
 }
