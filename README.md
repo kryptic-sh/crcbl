@@ -324,6 +324,7 @@ crates/crcbl-rand       the one randomness seam
 crates/crcbl-cli        the `crcbl` binary
 apps/                   the samples
 web/                    the demo site and its hand-written ES modules
+docs/README.md          index of the documentation
 docs/plan/              the plans, listed with their status
 docs/backlog/           what was raised and not finished: owed work, gaps, decisions
 docs/*.md               records kept so they are not re-derived, by topic

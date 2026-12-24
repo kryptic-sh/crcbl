@@ -330,9 +330,10 @@ in the build order. `docs/plan/README.md` lists the plans and
 `docs/plan/sample/README.md` the sample plans. The backlog is `docs/backlog/`;
 `docs/backlog/README.md` lists it.
 
-Read `docs/design.md` before changing the architecture, `docs/samples.md` before
-adding or changing a sample, `docs/editor.md` before changing the editor or
-`crcbl::scene_edit`, and `docs/process.md` before writing a test or a harness.
+`docs/README.md` indexes the documentation. Read `docs/design.md` before
+changing the architecture, `docs/samples.md` before adding or changing a sample,
+`docs/editor.md` before changing the editor or `crcbl::scene_edit`, and
+`docs/process.md` before writing a test or a harness.
 
 Before a push (CI adds `RUSTFLAGS='-D warnings'` and more steps and jobs):
 
