@@ -6,9 +6,8 @@ Comments that no longer hold:
 
 - `web/engine/gpu-probe.js`'s header says the engine has no WebGPU backend and
   names `browser-e2e.mjs`; `probe-e2e.mjs` drives it.
-- `Probe::channel` and `SurfaceCapsProbe` in `crates/crcbl-webgpu/src/probe.rs`
-  say the module goes when a real backend or `impl Instance` arrives; both have.
-  Slice W2 of [plan 63](../plan/63-file-splits-webgpu.md) deletes the enum.
+- `Probe::channel` in `crates/crcbl-webgpu/src/probe.rs` says the module goes
+  when a real backend arrives; it has.
 - The root `Cargo.toml` comment over the crypto crates says `deny.toml` skips
   `rand_core` by version; it does not.
 - `crates/crcbl-cli/Cargo.toml` says the binary links ALSA; the 0.22.0 `.deb`
