@@ -1,25 +1,5 @@
 version: 2
 updates:
-  - package-ecosystem: cargo
-    directory: /
-    schedule:
-      interval: weekly
-      day: monday
-    open-pull-requests-limit: 10
-    commit-message:
-      prefix: chore
-      include: scope
-    labels:
-      - dependencies
-      - rust
-    groups:
-      patch:
-        update-types:
-          - patch
-      minor:
-        update-types:
-          - minor
-
   - package-ecosystem: github-actions
     # The workflows, and the local composite actions they use, which pin
     # actions of their own that `directory: /` alone never looked at.

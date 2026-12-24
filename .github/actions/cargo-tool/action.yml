@@ -33,13 +33,13 @@ runs:
     # near miss here is a different tool, not a slightly stale one. Both
     # spellings are listed so one key serves Windows (`.exe`) and the rest.
     - id: cache
-      uses: actions/cache@v6
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: |
           ~/.cargo/bin/${{ steps.name.outputs.bin }}
           ~/.cargo/bin/${{ steps.name.outputs.bin }}.exe
         key: cargo-tool-${{ runner.os }}-${{ runner.arch }}-${{ inputs.tool }}
     - if: steps.cache.outputs.cache-hit != 'true'
-      uses: taiki-e/install-action@v2
+      uses: taiki-e/install-action@f3a5dec8ce3745cc672898b7480dc5425573cb87 # v2.91.8
       with:
         tool: ${{ inputs.tool }}

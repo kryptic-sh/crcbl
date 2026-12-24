@@ -28,7 +28,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Pinned to the version `deny.toml`'s `skip` list and its
       # `multiple-versions = "deny"` gate were written against.
       - uses: kryptic-sh/actions/cargo-deny@501f4ba05ab261fc2d767cca3dc1a9d11c2c7a79 # v0.9.0
@@ -42,7 +42,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: kryptic-sh/actions/cargo-audit@501f4ba05ab261fc2d767cca3dc1a9d11c2c7a79 # v0.9.0
       - uses: kryptic-sh/actions/cargo-audit@501f4ba05ab261fc2d767cca3dc1a9d11c2c7a79 # v0.9.0
         with:
@@ -156,13 +156,13 @@ jobs:
       MIRIFLAGS: -Zmiri-disable-isolation -Zmiri-deterministic-floats
       PROPTEST_CASES: '4'
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions-rust-lang/setup-rust-toolchain@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
         with:
           toolchain: nightly
           components: miri
           cache: false
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: miri
       # **No ALSA headers here, unlike every other linux job.**
@@ -279,11 +279,11 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 75
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions-rust-lang/setup-rust-toolchain@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
         with:
           cache: false
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           save-if: false
           shared-key: test
