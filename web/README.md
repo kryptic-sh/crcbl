@@ -247,7 +247,10 @@ Cheaper, and they catch a different class of mistake. Both run on every PR:
 ./web/build.sh                                   # builds and runs both checks below
 node web/tools/check-exports.mjs target/site/demos/breakout/crcbl_breakout_bg.wasm
 node web/tools/smoke.mjs        target/site/demos/breakout/crcbl_breakout_bg.wasm
-node --check web/engine/*.js web/demos/*/*.js    # every file parses
+# every tracked web JS/MJS file parses as an ES module
+git ls-files 'web/*.js' 'web/*.mjs' | while IFS= read -r f; do
+  node --input-type=module --check < "$f" || exit 1
+done
 
 ./web/build.sh --threads                         # the threaded artifacts, and the worker gate
 node web/tools/worker-gate.mjs \

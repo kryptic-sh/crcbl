@@ -88,10 +88,11 @@ jobs:
         with:
           shared-key: pages
 
-      # Node 24 for two reasons: `node --check` understands ES module syntax in
-      # a `.js` file without a `package.json` to declare the dialect, and the
-      # export checker uses `WebAssembly.Module.exports`. There is no npm step
-      # and no `node_modules` — this repository hand-writes its bindings.
+      # Node 24 for two reasons: `node --input-type=module --check` parses ES
+      # module syntax in a `.js` file without a `package.json` to declare the
+      # dialect, and the export checker uses `WebAssembly.Module.exports`. There
+      # is no npm step and no `node_modules` — this repository hand-writes its
+      # bindings.
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
@@ -107,14 +108,30 @@ jobs:
       # dropping it also dropped an unpinned dependency on whatever `python3`
       # the runner image happens to ship, which no workflow ever installed.
 
-      # Every JS file parses. Cheap, and it catches the class of mistake that
-      # otherwise only appears as a blank page. `web/tools/*.js` is
-      # `wasm-loader.js`, copied beside every artifact as the module the pages
-      # `import init from` — a syntax error in it is every demo blank.
+      # Every tracked JS/MJS file under `web/` parses as an ES module. Cheap,
+      # and it catches the class of mistake that otherwise only appears as a
+      # blank page — including `web/tools/wasm-loader.js` (copied beside every
+      # artifact), `web/harness/`, `web/jobs/`, and any nested subdirectories.
+      # `node --check` alone checks only its first filename argument and accepts
+      # broken ES module syntax in a `.js` file without a `package.json`, so
+      # each file is piped into `node --input-type=module --check` one by one.
       - name: Syntax-check the shim
-        run: >-
-          node --check web/engine/*.js web/demos/*/*.js web/probe/*.js
-          web/tools/*.js web/tools/*.mjs
+        run: |
+          set -euo pipefail
+          checked=0
+          while IFS= read -r -d '' f; do
+            if ! node --input-type=module --check < "$f"; then
+              echo "::error file=$f::syntax check failed: $f"
+              exit 1
+            fi
+            checked=$((checked + 1))
+          done < <(git ls-files -z 'web/*.js' 'web/*.mjs')
+          wait "$!"
+          if [ "$checked" -eq 0 ]; then
+            echo "::error::syntax check matched zero files"
+            exit 1
+          fi
+          echo "syntax check: $checked file(s) checked"
 
       # THE COMMAND STREAM'S DRIFT CHECK. `crcbl-webgpu` encodes the stream in
       # Rust and `web/engine/gpu-stream.js` decodes it in JavaScript, so the
