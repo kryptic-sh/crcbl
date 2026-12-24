@@ -582,7 +582,7 @@ mod tests {
     /// distance-only weight draws is under every tolerance they carry — and the
     /// frame it is visible in is the 1920×1080 one no golden runs at.
     ///
-    /// **`crcbl`'s `forward_e2e::occlusion::the_reconstruction_does_not_halo_a_silhouette`
+    /// **`crcbl`'s `forward_e2e::occlusion::reconstruction::the_reconstruction_does_not_halo_a_silhouette`
     /// is the behavioural check, and it runs that exact frame**: the same
     /// sabotage makes a bar standing in front of a wall dip 45 levels there
     /// against a bound of 4. This test is kept beside it rather than replaced by
@@ -654,7 +654,7 @@ mod tests {
     /// declarations against each other and against this module.
     ///
     /// **Being a source check, it cannot see a resolver that is never called.**
-    /// `crcbl`'s `forward_e2e::occlusion::the_ao_radius_is_the_consoles_and_the_shader_clamps_it`
+    /// `crcbl`'s `forward_e2e::occlusion::knobs::the_ao_radius_is_the_consoles_and_the_shader_clamps_it`
     /// is the half that renders: it was written against a chain where only the
     /// gather resolved the lane, and the two filters took a zero tolerance from
     /// an unwritten block — a frame, not a drifted constant.
@@ -1364,7 +1364,7 @@ mod tests {
     /// A source check for `the_slice_tilt_is_signed_against_the_view_orthogonal_tangent`'s
     /// reason: this crate carries no depth buffer to run the pass over. The
     /// behavioural half is `crcbl`'s
-    /// `forward_e2e::occlusion::the_ao_intensity_scales_the_reconstructed_occlusion`,
+    /// `forward_e2e::occlusion::knobs::the_ao_intensity_scales_the_reconstructed_occlusion`,
     /// which reads both cases back off a device.
     #[test]
     fn the_reconstruction_answers_an_unwritten_intensity_with_the_default() {
