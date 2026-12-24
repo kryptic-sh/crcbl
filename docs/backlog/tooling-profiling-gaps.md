@@ -23,3 +23,5 @@ The rules and the numbered missing pieces code cites are in
   counters, memory, jobs, freeze. `DebugModule` labels share one namespace.
 - The profiler has not benchmarked its own spans. `--cfg crcbl_trace_off` waits
   for a shipping build (never a Cargo feature); Tracy only on demonstrated need.
+- A copy pass gets no timing row (`cull-stats-readback` in a forward frame), and
+  a pass's timing no longer includes its barriers.

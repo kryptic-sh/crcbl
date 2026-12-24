@@ -102,7 +102,7 @@
 //! pistol — no ballistics, no penetration, no armour, no ADS, no recoil, no
 //! reload and no viewmodel; no rounds, no economy and no networking beyond the
 //! in-memory loopback every sample has. Those are milestones 1 onward, and
-//! `docs/backlog.md` carries the list with what each would take.
+//! `docs/plan/sample/11-breach.md` carries the list.
 //!
 //! # The one thing off that list that is here: what the player carries
 //!

@@ -839,12 +839,14 @@ next sweep starts from "who quotes their plan doc" rather than from nothing.
 
 ### `GpuInstance::flags` is a bare `u32`, not `bitflags`
 
-Decision record; the decision is in docs/backlog.md. The judgement calls below
-were made during the 2026-08-09 planning session and were **confirmed on
-2026-09-06**; each says what was decided, why, and what reversing it costs.
-**Recommendation taken, yours to override.** `LIVE = 1 << 0` was the first
-defined bit and the rest have since arrived — `BASE_VERTEX_OVERRIDE` at bit 1,
-and the material mode at bits 2 and 3 behind `MATERIAL_MODE_SHIFT` — so
+Decision record. **Decided 2026-09-06:** the bare `u32` stays, with associated
+consts on the layout type, because `crcbl-shaders` has no dependencies by design
+and a wrapper in `crcbl-render` would be a second spelling of one word. The
+judgement calls below were made during the 2026-08-09 planning session and were
+**confirmed on 2026-09-06**; each says what was decided, why, and what reversing
+it costs. **Recommendation taken, yours to override.** `LIVE = 1 << 0` was the
+first defined bit and the rest have since arrived — `BASE_VERTEX_OVERRIDE` at
+bit 1, and the material mode at bits 2 and 3 behind `MATERIAL_MODE_SHIFT` — so
 `crcbl_hal::Features`-style `bitflags` is the house pattern and would normally
 win.
 

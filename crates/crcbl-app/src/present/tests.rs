@@ -2468,8 +2468,8 @@ fn an_out_of_date_pacing_wait_leaves_the_acquire_behind_it_to_reconfigure() {
 }
 
 /// **A lost device surfaces and stays surfaced.** The decision in
-/// `docs/backlog.md` is that the engine does not rebuild its way out of one:
-/// `HalError::DeviceLost` propagates, wearing the presentation vocabulary
+/// `docs/notes/backends.md` is that the engine does not rebuild its way out of
+/// one: `HalError::DeviceLost` propagates, wearing the presentation vocabulary
 /// the seam gives it, and every later frame says the same thing.
 ///
 /// The contrast with `report_device_error` is the point. That one is

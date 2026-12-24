@@ -81,9 +81,10 @@ deletes its file and its line.
 - [Ray tracing: the acceleration-structure seam and P7C](rendering-ray-tracing.md)
 - [Camera-relative rendering is not executed](rendering-camera-relative.md)
 - [Geometry-path LSB budgets are only measurable on CI](rendering-path-lsb-budgets.md)
-- [LOD: collapse does not carry joint weights](rendering-lod-skinned-collapse.md)
+- [LOD: collapse carries no seams, materials or joint weights](rendering-lod-skinned-collapse.md)
 - [Particles: the GPU-resident system of plan 20](particles-gpu-system.md)
 - [Skinning prepass: dispatch, bounds and refused frames](skinning-prepass-gaps.md)
+- [The mesh path costs more than IndirectCount on an RX 7900 XTX](rendering-mesh-path-cost.md)
 
 ## GPU backends
 
@@ -95,9 +96,14 @@ deletes its file and its line.
 - [Metal frames are CPU-bound on the bind path](metal-bind-path-allocations.md)
 - [Metal presentation pacing cannot be measured offscreen](metal-presentation-pacing.md)
 - [Backend recording and browser glue: unpriced candidates](perf-candidates-backends-browser.md)
-- [Committed DXIL cannot be verified on Windows](shader-dxil-windows-verification.md)
+- [Committed DXIL cannot be regenerated or verified on Windows](shader-dxil-windows-verification.md)
 - [The Vulkan suballocator is still owed](gpu-vulkan-suballocator.md)
 - [D3D12 is held against a golden only, never a live render](gpu-dx12-golden-only.md)
+- [Backend parity: the rows `REVIEWED_BLOCKERS` still lists](gpu-parity-blockers.md)
+- [Seam checks decided and not built: attachment usage and format features](gpu-seam-decided-checks.md)
+- [HAL seam: contracts that are unstated or that no test observes](gpu-seam-coverage-gaps.md)
+- [Vulkan validation: windowed sync hazards and what the gate cannot see](gpu-vulkan-validation-gate-gaps.md)
+- [Metal: presented sRGB, granted features and untested command replay](gpu-metal-leftovers.md)
 
 ## Physics and animation
 
@@ -178,11 +184,13 @@ deletes its file and its line.
 - [Grid inventory: what the kit does not have yet](inventory-kit-gaps.md)
 - [Loading, import and cooking: unpriced candidates](perf-candidates-loading.md)
 - [glTF import: extensions and attributes not read](scene-gltf-import-gaps.md)
+- [glTF: the CLI and the editor accept a missing required extension](assets-required-gltf-extensions.md)
 - [No entity hierarchy, attachments or prefabs](scene-hierarchy-and-prefabs.md)
 - [`crcbl bake`, `PackSource` and the cooked mesh are unbuilt](assets-bake-and-cooked-mesh.md)
 - [Scene format: dirty chunks, the command journal and sector sharding](assets-scene-format-leftovers.md)
 - [No golden or frame time over a real glTF scene](assets-gltf-golden.md)
 - [Hot reload: shaders, headers and the pages' rough edges](assets-hot-reload-gaps.md)
+- [Non-ASCII asset names are refused; percent-encoding is not built](assets-non-ascii-keys.md)
 
 ## Audio
 
@@ -216,6 +224,8 @@ deletes its file and its line.
 - [quarry stops drawing after a blur on a Mac, and `probe-macos` is off](web-quarry-stops-drawing-on-mac.md)
 - [WebGPU: render behaviour no gate reads](web-unread-render-checks.md)
 - [Browser storage: no IndexedDB fallback, quota or durable write](web-persistence-gaps.md)
+- [WebGPU backend: device errors, teardown and unobserved rules](web-webgpu-seam-gaps.md)
+- [Browser gates: what no operating system or demo covers](web-demo-gate-coverage.md)
 
 ## CI and release
 
@@ -244,11 +254,18 @@ deletes its file and its line.
 - [Editor: inspector fields, variants and the undo test](editor-inspector-command-gaps.md)
 - [Editor: paths, save-as and recovery gaps](editor-files-and-recovery-gaps.md)
 - [Served scenes: what the edit server and a joined editor lack](editor-served-scene-gaps.md)
-- [Samples: soaks, a stale-handle session and two holes in tests](samples-soak-and-harness-gaps.md)
+- [Samples: soaks, a stale-handle session and holes in tests](samples-soak-and-harness-gaps.md)
 - [Horde: the default enemy cap and the browser scale number](horde-scale-gaps.md)
 - [Viewer: three exit criteria unmet](viewer-exit-criteria.md)
 - [Towers: balance, map checks, presentation and the dev camera](towers-play-gaps.md)
 - [Towers: LAN co-op and save leftovers](towers-lan-save-gaps.md)
+- [Quarry: verdicts, a browser budget and views nothing has checked](quarry-exit-criteria.md)
+- [Shard: what its goldens and browser checks do not reach](shard-goldens-and-checks.md)
+- [Bracket: transport, signed results, persistence and the client](bracket-unbuilt-scope.md)
+- [Breach: no sound, forcing flag, player body or native mouse-look run](breach-milestone-0-gaps.md)
+- [Sparks: the workbench, the stock effects and per-effect goldens](sparks-unbuilt-scope.md)
+- [Puppet: rig weights, the camera and what no check reads](puppet-gaps.md)
+- [Viewer: skinning, grid, slider and debug-view leftovers](viewer-slice-leftovers.md)
 
 ## Tooling and docs
 

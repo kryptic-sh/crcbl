@@ -13,3 +13,6 @@ but `crcbl-dx12`'s two debug-layer self-tests
 - No CI job runs D3D12 on hardware (`windows-latest` has no GPU).
 - The register check at pipeline creation refuses a container with no `PSV0`
   part, and its hint lists every same-class binding, long for the mesh layout.
+- `renderer_registers` does not build `wind.slang`'s compute pipeline: only the
+  wind test defines its layout, so a device alone compares it. It waits for a
+  renderer-side wind pass.

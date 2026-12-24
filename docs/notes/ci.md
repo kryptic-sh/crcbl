@@ -447,8 +447,8 @@ needs the mirror, so the cache narrows the outage window rather than closing it.
 
 ### The render-harness job fails at browser launch about a third of the time
 
-Record; the work this entry still owes is in `docs/backlog.md` under this
-heading.
+Record. The launch budget (`LAUNCH_TIMEOUT_MS` in
+`web/tools/browser-launch.mjs`) was raised for this.
 
 Measured from the last eight Pages runs on `main` that were not concurrency
 cancellations: **three failed**, and the shape is always the same —
@@ -481,8 +481,9 @@ So the browser was still starting and the gate gave up on it.
 
 ### No GPU job in CI runs on real hardware, and one defect has already proved it matters
 
-Record; the gap and the runner decision it leaves are in docs/backlog.md under
-the same heading. Enumerated from the workflows on 2026-08-18, every adapter
+Record. A self-hosted runner with a GPU would close the gap; it is the same
+class of spend as the hardware macOS runner the Metal rows want, and worth
+pricing together. Enumerated from the workflows on 2026-08-18, every adapter
 every GPU job opens. The `wgpu-e2e` and `cross-backend-e2e` rows went with
 `crcbl-wgpu` on 2026-08-21 and are struck rather than left naming jobs that no
 longer exist:
@@ -520,7 +521,6 @@ threatens is _new_ shader and driver-state work, not the existing picture.
 
 ### The Win32 pointer-clip tests and the ordinary sweep
 
-Record; the one thing still open is in docs/backlog.md under the same heading.
 Three flakes across the session, on **two different tests** and **three
 different assertions**, every time for a commit that touched no shell code
 (`d9ee566`, `28fc1b7`, `0354eec` — all renderer or CI changes).
@@ -621,6 +621,18 @@ clipboard). With only the grant check neutralised, 0 of 20 failed. So under this
 load either check alone catches a refused grant, and dropping both is what lets
 it through. `is_foreground` stays because it is also the only check after the
 synthetic pump, where a grant that was accepted and then overtaken shows up.
+
+**Considered and declined, 2026-10-23: putting them back in the sweep.** The
+`win32 e2e (real desktop)` job had run all three green, and they passed twenty
+rounds un-ignored on `windows-latest`, but un-ignored they also clip and warp
+the cursor of a developer's desktop in every plain `cargo nextest run`, where
+one failed the same day. The sweep added no gate that job does not already run.
+Reopen only if it stops running them.
+
+**The test group is nextest's, and `cargo test` does not read it:** a plain
+`cargo test --workspace` on a Windows desktop runs the `win32::shell` suite in
+parallel, so its tests race for the foreground (EW saw one fail that way on
+2026-09-30). Use nextest, or `--test-threads 1`.
 
 ## The published site went 15 commits stale, and three causes did it (2026-09-02)
 

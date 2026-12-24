@@ -18,7 +18,7 @@
 //! published seed, and the parameter sliders
 //! `docs/plan/sample/10-sparks.md` wants on a workbench page need the effect
 //! editor and the curve and gradient widgets — a later slice, which
-//! `docs/backlog.md` carries.
+//! `docs/backlog/sparks-unbuilt-scope.md` carries.
 
 use crcbl::engine::pause_only;
 use crcbl::ui::menu::MenuSet;

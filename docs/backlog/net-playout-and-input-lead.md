@@ -20,3 +20,10 @@ the module docs.
   so a mismatch fails at the first snapshot, not the handshake. Not decided.
 - A `ConditionSimulator` whose far end has gone never reports the drop while it
   holds messages for it, so a host behind one raises no `Lost`. Not fixed.
+- **A launch press lost on the wire is never resent** (breakout; pinned by
+  `a_launch_edge_the_link_drops_is_never_resent`): resend until acknowledged, or
+  latch the edge. The figures are in
+  [the simulation notes](../notes/simulation.md).
+- `Server` and `Client` give no mutable transport, so a link cannot be degraded
+  after the handshake. Duplication, one-way impairment and a game that reads
+  snapshots were not measured.

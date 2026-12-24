@@ -28,3 +28,8 @@
 - Win32 `make_foreground`'s zero mouse move has not been run locally from a
   background shell, the case it fixes.
 - Wayland's `MAX_REPEATS_PER_PUMP` never binds, so no test can show it working.
+- **Nobody has watched a confined pointer** stop at the edge and come back on
+  focus loss: `cargo run -p breakout` windowed settles it.
+- A pen does not take the browser's lock, by decision; on a hybrid device, a
+  touch while a mouse holds the lock reports a zeroed position (not reproduced;
+  releasing the lock on a contact is the candidate fix).

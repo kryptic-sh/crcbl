@@ -21,3 +21,14 @@ None reproduced or fixed.
   says the fuzz crate reaches `crcbl-audio`, and
   `crates/crcbl-net/fuzz/Cargo.lock` holds no `crcbl-audio`, `cpal` or `alsa`.
   Not checked: that the job passes without the step.
+- **The lavapipe pin reaches no reader** on the `vk e2e` steps that run bare
+  `cargo` (the headless sample runs and the viewer's suite) and on `coverage`:
+  only `vulkan-icd.sh` reads `CRCBL_VK_ICD`. It holds while the runner has one
+  ICD. A small `tools/` wrapper calling `crcbl_pin_vk_icd`, then `exec`, fixes
+  it.
+- `run-dx12-e2e.sh` and `run-mtl-e2e.sh` only warn on objects alive at device
+  teardown; the vk and browser runners fail.
+- `crcbl-webgpu`'s `js_mirror` is `cfg(test)`, so rustdoc checks none of its
+  links.
+- Doc links across a feature seam are checked for a few crates only (CI's doc
+  runs use all features plus some defaults).

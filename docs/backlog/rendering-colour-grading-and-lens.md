@@ -19,3 +19,9 @@
 
 **Depth of field, chromatic aberration, vignette and grain** follow it: each
 needs the same per-pass parameter shape. No design.
+
+**Bloom.** Its Karis average is gated by the golden alone: `Scene::Bloom`'s
+emitter is smooth, so a fixture with a one-pixel firefly is what would test the
+claim. No sample golden has bloom in it (lantern takes it only through
+`--stack`), and it stays outside `RenderEffects::DEFAULT_STACK` for the reason
+on the constant.

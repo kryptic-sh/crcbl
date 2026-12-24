@@ -67,9 +67,9 @@
 //! [`crcbl::phys::CharacterController`] takes a world-space displacement and
 //! stores no orientation at all. So **this sample** turns a stick into a
 //! direction ([`crcbl::render::OrbitCamera::walk_direction`]) and **this sample** turns the body
-//! toward where it went ([`game`]). That seam is deliberate — `docs/backlog.md`
-//! records why — and a demo that wanted a yaw inside `crcbl-phys` would be the
-//! constraint being violated rather than a feature being missed.
+//! toward where it went ([`game`]). That seam is deliberate — the controller's
+//! module docs say why — and a demo that wanted a yaw inside `crcbl-phys` would
+//! be the constraint being violated rather than a feature being missed.
 //!
 //! # It is a real client/server sample
 //!

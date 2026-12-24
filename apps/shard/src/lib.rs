@@ -113,10 +113,9 @@
 //! ships none, and the loopback here is sample rule 2 rather than a network.
 //! `tests/golden.rs` is milestone 1's golden frames per `GeometryPath` — every
 //! path is held to the same reference per bearing, and `EXPOSURE` is public so
-//! that suite draws the zone at the stop the sample does — but the recorded
-//! browser budget and the peak wasm memory figure that criterion asks for
-//! beside them are not here. `docs/backlog.md` carries both, with what each
-//! would take.
+//! that suite draws the zone at the stop the sample does. The recorded browser
+//! budget and the peak wasm memory figure that criterion asks for beside them
+//! are in `docs/plan/sample/15-shard.md`.
 //!
 //! One thing is absent from the picture rather than merely from the feature list,
 //! and it is deliberate: **the character is a capsule**. It is the *same* capsule

@@ -6870,7 +6870,7 @@ using namespace metal;\n\
     // reported a `size` of exactly one byte per command — implausibly small for
     // real command storage, so creation succeeding was evidence the API path is
     // open and *not* evidence that `executeCommandsInBuffer:` runs what was
-    // encoded. `docs/backlog.md` carries the numbers.
+    // encoded. `docs/notes/backends.md` carries the record.
 
     /// How many commands the ICB below holds, and the whole of the range that is
     /// reset, encoded and executed.
@@ -7346,8 +7346,8 @@ struct EncodeTarget {
     ///
     /// **It passes, and the design it isolates does not.** Every attempt to put
     /// this construction inside a real frame hung the GPU while this probe went
-    /// on passing on the same device; `docs/backlog.md` has the table, and
-    /// `crcbl_mtl::indirect_count` is what
+    /// on passing on the same device; `docs/notes/backends.md` has the table,
+    /// and `crcbl_mtl::indirect_count` is what
     /// [`Capability::DrawIndirectCount`] is answered by instead. That is why
     /// this stays a measurement: nothing here implements `draw_indirect_count`,
     /// touches [`Features::DRAW_INDIRECT_COUNT`] or moves a capability row, and

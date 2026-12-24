@@ -22,8 +22,9 @@
 //! here and [`Options::default`] reads it back. A native run parses `--map` onto
 //! the options it is already holding and never touches it.
 //!
-//! `docs/backlog.md` records the one flag rule 12 still owes — a way to hold a
-//! render path below what the device offers — which is where it will go.
+//! `docs/backlog/breach-milestone-0-gaps.md` records the one flag rule 12
+//! still owes — a way to hold a render path below what the device offers —
+//! which is where it will go.
 
 use std::sync::atomic::{AtomicU8, Ordering};
 

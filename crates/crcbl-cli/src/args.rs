@@ -1009,9 +1009,9 @@ pub const DEFAULT_BENCH_EXTENT: usize = 48;
 /// One, because that is the run the scenario reported before the flag existed
 /// and a default that moved would silently reprice every number already
 /// recorded against it. It is the *uninteresting* value: the tree a one-tick
-/// run queries is as tight as the build left it, and `docs/backlog.md`'s
-/// question — what a refit-only tree costs once its elements have travelled —
-/// only has an answer above it.
+/// run queries is as tight as the build left it, and
+/// `docs/notes/simulation.md`'s question — what a refit-only tree costs once
+/// its elements have travelled — only has an answer above it.
 pub const DEFAULT_BENCH_TICKS: usize = 1;
 
 /// Rows each of the `ecs` scenario's systems owns when `--entities` is not

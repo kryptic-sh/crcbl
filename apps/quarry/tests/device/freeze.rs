@@ -201,7 +201,7 @@ fn no_pin_selects_exactly_as_a_pin_at_the_camera_does() {
 /// cones wider than a hemisphere, which
 /// `crcbl_shaders::meshlet::ClusterBounds::cone_cutoff` records as a cutoff at
 /// or below zero and `cluster_survives` then skips outright.
-/// `docs/backlog.md` carries it.
+/// `docs/backlog/quarry-exit-criteria.md` carries it.
 #[test]
 fn the_culls_follow_the_live_camera_while_the_cut_is_pinned() {
     let mut quarry = Quarry::open(Levels::Dag, MIXING_BUDGET);

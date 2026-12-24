@@ -1080,8 +1080,8 @@ mod tests {
     /// packs the argument structures with a compute kernel and issues
     /// `max_draw_count` ordinary indirect draws, with no
     /// `MTLIndirectCommandBuffer` anywhere. The ICB design was written three
-    /// times and hung the GPU in a frame every time; `docs/backlog.md` has the
-    /// table.
+    /// times and hung the GPU in a frame every time; `docs/notes/backends.md`
+    /// has the table.
     ///
     /// So this is a probe of **what the device can do**, not of what this
     /// backend does — and it is worth keeping for exactly that reason. It is

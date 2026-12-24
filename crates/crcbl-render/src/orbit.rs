@@ -48,8 +48,8 @@
 //! orthographic projection is a change of `half_height` and not of distance, so
 //! a controller that accepted one would have a zoom that moved the eye and
 //! changed nothing on screen — "not supported here" arriving as "worked".
-//! `docs/backlog.md` carries the orthographic mode as the thing that would
-//! change this.
+//! `docs/backlog/editor-viewport-and-gizmo-gaps.md` carries the orthographic
+//! mode as the thing that would change this.
 
 use core::f32::consts::FRAC_PI_2;
 

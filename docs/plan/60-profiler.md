@@ -3,11 +3,12 @@
 Written 2026-10-28, at the owner's request, after a day spent finding out why
 the mesh-shader path is slower than IndirectCount on an RX 7900 XTX with nothing
 better than per-pass timestamps, hand-written mirrored-run scripts and guesses
-(`docs/backlog.md`, _D3D12 mesh shading (shipped 2026-10-28)_). The owner's
-constraints: **crcbl's own profiler, no external tool** — it talks to the GPU
-through the driver itself, the way vendor profilers do — and it is built so the
-editor ([08-editor.md](08-editor.md)) can host it later. P1 is built on Vulkan
-and D3D12 (see _Where this is_); nothing else past that section is.
+([rendering notes](../notes/rendering.md), _The mesh path against
+IndirectCount_). The owner's constraints: **crcbl's own profiler, no external
+tool** — it talks to the GPU through the driver itself, the way vendor profilers
+do — and it is built so the editor ([08-editor.md](08-editor.md)) can host it
+later. P1 is built on Vulkan and D3D12 (see _Where this is_); nothing else past
+that section is.
 
 ## Where this is
 

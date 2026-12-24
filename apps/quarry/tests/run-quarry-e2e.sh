@@ -20,10 +20,9 @@
 # useless as a gate, so this script refuses to run without a backend named: a
 # green run on `Null` is not evidence that the face draws.
 #
-# # It is not a golden suite
+# # Most of it is not goldens
 #
-# Nothing here is compared against a committed image, and `docs/backlog.md`
-# carries the open question of whether it should be. What it compares instead is
+# `tests/device/goldens.rs` compares the committed images. The rest compares
 # coverage, cluster counts, drawn levels and triangle counts — all of which are
 # stable across drivers in a way pixels are not. Measured: the cuts this suite
 # reads are **identical** on radv and on lavapipe, while the rasterised pixel

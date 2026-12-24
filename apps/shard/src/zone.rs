@@ -31,7 +31,7 @@
 //! longer meets it, which is what topic 25's border locking is for.
 //! Slice 1 assembles a **fixed** layout rather than a seeded one — the pieces
 //! are what the border-locking argument needs, and a seed is what a later slice
-//! adds over them. `docs/backlog.md` carries that.
+//! adds over them. That doc's "Where this stands" carries it.
 //!
 //! So there is exactly one authored artefact here, [`LAYOUT`], and everything
 //! else is read off it: [`scene`] makes one mesh per piece resident, [`place`]

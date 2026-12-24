@@ -194,8 +194,7 @@ const OCCLUSION_POSE: f32 = 0.75;
 ///   constants would still pass the first two of.
 ///
 /// Not a golden: nothing here is a reference image, and a debug view blessed per
-/// backend would be a fifth branch of `mesh.slang` committed as pictures — the
-/// argument `docs/backlog.md` already carries for the normals view.
+/// backend would be a fifth branch of `mesh.slang` committed as pictures.
 #[test]
 fn the_occlusion_view_draws_the_grey_channel_and_not_the_shaded_face() {
     if backend() == GpuBackend::Null {

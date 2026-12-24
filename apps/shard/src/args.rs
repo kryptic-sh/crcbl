@@ -18,9 +18,10 @@
 //! reproduce the run — and a haul nobody can name the seed of cannot be
 //! compared with another.
 //!
-//! `docs/backlog.md` records the one flag rule 12 still owes — a way to hold a
-//! render path below what the device offers, which `apps/quarry`'s `Forced` has
-//! and this sample does not — which is where it will go.
+//! `docs/backlog/shard-goldens-and-checks.md` records the one flag rule 12
+//! still owes — a way to hold a render path below what the device offers, which
+//! `apps/quarry`'s `Forced` has and this sample does not — which is where it
+//! will go.
 
 use crcbl::args::{Common, Consumed};
 

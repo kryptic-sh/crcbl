@@ -2110,7 +2110,8 @@ fn bench_phys_answers_more_per_query_in_a_denser_arena() {
 }
 
 /// **`--ticks` ages the crowd, and the tree it is queried through keeps the
-/// shape the build gave it** — `docs/backlog.md`'s finding, end to end.
+/// shape the build gave it** — `docs/notes/simulation.md`'s finding, end to
+/// end.
 ///
 /// Two runs of one invocation apart from the tick count. What the flag changes
 /// is the crowd: the aged run folds a different checksum and reports one refit

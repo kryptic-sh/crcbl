@@ -246,7 +246,7 @@ jobs:
       # golden legs already do. They run as one matrix job per demo, so the
       # total is the slowest demo rather than the sum of all of them, and a
       # step cap goes back to bounding a hang. This is the structural answer
-      # this job's header and `docs/backlog.md` have both been naming.
+      # this job's header has been naming.
 
       # THE crcbl-webgpu SEAM GATE. **It must not be deleted**, nor folded into
       # the `demos` job below.
@@ -907,7 +907,7 @@ jobs:
       # GPU-less `windows-latest` exposes no WebGPU through D3D at all, and in
       # that mode this job gates nothing.
       #
-      # The known cost, recorded in `docs/backlog.md` from Chrome 151: this
+      # The known cost, recorded in `docs/notes/browser.md` from Chrome 151: this
       # moves **Dawn** to SwiftShader while Chromium's shared-image device
       # stays on D3D11, and a canvas handed between two devices reads back as
       # uninitialised memory behind `ReadPixels: Source shared image is not
@@ -929,7 +929,7 @@ jobs:
       # `mapAsync` resolves only behind the submits ahead of it, so X's stuck
       # present strands every readback queued after it. Giving the canvas groups
       # their own device, or running them last, would recover Z and AA here;
-      # `docs/backlog.md` is where that belongs until someone does it.
+      # `docs/backlog/web-demo-gate-coverage.md` carries it until someone does.
       - name: Gate crcbl-webgpu's seam on a standalone probe page
         shell: bash
         run: >-
@@ -964,7 +964,7 @@ jobs:
       # reason. What is *not* covered here is the demo gates' own subject — real
       # input, touch, focus and the canvas a visitor looks at — and that is a
       # gap in this OS's coverage rather than something the other two make good.
-      # `docs/backlog.md` carries it with the numbers.
+      # `docs/backlog/web-demo-gate-coverage.md` carries it.
 
   # THE WebGPU PARITY GATE — the only thing anywhere that holds a browser's
   # *pixels* against the goldens the native suites compare against.
@@ -1017,24 +1017,9 @@ jobs:
   # starts matching, or the moment anything else stops. Widening the tolerance
   # instead would have quietly weakened every one of them.
   #
-  # LINUX ONLY, DELIBERATELY. The expected-fail list is exact in both
-  # directions, so it can only be written for a platform whose per-scene outcome
-  # has been measured — and a guessed list fails the run either way, as a
-  # regression or as a stale entry. Only this one has been measured.
-  #
-  #   macOS    would drive a real Apple adapter, where the two SwiftShader
-  #            differences plausibly do not arise at all — which is exactly the
-  #            guess this mechanism refuses to encode. It needs one run to
-  #            record what the scenes actually do there.
-  #   Windows  forces SwiftShader (`probe-windows` measured that a GPU-less
-  #            `windows-latest` exposes no WebGPU through D3D), so it would
-  #            likely fail the same two — still a guess. Note that
-  #            `probe-windows`'s four expected failures do NOT transfer here:
-  #            those are a canvas readback that never resolves and strands
-  #            everything queued behind it on the page's single queue, and this
-  #            harness never touches a canvas.
-  #
-  # `docs/backlog.md` is where enabling either belongs until someone runs it.
+  # The expected-fail list is exact in both directions, so each leg's `excuse`
+  # in the matrix below is written from that platform's measured outcome, never
+  # guessed.
   render-harness:
     name: hold the browser's pixels against the goldens (${{ matrix.label }})
     # **Three operating systems, because `crcbl-webgpu` ships in a browser and a
@@ -1317,7 +1302,8 @@ jobs:
       # machine, which is stronger still. Measured on 2026-08-20 that the shape
       # works with a hardware-rendered browser — the harness in `hardware` mode
       # on an RX 7900 XTX matched native vk on **11 of 11** scenes — so what is
-      # left is the per-OS wiring, not the idea. `docs/backlog.md` carries it.
+      # left is the per-OS wiring, not the idea.
+      # `docs/backlog/gpu-dx12-golden-only.md` carries the D3D12 half.
       - name: Hold the browser's pixels against vk's
         if: runner.os == 'Linux'
         env:

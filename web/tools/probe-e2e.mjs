@@ -149,8 +149,8 @@ const TIMEOUT_MS = Number(
  *            SwiftShader is not a fallback; `macos-15` runners expose an Apple
  *            Paravirtual Metal device.
  *   Windows  hardware — SwiftShader moves Dawn while the shared-image device
- *            stays on D3D11, and `docs/backlog.md` records what that mismatch
- *            does. See `web/tools/browser-launch.mjs`.
+ *            stays on D3D11, and `docs/notes/browser.md` records what that
+ *            mismatch does. See `web/tools/browser-launch.mjs`.
  */
 const ADAPTER = args.adapter ?? process.env.CRCBL_WEB_E2E_ADAPTER ?? 'auto';
 const MODE =
@@ -390,15 +390,15 @@ try {
   // rule out. Where the option is unimplemented the request rejects with
   // `NotSupportedError` and `takeLock` in `web/engine/shell.js` retries the
   // plain one — a lock with the desktop's acceleration curve on it, which
-  // `docs/backlog.md` records as a browser property nothing on our side can
-  // close.
+  // `docs/notes/browser.md` records as a browser property nothing on our side
+  // can close.
   //
   // **Both branches assert, and neither is a skip.** "Not supported here,
   // therefore pass" is a check wired to nothing: on the platforms where raw
   // motion is the point, a silent regression to the fallback would cost aim
   // fidelity with nothing to report it; on the platforms where the fallback is
-  // the answer, a request that started resolving would mean the backlog entry
-  // has expired and should be deleted. So one side asserts the grant and the
+  // the answer, a request that started resolving would mean that record has
+  // expired and should be deleted. So one side asserts the grant and the
   // other asserts the refusal *and* the fallback that recovers from it.
   //
   // This is the platform's half. `web/tools/browser-e2e.mjs` has the engine's:

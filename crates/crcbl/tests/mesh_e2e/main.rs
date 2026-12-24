@@ -45,7 +45,7 @@
 //!
 //! `mesh_clusters.png` is the loosest reference in the tree and is worth knowing
 //! about before a failure here is read as a regression — its measured headroom
-//! is recorded in `docs/backlog.md`.
+//! is recorded in `docs/notes/rendering.md`.
 //!
 //! `vk_e2e/mesh.rs` still checks `mesh.png` and `mesh_clusters.png` from its own
 //! side, through this directory rather than through a second copy: one reference

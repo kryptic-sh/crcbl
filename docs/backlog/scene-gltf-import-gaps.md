@@ -24,3 +24,15 @@ extensions.
 
 Builds on `gltf_check`'s accessor rules, the integer `TEXCOORD_0` and
 `WEIGHTS_0` handling, the reserved `uv1` lanes and the clustered light list.
+
+- **`data:` URI buffers and images** are refused, which is Blender's "glTF
+  Embedded" export. Decided 2026-09-06: the `base64` crate, with the decoded
+  length bounded before allocation. P1.
+- Sparse accessors and `KHR_texture_transform`.
+- `JOINTS_1`/`WEIGHTS_1` are not read and not warned about; morph targets are
+  dropped while their weight curves are read.
+- One square page holds every base-colour image, so many large textures cost
+  `layers x extent^2 x 4` bytes.
+- No rigged asset (`CesiumMan`, `RiggedFigure`, `Fox`) has been imported in a
+  test: the importer's own fixtures are built by hand, and the models
+  `apps/viewer`'s shelf manifest imports in CI wear no skin.

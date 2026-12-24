@@ -80,10 +80,11 @@ instance path carries a mesh, a material row and a transform, and no
 per-instance tint — so colour over lifetime reaches the screen as
 `effects::PALETTE_STEPS` baked material rows per effect, each particle drawn
 through the row nearest the colour the simulation gave it.
-`apps/sparks/src/effects.rs` argues it and `docs/backlog.md` carries what
-changing it would cost. It is deliberately not fixed here, because the hard cap
-above is that the gallery exercises what topic 20 ships rather than smuggling
-engine features in behind it.
+`apps/sparks/src/effects.rs` argues it and
+[particles](../../backlog/particles-gpu-system.md) carries what changing it
+would cost. It is deliberately not fixed here, because the hard cap above is
+that the gallery exercises what topic 20 ships rather than smuggling engine
+features in behind it.
 
 **The gallery is two stock effects, not the nine the Scope names** — impact
 sparks and a smoke puff, plus the hostile one. Every render mode past plain mesh
@@ -91,8 +92,10 @@ particles is unbuilt: no billboards, flipbooks, soft particles, ribbons or
 trails, no depth collision, no sorting. So is the whole authoring loop — no RON
 effect assets and therefore no hot reload, no workbench, no sliders and no curve
 or gradient widgets. And the step **runs on the CPU**, which is the staging
-`docs/plan/20-particles.md` asks for and not its destination. `docs/backlog.md`
-carries each with what it would take.
+`docs/plan/20-particles.md` asks for and not its destination.
+[The sample's list](../../backlog/sparks-unbuilt-scope.md) and
+[the engine's](../../backlog/particles-gpu-system.md) carry each with what it
+would take.
 
 **One exit criterion names a tool that does not exist.** There is no `vfx`
 subcommand on the `crcbl` CLI — `crates/crcbl-cli/src/args.rs` dispatches `new`,

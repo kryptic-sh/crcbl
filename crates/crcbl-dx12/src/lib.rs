@@ -2,11 +2,11 @@
 //! a GPU.
 //!
 //! `docs/plan/09-backends-metal-dx12.md` puts DX12 last of the two P14 backends
-//! and `docs/backlog.md` says why: Windows already has `crcbl-vk`, which is the
-//! same code reaching a different loader, so this backend is never a replacement
-//! for it. What it is for is the Xbox door, first-class Windows GPU tooling
-//! (PIX, DRED), robustness against a missing vendor ICD — and one thing this
-//! slice exists to *measure* rather than assume.
+//! and `docs/notes/backends.md` says why: Windows already has `crcbl-vk`, which
+//! is the same code reaching a different loader, so this backend is never a
+//! replacement for it. What it is for is the Xbox door, first-class Windows GPU
+//! tooling (PIX, DRED), robustness against a missing vendor ICD — and one thing
+//! this slice exists to *measure* rather than assume.
 //!
 //! # A debug build turns the D3D12 debug layer on
 //!
@@ -102,7 +102,8 @@
 //! `crcbl_dx12::device`'s `create_image_view` argues why neither is the right
 //! trade for this slice.
 //!
-//! The question is `docs/backlog.md`'s **"Does WARP clear Tier A?"**. Every
+//! The question was whether WARP clears the bindless bar, and
+//! `docs/notes/backends.md` records the measured answer. Every
 //! software-rasteriser job in `.github/workflows/ci.yml` is
 //! `ubuntu-latest`/lavapipe; `windows-latest` has no GPU device at all, which is
 //! why Windows has no golden images and no render coverage. WARP is D3D12's
@@ -173,31 +174,21 @@
 //! this crate already holds and needs nothing installed. DRED needs it no more
 //! than the removal reason does.
 //!
-//! # Every adapter now derives `IndirectCount`, and that is *this backend* speaking
+//! # The geometry path follows the mesh tier and the shader model
 //!
 //! [`GeometryPath`](crcbl_hal::GeometryPath) is derived from
 //! [`Features`](crcbl_hal::Features) precisely so a backend cannot claim a path
-//! it has not earned. The derived path is
-//! [`IndirectCount`](crcbl_hal::GeometryPath::IndirectCount) for every adapter
-//! since the draw slice: `ExecuteIndirect` takes a **count buffer** as an
-//! ordinary parameter, so
-//! [`DRAW_INDIRECT_COUNT`](crcbl_hal::Features::DRAW_INDIRECT_COUNT) has a call
-//! behind it here where `crcbl-mtl` had to withdraw the same flag — Metal has no
-//! count-from-memory execution at all. It is not
-//! [`MeshShader`](crcbl_hal::GeometryPath::MeshShader), and that is now a
-//! **reporting** gap rather than a missing call: `create_mesh_pipeline` packs
-//! the `D3D12_PIPELINE_STATE_STREAM_DESC` an amplification and mesh stage need
-//! — see `crcbl_dx12::stream` for the packing, which is hand-written because
-//! `windows-rs` ships no `CD3DX12_PIPELINE_STATE_STREAM` — and the encoder
-//! records `DispatchMesh` and an `ExecuteIndirect` of `DISPATCH_MESH`. What has
-//! *not* happened is `crcbl_dx12::adapter` reading
-//! `D3D12_FEATURE_DATA_D3D12_OPTIONS7::MeshShaderTier` and reporting
-//! [`MESH_SHADER`](crcbl_hal::Features::MESH_SHADER), because that flag moves
-//! **every** D3D12 adapter onto the mesh path at once and re-keys every golden
-//! image `crcbl-render` holds against its
-//! [`GeometryPath`](crcbl_hal::GeometryPath). That is a change with a golden
-//! re-bless in it, deliberately not riding along with the implementation, and
-//! `docs/backlog.md` carries it.
+//! it has not earned. `ExecuteIndirect` takes a **count buffer** as an ordinary
+//! parameter, so every adapter reports
+//! [`DRAW_INDIRECT_COUNT`](crcbl_hal::Features::DRAW_INDIRECT_COUNT). One whose
+//! `MeshShaderTier` reaches tier 1 **and** whose highest shader model reaches
+//! 6.6 also reports [`MESH_SHADER`](crcbl_hal::Features::MESH_SHADER) and
+//! [`TASK_SHADER`](crcbl_hal::Features::TASK_SHADER), which puts it on
+//! [`MeshShader`](crcbl_hal::GeometryPath::MeshShader): `create_mesh_pipeline`
+//! packs the `D3D12_PIPELINE_STATE_STREAM_DESC` an amplification and mesh stage
+//! need (see `crcbl_dx12::stream`, hand-written because `windows-rs` ships no
+//! `CD3DX12_PIPELINE_STATE_STREAM`), and the encoder records `DispatchMesh` and
+//! an `ExecuteIndirect` of `DISPATCH_MESH`.
 //!
 //! **Nothing in [`GPU_DRIVEN`](crcbl_hal::Features::GPU_DRIVEN) is waiting on a
 //! call any more.** [`COMPUTE`](crcbl_hal::Features::COMPUTE),
@@ -217,9 +208,8 @@
 //! the WARP question itself.
 //!
 //! **Read the WARP verdict off the SM6.6 line, never off the selected path.**
-//! The path is a statement about how much of this backend is written; the
-//! dynamic-resources answer is the statement about the adapter, and it is the
-//! one the backlog asked for.
+//! The path also turns on the mesh stages; the dynamic-resources answer is the
+//! one the WARP question asks for.
 //!
 //! # Every reported flag has a call behind it
 //!

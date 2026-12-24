@@ -1702,8 +1702,8 @@ impl Recorder {
     /// clears it. This one models a TDR, a GPU hang or a browser reclaiming the
     /// context — everything created from the device is dead and nothing brings
     /// it back — which is a state the null backend could not express, so the
-    /// engine's policy for it (`docs/backlog.md`: device loss surfaces, it does
-    /// not self-heal) had no test on any backend.
+    /// engine's policy for it (`docs/notes/backends.md`: device loss surfaces,
+    /// it does not self-heal) had no test on any backend.
     ///
     /// Nothing clears it. A test that wants a device again opens one.
     ///

@@ -274,8 +274,7 @@ pub fn spot() -> Light {
 /// `crate::gpu` now draws through, and it is the pair rather than either
 /// reading that carries the claim. So the braziers light the volume and
 /// [`spot`] does not — it is the coldest and least of the zone's lights and it
-/// stands in one corner of it. `docs/backlog.md` carries what that costs the
-/// gate.
+/// stands in one corner of it.
 #[must_use]
 pub fn torches(seconds: f64, lit: bool) -> Vec<Light> {
     let mut lights = vec![spot()];

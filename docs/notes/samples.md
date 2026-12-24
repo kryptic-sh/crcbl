@@ -304,16 +304,17 @@ met by `par_for` alone, without a parallel ECS schedule.
 
 The plans for viewer (05), quarry (14), sundial (18), alcove (19) and options
 (20) were deleted on 2026-09-24 with most of each one built. What they still owe
-is in [viewer's exit criteria](../backlog/viewer-exit-criteria.md), quarry's own
-heading in `docs/backlog.md`; sundial's in
+is in [viewer's exit criteria](../backlog/viewer-exit-criteria.md), quarry's in
+[its exit criteria](../backlog/quarry-exit-criteria.md); sundial's in
 [its shadow tests](../backlog/sundial-shadow-test-gaps.md); alcove's in
 [the AO tests](../backlog/rendering-ao-test-gaps.md); options' under
 _`apps/options` — what the first slice left_. Sundial's and alcove's ray-traced
-rungs are one engine gap with lantern's, under _Ray tracing and the acceleration
-structures are unbuilt_. Each sample's gate and what it proves stay in the
-ladder table of `docs/plan/sample/00-samples-overview.md`. What follows is what
-still binds. **Every figure below was moved from the plans as written and was
-not re-measured on 2026-09-24**; each names the test that reproduces it.
+rungs are one engine gap with lantern's, in
+[ray tracing](../backlog/rendering-ray-tracing.md). Each sample's gate and what
+it proves stay in the ladder table of `docs/plan/sample/00-samples-overview.md`.
+What follows is what still binds. **Every figure below was moved from the plans
+as written and was not re-measured on 2026-09-24**; each names the test that
+reproduces it.
 
 ### viewer (05): the rules its plan set
 
@@ -406,8 +407,8 @@ Recorded so nobody re-derives it.
   account: position borders are locked, not optionally; UV and normal seams,
   material boundaries and skin weights are not constrained. The plan's "Proves"
   once read as though all four were proven; they are a requirement until topic
-  25's attribute slice lands (backlog, _Three of the four QEM properties quarry
-  claims to prove are not implemented_).
+  25's attribute slice lands
+  ([attribute collapse](../backlog/rendering-lod-skinned-collapse.md)).
 - **One instance of one mesh, on purpose** — so all of the reduction is cluster
   culling, and a scene where both culls matter is horde's job (see _DECIDED —
   quarry keeps one face_ below).
@@ -475,8 +476,8 @@ the finest level and all three draw the same triangles.
 
 **What no measurement can close:** whether those 233 pixels read as "the same
 scene at the same budget", and the seam review against `quarry_face(CELLS)` and
-`quarry_tile`, are judgements. Neither has been made (backlog, _Quarry's two
-human judgements and its browser budget are untaken_).
+`quarry_tile`, are judgements. Neither has been made
+([exit criteria](../backlog/quarry-exit-criteria.md)).
 
 ### sundial (18): the rules its plan set
 
@@ -702,10 +703,10 @@ seam past its band (`SEAM_BLEED`'s doc carries the sweep).
 
 The plans for lantern (13), bracket (16) and tumble (24) were deleted on
 2026-09-25 with about half or more of each one built. What they still owe is in
-`docs/backlog.md`: lantern's and bracket's under their own headings, lantern's
-ray-traced half under _Ray tracing and the acceleration structures are unbuilt_;
-tumble's in `docs/backlog/tumble-unbuilt-scope.md`, with the solver rungs its
-last two rooms wait on in [rung 6](../backlog/phys-contact-rung6.md) and
+the backlog: lantern's in [ray tracing](../backlog/rendering-ray-tracing.md),
+bracket's in [its unbuilt scope](../backlog/bracket-unbuilt-scope.md); tumble's
+in `docs/backlog/tumble-unbuilt-scope.md`, with the solver rungs its last two
+rooms wait on in [rung 6](../backlog/phys-contact-rung6.md) and
 [buoyancy](../backlog/phys-buoyancy-and-wind-drag.md). Each sample's gate and
 what it proves stay in the ladder table of
 `docs/plan/sample/00-samples-overview.md`. What follows is what still binds.
@@ -1026,14 +1027,13 @@ corrected; no work is owed until the sample exists.
 
 ### sparks takes a rule 2 exemption that was unwritten (2026-08-27)
 
-**Recorded, not owed.** `docs/backlog.md` already flags that `apps/bracket` and
-`apps/sparks` "carry none and claim no exemption" from sample rules 2 and 10.
-For sparks the exemption has now been written into
-`docs/plan/sample/10-sparks.md` on topic 20's own grounds — visual-only VFX are
-"client + GPU ... zero gameplay reads, zero readbacks", and "gameplay-relevant
-particles are not particles — they're entities". For bracket the answer is the
-opposite (see below), so that backlog entry can be closed for sparks and
-narrowed to bracket.
+**Recorded, not owed.** `apps/bracket` and `apps/sparks` carried neither and
+claimed no exemption from sample rules 2 and 10. For sparks the exemption has
+now been written into `docs/plan/sample/10-sparks.md` on topic 20's own grounds
+— visual-only VFX are "client + GPU ... zero gameplay reads, zero readbacks",
+and "gameplay-relevant particles are not particles — they're entities". For
+bracket the answer is the opposite (see below): it owes them
+([its unbuilt scope](../backlog/bracket-unbuilt-scope.md)).
 
 ## Records from individual samples
 
@@ -1279,9 +1279,6 @@ above.
 
 ### DECIDED — quarry keeps one face, and documents the degenerate split
 
-Record; the work this entry still owes is in `docs/backlog.md` under this
-heading.
-
 quarry's plan asked in its exit criteria for the reduction to be attributed:
 "how much of the reduction is instance culling and how much is cluster culling,
 because a single total hides which one is working". quarry now records both, and
@@ -1304,9 +1301,6 @@ answered but not exercised.
 Not a blocker either way: the numbers are recorded and asserted as they stand.
 
 ### DECIDED — quarry commits six goldens, two dolly stops per path
-
-Record; the work this entry still owes is in `docs/backlog.md` under this
-heading.
 
 `apps/quarry`'s exit criteria ask for "golden frames per `GeometryPath` from the
 fixed dolly". Everything needed to produce them exists — the dolly, the three

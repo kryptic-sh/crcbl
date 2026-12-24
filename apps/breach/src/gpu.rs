@@ -19,7 +19,8 @@
 //! print the same three words rather than three readings that could disagree.
 //! `apps/lantern` and `apps/quarry` carry richer versions of the same type;
 //! this one has no `Forced` beside it because slice 1 ships no flag to hold a
-//! path down — `docs/backlog.md` carries what rule 12 is still owed here.
+//! path down — `docs/backlog/breach-milestone-0-gaps.md` carries what rule 12
+//! is still owed here.
 //!
 //! **The browser is the reason it is on the heartbeat.** A wasm build has no
 //! ray query, no mesh stage and no bindless, so `IndirectPerBatch`,

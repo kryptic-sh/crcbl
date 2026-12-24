@@ -1028,15 +1028,16 @@ mod tests {
 
     /// **`--ticks` reaches the fixture, and the tree never re-picks a leaf.**
     ///
-    /// The two halves of `docs/backlog.md`'s finding, as one measurement. That
-    /// the flag *did* something: the aged run queries a crowd somewhere else,
-    /// so its checksum differs, and its `refits` is one per body per tick
-    /// rather than one per body — a count no run that skipped the ageing steps
-    /// can reach. That the tree did *not* respond: `depth` and `nodes` are
-    /// identical to the one-tick run's, because `Bvh::update_aabb` rewrites
-    /// boxes and never topology, and `rebuilds` stays at the build phase's one.
-    /// Those are equalities rather than bounds — the topology is `Bvh::build`'s
-    /// answer for `resting`, and both runs place the same `resting`.
+    /// The two halves of `docs/notes/simulation.md`'s finding, as one
+    /// measurement. That the flag *did* something: the aged run queries a crowd
+    /// somewhere else, so its checksum differs, and its `refits` is one per
+    /// body per tick rather than one per body — a count no run that skipped the
+    /// ageing steps can reach. That the tree did *not* respond: `depth` and
+    /// `nodes` are identical to the one-tick run's, because `Bvh::update_aabb`
+    /// rewrites boxes and never topology, and `rebuilds` stays at the build
+    /// phase's one. Those are equalities rather than bounds — the topology is
+    /// `Bvh::build`'s answer for `resting`, and both runs place the same
+    /// `resting`.
     #[test]
     fn ticks_age_the_crowd_and_the_tree_keeps_the_shape_the_build_gave_it() {
         let one = measure(&args(BODIES, DENSE, 1, 2, 0)).expect("a run");

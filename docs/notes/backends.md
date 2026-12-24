@@ -1443,8 +1443,8 @@ mesh path, and none on the raster path.
 
 ## DEFERRED — dx12 mesh shading: WARP needs a pixel shader, one AMD driver culls everything
 
-Record; the work this entry still owes is in `docs/backlog.md` under this
-heading.
+Record; D3D12 has reported mesh shading since 2026-10-28, and what is left is
+[the mesh path's cost](../backlog/rendering-mesh-path-cost.md).
 
 **Answered 2026-09-22: WARP removes the device on a mesh pipeline with no pixel
 shader, and render targets have nothing to do with it.** On the OS WARP
@@ -1465,8 +1465,8 @@ still not separated" list below asks for exist and all pass on WARP:
 every cluster by the frustum whatever the planes, the transform or the constant
 buffers hold, while WARP, given a pixel shader, draws it correctly. With the
 flags reported the renderer's mesh path drew empty frames on that card. So the
-flags stay unreported on every D3D12 adapter; `docs/backlog.md` has the
-measurements and the decision.
+flags stayed unreported on every D3D12 adapter until 2026-10-28, when the fault
+did not survive the tree's changes and D3D12 began reporting them.
 
 **Deferred 2026-08-21, mid-investigation and one step from the answer.** Work on
 `crcbl-dx12` and `crcbl-mtl` is stopped by the owner's decision; see
@@ -2058,8 +2058,8 @@ duplicated knowledge.
 
 ### MEASURED — what deleting `crcbl-wgpu` does to the parity mechanism
 
-Record; the work this entry still owes is in `docs/backlog.md` under this
-heading.
+Record; the coverage it cost is in
+[seam coverage gaps](../backlog/gpu-seam-coverage-gaps.md).
 
 Re-derived from the tree on 2026-08-19, so the deletion is a reviewed change
 rather than a grep. Two halves: what actually references the crate, and what its
@@ -2156,8 +2156,8 @@ been wrong in this file twice. `REVIEWED_BLOCKERS` in
 
 ### What the withheld-features pass still reports, and on which backends
 
-Record; the work this entry still owes is in `docs/backlog.md` under this
-heading.
+Record; what is still owed is in
+[seam coverage gaps](../backlog/gpu-seam-coverage-gaps.md).
 
 **`crcbl-dx12` and `crcbl-mtl` had vk's exact inconsistency and it is fixed.**
 Both declared `Capability::TimelineWaitBeforeSignal => Support::Yes`
@@ -2225,8 +2225,7 @@ setup-cost reason instead, and each was wrong about which rows it applied to.
 
 So of the backends the pattern was checked on: three had it (`crcbl-vk`,
 `crcbl-dx12`, `crcbl-mtl`, all fixed) and `crcbl-webgpu` did not. `crcbl-wgpu`
-had a different defect in the same family and was deleted before it was fixed —
-see "A capability refusal must be `Unsupported`" below.
+had a different defect in the same family and was deleted before it was fixed.
 
 ### SHIPPED — occlusion queries are refused at the seam
 
@@ -2336,10 +2335,34 @@ and the replayer serve the whole spine, so the only missing piece really is the
 seam verb, which is what makes WebGPU's row `Unwritten` rather than an
 `ApiAbsence` and is a measurement rather than a reading of the WebIDL.
 
+### The query design settled for when the verbs are built (2026-08-18)
+
+Read out of the `ash`, `windows`, `objc2-metal` and `wgpu-core` sources.
+Statistics have since shipped their own shape (`Device::pipeline_statistics`);
+what follows still binds occlusion and the resolve.
+
+- **`WAIT` over a range this command stream did not write is the hang**, not
+  `WAIT`. Track written slots per encoder and split a resolve into runs: written
+  runs copy with `WAIT`, unwritten ones get a zero fill (`wgpu-core`'s
+  solution). D3D12's `ResolveQueryData` has no wait at all.
+- **The set is named on `RenderPassDesc`** for occlusion, because WebGPU cannot
+  name it at the begin call and Metal's pass descriptor has the same shape. Two
+  verb pairs, not one generic `begin_query`.
+- **`PreciseOcclusionCount` is its own capability:** WebGPU's result is 0 or 1.
+  No capability for the wait, since a backend that reintroduced it would answer
+  `Yes` and then hang.
+- **A hang test never waits unbounded:** resolve an unwritten range, signal a
+  timeline semaphore, `wait_semaphores` with a deadline, and `mem::forget` the
+  fixture before the failing assertion, or `Headless::drop`'s `wait_idle` hangs
+  a second time. Without a timeline, a watchdog thread that aborts.
+- The pure half (`resolve_flags(Unwritten)` holds no `WAIT`) tests with no
+  driver. A non-zero occlusion count needs a raster pipeline, so it belongs in
+  `render_e2e`.
+
 ### `DivergenceKind::Unclassified` is gone, and can come back
 
-Record; the work this entry still owes is in `docs/backlog.md` under this
-heading.
+Record; the Metal rows it left are in
+[parity blockers](../backlog/gpu-parity-blockers.md).
 
 Removed on 2026-08-19. It held exactly two rows — Metal's `TimestampQuery` and
 `PipelineStatisticsQuery` — and its whole meaning was "which of the other three
@@ -2443,8 +2466,9 @@ read and falls into one of four healthy shapes:
 
 ### Five Metal divergence reasons that are wrong
 
-Record; the live rows are in docs/backlog.md under the same heading. What
-follows is the original text of the two items that have since closed.
+Record; the live rows are in
+[parity blockers](../backlog/gpu-parity-blockers.md). What follows is the
+original text of the two items that have since closed.
 
 1. ~~`PushConstants`~~ — **closed.** The obstacle never existed, and it was
    written down three times. Measured from the artifact the block lands at
@@ -2495,22 +2519,26 @@ every pass.
 
 ### Three WebGPU divergence reasons that are wrong
 
-Record; the rows still resting on nothing are in docs/backlog.md under the same
-heading. The `TimestampQuery` entry that used to sit here — "there is no
-arbitrary-point write to narrow, implement rather than narrow" — was half right
-and the half it got wrong is the interesting half. It reasoned that because
-every `write_timestamp` in the repository already sat outside a pass, the
-replayer could open an empty compute pass carrying `timestampWrites` around each
-one. That would have worked and it would have been a _convention_ holding it up:
-nothing stopped a caller putting a write somewhere the replayer could not wrap.
-The seam took the other route and moved the two writes into the pass descriptor,
-which is `timestampWrites`' own shape, so the replayer passes it straight
-through and there is no free-standing call left to place wrongly. The feature
-leak the same section named is closed the way it asked — by implementing.
+Record; the claims still resting on nothing are in
+[the WebGPU seam gaps](../backlog/web-webgpu-seam-gaps.md). The `TimestampQuery`
+entry that used to sit here — "there is no arbitrary-point write to narrow,
+implement rather than narrow" — was half right and the half it got wrong is the
+interesting half. It reasoned that because every `write_timestamp` in the
+repository already sat outside a pass, the replayer could open an empty compute
+pass carrying `timestampWrites` around each one. That would have worked and it
+would have been a _convention_ holding it up: nothing stopped a caller putting a
+write somewhere the replayer could not wrap. The seam took the other route and
+moved the two writes into the pass descriptor, which is `timestampWrites`' own
+shape, so the replayer passes it straight through and there is no free-standing
+call left to place wrongly. The feature leak the same section named is closed
+the way it asked — by implementing.
 
 ### The seam's two attachment usages, which half the backends fold
 
-Decision record; the decision is in docs/backlog.md. Found on 2026-08-20 by the
+Decision record. **Decided 2026-09-06:** a seam check in `ImageDesc::check`
+refuses the mismatched usage as `InvalidDescriptor`, and both usage flags stay
+because Vulkan and D3D12 need them (wgpu-core validates the same way); the work
+is [filed](../backlog/gpu-seam-decided-checks.md). Found on 2026-08-20 by the
 impossible case in `a_created_image_is_one_the_device_can_serve`: ask for
 `Format::Rgba8Unorm` with `ImageUsage::DEPTH_STENCIL_ATTACHMENT` and
 
@@ -2626,8 +2654,11 @@ expensive. Worth deciding rather than reaching for the first shape.
 
 ### How a caller asks whether a format is usable
 
-Decision record; the decision is in docs/backlog.md. Found while building the
-seam suite's raster fixture, which needed a depth-stencil attachment and hit it:
+Decision record. **Decided 2026-09-06:** `DeviceCaps::format_features`, a
+bitflags answer per format, the shape wgpu, Vulkan, D3D12 and Metal already
+have; the work is [filed](../backlog/gpu-seam-decided-checks.md). Found while
+building the seam suite's raster fixture, which needed a depth-stencil
+attachment and hit it:
 
 - **`crcbl-vk::create_image` does not check format support.** Asking for
   `D24UnormS8Uint` as a `DEPTH_STENCIL_ATTACHMENT` on radv returns `Ok`, while
@@ -2695,9 +2726,12 @@ have to reinvent, which is the argument for the query.
 
 ### MEASURED — CI's Metal device can serve neither query, and no mesh
 
-Record; the decision it leaves is in docs/backlog.md under the same heading. The
-counter probe ran. `Apple Paravirtual device`, macOS 26.5.2, and the answers
-settle three open questions at once:
+Record. **Decided 2026-09-25:** an explicit "implemented but unproven here"
+state, accepted once per row with this output as evidence; a hardware macOS
+runner is the owner's money to spend
+([parity blockers](../backlog/gpu-parity-blockers.md)). The mesh rows have since
+closed on an M3 Pro. The counter probe ran. `Apple Paravirtual device`, macOS
+26.5.2, and the answers settle three open questions at once:
 
 ```
 supportsFamily Metal3 = false   Apple7 = false   Mac2 = true
@@ -2809,11 +2843,12 @@ bound buffer rather than ahead of it.
 
 ### Slang cannot write a Metal ICB, and what the render-pass deferral left
 
-Record; the gaps the deferral left are in docs/backlog.md under the same
-heading. **`Capability::DrawIndirectCount` on Metal is closed** —
-`crcbl_mtl::adapter` reports `Features::DRAW_INDIRECT_COUNT` unconditionally,
-`crcbl_mtl::command` implements both indirect-count draws, and the
-`(DrawIndirectCount, Metal)` row is gone from `DIVERGENCES`, which
+Record; what the deferral left untested is in
+[Metal leftovers](../backlog/gpu-metal-leftovers.md).
+**`Capability::DrawIndirectCount` on Metal is closed** — `crcbl_mtl::adapter`
+reports `Features::DRAW_INDIRECT_COUNT` unconditionally, `crcbl_mtl::command`
+implements both indirect-count draws, and the `(DrawIndirectCount, Metal)` row
+is gone from `DIVERGENCES`, which
 `a_shared_reason_is_the_reason_its_row_carries` in `crcbl-hal`'s `capability`
 module holds it to. It closed without an indirect command buffer: see "The Metal
 ICB line of attack, and why it is closed" above for what shipped instead. What
@@ -4355,3 +4390,23 @@ Behaviours that are not bugs:
 For `crcbl-dx12`'s queue drain on query reads. `resolve_query_set` writes device
 ticks, and converting them needs a timestamp period the seam deliberately does
 not carry (Metal has no fixed one). The backend resolves at `finish` instead.
+
+## Present-path sync validation: what was ours and what is the layer's
+
+Under layer 1.3.275 a sandbox run reported `PRESENT-AFTER-WRITE` and
+`WRITE-AFTER-READ` on every frame, where `vkcube` under the same layer reported
+nothing. The first was ours: `ResourceState::Present` expanded to
+`VK_PIPELINE_STAGE_2_NONE`, which the layer refuses before a present
+(Vulkan-ValidationLayers issue 7545); it names `ALL_COMMANDS` now. The second is
+the layer's: it wants a source scope on the frame's opening transition from
+`ResourceState::Undefined`, which 1.4.357 does not. **Measured and rejected:**
+giving `Undefined` an `ALL_COMMANDS` source scope silences it, and puts a
+dependency on all prior work into every graph transient's first use. A state of
+its own for an acquired image would be seam surface for a disagreement between
+two layer builds. `vkcube` escapes it because its transition is inside a render
+pass with an external subpass dependency.
+
+## Declined: gating mesh support on a "paravirtual" device name
+
+CI's Metal device already answers `false` to `MTLGPUFamilyMetal3`, so the gate
+would fire on nothing, and a check that cannot fire proves nothing.

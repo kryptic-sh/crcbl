@@ -21,7 +21,8 @@
 //! this slice: adding a colour word to the instance record is a change to the
 //! shader contract and to every golden frame, and
 //! `docs/plan/sample/10-sparks.md`'s hard cap is explicit that the gallery does
-//! not get to smuggle engine features in. `docs/backlog.md` carries it.
+//! not get to smuggle engine features in.
+//! `docs/backlog/particles-gpu-system.md` carries it.
 //!
 //! # Alpha is not how anything fades here
 //!

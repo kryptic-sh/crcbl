@@ -38,7 +38,7 @@
 // moves Dawn to SwiftShader while Chromium's shared-image device stays on
 // D3D11, and a canvas handed between two different devices reads back as
 // uninitialised memory rather than as black — the two-device mismatch
-// `docs/backlog.md` records from Chrome 151, and the reason the gates run
+// `docs/notes/browser.md` records from Chrome 151, and the reason the gates run
 // Windows in `hardware` mode.
 
 import { spawn, spawnSync } from 'node:child_process';

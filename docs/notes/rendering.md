@@ -185,8 +185,7 @@ bias (`SHADOW_LOD_BIAS`), hand-authored precedence at import
 screen-error heatmap and frozen-selection debug views. What it left open is in
 `docs/backlog.md` under _Topic 25's MVP is closed; what remains, and one
 coverage hole it found_ and its entries,
-[skinned collapse](../backlog/rendering-lod-skinned-collapse.md), _Three of the
-four QEM properties quarry claims to prove are not implemented_, _What
+[attribute collapse](../backlog/rendering-lod-skinned-collapse.md), _What
 `crcbl lod` left owed_ and _What `crcbl_scene::simplify` owes_.
 
 Code cites the plan as "topic 25's hysteresis", "topic 25's uniform cut", "topic
@@ -683,7 +682,7 @@ Code cites the plan as "topic 44's rung 3", "topic 44's rule" or "topic 44's
   deferred (2026-08-21) the raster twin is very nearly the only path anyone
   sees, which makes it more clearly the right call, not less. Whether the
   ray-traced implementation is worth building next is a scheduling question, and
-  it lives in `docs/backlog.md`.
+  it lives in [ray tracing](../backlog/rendering-ray-tracing.md).
 - **The paths differ in how visibility and radiance are gathered, never in how
   they are shaded.** One material table, one BRDF, one set of inputs; one
   tonemapped output target, with the post stack identical after either path so
@@ -3121,9 +3120,6 @@ reading settled:
 
 ### The atlas re-tiling's leftovers: resolution, and one option declined (2026-08-26)
 
-Record; the work this entry still owes is in `docs/backlog.md` under this
-heading.
-
 The budget question — how many point lights may cast — was answered by widening
 the atlas to `SHADOW_ATLAS_COLUMNS` × `SHADOW_ATLAS_ROWS` tiles of
 `SHADOW_TILE`, which ships. What that decision left behind:
@@ -5227,3 +5223,46 @@ now loads every level and selects one, which took it to 0.46 ms. Declined:
 moving the environment after the march (every early exit returns it, so nothing
 is skipped; 0.508 to 0.503 ms), and fewer march steps (changes the picture for
 0.02 ms).
+
+## The mesh path against IndirectCount (2026-10-28)
+
+Measured on an RX 7900 XTX; what is still open is
+[its backlog item](../backlog/rendering-mesh-path-cost.md). Lantern at
+1920x1080, three mirrored runs a side with `--force-geometry`: Vulkan's GPU
+frame 1.300 ms on IndirectCount against 1.363 ms on the mesh path (+4.8%; depth
+prepass +45%, shadow +85%, forward +2.4%), D3D12 level (1.423 against 1.415;
+depth prepass +60%, shadow 36% faster). The sandbox's stress grids on D3D12,
+four mirrored runs: GPU frame +7.3% on `lights-fit`, +7.5% on `area-lights-fit`,
++5.7% on `instances`.
+
+- **Declined: position-only depth twins** (`depthMeshMain` and an amplified one,
+  writing only `SV_Position`). Against the same tree without them, Vulkan depth
+  prepass 13 to 16% and shadow 7 to 9% slower, D3D12 1 to 6% faster, the frame
+  within 1%. The drivers already drop the unused outputs.
+- **Declined: 64 `TASK_LANES`:** Vulkan unchanged, D3D12 0.9% slower, so the
+  Vulkan cost does not scale with task workgroups.
+- **The compiled stages** (`CRCBL_VK_SHADER_STATS=1`, lantern, AMD 25.10.36):
+  the mesh path's depth stage 23 VGPRs, 65 SGPRs and 1.5 KB of LDS against the
+  vertex path's 23 and 38 SGPRs; the colour pass's geometry stage 60 VGPRs and 8
+  KB of LDS against 50 VGPRs. Nothing there limits occupancy. The task stage
+  reports zero registers, which is the driver's answer and not a measurement.
+- **The task stage** (lantern, a local switch dropping `TASK_SHADER`): Vulkan
+  shadow 0.026 ms on IndirectCount, 0.048 with the task stage, 0.030 without;
+  frame 1.299, 1.360, 1.310. D3D12 shadow 0.061, 0.039, 0.151; frame 1.423,
+  1.423, 1.580.
+- **`precise` on the shared vertex outputs cost nothing** measurable on the RX
+  7900 XTX (both APIs), Intel RPL-U's ANV or an MX550 (mirrored pairs,
+  overlapping ranges).
+
+`mesh_clusters.png` is the loosest reference in the tree: when the mesh suite
+was split, radv differed from it on 99.84% of pixels, with a max channel delta
+of 6 and 0.66% over tolerance.
+
+## Declined: damping in the orbit camera, and a `Display` for `RenderEffects`
+
+- **`OrbitCamera` applies raw deltas**, with no sensitivity, damping or inertia:
+  smoothing is a frame-rate-dependent filter and belongs to whoever owns the
+  frame clock.
+- **`RenderEffects` has the named `row()`, not `Display`:** `Display` would be
+  expected to match `bitflags`' own `SHADOWS | AMBIENT_OCCLUSION`, and this
+  spelling has no `FromStr` to round-trip with.

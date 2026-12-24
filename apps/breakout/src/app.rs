@@ -348,8 +348,8 @@ impl HostedGame for Breakout {
     ///
     /// A browser has no confine primitive and declines this, which the loop
     /// logs once and turns into [`PointerMode::Free`]; the demo plays exactly
-    /// as it did before. `docs/backlog.md` says why emulating it is not on the
-    /// table.
+    /// as it did before. `docs/notes/browser.md` says why emulating it is not
+    /// on the table.
     fn pointer_mode(&self) -> PointerMode {
         if self.panel_up {
             PointerMode::Free

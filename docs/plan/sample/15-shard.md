@@ -226,9 +226,14 @@ a second character system with no animation to drive it, and `apps/puppet` is
 the sample that owns that seam.
 
 **Milestone 2 is entirely unstarted**, and its dependency is outside this
-sample: `crcbl-net` ships `InMemoryTransport` and nothing else, so there is no
-wire for a dedicated server, interest management or sector-scoped replication to
-run over.
+sample: `crcbl-net` has a UDP transport and `crcbl_server::Host` seats more than
+one session now, but there is no interest management or sector-scoped
+replication to run over.
+
+**A tier is not an affix:** no verb here uses an item, so an affix needs a use
+verb first. **The zone is one fixed `zone::LAYOUT`:** the per-seed assembler the
+scope asks for is not written, and it and sector streaming rest on the border
+locking the modular pieces were built for.
 
 ## Exit criteria
 
@@ -308,7 +313,7 @@ run over.
   rather than the trebling this section's figure argued, and the growth from
   10.9 MiB is not attributed. The ceiling stays at 32 MiB (decided 2026-09-25;
   the argument is on `WASM_HEAP_CEILING`), and attributing the growth is in
-  `docs/backlog.md`.
+  [the loading candidates](../../backlog/perf-candidates-loading.md).
 
 - ✅ The inventory kit used without a single engine change made on its behalf;
   anything it needed filed as a topic 34 finding instead. Met 2026-09-07: the

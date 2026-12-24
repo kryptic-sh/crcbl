@@ -36,8 +36,9 @@
 //! this is the sample whose whole subject is which effects actually ran.
 //!
 //! `apps/lantern` carries a richer version of the same type, with a `Forced`
-//! beside it; shard has no flag to hold a path down, and `docs/backlog.md`
-//! carries what rule 12 is still owed here.
+//! beside it; shard has no flag to hold a path down, and
+//! `docs/backlog/shard-goldens-and-checks.md` carries what rule 12 is still
+//! owed here.
 //!
 //! # The light list is rebuilt every frame, and that is the flicker
 //!

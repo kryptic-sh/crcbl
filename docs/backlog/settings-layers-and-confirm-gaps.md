@@ -17,3 +17,7 @@ decisions.
   options rows show the file's word, not `--fullscreen`'s or `--pacing`'s.
 - No windowed run or real swapchain has shown the prompt or a kept change.
 - No `resolution` row: [quality keys](rendering-quality-preset-rows.md).
+- **`crcbl settings` handles scalars only:** `list` types a list or table as
+  `other`, `get` refuses it and `set k "[1, 2]"` stores a string. Reading needs
+  dynamic keys in the CLI's `Json`; writing needs a decided spelling.
+- The default config path on Windows and macOS is exercised only by CI.

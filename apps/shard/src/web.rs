@@ -30,7 +30,7 @@
 //! the Origin Private File System through [`crate::save`], on the same build that
 //! writes it to the platform data directory natively. What a level is worth is a
 //! deeper health pool and nothing else — there is no skill and no stat point to
-//! spend it on, which `docs/backlog.md` carries with what it would take.
+//! spend it on, as `docs/plan/sample/15-shard.md` records.
 //!
 //! The grid is `docs/plan/34-inventory.md`'s kit, which links into the wasm
 //! module like any other: it has no IO, no clock and no `glam`, which is what

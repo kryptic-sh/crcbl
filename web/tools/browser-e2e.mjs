@@ -3176,10 +3176,8 @@ const DEFORM_BEATS = 3;
  * exactly two however long the window is — 2 out of 25 on the run this constant
  * was written for. A half is nowhere near either.
  *
- * **The passing side of this is not measured**, because nothing has yet drawn
- * this document deformed; `docs/backlog.md` carries that as a gap. If a working
- * run ever lands near this share rather than near one, the number to look at is
- * how many frames the page presents per sample, not this.
+ * A working run reads near one. If one ever lands near this share instead, the
+ * number to look at is how many frames the page presents per sample, not this.
  */
 const DEFORM_CHANGING_SHARE = 0.5;
 
@@ -3519,7 +3517,8 @@ const HEAP_LINE = /\[MEM\] wasm heap: (\d+) bytes/;
  * the second; kept there on 2026-09-25 because that is still close enough to
  * catch the 41 MiB regression the GPU-zeroed atlas pages fixed, and far enough
  * that a page load with one more zone in it is not a red CI run. The growth
- * from 10.9 to 18.6 MiB is not attributed; `docs/backlog.md` carries that.
+ * from 10.9 to 18.6 MiB is not attributed;
+ * `docs/backlog/perf-candidates-loading.md` carries that.
  *
  * **And it is a budget rather than the limit.** A wasm32 module's address
  * space ends at 4 GiB, which is 128 times this and therefore says nothing about

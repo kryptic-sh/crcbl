@@ -959,7 +959,7 @@ impl GltfInstance {
 ///   invalid key and is refused rather than resolved.
 /// - [`StorageError::Unsupported`] — a `data:` URI buffer or a sparse accessor.
 ///   Both are legal glTF this importer does not read; see
-///   [`crate::gltf_check`] and `docs/backlog.md`.
+///   [`crate::gltf_check`] and `docs/backlog/scene-gltf-import-gaps.md`.
 /// - [`StorageError::Other`] — the file is malformed, with the reason and the
 ///   key. Every structural defect lands here: a truncated `.glb`, a chunk
 ///   length that overruns, a buffer view outside its buffer, an accessor whose
@@ -1524,16 +1524,14 @@ const IMPLEMENTED_EXTENSIONS: &[&str] = &[
 ///
 /// # A required extension is reported, not refused
 ///
-/// The specification says a client SHOULD NOT load an asset whose
-/// `extensionsRequired` it cannot honour. This importer loads it anyway and
-/// says so, because the alternative is worse for the one application that
-/// consumes it: a viewer exists to open the file somebody is holding, and
-/// refusing `PotOfCoalsAnimationPointer` outright tells them less about their
-/// asset than drawing it without its specular extension does.
+/// glTF lists in `extensionsRequired` the extensions an asset needs to load or
+/// render. This importer loads such an asset anyway and says so, because an
+/// application that exists to open the file somebody is holding tells them more
+/// by drawing it without the extension than by refusing it.
 ///
 /// **That trade only holds while the report is loud**, which is what this
-/// function is for. `docs/backlog.md` carries the decision, because the honest
-/// answer may yet be a flag.
+/// function is for. It does not hold for a caller that converts or edits the
+/// document: `docs/backlog/assets-required-gltf-extensions.md`.
 fn warn_unsupported_extensions(root: &gltf::json::Root, key: &Path) -> Vec<String> {
     let unsupported = |names: &[String]| -> Vec<String> {
         names

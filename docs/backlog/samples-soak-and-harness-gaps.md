@@ -1,4 +1,4 @@
-# Samples: soaks, a stale-handle session and two holes in tests
+# Samples: soaks, a stale-handle session and holes in tests
 
 2026-08-27
 
@@ -22,3 +22,10 @@ Breakout's and asteroids' plans are deleted; their rules are in
   the move (`apps/editor/tests/vocabularies.rs`).
 - Breakout's determinism test catches a divergence big enough to change which
   brick is hit, not float-level nondeterminism.
+- **No sample golden notices motion at the wrong rate:** each catches a stopped
+  simulation only. It needs a scripted-input path into gameplay, which only
+  horde's `--prefill` has.
+- `SampleRun::simulation_advanced` is `true` at every caller. Drop the flag if
+  no sample without a simulated tick count is expected.
+- No device clamps a lantern effect, so the pause menu's `unavailable` row is
+  covered by a constructed device set only.

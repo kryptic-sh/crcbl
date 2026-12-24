@@ -32,3 +32,8 @@ text.
 - **Capture and compare:** `Image::from_readback` copies an owned readback
   before swizzling; `worst_pixels` collects every differing pixel before
   truncating.
+- **Memory, not time:** shard's wasm heap grew from 10.9 MiB (2026-09-07) to
+  18.6 MiB (2026-09-16), reads 16.9 MiB in the Pages run of 2026-12-23, and the
+  growth is not attributed (part is the start-up frame's command-stream buffer,
+  never released). `ImageAtlas` keeps a CPU page and `GlyphAtlas` one per open
+  page for the renderer's life. The threaded build's heap was not measured.

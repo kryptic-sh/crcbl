@@ -13,3 +13,7 @@
   native and on `/demos/viewer/`, with someone new to the tool. Suspect: the
   native build says nothing on screen about dropping a file (the web page's hint
   does, with the keys).
+- By hand on 2026-08-19, then after two importer fixes, 117 of the 118 models
+  with a `glTF-Binary` variant loaded and drew. The one left is a
+  [non-ASCII name](assets-non-ascii-keys.md). The importer's skip messages are
+  asserted for their shape, not against what real documents print.

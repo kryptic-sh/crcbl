@@ -50,3 +50,6 @@ Re-run only the failed job; treat a second failure on the same commit as real.
   (`crcbl-server`'s `host::udp_tests`) passed `WAIT_LIMIT` once in a local run
   beside three compiling worktrees (2026-10-06). Real loopback against wall
   time: only a failure on an idle machine or in CI counts.
+- **Breach's locked Escape** held the pause and not the unlock once in six local
+  runs (2026-09-06). The gate now prints a `pointerlockchange` and `keydown` log
+  on failure; a recurrence is the evidence this lacks.

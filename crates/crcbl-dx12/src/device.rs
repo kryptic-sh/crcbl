@@ -7074,11 +7074,11 @@ pub(crate) mod tests {
     ///
     /// # What it distinguishes
     ///
-    /// `docs/backlog.md` records a WARP that reports `MeshShaderTier = TIER_1`,
-    /// passes every mesh test this crate has, and then loses the device inside
-    /// `crcbl-render`'s frame — `DXGI_ERROR_DEVICE_REMOVED` out of
-    /// `ID3D12Resource::Map`, no debug-layer error, no DRED breadcrumb. The two
-    /// paths differ in exactly one call:
+    /// `docs/notes/backends.md` records a WARP that reports `MeshShaderTier =
+    /// TIER_1`, passes every mesh test this crate has, and then loses the
+    /// device inside `crcbl-render`'s frame — `DXGI_ERROR_DEVICE_REMOVED` out
+    /// of `ID3D12Resource::Map`, no debug-layer error, no DRED breadcrumb. The
+    /// two paths differ in exactly one call:
     ///
     /// * [`a_mesh_pipeline_draws_through_d3d12_and_its_amplification_stage_is_visible`]
     ///   — the probe that passes — records `draw_mesh_tasks`, a **direct**
@@ -7780,7 +7780,7 @@ pub(crate) mod tests {
     /// 2026-09-22 on the OS WARP, the null pixel shader is the trigger. One
     /// colour target nothing writes beside `fragment: None` still removes the
     /// device; `mesh_shader.slang`'s `fragmentMain` with zero render targets
-    /// draws. `docs/backlog.md` has the rest.
+    /// draws. `docs/notes/backends.md` has the rest.
     ///
     /// # What it asserts, and why the centre texel
     ///
@@ -8092,8 +8092,7 @@ pub(crate) mod tests {
     /// work`: `crcbl-render`'s exact signature, out of a test with no renderer
     /// in it. That is what `docs/notes/backends.md`'s "DEFERRED — dx12 mesh
     /// shading: WARP needs a pixel shader, one AMD driver culls everything"
-    /// record holds, and `docs/backlog.md`'s entry of the same name keeps what
-    /// is owed.
+    /// record holds.
     ///
     /// **Both reds are now explained, and neither is this test's data.** On
     /// WARP the trigger is `fragment: None` on a mesh pipeline: with
@@ -8101,7 +8100,7 @@ pub(crate) mod tests {
     /// test passes there, every assertion. On an RX 7900 XTX (driver
     /// 32.0.21036.18) it survives and draws nothing, because `taskMain`'s
     /// frustum test rejects all three selected clusters whatever the planes
-    /// hold — the backlog entry lists what was varied.
+    /// hold — that record lists what was varied.
     ///
     /// Its `#[ignore]` reason therefore names the **defect**, not a hardware
     /// requirement — but read it as documentation and nothing more, because

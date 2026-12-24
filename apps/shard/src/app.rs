@@ -101,11 +101,11 @@ const ACTION_TURN_RIGHT: &str = "turn-right";
 /// Swing at whatever is in reach.
 ///
 /// Bound to `Space` and **not** to the primary pointer button, for the reason
-/// `apps/breach/src/app.rs` gives and `docs/backlog.md` records: under the
-/// pointer lock a native run gets, a click is a swing at the crosshair; in a
-/// browser the lock is declined, and a click is then a click at a visible
-/// cursor's position — which for this rig is not even an aim, because the cleave
-/// answers everything in reach rather than something pointed at.
+/// `apps/breach/src/app.rs` gives: under the pointer lock a native run gets, a
+/// click is a swing at the crosshair; in a browser the lock is declined, and a
+/// click is then a click at a visible cursor's position — which for this rig is
+/// not even an aim, because the cleave answers everything in reach rather than
+/// something pointed at.
 const ACTION_STRIKE: &str = "strike";
 /// Take what is lying within [`crate::loot::LOOT_REACH_M`].
 ///

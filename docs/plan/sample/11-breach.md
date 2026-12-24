@@ -210,8 +210,8 @@ reload or viewmodel — so there is no viewmodel pass, no magnified optic and no
 1P/3P sync to speak of. No rounds, no economy, and no networking past the
 in-memory loopback every sample has. The recorded browser budget and the golden
 frames per `GeometryPath` that milestone 0's exit criteria ask for are not taken
-either. Milestones 1 onward are all of that, and `docs/backlog.md` carries the
-list with what each would take.
+either. Milestones 1 onward are all of that. What the built milestone lacks
+beyond those is [in the backlog](../../backlog/breach-milestone-0-gaps.md).
 
 **The inventory is the exception, and it is why this sample is topic 34's second
 consumer.** What the player carries is a `crcbl-inventory` grid:

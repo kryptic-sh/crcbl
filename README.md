@@ -38,8 +38,9 @@ What is real today:
   backend answers for through a `match`, agnostic end-to-end suites driven from
   that enum in **both** directions — a declared capability must work, a declared
   refusal must refuse with the documented error — and a reviewed exception list
-  that a snapshot test refuses to let drift. What is left on that list is in
-  `docs/backlog.md`, per row, with what each is waiting on.
+  that a snapshot test refuses to let drift. What is left on that list, and what
+  each row is waiting on, is in
+  [the backlog](docs/backlog/gpu-parity-blockers.md).
 - **Windowing from scratch.** Wayland (with its own protocol scanner), X11,
   AppKit, Win32, the browser canvas, and a headless backend that CI runs
   everything through.

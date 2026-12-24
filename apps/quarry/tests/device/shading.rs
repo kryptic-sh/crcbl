@@ -69,7 +69,7 @@ fn moved(a: &[u8], b: &[u8]) -> usize {
 ///   here and nowhere else in this suite.
 ///
 /// Neither is a claim about *which* pixels or by how much; that is a golden's
-/// job, and quarry has none — see `docs/backlog.md`.
+/// job, in `goldens.rs`.
 ///
 /// # What was tried and is not true: "a sun below the horizon is no sun"
 ///

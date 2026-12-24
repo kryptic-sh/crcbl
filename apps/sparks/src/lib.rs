@@ -35,23 +35,23 @@
 //!
 //! The instance path carries a mesh, a **material row** and a transform, and no
 //! per-instance tint. So colour over lifetime reaches the screen as
-//! [`effects::PALETTE_STEPS`] baked material rows per effect, with each particle
-//! drawn through the row nearest the colour the simulation gave it.
-//! `crate::effects` argues it and `docs/backlog.md` carries what changing it
-//! would cost. It is deliberately not fixed here:
-//! `docs/plan/sample/10-sparks.md`'s hard cap is that the gallery exercises what
-//! topic 20 ships rather than smuggling engine features in behind it.
+//! [`effects::PALETTE_STEPS`] baked material rows per effect, with each
+//! particle drawn through the row nearest the colour the simulation gave it.
+//! `crate::effects` argues it and `docs/backlog/particles-gpu-system.md`
+//! carries what changing it would cost. It is deliberately not fixed here:
+//! `docs/plan/sample/10-sparks.md`'s hard cap is that the gallery exercises
+//! what topic 20 ships rather than smuggling engine features in behind it.
 //!
 //! # What is not here yet
 //!
 //! Everything above milestone 1, and it is a long list because this is the
-//! first slice: no billboards, flipbooks, soft particles, ribbons or
-//! depth collision; no sorting; no RON effect assets and so no hot reload; no
+//! first slice: no billboards, flipbooks, soft particles, ribbons or depth
+//! collision; no sorting; no RON effect assets and so no hot reload; no
 //! workbench, no sliders and no curve or gradient widgets; and no GPU
 //! simulation — the step runs on the CPU, which is the staging
 //! `docs/plan/20-particles.md` asks for and not its destination.
 //! `docs/backlog/particles-gpu-system.md` carries the engine's half of them,
-//! and `docs/backlog.md` the workbench, each with what it would take.
+//! and `docs/backlog/sparks-unbuilt-scope.md` the workbench.
 //!
 //! # Rule 11 does not apply
 //!

@@ -61,3 +61,26 @@ Comments that no longer hold:
 
 With that rebuild, also rename `FRAME_UNIFORMS_SIZE` to `FRAME_UNIFORMS_BYTES`:
 comments in `mesh.slang` and `grass.slang` name it.
+
+- `crcbl-shell` calls its backends "five" in `lib.rs`, `clipboard.rs` and
+  `appkit/monitors.rs`, while `ShellBackend` has more variants. Check which is
+  meant.
+- `crates/crcbl-render/build.rs` says both that `bake_dir` took the duplicated
+  body over and that the extraction has not happened.
+- The sweep for counted claims covered `apps/` and the CLI, not counts of
+  crates, trait impls and enum variants.
+- `null_pixel.slang` cites a D3D12 mesh-shading entry of `docs/backlog.md`; the
+  record is in [the backends notes](../notes/backends.md).
+- Not comments: two `#[ignore]` reasons in `crates/crcbl-dx12/src/device.rs`
+  name `docs/backlog.md` for the same record.
+- `crcbl-hal/src/query.rs` says a backend without `TIMESTAMP_QUERY` returns
+  zeros from `query_results`, which no caller can reach: `create_query_set`
+  refuses, so there is no set to ask with.
+- `crcbl-mtl/Cargo.toml` says the `macos-latest` runner cannot execute a shader
+  program; CI runs those tests on `macos-26`, and the comment still names
+  `crcbl-wgpu`.
+- `crcbl-mtl/src/binding.rs` says a later write to a bindless table lands on the
+  next bind, and also that it reaches a pending command buffer.
+- `web/tools/probe-groups.mjs` says the timestamp quantisation on CI's runners
+  is unmeasured; [the backends notes](../notes/backends.md) record the Windows
+  runner's.

@@ -28,3 +28,6 @@ Each is a new dependency (or a new edge to one), so it is the owner's call.
   the buffer one); keep `std` as it is. Recommendation (not an answer): keep
   `std` as it is, because one host a machine works and a dropped burst only
   costs resends.
+- **A percent codec for [non-ASCII asset names](assets-non-ascii-keys.md).**
+  Options: add `percent-encoding`; write it. Recommendation (not an answer): add
+  it, because encoding is what this tree does not hand-roll.

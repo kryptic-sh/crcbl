@@ -1764,9 +1764,9 @@ mod tests {
     /// reason no backend's deferral covers: the work is a verb on
     /// [`crate::CommandEncoder`] plus its five implementations, and it was
     /// decided on 2026-09-06 that the verb waits until something wants the
-    /// counts — `docs/notes/backends.md` and `docs/backlog.md` hold the
-    /// decision. Folding these rows into [`DEFERRED_BACKENDS`] would have meant
-    /// calling `crcbl-vk` and `crcbl-webgpu` deferred, which they are not.
+    /// counts — `docs/notes/backends.md` holds the decision. Folding these rows
+    /// into [`DEFERRED_BACKENDS`] would have meant calling `crcbl-vk` and
+    /// `crcbl-webgpu` deferred, which they are not.
     const DEFERRED_CAPABILITIES: &[Capability] = &[Capability::OcclusionQuery];
     /// **`parity_blockers` cannot reach empty while the deferrals hold, and
     /// this is what says so instead of the count quietly redefining done.**

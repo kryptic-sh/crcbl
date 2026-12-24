@@ -1388,8 +1388,9 @@ see the entry below.
 ### A non-ASCII asset key is refused by the key rule, not by the importer
 
 Written 2026-09-06, while finishing the corpus gate above, because the decision
-recorded in `docs/backlog.md` ("non-ASCII asset keys must load") names the
-importer and the importer is not where the refusal is.
+recorded in [its item](../backlog/assets-non-ascii-keys.md) ("non-ASCII asset
+keys must load") names the importer and the importer is not where the refusal
+is.
 
 **Where it actually is.** `crcbl_store::web::is_key_byte` allows
 `[A-Za-z0-9._-]` and nothing else, and `canonical_key` applies it per component.
@@ -1448,7 +1449,9 @@ at all — a game's paddle does not care, a turntable in principle could.
 
 ### DECIDED — `data:` URI glTF needs base64, and the workspace has no decoder
 
-Decision record; the decision is in `docs/backlog.md`.
+Decision record. **Decided 2026-09-06:** option (a), the `base64` crate with a
+decoded-length bound checked before allocation
+([importer gaps](../backlog/scene-gltf-import-gaps.md)).
 
 as base64, and `git grep` finds no base64 decoder anywhere in the workspace and
 no such crate in `Cargo.lock`. CLAUDE.md's reach-outward rule puts a dependency
@@ -1807,3 +1810,10 @@ suite, while an MX550 ran the prefix sum before the routes existed and drew each
 bucket with another's instances. **A change that makes one GPU stage read
 another's output needs a pass boundary between them, and needs the suites run on
 a hardware adapter.**
+
+## Declined: a deny-list of deleted crate names in comments (2026-08-23)
+
+`tools/check-doc-citations.sh` resolves the paths a doc cites, not the names in
+its prose, so a comment naming a deleted crate is found by reading. A deny-list
+of removed names would be a list somebody has to remember to extend, which is
+the same failure one step further back.

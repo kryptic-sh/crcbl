@@ -18,3 +18,5 @@
 - Nothing measures a scene of thousands of entities.
 - `scene.rs`'s games' components have no rotation, on purpose: add the field,
   `Placement` turning and the loader together.
+- **No orthographic views:** `OrbitCamera::new` panics on an orthographic
+  projection. Front, side and top need a zoom that scales `half_height`.

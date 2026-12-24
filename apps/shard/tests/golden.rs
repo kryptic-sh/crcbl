@@ -217,8 +217,9 @@ struct Frame {
 ///
 /// So the alternative to this line is a suite-local tolerance an order of
 /// magnitude looser than the one the rest of the tree is held to, which would
-/// widen the gate against every regression to absorb one. `docs/backlog.md`
-/// carries what a golden that keeps the anisotropy would need.
+/// widen the gate against every regression to absorb one.
+/// `docs/backlog/shard-goldens-and-checks.md` carries what a golden that keeps
+/// the anisotropy would need.
 const BASE: Features = OffscreenSetup::OPTIONAL_FEATURES.difference(Features::SAMPLER_ANISOTROPY);
 
 /// What to ask the device for so that [`GeometryPath::from_features`] resolves

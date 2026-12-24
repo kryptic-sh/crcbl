@@ -61,9 +61,9 @@
 //!
 //! # What stayed behind in `vk_e2e`
 //!
-//! `vk_e2e/mesh.rs` and the sprite cluster, because they own golden PNGs blessed
-//! on Vulkan. Moving those is a re-blessing decision rather than a move, and
-//! `docs/backlog.md` is where it belongs.
+//! The tests of `vk_e2e/mesh.rs` that demand a mesh stage. Its backend-agnostic
+//! half is `tests/mesh_e2e/` and the sprite cluster is `tests/sprite_e2e/`;
+//! `vk_e2e/main.rs` records both moves.
 
 #![cfg(feature = "forward-e2e")]
 

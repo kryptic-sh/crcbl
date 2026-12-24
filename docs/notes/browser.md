@@ -427,13 +427,14 @@ happened.
 
 ### The Windows probe gate has no adapter; macOS is proven
 
-Record; the two things still open are in docs/backlog.md under the same heading.
-**macOS works, first run, exactly as predicted.** `probe-macos` ran headless on
-`macos-15` against a real Apple adapter — Chrome 150.0.7871.187, adapter mode
-`hardware` resolved automatically on darwin, **57/57 over groups `G…AA`**. So
-headless Chrome really does close the WebGPU canvas readback gap on macOS, and
-that is the first proof of `crcbl-webgpu` on Metal-backed Dawn. Take
-`continue-on-error` off, having served three green runs.
+Record; what is still open is in
+[the demo gates' coverage](../backlog/web-demo-gate-coverage.md). **macOS works,
+first run, exactly as predicted.** `probe-macos` ran headless on `macos-15`
+against a real Apple adapter — Chrome 150.0.7871.187, adapter mode `hardware`
+resolved automatically on darwin, **57/57 over groups `G…AA`**. So headless
+Chrome really does close the WebGPU canvas readback gap on macOS, and that is
+the first proof of `crcbl-webgpu` on Metal-backed Dawn. Take `continue-on-error`
+off, having served three green runs.
 
 **Windows has no WebGPU adapter in the default mode.** The job found Chrome
 151.0.7922.109 exactly where the registry said, resolved `hardware` on win32,
@@ -586,10 +587,10 @@ Record; the built part of the plan is `crcbl-webgpu`, the `wasm32` build with no
 storage, `web/run-browser-e2e.sh`, `web/run-cross-backend-e2e.sh` and the demos
 under `web/demos`. What it left open is in
 [horde's scale](../backlog/horde-scale-gaps.md) and in `docs/backlog.md`: the
-browser budget under _Quarry's two human judgements and its browser budget are
-untaken_, Firefox and WebKit in the P5B threads bullet under _P5B — the job
-system, and the two decisions in front of it_, the fetch wrapper under
-_`crcbl-assets` after stage 6 task 2_, and the editor in
+browser budget in [quarry's exit criteria](../backlog/quarry-exit-criteria.md),
+Firefox and WebKit in the P5B threads bullet under _P5B — the job system, and
+the two decisions in front of it_, the fetch wrapper under _`crcbl-assets` after
+stage 6 task 2_, and the editor in
 [the editor in a browser](../backlog/editor-in-browser.md). It specified stage
 10: games in the browser on WebGPU and `wasm32`, a track of its own that taxes
 every earlier stage with design constraints.
@@ -708,17 +709,17 @@ backlog still uses:
 ## What the deleted 41-webgpu-stream plan left behind (2026-09-24)
 
 Record; the plan was fully built, and the coverage it left is in
-`docs/backlog.md` under _What the reply channel still owes_ and _Smaller things
-the WebGPU work surfaced and did not fix_; the unrun error-scope bench is in
-[CI gaps](../backlog/ci-gaps-cron-apt-scripts.md). It specified the encoding
-`crcbl-webgpu` speaks: wasm serialises HAL calls into a buffer it owns,
-`web/engine/gpu-replay.js` replays them against WebGPU, and answers come back
-through a second buffer wasm also owns. It mattered because this encoding is the
-one part of the WebGPU track with no external specification — every bug in it is
-ours alone. The canvas-sizing ordering is recorded separately in the next
-section, and the two contract findings declined after the second decoder was
-written are in `docs/notes/backends.md` under _The command stream's contract,
-read from the other side_.
+`docs/backlog.md` under _What the reply channel still owes_, and in
+[the WebGPU seam gaps](../backlog/web-webgpu-seam-gaps.md); the unrun
+error-scope bench is in [CI gaps](../backlog/ci-gaps-cron-apt-scripts.md). It
+specified the encoding `crcbl-webgpu` speaks: wasm serialises HAL calls into a
+buffer it owns, `web/engine/gpu-replay.js` replays them against WebGPU, and
+answers come back through a second buffer wasm also owns. It mattered because
+this encoding is the one part of the WebGPU track with no external specification
+— every bug in it is ours alone. The canvas-sizing ordering is recorded
+separately in the next section, and the two contract findings declined after the
+second decoder was written are in `docs/notes/backends.md` under _The command
+stream's contract, read from the other side_.
 
 - **Nothing but integers crosses, and wasm owns every buffer.** Every export is
   `(i32, …) -> i32`, JS reads and writes wasm memory in place and never passes a
@@ -1188,3 +1189,30 @@ cap went 90 → 150 in the same commit as this note, by that header's rule of th
 slowest completion doubled; nothing in `apps/shard` changed, and the lever if it
 ever fires again is `FRAMES_WATCHED`/`WINDOWS` in `web/tools/browser-e2e.mjs`'s
 steady-state check, the single largest cost.
+
+## A hybrid laptop: which Chromium flags give the demos a device (2026-10-21)
+
+On the office laptop (Intel RPL-U and an MX550, Arch, Hyprland, Chromium 155)
+the out-of-memory failures reported on `crcbl-wgpu` do not reproduce on
+`crcbl-webgpu`; what fails is Chromium's. By default it grants no adapter. With
+`--enable-unsafe-webgpu` alone it grants SwiftShader and breakout runs. With the
+gates' `hardware` flags under Wayland ozone, which Chromium logs as incompatible
+with Vulkan, Dawn takes the MX550 and every frame reads back black. Adding
+`--use-webgpu-power-preference=default-low-power` keeps Dawn on the iGPU and the
+breakout gate passes: headed inside headless sway, a floating rule for
+`chromium` added to a copy of `wayland-e2e-sway.conf`, with
+`CRCBL_WEB_E2E_HEADED=1 CRCBL_WEB_E2E_ADAPTER=hardware` and
+`CRCBL_CHROMIUM_FLAGS="--ozone-platform=wayland --use-webgpu-power-preference=default-low-power"`.
+
+**Declined: passing the engine's power preference to `requestAdapter()`.** A
+game asking for high performance would pick the device that fails here.
+
+## Pointer modes and pointer types the browser does not get
+
+- **`PointerMode::Confined` is unsupported on web:** no browser has a confine
+  primitive, so `WebShell::caps` omits `POINTER_CONFINE`. **Do not emulate it by
+  warping:** the web backend has no warp, and warping fights real movement.
+- **A pen does not take the pointer lock** (`takeLock` in
+  `web/engine/shell.js`): it reports absolute positions and has no acceleration
+  to bypass. A stylus that turns a camera is a feature with its own design. A
+  finger does not either: a locked page reports its position as zero.

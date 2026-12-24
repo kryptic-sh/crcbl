@@ -363,7 +363,7 @@ export function attachShell({ exports, memory, canvas, canvasId }) {
    * the browser gate's touch group went red on the two demos that ask for the
    * lock. There is nothing to pin either: a finger has no cursor. A pen is
    * excluded for the same second reason, and that one is a decision rather
-   * than an oversight — `docs/backlog.md` carries it.
+   * than an oversight — `docs/notes/browser.md` carries it.
    *
    * A gesture this declines leaves the listener **armed**, which is why the
    * arming is not `{ once: true }`: a one-shot is burned by the touch that

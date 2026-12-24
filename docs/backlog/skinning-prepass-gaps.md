@@ -18,3 +18,10 @@
   `shadow_pass_ran`'s atomic is the fix's shape.
 - Bad joint indices are refused at `begin_frame` and clamped in the shader, but
   not diagnosed at import: a glTF primitive does not know its skin.
+- **A `Geometry::Dag` cannot be skinned:** `reserve_skinned` panics on one, so a
+  skinned mesh has no LOD.
+- **The mesh stage's base override is proven red on Vulkan only.** A skinned
+  draw through DX12's mesh stage, and the sabotage on WARP or Metal, were not
+  run: on an RX 7900 XTX the test cube draws through the vertex stage.
+- `GpuInstance` carries `INSTANCE_STRIDE` bytes per instance per frame slot; its
+  cost is unmeasured.

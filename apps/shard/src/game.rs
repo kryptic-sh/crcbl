@@ -52,12 +52,12 @@
 //! A foe's sighting ray and the character's own cleave both leave the
 //! character's capsule centre, and a collider there would be the first thing
 //! either of them hit. `apps/breach/src/game.rs` makes the same choice for the
-//! same reason, and `docs/backlog.md` records what closes it: a `cast_ray` that
-//! can exclude one collider, which is an engine change and now has two callers
-//! that would use it. The visible cost is the same one breach records — a foe
-//! walks through the character rather than being stopped by them, while the
-//! character *is* stopped by a foe, because the foes' bodies are in the world
-//! and the character's is not.
+//! same reason. `PhysicsWorld::cast_ray_excluding` can skip one collider now,
+//! and `docs/backlog/breach-milestone-0-gaps.md` carries giving each player
+//! one. The visible cost is the same one breach records — a foe walks through
+//! the character rather than being stopped by them, while the character *is*
+//! stopped by a foe, because the foes' bodies are in the world and the
+//! character's is not.
 //!
 //! # It is a real client/server sample
 //!

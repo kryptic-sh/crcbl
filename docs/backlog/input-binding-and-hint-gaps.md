@@ -19,3 +19,9 @@ module docs of `patterns.rs`, `binding_asset.rs` and `hint.rs`.
 - Untested: suppression with one pad resting and another not, through `PadDpad`
   or `ScrollChord`, or a suppressed stick after `release_gamepads`; horde's new
   pad controls by hand.
+- **`HostedGame` hands no `Modifiers`** to `key_event`, `button_event` or
+  `wheel_event`, though the shell's events carry them. Nothing binds one yet;
+  change all three at once, or give a `Loop::modifiers()` for held state.
+- **A game cannot ask whether the pointer lock it requested was granted.**
+  Breach infers it from a motion with no position; a hook would answer. Revisit
+  with aim-down-sights.

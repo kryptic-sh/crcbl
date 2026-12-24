@@ -2513,7 +2513,7 @@ jobs:
       # would notice a change in the renderer itself rather than a driver
       # disagreement — the same standing `vk-e2e`'s sprite step has.
       # `mesh_clusters.png` is the loosest reference in the tree and its measured
-      # headroom is in `docs/backlog.md`.
+      # headroom is in `docs/notes/rendering.md`.
       - name: Draw the lit mesh on lavapipe
         env:
           CRCBL_GPU: vk
@@ -2936,12 +2936,8 @@ jobs:
       # checks, and they pass on lavapipe — measured on Linux lavapipe before this
       # step was written. The four steps after it are golden-free on the same
       # measurement and follow it for the same reason.
-      # **The validation gate the Linux job sets on every step is not set
-      # here.** Not because this leg deserves less: the layer build on this
-      # runner is not one any machine in this project can install, so whether it
-      # reports what the Linux build reports can only be learned by turning it
-      # on and reading a red run — and every round trip is a full CI run against
-      # a leg with no local reproduction. `docs/backlog.md` carries it.
+      # **These steps set no `CRCBL_VK_VALIDATION`:** each runner script turns
+      # validation on itself.
       - name: Check the forward pass on lavapipe
         shell: bash
         env:

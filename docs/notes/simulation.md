@@ -365,7 +365,10 @@ profiling plan gives about numbers that cannot be compared.
 
 ### DECIDED — a refit-only tree degrades, and the number is now known
 
-Decision record; the decision is in `docs/backlog.md`.
+Decision record. **Decided 2026-09-06:** option 3, fattened AABBs with reinsert
+on exit and a rebuild on an SAH threshold, the margin swept with
+`crcbl bench --scenario phys`
+([what is built](../backlog/phys-world-plan-gaps.md)).
 
 `Bvh::update_aabb` never re-picks a leaf's place: it writes the new box into the
 leaf and grows the ancestors it walks back through. Its own doc says callers
@@ -2084,7 +2087,8 @@ the transport seam over a third transport shape.
 
 ## Narrow matchmaking stretches an Elo ladder (2026-08-24)
 
-Decision record; the decision is in docs/backlog.md.
+Decision record: bracket moved to Glicko-2 (the next section), and what is left
+is in [its backlog item](../backlog/bracket-unbuilt-scope.md).
 
 Found while building `apps/bracket`, and it needs a decision before the sample
 can claim a rating system that converges.
@@ -2229,3 +2233,24 @@ matches are being played. bracket is not one of the crates named by
 - **A twist held at its stop on a swung ball turns the swing round**, which is
   inherent to the swing-twist split (Box3D's and Jolt's too), not a bug: 2.04
   rad of swing drift under a 6 N·m axial torque at a 0.8 rad swing.
+
+## Breakout over an impaired link: what costs travel, and what only delays it
+
+`Loopback::impaired`, `crcbl_net::ManualClock` and breakout's `ImpairedRun` play
+the game over a seeded `ConditionSimulator` on a clock the test drives. It was
+measured to 150 ms latency, 30% loss, 40 ms jitter and reorder windows of 3, and
+stayed playable at every severity. Breakout is forgiving: its state reaches the
+renderer through a shared cell, so only input is affected.
+
+- **Jitter bunches input frames, constant delay does not.** 10 ms of jitter on
+  50 ms handed two frames to 17 ticks of 120 and none to 77, and a held key
+  travelled 21 of 30 ticks until the jitter buffer held each frame for its tick.
+- **Latency is lag and nothing else:** 26 of 30 at 50 ms and 20 of 30 at 150 ms,
+  recovered in the settle; a launch press lands on tick 5 and tick 11.
+- **A lost edge is lost for good:** `just_pressed` rides one datagram (5 presses
+  in 15 lost at 30% loss). A held key barely notices, since the next tick
+  resends it (29 of 30 at 10%).
+- **Reorder is a non-event:** edges are OR-ed and held state takes the last
+  word.
+- An earlier reading blamed bunching on latency; that was a wall-clock harness.
+  A real loop's ticks are uneven too, so it can happen with no jitter.

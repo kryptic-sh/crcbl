@@ -18,3 +18,7 @@ decisions and [plan 34](../plan/34-inventory.md) the unbuilt list.
   reason shown.
 - Untested at the app level: a command the kit refuses after the panel predicted
   it would land, and the pad path through the loop's polling.
+- Shard tells a finger's pointer echo apart by fingers down, resting on a
+  backend sending the echo no earlier than the contact: read, not watched, and
+  not checked for Win32, Wayland or AppKit touch. A hybrid device's mouse press
+  while a finger is down is dropped as an echo.
