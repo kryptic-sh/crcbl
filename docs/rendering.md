@@ -1173,10 +1173,10 @@ Record; the plan was built, and what it left open is in
 [bent normals](backlog/rendering-ao-bent-normals.md). It specified the occlusion
 chain: a depth prepass, a gather at half resolution (GTAO in `ssao.slang`, or
 the eight-tap hemisphere in `ssao_hemisphere.slang`, chosen by
-`crates/crcbl-render/src/ssao.rs`'s `r_ssao_technique`), a depth-weighted blur,
-a depth-aware upsample and a consumer in `mesh.slang`. The shader headers
-describe the pass as it stands; what follows is the rules and their reasons,
-which live nowhere else.
+`crates/crcbl-render/src/ssao/settings.rs`'s `r_ssao_technique`), a
+depth-weighted blur, a depth-aware upsample and a consumer in `mesh.slang`. The
+shader headers describe the pass as it stands; what follows is the rules and
+their reasons, which live nowhere else.
 
 - **The prepass is the shadow pipeline, and the forward pass trusts its depth.**
   `shadow_pipeline` is already the depth-only twin of the colour pipeline, so
@@ -2381,7 +2381,7 @@ and its half-point is the AO defaults alone.
 
 **The industry answer is an AO intensity control, and it was built on
 2026-09-02** — `r_ssao_intensity`, a console variable in
-`crates/crcbl-render/src/ssao.rs` that `ssao_upsample.slang` raises its
+`crates/crcbl-render/src/ssao/settings.rs` that `ssao_upsample.slang` raises its
 reconstructed visibility to, applied to the scalar occlusion before `mesh.slang`
 tints it. It is a power rather than a blend towards one, because a blend can
 only lift the answer back towards unoccluded and this knob exists to ask for
@@ -2448,14 +2448,14 @@ coordinates.
   `crcbl_render::TransientImageDesc::ambient_occlusion` is one format and a
   per-tier format means a second pipeline, a second bind-group layout and a
   second `mesh.slang` binding type. `r_ssao_bent_normals` in
-  `crates/crcbl-render/src/ssao.rs` turns off the _arithmetic_ and nothing turns
-  off the bandwidth. Whether low should set it — and through what, since a
-  console variable is not reachable from a preset — was the same open question
-  as the two knobs in this file's HIGH PRIORITY entry and the contact-shadow
-  entry. **Answered since:** `crcbl::settings`' `SSAO_BENT_NORMALS_KEY` is the
-  `[engine.video]` key, and `crcbl::settings::presets` writes it `false` for Low
-  and `true` for Medium and High, so low pays the bandwidth and not the
-  arithmetic.
+  `crates/crcbl-render/src/ssao/settings.rs` turns off the _arithmetic_ and
+  nothing turns off the bandwidth. Whether low should set it — and through what,
+  since a console variable is not reachable from a preset — was the same open
+  question as the two knobs in this file's HIGH PRIORITY entry and the
+  contact-shadow entry. **Answered since:** `crcbl::settings`'
+  `SSAO_BENT_NORMALS_KEY` is the `[engine.video]` key, and
+  `crcbl::settings::presets` writes it `false` for Low and `true` for Medium and
+  High, so low pays the bandwidth and not the arithmetic.
 
 - **The direction is written in world space, not the view space the brief asked
   for.** Every other part of the encoding decision is as specified. The reason
@@ -3413,9 +3413,9 @@ own printed numbers at its 256×192.
   one silhouette against the clear. Neither separates the tolerance from the
   far-plane test beside it. A room with furniture is still what would.
 - **Where these came from**, so they can be reproduced: `r_ssao_radius` is a
-  `convar!` in `crates/crcbl-render/src/ssao.rs` — reachable from the console
-  and from an `autoexec.cfg`, which is what makes a sweep cheap now — the
-  lateral reach is the `KERNEL` table in
+  `convar!` in `crates/crcbl-render/src/ssao/settings.rs` — reachable from the
+  console and from an `autoexec.cfg`, which is what makes a sweep cheap now —
+  the lateral reach is the `KERNEL` table in
   `crates/crcbl-shaders/shaders/ssao_hemisphere.slang`, which is where that
   kernel lives now that `r_ssao_technique` defaults to the GTAO march, and
   `DEPTH_TOLERANCE_RADII` is a `static const` in `ssao_blur.slang` reachable
