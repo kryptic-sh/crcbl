@@ -323,6 +323,32 @@ fn the_scene_carries_the_required_extensions_the_importer_lacks() {
     );
 }
 
+/// **A caller that asks for the refusal gets one naming every extension**, and
+/// one only for what the document requires.
+#[test]
+fn require_supported_refuses_a_required_extension_and_nothing_else() {
+    let refused = import_glb(&with_extensions(
+        "",
+        r#""KHR_materials_sheen", "KHR_texture_transform""#,
+    ))
+    .expect("the fixture imports")
+    .require_supported()
+    .expect_err("a document requiring what the importer lacks is refused");
+    assert_eq!(
+        refused.to_string(),
+        "the document requires KHR_materials_sheen, KHR_texture_transform, which this \
+         importer does not implement",
+    );
+
+    import_glb(&with_extensions(
+        r#""KHR_animation_pointer", "MSFT_lod""#,
+        r#""MSFT_lod""#,
+    ))
+    .expect("the fixture imports")
+    .require_supported()
+    .expect("an optional extension and an implemented required one are not refused");
+}
+
 /// An extension in both lists is named once, as required. Listing it twice
 /// would read as two different problems with the same document.
 #[test]

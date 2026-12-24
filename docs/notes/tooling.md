@@ -168,7 +168,9 @@ The rules, each with its _why_:
 - **Unsupported glTF features log and skip, loudly.** The importer supports what
   content needs, and an unsupported extension, image or primitive is a warning
   and a counted skip, never a failed load. Refusing a file over a rule the code
-  does not depend on rejects working assets for a purity nobody benefits from.
+  does not depend on rejects working assets for a purity nobody benefits from. A
+  tool that converts or edits a document refuses one whose required extension is
+  missing (_how the glTF corpus becomes a gate_, below).
 - **Mips at import: on the host, in linear light** (corrected 2026-08-29). The
   chain is built at import and uploaded whole, for the reasons under _What the
   deleted 43-render-standards plan left behind_ in `docs/notes/rendering.md`.
@@ -1337,6 +1339,14 @@ CI's `linux` job is where the fetch makes it ask its real question.
 `model::Model::unsupported` carries it past the point the imported scene is
 dropped. Before this the required-extension report was a warning line and
 nothing could assert it.
+
+**Decided 2026-12-24: the caller decides what a missing required extension
+costs.** `import_gltf` imports the document and names each one;
+`GltfScene::require_supported` refuses it for the CLI and the editor, which
+would convert or measure something the file does not describe, and `apps/viewer`
+shows it with a warning, because it exists to open the file somebody is holding.
+Refusing is what Blender's importer, Godot, the Khronos sample renderer and the
+`gltf` crate's own validation do; three.js warns and loads.
 
 **All nine shelf models are `Ok`, and none of them declares an extension at
 all** — measured, not assumed: `grep extensionsRequired` over the fetched shelf

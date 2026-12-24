@@ -330,7 +330,9 @@ WHAT WAS SKIPPED:
 
     A skip is not a failure. A document that imported with warnings exits 0, and
     the counts include what was skipped: an image the file names but the
-    directory does not have is still an image the document declares.
+    directory does not have is still an image the document declares. The one
+    exception is an extension the file lists as required and the importer does
+    not implement: the verb fails and names it.
 
     This verb does not write a scene. `docs/backlog.md` sketches
     `--out <DIR>`, and it is not built — the importer produces an in-memory

@@ -374,7 +374,8 @@ pub enum MeshError {
     /// The source has been asked for the asset and does not have it yet. Not
     /// remembered, so the next resolve asks again.
     Pending(String),
-    /// The asset would not import: missing, or not a glTF the importer reads.
+    /// The asset would not import: missing, not a glTF the importer reads, or
+    /// one that requires an extension the importer does not implement.
     Read {
         /// Which asset.
         asset: String,
@@ -518,8 +519,9 @@ impl MeshLibrary {
 /// transforms its picture is drawn with.
 #[cfg(feature = "scene")]
 fn measure(source: &dyn AssetSource, asset: &str) -> Result<(DVec3, DVec3), MeshError> {
-    let scene =
-        crcbl_scene::import_gltf(source, Path::new(asset)).map_err(|error| match error {
+    let scene = crcbl_scene::import_gltf(source, Path::new(asset))
+        .and_then(crcbl_scene::GltfScene::require_supported)
+        .map_err(|error| match error {
             crcbl_store::StorageError::Pending(_) => MeshError::Pending(asset.to_owned()),
             other => MeshError::Read {
                 asset: asset.to_owned(),

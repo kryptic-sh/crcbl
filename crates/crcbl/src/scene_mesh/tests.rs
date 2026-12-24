@@ -285,6 +285,31 @@ mod measured {
         );
     }
 
+    /// **An asset requiring an extension the importer lacks is not measured**:
+    /// the box would be of a mesh the file does not describe.
+    #[test]
+    fn an_asset_requiring_an_unsupported_extension_is_refused_by_name() {
+        let plain = triangle_json(BIN_CHUNK_BUFFER);
+        let requiring = plain.replacen(
+            r#""asset":"#,
+            r#""extensionsRequired": ["KHR_materials_sheen"], "asset":"#,
+            1,
+        );
+        assert_ne!(requiring, plain, "nothing was spliced in");
+        let mut source = MemorySource::new();
+        source
+            .insert(Path::new(TRIANGLE), glb(&requiring, Some(&triangle_bin())))
+            .expect("a legal key");
+
+        let refused = MeshLibrary::new()
+            .measure(&source, TRIANGLE)
+            .expect_err("the asset is refused");
+        assert!(
+            refused.to_string().contains("requires KHR_materials_sheen"),
+            "{refused}"
+        );
+    }
+
     /// **A missing asset is the placeholder and a problem naming it**, and an
     /// asset that is not a glTF is the same with the importer's reason —
     /// neither panics.

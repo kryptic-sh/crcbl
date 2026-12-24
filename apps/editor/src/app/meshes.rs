@@ -44,7 +44,7 @@ use crcbl::greybox::scene3d;
 use crcbl::math::{Mat4, Vec3};
 use crcbl::ragdoll::{BodyShape, GenerateSettings, RagdollDesc, RagdollRig};
 use crcbl::render::scene::SceneDesc;
-use crcbl::scene::{build_render_scene, import_gltf};
+use crcbl::scene::{GltfScene, build_render_scene, import_gltf};
 use crcbl::scene_rig::{Skinned, reserve_for_skinning, skeleton_of, skinned_of};
 use crcbl::shaders::mesh::GpuMaterial;
 
@@ -258,7 +258,9 @@ impl Shelf {
         let mut scene = scene3d();
         let mut shelf = Self::default();
         for asset in assets {
-            let imported = match import_gltf(source, Path::new(asset)) {
+            let imported = match import_gltf(source, Path::new(asset))
+                .and_then(GltfScene::require_supported)
+            {
                 Ok(imported) => imported,
                 Err(error) => {
                     crcbl::log::warn!("editor: `{asset}` is drawn as its box: {error}");

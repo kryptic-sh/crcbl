@@ -29,6 +29,9 @@
 //! reports would go stale the first time the importer learned to warn about
 //! something new.
 //!
+//! An extension the document lists as required is more than a warning:
+//! `gltf_open::open` refuses such a document and names the extension.
+//!
 //! The logger also prints its own start-up banner to stderr. That is the
 //! logger's contract, not this verb's output — everything a consumer reads,
 //! human line or `--json` object, is on stdout.
@@ -254,6 +257,35 @@ mod tests {
                 outcome.json
             );
         }
+
+        let _ = std::fs::remove_dir_all(&directory);
+    }
+
+    /// A document that requires an extension the importer lacks is refused,
+    /// with the extension's name.
+    #[test]
+    fn a_required_extension_the_importer_lacks_is_refused_by_name() {
+        let directory = scratch("required");
+        let file = write_fixture(&directory);
+        let document = std::fs::read_to_string(&file).expect("the fixture document");
+        let requiring = document.replacen(
+            r#""asset":"#,
+            r#""extensionsRequired":["KHR_materials_sheen"],"asset":"#,
+            1,
+        );
+        assert_ne!(requiring, document, "nothing was spliced in");
+        std::fs::write(&file, requiring).expect("the fixture is rewritten");
+
+        let refused = run(&ImportArgs {
+            file: file.clone(),
+            json: false,
+        })
+        .expect_err("the document is refused");
+        assert!(
+            refused.message.contains("requires KHR_materials_sheen"),
+            "{}",
+            refused.message
+        );
 
         let _ = std::fs::remove_dir_all(&directory);
     }

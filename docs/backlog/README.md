@@ -197,7 +197,6 @@ deletes its file and its line.
 - [Grid inventory: what the kit does not have yet](inventory-kit-gaps.md)
 - [Loading, import and cooking: unpriced candidates](perf-candidates-loading.md)
 - [glTF import: extensions and attributes not read](scene-gltf-import-gaps.md)
-- [glTF: the CLI and the editor accept a missing required extension](assets-required-gltf-extensions.md)
 - [No entity hierarchy, attachments or prefabs](scene-hierarchy-and-prefabs.md)
 - [`crcbl bake`, `PackSource` and the cooked mesh are unbuilt](assets-bake-and-cooked-mesh.md)
 - [Scene format: dirty chunks, the command journal and sector sharding](assets-scene-format-leftovers.md)

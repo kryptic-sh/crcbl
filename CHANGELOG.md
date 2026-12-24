@@ -13,6 +13,15 @@ effect, test-only and docs-only changes, CI repairs — is deliberately left out
 
 ## [Unreleased]
 
+### Changed
+
+- **A glTF that requires an extension the importer does not implement is refused
+  by the tools that would work on it.** `crcbl lod` and `crcbl import` fail with
+  the extension's name, and the editor and the engine's scene editing draw such
+  a mesh as its box and say why. `apps/viewer` still opens the file and warns,
+  and `import_gltf` still imports it: a caller that must not calls the new
+  `GltfScene::require_supported`.
+
 ## [0.23.0] - 2026-12-23
 
 ### Added

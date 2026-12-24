@@ -364,15 +364,34 @@ impl GltfScene {
     /// same as one that arrived intact, since an *optional* extension it
     /// ignores leaves nothing here.
     ///
-    /// **The document still loaded**: [`import_gltf`] draws it without them and
-    /// warns, for the reason `warn_unsupported_extensions` states at length. So
-    /// this is what a caller reads to say that what is on screen is not what
-    /// the file describes — and it is the one thing in that warning a test can
-    /// assert, which is what `apps/viewer`'s shelf manifest does.
+    /// **The document still loaded**: [`import_gltf`] imports it without them
+    /// and warns, and the caller decides what that is worth. One that only
+    /// shows the file reads this, and it is what `apps/viewer`'s shelf manifest
+    /// asserts; one that must not take it for what it is not calls
+    /// [`require_supported`](Self::require_supported).
     #[inline]
     #[must_use]
     pub fn unsupported_required_extensions(&self) -> &[String] {
         &self.unsupported_required
+    }
+
+    /// This scene, or a refusal of a document that requires an extension this
+    /// importer does not implement.
+    ///
+    /// For a caller that converts, measures or edits a document: what it would
+    /// work on is not what the file describes.
+    ///
+    /// # Errors
+    ///
+    /// [`StorageError::Other`] naming every such extension.
+    pub fn require_supported(self) -> Result<Self, StorageError> {
+        if self.unsupported_required.is_empty() {
+            return Ok(self);
+        }
+        Err(StorageError::Other(format!(
+            "the document requires {}, which this importer does not implement",
+            self.unsupported_required.join(", "),
+        )))
     }
 
     /// This document's materials, their texture slots and its images, with
@@ -1522,16 +1541,12 @@ const IMPLEMENTED_EXTENSIONS: &[&str] = &[
 /// with no sheen and said nothing at all, and the only clue was that the
 /// picture looked wrong.
 ///
-/// # A required extension is reported, not refused
+/// # A required extension is reported here and refused by the caller
 ///
 /// glTF lists in `extensionsRequired` the extensions an asset needs to load or
-/// render. This importer loads such an asset anyway and says so, because an
-/// application that exists to open the file somebody is holding tells them more
-/// by drawing it without the extension than by refusing it.
-///
-/// **That trade only holds while the report is loud**, which is what this
-/// function is for. It does not hold for a caller that converts or edits the
-/// document: `docs/backlog/assets-required-gltf-extensions.md`.
+/// render. What a missing one costs depends on what the caller is for, so the
+/// import succeeds and [`GltfScene::require_supported`] is there for the
+/// callers that must refuse.
 fn warn_unsupported_extensions(root: &gltf::json::Root, key: &Path) -> Vec<String> {
     let unsupported = |names: &[String]| -> Vec<String> {
         names
@@ -1556,8 +1571,8 @@ fn warn_unsupported_extensions(root: &gltf::json::Root, key: &Path) -> Vec<Strin
     let required_unreported = unreported(&required);
     if !required_unreported.is_empty() {
         crcbl_core::log::warn!(
-            "{}: this document REQUIRES {}, which this importer does not implement — it is \
-             drawn without them, so what is on screen is not what the file describes",
+            "{}: this document REQUIRES {}, which this importer does not implement, so what \
+             it imported is not what the file describes",
             key.display(),
             required_unreported.join(", "),
         );

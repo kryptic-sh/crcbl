@@ -52,6 +52,31 @@ fn a_rigged_asset_keeps_its_rig() {
     assert!(shelf.rig(TRIANGLE).is_none(), "a triangle has no skin");
 }
 
+/// **An asset requiring an extension the importer lacks is left off the
+/// shelf**, so it is drawn as its box.
+#[test]
+fn an_asset_requiring_an_unsupported_extension_is_left_off() {
+    let plain = triangle_json(BIN_CHUNK_BUFFER);
+    let requiring = plain.replacen(
+        r#""asset":"#,
+        r#""extensionsRequired": ["KHR_materials_sheen"], "asset":"#,
+        1,
+    );
+    assert_ne!(requiring, plain, "nothing was spliced in");
+    let mut source = source();
+    source
+        .insert(
+            Path::new("props/sheen.glb"),
+            glb(&requiring, Some(&triangle_bin())),
+        )
+        .expect("a legal key");
+
+    let assets: BTreeSet<String> = ["props/sheen.glb", TRIANGLE].map(str::to_owned).into();
+    let (shelf, _) = Shelf::build(&source, &assets);
+    assert!(shelf.parts(TRIANGLE).is_some(), "the plain asset is drawn");
+    assert!(shelf.parts("props/sheen.glb").is_none());
+}
+
 /// **The scene reserves the posed region's room**: two mesh entries and two
 /// vertex runs per deformed part beyond what the conversion itself sizes,
 /// which a skinned draw takes and a pool sized to the description alone

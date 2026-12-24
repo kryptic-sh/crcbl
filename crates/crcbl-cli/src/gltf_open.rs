@@ -24,7 +24,9 @@ use crate::report::Failure;
 /// # Errors
 ///
 /// [`Failure`] if the path names no file, if that file's name is not a legal
-/// asset key, or if the importer refuses the document.
+/// asset key, if the importer refuses the document, or if the document requires
+/// an extension the importer does not implement: a verb that reports or bakes
+/// it would be answering for a different asset.
 pub fn open(file: &Path) -> Result<GltfScene, Failure> {
     let Some(name) = file.file_name() else {
         return Err(Failure::new(format!(
@@ -46,5 +48,6 @@ pub fn open(file: &Path) -> Result<GltfScene, Failure> {
     };
 
     import_gltf(&DirSource::at(root), Path::new(&key))
+        .and_then(GltfScene::require_supported)
         .map_err(|error| Failure::new(format!("cannot import {}: {error}", file.display())))
 }
