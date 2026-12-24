@@ -2,8 +2,13 @@
 //! held without a GPU where that is possible and on the null backend where it is
 //! not.
 
+use crcbl_hal::{CompareOp, Device};
+use crcbl_shaders::grass::TILE_SIZE;
+
 use super::*;
 use crate::grass::field::tests::{flat_cover, flat_ground, one_blade};
+use crate::partial::Partial;
+use crate::texture::UploadBatch;
 
 /// A two-by-two field of eight-metre tiles over flat ground.
 fn field() -> GrassField {
@@ -47,9 +52,9 @@ fn calm_scene(device: &dyn Device, queue: crcbl_hal::QueueHandle) -> GrassScene 
 /// `crate::water`'s test of the same name.
 #[test]
 fn the_declared_pass_count_is_the_one_the_body_adds() {
-    let source = include_str!("../grass.rs");
+    let source = include_str!("pass.rs");
     let body = source
-        .split_once("pub(crate) fn add_passes<'a>(")
+        .split_once("pub fn add_passes<'a>(")
         .expect("this file declares `add_passes`")
         .1
         // `"\n    }"` and not `"\n    }\n"`: a Windows checkout reads this file
