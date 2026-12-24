@@ -5,7 +5,7 @@ import { readLimitTable } from './limits.js';
 
 /**
  * The `PROBE_*` codes `__crcbl_web_gpu_probe_state` answers, from
- * `crates/crcbl-webgpu/src/probe.rs`.
+ * `crates/crcbl-webgpu/src/probe/adapter.rs`.
  *
  * `UNDECODABLE` is deliberately not folded into `REFUSED`: a refusal is a
  * browser with no GPU behind its WebGPU, and this is the two hand-written halves
@@ -90,8 +90,8 @@ export function readAdapterProbe({ exports, memory }) {
   // `AdapterInfo` crosses the wire, but five of its seven wire fields are the
   // absences WebGPU forces — a browser has nothing to disagree with about a
   // vendor id it does not have. The feature word and the limits are what vary
-  // per machine, so they are what `crates/crcbl-webgpu/src/probe.rs` exports
-  // and what `browser-e2e.mjs` checks against `navigator.gpu`.
+  // per machine, so they are what `crates/crcbl-webgpu/src/probe/adapter.rs`
+  // exports and what `browser-e2e.mjs` checks against `navigator.gpu`.
   //
   // Two halves rather than one `i64`, because the whole of this ABI is
   // `(i32, …) -> i32`. `>>> 0` because a wasm `i32` arrives signed.

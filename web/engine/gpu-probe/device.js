@@ -5,7 +5,7 @@ import { readLimitTable } from './limits.js';
 
 /**
  * The `DEVICE_*` codes `__crcbl_web_gpu_probe_device_state` answers, from
- * `crates/crcbl-webgpu/src/probe.rs`.
+ * `crates/crcbl-webgpu/src/probe/device.rs`.
  *
  * `WAITING` is the ordinary answer on every frame between the ask and the
  * answer — `requestDevice` is a promise, and this is
