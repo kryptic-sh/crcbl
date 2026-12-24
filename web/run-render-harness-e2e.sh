@@ -112,12 +112,13 @@ echo "==> assembling $SITE"
 rm -rf "$SITE"
 mkdir -p "$SITE/engine" "$SITE/harness"
 
-# The engine's GPU transport and replayer, and the two modules they import. The
+# The engine's GPU transport and replayer, and the modules they import. The
 # harness page reuses these unchanged — the same drain→replay→deliver loop the
 # demos run.
 for js in gpu-transport.js gpu-replay.js gpu-stream.js gpu-reply.js; do
   cp "$REPO/web/engine/$js" "$SITE/engine/$js"
 done
+cp -R "$REPO/web/engine/gpu-replay" "$SITE/engine/gpu-replay"
 cp "$REPO/web/harness/index.html" "$SITE/harness/index.html"
 cp "$REPO/web/harness/main.js" "$SITE/harness/main.js"
 
