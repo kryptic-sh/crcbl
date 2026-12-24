@@ -63,12 +63,12 @@ fn taken() -> Vec<String> {
 /// **A filter typed at the console decides what a sink outside this crate
 /// writes.**
 ///
-/// `docs/backlog.md`'s "`log` answers with a fault in a browser": the filter
+/// The fault behind it, `log` answering with a fault in a browser: the filter
 /// used to live inside `StderrLogger`, so on the one tier where that sink is
-/// never installed the command could only report that there was nothing to
-/// read and nothing to move. Every step below is one of the halves that was
-/// missing, in order, and the last is the observable the whole thing is for —
-/// a **record**, offered to the sink, admitted or refused by the directive the
+/// never installed the command could only report that there was nothing to read
+/// and nothing to move. Every step below is one of the halves that was missing,
+/// in order, and the last is the observable the whole thing is for — a
+/// **record**, offered to the sink, admitted or refused by the directive the
 /// console line installed.
 ///
 /// One test rather than four, because the three states it walks through are

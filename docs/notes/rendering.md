@@ -1,15 +1,14 @@
 # Rendering — records
 
 Records kept so they are not re-derived: measurements, investigations, ideas
-considered and declined, and lessons. Open work lives in `docs/backlog.md`. GPU
-skinning's rules are in `docs/notes/simulation.md` (_What the deleted
-17-animation plan left behind_), beside the pose rules they share a pipeline
-with.
+considered and declined, and lessons. Open work lives in
+[the backlog](../backlog/README.md). GPU skinning's rules are in
+`docs/notes/simulation.md` (_What the deleted 17-animation plan left behind_),
+beside the pose rules they share a pipeline with.
 
 ### Considered and declined: a per-scene golden tolerance
 
-Record; the work this entry still owes is in `docs/backlog.md` under this
-heading.
+Record.
 
 `specular_aa` failed the browser gate on its first geometry — 4788 pixels over
 `Tolerance::RASTERISER`'s two levels (9.7412%) against an allowance of one per
@@ -39,9 +38,8 @@ Record; the built part of the plan is `crcbl_render`'s `mesh_pool`,
 `instance_pool`, `material_table`, `cull`, `draw_gen`, `cluster_pool`,
 `occlusion_cull`, `timing`, `cull_stats` and `debug_draw`, with `cull.slang`,
 `draw_gen.slang` and `mesh_cluster.slang`, and `apps/quarry` rendering each
-`GeometryPath` against a golden. What it left open is in `docs/backlog.md` under
-_The GPU-driven exit criteria have never been measured_ and in the RenderDoc
-line of `docs/plan/ROADMAP.md`; and in
+`GeometryPath` against a golden. What it left open is in the RenderDoc line of
+`docs/plan/ROADMAP.md`; and in
 [camera-relative rendering](../backlog/rendering-camera-relative.md),
 [the transparency plan](../plan/53-transparency.md) and, for the per-cluster
 occlusion, the
@@ -183,10 +181,8 @@ with per-group hysteresis (`draw_gen.slang`, `mesh_cluster.slang`,
 bias (`SHADOW_LOD_BIAS`), hand-authored precedence at import
 (`crcbl_scene::lod_resolve`), `crcbl lod stats|gen`, and the LOD tint,
 screen-error heatmap and frozen-selection debug views. What it left open is in
-`docs/backlog.md` under _Topic 25's MVP is closed; what remains, and one
-coverage hole it found_ and its entries,
-[attribute collapse](../backlog/rendering-lod-skinned-collapse.md), _What
-`crcbl lod` left owed_ and _What `crcbl_scene::simplify` owes_.
+[LOD, unbuilt](../backlog/rendering-lod-unbuilt.md), and
+[attribute collapse](../backlog/rendering-lod-skinned-collapse.md).
 
 Code cites the plan as "topic 25's hysteresis", "topic 25's uniform cut", "topic
 25's observable", by a section's name, or by a step of the build. Those resolve
@@ -274,9 +270,10 @@ crack-free cluster hierarchy. **No silent substitution**: the import report
 **There is no per-asset ratio override**: the chain era's "~50/25/12/6 %,
 per-asset overridable in sidecar meta RON" described a generator that took a
 ratio list, and the DAG's levels halve structurally, so reinstating one changes
-`build_cluster_dag`'s signature; anything owed there belongs with the sidecar
-and `AssetId` item in `docs/backlog.md`. **Skinned meshes** build the hierarchy
-over the bind pose and GPU skinning skins whichever clusters were selected.
+`build_cluster_dag`'s signature; anything owed there belongs with
+[the sidecar and `AssetId`](../backlog/assets-registry-and-ids.md). **Skinned
+meshes** build the hierarchy over the bind pose and GPU skinning skins whichever
+clusters were selected.
 
 **The simplifier's rules (Garland–Heckbert, 1997).** Tests use hand-derived
 values, not values recorded from the simplifier's own output.
@@ -650,10 +647,9 @@ Record; the built part of the plan is clustered forward (`light_cluster.slang`,
 `FLAG_FILL`. What it left open is in
 [area lights](../backlog/rendering-area-light-gaps.md) and
 [reflections](../backlog/rendering-reflections-gaps.md),
-[ray tracing](../backlog/rendering-ray-tracing.md), and in `docs/backlog.md`
-under _What the light list left owed_; the normal-length bullet is in
-[tangents and normal mips](../backlog/rendering-tangents-and-normal-mips.md). It
-was split out of `docs/plan/18-render-features.md` on 2026-08-27.
+[ray tracing](../backlog/rendering-ray-tracing.md); the normal-length bullet is
+in [tangents and normal mips](../backlog/rendering-tangents-and-normal-mips.md).
+It was split out of `docs/plan/18-render-features.md` on 2026-08-27.
 
 Code cites the plan as "topic 44's rung 3", "topic 44's rule" or "topic 44's
 'Clustered forward' section". Those resolve here:
@@ -721,7 +717,8 @@ Code cites the plan as "topic 44's rung 3", "topic 44's rule" or "topic 44's
   only by paying for itself with a measured lavapipe frame beside it; past that
   the pass has bought a G-buffer's bandwidth without a G-buffer's savings.
 - **A light is a row, and so is the sun.** Position, radius, colour
-  premultiplied by intensity, type, and a spot's direction and cone angles; a
+  premultiplied by intensity, type, and a spot's direction and cone angles
+  (`spot_cone` is a linear ramp in cosine space, not a smoothstep); a
   directional light is flagged as affecting every cluster, so the shader has no
   special case for it. **A cluster holds a bounded number of indices and
   overflow is counted, never silently dropped** —
@@ -748,6 +745,9 @@ speaks GGX. Two consequences:
   is folded out of `D` too and the ratio between the lobes stays physical. The
   textbook `D` against this diffuse would put every highlight a factor of `pi`
   under its surface.
+- **Declined: scaling the diffuse by `1 - F`.** A four-per-cent effect on every
+  dielectric that moves every 3D golden; the relative weight below is what a
+  non-default specular layer gets.
 - **The dielectric's reflectance is the row's, not a constant (2026-09-30).**
   glTF's `KHR_materials_specular` and `KHR_materials_ior` define it, and the
   importer multiplies them out into `GpuMaterial::specular_f0` (the extension's
@@ -910,10 +910,9 @@ is parked outside `RenderEffects::DEFAULT_STACK`. What it left open is in
 [the shadow atlas](../backlog/rendering-shadow-atlas-gaps.md),
 [the shadow cache](../backlog/rendering-shadow-cache-gaps.md),
 [the cadence row](../backlog/rendering-shadow-cadence-low-tier.md) and
-[area lights](../backlog/rendering-area-light-gaps.md), and in `docs/backlog.md`
-under _What punctual-light shadows left owed_ and _What the sun shadow pass
-owes_. It was split out of `docs/plan/18-render-features.md` on 2026-08-27;
-`apps/sundial` is its comparison fixture.
+[area lights](../backlog/rendering-area-light-gaps.md). It was split out of
+`docs/plan/18-render-features.md` on 2026-08-27; `apps/sundial` is its
+comparison fixture.
 
 Code cites the plan's numbered **decisions** and its named **rungs** — "topic
 45's seventh decision", "topic 45's cadence rung". Those resolve here:
@@ -971,9 +970,10 @@ Code cites the plan's numbered **decisions** and its named **rungs** — "topic
 - **Tiles, not cubes.** Six tiles reuse one allocator, image, sampler and
   barrier story; a cube is a second image type, view type and sampling path. The
   cost is no hardware filtering across a face seam, mitigated by a border of
-  padding per tile (unbuilt — see _What punctual-light shadows left owed_) and
-  by PCF sampling within a face. A cube map is the better answer only if seam
-  artefacts turn up in practice.
+  padding per tile (unbuilt,
+  [shadow atlas](../backlog/rendering-shadow-atlas-gaps.md)) and by PCF sampling
+  within a face. A cube map is the better answer only if seam artefacts turn up
+  in practice.
 - **Selection by screen influence, the same metric family as LOD**, so there is
   one notion of "how much this matters on screen". Since 2026-08-31 it is
   `shadow::coverage` with `HOLD_RATIO` on the ranking and `LEVEL_HOLD_RATIO` on
@@ -1433,10 +1433,9 @@ Record; most of the stack is built — the `Rgba16Float` scene, the tonemap
 render-scale upscale (`upscale.slang`, `crcbl_render::upscale`), the camera
 stack as RON (`crcbl_render::stack`) and the four-layer toggle resolution
 (`crcbl_render::effects`). What is not is in
-[colour grading and lens](../backlog/rendering-colour-grading-and-lens.md),
-[pass fusion and exposure](../backlog/rendering-pass-fusion-and-exposure.md)
-and, in `docs/backlog.md`, _What the camera-stack slice left_. What follows is
-the rules and their reasons.
+[colour grading and lens](../backlog/rendering-colour-grading-and-lens.md), and
+[pass fusion and exposure](../backlog/rendering-pass-fusion-and-exposure.md).
+What follows is the rules and their reasons.
 
 - **The order is a contract.** Scene (HDR `Rgba16Float`, lit in linear from the
   start — retrofitting HDR is repainting every material) → bloom → exposure,
@@ -3053,7 +3052,7 @@ that differs from the index buffer's would move the barycentric evaluation and
 
 ### No transparent pass, and therefore no depth sort (2026-08-27)
 
-Decision record; the decision is in `docs/backlog.md`.
+Decision record; the pass is [plan 53](../plan/53-transparency.md)'s.
 
 **Scoped 2026-09-06, and held on the decisions below.** The whole rung was read
 against the tree before anything was written, because the rendering-gap survey's
@@ -3209,8 +3208,8 @@ Record; the open work is in
 ## The material lookup moved to the fragment stage, and what that probe learned
 
 Record; the gap it leaves — nothing below the GPU seam checks a bind-group
-layout's visibility against the module bound to it — is in docs/backlog.md under
-the same heading.
+layout's visibility against the module bound to it — is in
+[the seam coverage gaps](../backlog/gpu-seam-coverage-gaps.md).
 
 ### What the probe found, which is not what it was pointed at
 
@@ -3388,12 +3387,12 @@ own printed numbers at its 256×192.
 
 ## The AO constants against lantern's room (2026-08-14)
 
-Record; the measurement it leaves takeable is in docs/backlog.md under the same
-heading. The measurement the entry above could not make, now that there is an
-eye-height camera inside a real room. Read off `apps/lantern/tests/golden.rs`'s
-own projection at 1280×960 on AMD RX 7900 XTX, radv, Mesa 26.1.6,
-`MeshShader / Bindless / Rasterised`, averaging a 21×21 block about each world
-point. **Nothing was retuned.**
+Record; the measurement it leaves takeable is in
+[the AO test gaps](../backlog/rendering-ao-test-gaps.md). The measurement the
+entry above could not make, now that there is an eye-height camera inside a real
+room. Read off `apps/lantern/tests/golden.rs`'s own projection at 1280×960 on
+AMD RX 7900 XTX, radv, Mesa 26.1.6, `MeshShader / Bindless / Rasterised`,
+averaging a 21×21 block about each world point. **Nothing was retuned.**
 
 - **AO reads as contact occlusion in a real room, and its reach is the kernel's
   rather than the geometry's.** Floor luma approaching the back wall, in the
@@ -3434,7 +3433,8 @@ point. **Nothing was retuned.**
 
 ## Irradiance probes: the slice plan (designed 2026-08-14)
 
-Record; the limits still deferred are in `docs/backlog.md` under this heading.
+Record; the limit still deferred, an L1 probe seen in a mirror, is in
+[the reflection rungs](../backlog/rendering-reflection-rungs.md).
 
 The design is recorded above under _What the deleted 50-irradiance-probes plan
 left behind_ — a static grid of L1 spherical-harmonic probes in a read-only
@@ -3553,8 +3553,8 @@ and it has been green with `Scene::Probes` in it since.
 
 ## The effect toggles landed, and two things about them are owed (2026-08-14)
 
-Record; the coverage gaps this slice left are in `docs/backlog.md` under this
-heading.
+Record; the coverage gaps this slice left are in
+[the sample rules](../backlog/samples-golden-and-rules-gaps.md).
 
 `crcbl_render::effects` is topic 39's resolution point: `RenderEffects` is the
 effect set, `EffectRequest` carries the three requested layers,
@@ -3586,7 +3586,8 @@ effect on. The first rule that fires arrives with the ray-traced variants, which
 
 ## The scene API: the slice plan (decided 2026-08-13)
 
-Record; what the API still owes is in `docs/backlog.md` under this heading.
+Record; what the API still owes is in
+[the scene API gaps](../backlog/rendering-scene-api-gaps.md).
 
 `apps/lantern` could not be built because an application cannot describe a
 scene: `ForwardRenderer::begin_frame` takes the cube's transform as an argument,
@@ -3728,7 +3729,7 @@ and the per-kind extent makes it `layer_bytes(kind)` rather than a constant, so
 the accessor would now have to carry the kind too.
 
 (The instance-index reuse this slice documented rather than removed is in
-`docs/backlog.md` under this heading.)
+[the scene API gaps](../backlog/rendering-scene-api-gaps.md).)
 
 ### Instance order is the caller's now, and it is what keeps a golden still
 
@@ -3849,8 +3850,8 @@ comparison written `>=` would pass the entire suite and refuse only the
 application that had sized its pools exactly right.
 `a_description_that_exactly_fits_its_capacities_is_built` is what fails there.
 
-(`Capacities::lights`, which nothing drives, is in `docs/backlog.md` under this
-heading.)
+(`Capacities::lights`, which nothing drives, is in
+[the scene API gaps](../backlog/rendering-scene-api-gaps.md).)
 
 ### What the cook slice actually had to move, and what was already there
 
@@ -3872,7 +3873,8 @@ three `to_vec`s cost), so the mapping lives in one place.
 
 ## Screen-space reflections: the slice plan (decided 2026-08-14)
 
-Record; the one coverage gap left is in `docs/backlog.md` under this heading.
+Record; the one coverage gap left is in
+[the reflection gaps](../backlog/rendering-reflections-gaps.md).
 
 The design and its refusals are in _What the deleted 47-reflections plan left
 behind_ above. This is the slice order and what each one's observable is.
@@ -4055,8 +4057,8 @@ did.
 
 ## Left over from packing draw args into eight storage buffers
 
-Record; the `crcbl-dx12` register case list is in `docs/backlog.md` under this
-heading.
+Record; the `crcbl-dx12` register case list is in
+[the D3D12 hardware gaps](../backlog/gpu-d3d12-hardware-gaps.md).
 
 - **Settled — `ssr` and `ui` are excused by name on SwiftShader, and widening
   the tolerance was declined.** The choice this entry posed was between widening
@@ -4339,10 +4341,12 @@ and −74.1 before and 75.0 and −87.4 after, over surfaces that went from 170.
 and 184.01 to 181.28 and 192.33.
 
 The last row of that table is the one that is a problem rather than a
-measurement, and `docs/backlog.md` carries it: `INTENSITY` exists to keep that
-pavement clear of the top of the range under the clamp, and it no longer is.
-**Zeroing `AMBIENT` was tried and does not recover it** — the block still reads
-255.00 with the flat term gone, so the sky's ambient alone is over the top.
+measurement: `INTENSITY` exists to keep that pavement clear of the top of the
+range under the clamp, and it no longer is. It was not moved: since 2026-09-25
+the acne pair's steep arm reads at `STEEP_TICK`, off the clamp
+(`apps/sundial/tests/golden.rs`). **Zeroing `AMBIENT` was tried and does not
+recover it** — the block still reads 255.00 with the flat term gone, so the
+sky's ambient alone is over the top.
 
 **The seam comparison had to change, and the sweep says why.** Its claim is that
 every column outside a bleed band is byte-identical to its own whole-frame
@@ -5267,3 +5271,30 @@ of 6 and 0.66% over tolerance.
 - **`RenderEffects` has the named `row()`, not `Display`:** `Display` would be
   expected to match `bitflags`' own `SHADOWS | AMBIENT_OCCLUSION`, and this
   spelling has no `FromStr` to round-trip with.
+
+## A cone under a linear map (2026-08-23)
+
+A non-similarity instance gets no cone cull, because no cone test is written for
+one yet ([open](../backlog/rendering-scaled-instance-cull.md)). The bound to
+build it on, so it is not derived again:
+
+```text
+tan(θ'/2) ≤ κ · tan(θ/2),   κ = σ_max/σ_min
+```
+
+It is the classical angular-distortion bound of an invertible linear map,
+reduces to `θ' = θ` at `κ = 1` and is linear in κ for small angles. Two other
+bounds were tried and dropped: `tan θ' ≤ κ tan θ` (exact only along a singular
+direction) and `tan θ' ≤ κ sin θ / (cos θ − κ sin θ)` (provable, but degenerate
+at real cluster angles). Checked numerically then: 200 000 random trials with
+singular values spread over `e^±2.5` peaked at 0.9994 of the bound, and a
+million normals carried through the cofactor matrix (`κ(cofactor) = κ(B)`) broke
+the widened cone nowhere.
+
+What it costs: `σ_max³/|det B|` bounds κ with nothing new, but widens a 30° cone
+past 90°, where the test refuses nothing, in 66.6% of random bases; the exact κ
+from the eigenvalues of `BᵀB` still refused something in 57.8%. An `f32`
+closed-form eigen-solve came within `2.7e-3` on κ, and a κ under the true one
+drops geometry that faces the camera, so it has to be inflated by a stated
+margin. The solve is per instance, so it belongs in `draw_gen` rather than once
+per cluster.

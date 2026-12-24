@@ -14,21 +14,13 @@
 //! # Sprite space is world space times [`TEXELS_PER_UNIT`]
 //!
 //! Every rectangle in this module is in **texels**, and [`crate::gpu`]'s camera
-//! is scaled to match — the convention breakout and flappy both reached.
+//! is scaled to match.
 //!
-//! **Here it is only a convention, and that is worth saying plainly.** In the
-//! other two samples it is load-bearing: [`NineSliceSource::expand`](crcbl::render::NineSliceSource::expand) takes its
-//! insets as target units, so breakout's 10-texel wall would be ten world units
-//! thick and flappy's pipe cap would lose its shape, and both had to scale their
-//! whole sprite plane to compensate. That is the known trap, and it is in
-//! `docs/backlog.md`. **Asteroids has no nine-slice.** Nothing it draws is
-//! stretched: a ship, a shot and three rocks are five fixed pictures at five
-//! fixed sizes, so `expand` is never called and the trap does not apply. The
-//! scale is kept anyway because it makes every rectangle in this file read in
-//! texels — a rock is 34 across, not 3.4 — and because a sample that used a
-//! different convention from the other two for no reason would be a third thing
-//! to learn. If `expand` ever grows the scale the backlog asks for, this file
-//! needs no change at all.
+//! **It is only a convention, and that is worth saying plainly.** Asteroids has
+//! no nine-slice: a ship, a shot and three rocks are five fixed pictures at
+//! five fixed sizes, so nothing needs a source's `texels_per_unit`. The scale
+//! makes every rectangle in this file read in texels — a rock is 34 across,
+//! not 3.4.
 //!
 //! # The number is asteroids' own
 //!
@@ -54,7 +46,7 @@
 //! offset, so a crossing reads as a crossing rather than as a rock losing a
 //! chunk. The ship and the shots straddle the same seams (their crossings are
 //! shorter, so the missing half is briefer and less conspicuous) and are left
-//! single; the rule exists where the entry in `docs/backlog.md` put it.
+//! single.
 
 use crcbl::hal::{Device, HalError};
 use crcbl::math::DVec3;

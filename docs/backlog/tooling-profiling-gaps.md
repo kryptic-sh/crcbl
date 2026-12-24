@@ -30,3 +30,11 @@ The rules and the numbered missing pieces code cites are in
 - **`CRCBL_TARGET`** set by a build script in `crcbl-cli`: decided 2026-08-30,
   unbuilt.
 - No baseline for the job pool.
+- `apps/bare` neither drains the trace nor calls `init_from_env`, so its trace
+  is one buffer and then a `dropped` count. A malformed `CRCBL_TRACE` is silent,
+  as `CRCBL_LOG` is. `ThreadTrack::new` is public with only test callers.
+- **Counters:** the culling ring reads the camera's cull only; triangles are
+  absent for indirect draws; and the ring's rule (submit the executed graph
+  before the next `begin_frame`) cannot be enforced from inside.
+- A browser build panics on the first span if the gate is set (`Instant::now`);
+  [the clock is a call](dependency-calls.md).

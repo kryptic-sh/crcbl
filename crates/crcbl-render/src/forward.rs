@@ -10884,7 +10884,7 @@ impl ForwardRenderer {
     ///
     /// Carrying the pinned eye into the mesh stage as well would need a second
     /// position in the frame block, which is a new shader input in every backend
-    /// for one overlay's benefit; `docs/backlog.md` holds that trade-off.
+    /// for one overlay's benefit, which has not been judged worth it.
     ///
     /// [`FrameUniforms::camera_position`]: crcbl_shaders::mesh::FrameUniforms::camera_position
     pub const fn set_frozen_selection_eye(&mut self, eye: Option<Vec3>) {
@@ -20065,8 +20065,8 @@ mod tests {
     /// is kept because it is free and would catch the two marches sharing a
     /// cache, which is a different fault; what covers the blocks is
     /// `crate::ssao`'s `the_seams_other_side_is_what_the_chain_ships`, and what
-    /// is not covered at all is the wiring between them. `docs/backlog.md`
-    /// carries that gap.
+    /// is not covered at all is the wiring between them.
+    /// `docs/backlog/rendering-ao-test-gaps.md` carries that gap.
     ///
     /// **The control is the same frame without a seam**, and it is what makes
     /// the assertions mean anything: a chain that scissored unconditionally
@@ -20250,8 +20250,8 @@ mod tests {
         // what bytes a buffer holds and it will not say which buffer a group
         // names, so the two together are "there are two blocks, and they differ
         // by the knob that was moved" — not "the right march read the right
-        // one". Pointing both marches at one buffer still passes; see this
-        // module's entry in `docs/backlog.md`.
+        // one". Pointing both marches at one buffer still passes; see
+        // `docs/backlog/rendering-ao-test-gaps.md`.
         assert_eq!(
             uncompared_console, uncompared_shipped,
             "the console sat at its defaults and the two blocks still differ, so the seam's far \
@@ -20300,13 +20300,13 @@ mod tests {
     /// **`r_ssao_technique` decides which shader the gather runs**, read off the
     /// pipeline the `ssao` pass bound.
     ///
-    /// The observable `docs/backlog.md` says the uniform block cannot have. The
-    /// reference backend records a bind group as a handle and a layout rather
-    /// than as the resources behind it, so nothing can ask which *block* a march
-    /// read — but a pipeline is recorded as itself, so which *technique* a march
-    /// ran is a question this backend answers. `Ssao::gathers` is what names the
-    /// two, so this is an equality against the pipeline built from each shader
-    /// rather than an inequality that any two handles would satisfy.
+    /// The observable the uniform block cannot give. The reference backend
+    /// records a bind group as a handle and a layout rather than as the
+    /// resources behind it, so nothing can ask which *block* a march read — but
+    /// a pipeline is recorded as itself, so which *technique* a march ran is a
+    /// question this backend answers. `Ssao::gathers` is what names the two, so
+    /// this is an equality against the pipeline built from each shader rather
+    /// than an inequality that any two handles would satisfy.
     ///
     /// **The default arm is the load-bearing half.** A selector that read the
     /// wrong variable, or a `pipeline_for` whose arms were swapped, would still
@@ -23907,8 +23907,7 @@ mod tests {
     /// `an_atmosphere_frame_is_the_host_lut` puts no geometry in its scene at
     /// all — so `PresentedSky::new` handed `view.gradient_fit().irradiance()`
     /// instead, the three-band fit's projection rather than the LUT's, was a
-    /// swap `docs/backlog.md` recorded passing every suite in the tree on
-    /// 2026-09-06.
+    /// swap that passed every suite in the tree on 2026-09-06.
     ///
     /// **Both halves are needed and the second is the sabotage's.** The rows
     /// equalling the LUT's projection is the wiring; the rows *differing* from

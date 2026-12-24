@@ -20,5 +20,13 @@
   shows that a wait does not wedge the queue and that a host signal opens it.
 - What the window server does with a `PreMultiplied` layer is unread: no test
   reads the screen (not checked since 2026-10-17).
+- **Only the render, forward and mesh steps of CI's `mtl e2e` jobs fail on an
+  API misuse:** the seam, draw-generation, sprite, tiling and glTF steps run the
+  debug layer on `nslog` without shader validation, and `run-mtl-e2e.sh` on
+  `nslog` with it. Move them to `assert`.
+- There is no deliberate-violation gate (a violation aborts), so the fault half
+  of the teardown guard is exercised by nothing; the load and store action
+  validations are off; shader validation is asked for and reported, never
+  asserted.
 - A packaged bundle will need `LSMinimumSystemVersion` (`MACOS_FLOOR`); the
   engine packages none yet.

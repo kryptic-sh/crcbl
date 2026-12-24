@@ -36,8 +36,8 @@
 //! amplification stage, rejects clusters whose normal cone faces away from the
 //! light. Both are correct for a closed caster and both discard a single-sided
 //! wall, so the box casts nothing at all and the floor stayed uniformly lit.
-//! That is a real property of this shadow pass rather than a defect in the
-//! scene, and `docs/backlog.md` is where a two-sided caster belongs.
+//! That is a property of a single-sided material rather than a defect in the
+//! scene: a double-sided one casts from both faces.
 //!
 //! The spot's scene is separate and its own section below says why: a light that
 //! is not the sun needs a caster the *light* can see past and the *camera*
@@ -3338,18 +3338,8 @@ fn a_shadowed_spot_fills_the_tile_it_was_given_and_no_other() {
     // depth it stands at — so a sliver is a mis-transformed caster and this
     // floor is well under what a correct one writes.
     //
-    // It is deliberately not "most of the tile", even though the floor runs past
-    // every edge of the cone and geometrically covers all of it. On a device
-    // with an amplification stage the floor's clusters are rejected before they
-    // are drawn, because `cluster_survives` transforms a cluster's bounding
-    // *centre* by the instance transform and leaves its **radius alone** — which
-    // is correct for the rigid transform `GpuInstance::transform` documents and
-    // eight times too small for a cube scaled into a floor. Nothing in the
-    // picture changes: a receiver missing from its own shadow map is a receiver
-    // that is not self-shadowed, which is what a correct bias produces anyway,
-    // and `crcbl`'s `the_spot_shadow_scene_draws_the_same_frame_on_every_geometry_path`
-    // is what says the two paths agree pixel for pixel. It is in
-    // `docs/backlog.md` rather than fixed here.
+    // It is deliberately not "most of the tile": how much of the floor lands in
+    // it is not what this test holds.
     assert!(
         fraction > 0.05,
         "slot 0's tile wrote only {fraction:.4} of its texels, which is a sliver rather than \

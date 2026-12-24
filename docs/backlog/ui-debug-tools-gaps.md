@@ -15,7 +15,7 @@ sandbox (`apps/sandbox/src/scene.rs`). Nothing here is requested.
   reads them.
 - A browser build's panel says `untimed`: `MonotonicTime` reads `Instant`, which
   panics on `wasm32-unknown-unknown`, and a `performance.now()` import is one
-  `web/tools/check-exports.mjs` refuses. Adding it is its own decision.
+  `web/tools/check-exports.mjs` refuses ([a call](dependency-calls.md)).
 
 ## Netgraph
 
@@ -36,3 +36,17 @@ sandbox (`apps/sandbox/src/scene.rs`). Nothing here is requested.
 No record says anyone has checked the panel's picture (not checked since
 2026-08-20): every golden turns it off, since frame times differ by machine. A
 flag that pins the figures, or a golden that masks them, would allow one.
+
+## Debug draw layer
+
+- **No world-anchored text.** `debug_draw` draws lines, boxes, spheres and
+  frusta; text needs a second pipeline over the UI's `FontAtlas`, a home for its
+  upload both can reach, and a choice of fixed pixel size or scaling with
+  distance. It blocks overlays that name a thing in the world.
+- `r_debug_draw` is one bit. A category per append, filtered in `begin_frame`,
+  once somebody wants one system's lines without another's (`apps/tumble` and
+  the editor append).
+- **No test holds `depth_write: false`**, and one can now: the editor records
+  its ground grid after this pass and depth-tested against the scene, so a
+  segment that wrote depth would hide the grid behind it.
+- Not timed in a browser, though tumble gives it something to draw.

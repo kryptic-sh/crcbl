@@ -376,15 +376,15 @@ const DUNES_STRETCH_BACK: f32 = 800.0;
 /// the identity**, on a real device, from the same camera in the same frame
 /// shape.
 ///
-/// `docs/backlog.md`'s "the DAG mesh is placed at the identity everywhere in the
-/// tree", and the defect that hid behind it: a group's radius and its error are
-/// lengths in the **mesh's** own space, and only the centre used to go through
-/// the instance transform. An instance drawn four times its authored size was
-/// therefore judged at the size it was authored at and drew a level whose
-/// simplification moves the surface four times as far on screen as the metric
-/// was told. `draw_gen.slang`'s `select_level` now carries both lengths across
-/// with `max_stretch`, exactly as `cluster_survives` carries the cull's
-/// bounding sphere.
+/// The DAG mesh used to be placed at the identity everywhere in the tree, and a
+/// defect hid behind it: a group's radius and its error are lengths in the
+/// **mesh's** own space, and only the centre used to go through the instance
+/// transform. An instance drawn four times its authored size was therefore
+/// judged at the size it was authored at and drew a level whose simplification
+/// moves the surface four times as far on screen as the metric was told.
+/// `draw_gen.slang`'s `select_level` now carries both lengths across with
+/// `max_stretch`, exactly as `cluster_survives` carries the cull's bounding
+/// sphere.
 ///
 /// **The observable is the same one the rest of this file reads** — the bucket
 /// whose `instance_count` came out non-zero, which *is* the level a uniform cut

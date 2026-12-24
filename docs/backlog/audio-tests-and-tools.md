@@ -23,6 +23,9 @@
   on a device, horde's cues, asteroids' engine loop (`ENGINE_GAIN` was chosen by
   reasoning) or its ten loop seams a second (no listening recorded since
   2026-08-03).
+- `apps/options`' three cues have no listening recorded either: whether they are
+  told apart, the drone tolerable and the detent click's rate sensible under a
+  drag.
 - **Samples still test through the null stream:** breakout's, flappy's, horde's
   and options' audio tests build `Audio::new(true)`, whose null stream drains
   the mixer on its own thread, so a short voice can be gone before the read (not

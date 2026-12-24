@@ -105,8 +105,7 @@ criteria's drift bound is not recorded here: the one figure in the tree is the
 `DRIFT` bound inside `crcbl-phys`'s
 `ten_thousand_revolutions_leave_the_orbit_where_it_was`, which bounds the
 propagator rather than this sample's flight. No golden frame pins the picture.
-The physics scrub is in [the debug suite](../../backlog/phys-debug-view.md), and
-`docs/backlog.md`'s _`apps/orbit` — what the first slice left_ has the rest.
+The physics scrub is in [the debug suite](../../backlog/phys-debug-view.md).
 
 ## Exit criteria
 

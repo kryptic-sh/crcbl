@@ -1430,10 +1430,10 @@ mod tests {
     /// **A filter set at runtime decides what this sink queues, target by
     /// target.**
     ///
-    /// `docs/backlog.md`'s "`log` answers with a fault in a browser", at the
-    /// sink end of it: [`WebLogger::enabled`] was `level <= log::max_level()`,
-    /// one global number, so no per-target directive could reach this logger and
-    /// the console command that installs them had nothing here to move.
+    /// `log` answering with a fault in a browser, at the sink end of it:
+    /// [`WebLogger::enabled`] was `level <= log::max_level()`, one global
+    /// number, so no per-target directive could reach this logger and the
+    /// console command that installs them had nothing here to move.
     ///
     /// **The pair of targets is what makes it a check.** Both records are
     /// `Debug` and one filter decides them: a sink back on the facade's maximum

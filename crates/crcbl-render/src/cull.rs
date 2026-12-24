@@ -432,7 +432,8 @@ pub const fn cone_may_reject(material_mode: u32) -> bool {
 /// Both would have to move together, and the widened angle has no bound this
 /// code could state and defend — so a cluster of a non-similarity instance is
 /// **kept**, and the frustum is what culls it. Fewer clusters rejected, never a
-/// visible one dropped. `docs/backlog.md` carries what a tighter answer needs.
+/// visible one dropped. `docs/backlog/rendering-scaled-instance-cull.md`
+/// carries what a tighter answer needs.
 ///
 /// `BᵀB` is `s²I` exactly when `basis` is `s` times an orthogonal matrix, which
 /// is the definition being tested: every column has the same length and no two
@@ -1598,7 +1599,7 @@ mod tests {
     ///
     /// A wrongly small sphere is not a slightly worse cull. It is a cluster that
     /// covers half the frame reported as entirely outside a plane it straddles,
-    /// which is the frame `docs/backlog.md` recorded as coming back clear.
+    /// which is how a frame comes back clear.
     #[test]
     fn a_scaled_instances_cluster_sphere_still_contains_its_geometry() {
         let clusters = crcbl_shaders::meshlet::open_box_clusters();
@@ -1648,8 +1649,8 @@ mod tests {
     }
 
     /// **The trough slid along its own run keeps the floor that is still on
-    /// screen** — the defect `docs/backlog.md` recorded as "a large open box
-    /// offset laterally from the camera stops drawing entirely".
+    /// screen** — the defect once named "a large open box offset laterally from
+    /// the camera stops drawing entirely".
     ///
     /// Three units along `+X`, the trough spans `x = 0..6` and the camera looks
     /// straight down at the origin, so the near half of its floor fills a good

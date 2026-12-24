@@ -1,6 +1,6 @@
 //! **A description with two cluster DAGs, five meshes and capacities the caller
-//! chose, drawn on the device this suite opens** — `docs/backlog.md`'s "no
-//! device has drawn a description with two DAGs".
+//! chose, drawn on the device this suite opens.** Before this module no device
+//! had drawn a description with two DAGs.
 //!
 //! # What this covers that the null backend cannot
 //!
@@ -64,11 +64,10 @@ use crcbl::shaders::dunes::DUNES_EXTENT;
 /// [`crcbl::render::scene::demo`] with its DAG appended a second time, and the
 /// description index the copy landed at.
 ///
-/// **Five meshes, two DAGs and capacities that are not the default** — the three
-/// things `docs/backlog.md` records as never having reached a device, in one
-/// description. A second copy of the engine's own DAG rather than a second shape
-/// because the engine has exactly one; see this module's header for what that
-/// costs the assertions.
+/// **Five meshes, two DAGs and capacities that are not the default** — three
+/// things that had never reached a device, in one description. A second copy of
+/// the engine's own DAG rather than a second shape because the engine has
+/// exactly one; see this module's header for what that costs the assertions.
 fn two_dag_scene() -> (SceneDesc<'static>, usize) {
     let mut scene = crcbl::render::scene::demo();
     let mut again = scene.meshes[DEMO_DUNES].clone();

@@ -34,3 +34,8 @@ None reproduced or fixed.
   runs use all features plus some defaults).
 - A Pages run that cannot deploy, because one shard failed, says so nowhere in
   its summary.
+- **A dropped CI job takes its coverage with it:** `crcbl-mtl`'s and
+  `crcbl-dx12`'s device tests run only in the `mtl e2e` jobs, `dx12 e2e` and the
+  `windows` job's adapter report. Removing one of those, or its step, leaves
+  every remaining job green, since a harness nobody calls cannot report zero
+  tests.

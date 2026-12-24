@@ -4,9 +4,9 @@
 //!
 //! `tests/render_e2e.rs` renders at 256×192, which is the whole reason this
 //! suite's siblings exist: a golden at that size cannot resolve a gradient's
-//! *shape*. The banding `docs/backlog.md` records was reported off a real
-//! display at 1080p, where an occluder drew concentric terraces instead of a
-//! falloff, and every golden in the tree was green while it did.
+//! *shape*. The banding was reported off a real display at 1080p, where an
+//! occluder drew concentric terraces instead of a falloff, and every golden in
+//! the tree was green while it did.
 //!
 //! # The scene is arithmetic, not geometry
 //!

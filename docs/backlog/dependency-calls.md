@@ -31,3 +31,17 @@ Each is a new dependency (or a new edge to one), so it is the owner's call.
 - **A percent codec for [non-ASCII asset names](assets-non-ascii-keys.md).**
   Options: add `percent-encoding`; write it. Recommendation (not an answer): add
   it, because encoding is what this tree does not hand-roll.
+- **A browser clock** for CPU spans and the debug panel's system times. Options:
+  a crate; a `performance.now()` wasm import, which `check-exports.mjs` refuses
+  today; leave both untimed. Recommendation (not an answer): leave them until a
+  browser trace is asked for, because nothing has asked.
+- **`meshopt` in `crcbl-scene`**, for the meshlet
+  [spatial pre-sort](rendering-meshlet-gaps.md). The 2026-09-06 record picks it;
+  none shows the owner approving the dependency. Its cost (0.7.0, read from
+  crates.io on 2026-12-24, not built here): it compiles vendored C++ through
+  `cc`, the first C or C++ in this build (`cc` is not in `Cargo.lock`), and the
+  viewer's browser build links the meshlet builder. Its build script has a
+  `wasm32` path with its own headers, which needs a clang that targets wasm32.
+  Options: add it; write a sort by hand. Recommendation (not an answer): add it
+  if a `wasm32` build passes on the runners, because a clusteriser is the kind
+  of geometry code that passes review and is wrong on the case nobody tried.

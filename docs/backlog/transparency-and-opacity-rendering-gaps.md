@@ -20,3 +20,14 @@
   shipped menu sets `opacity`.
 - Wayland windows that are not transparent declare no opaque region, which
   compositors use to skip blending.
+- **A `ViewDesc::transparent()` view** refuses FXAA and CMAA2 (hard edges),
+  ignores `render_scale` and has no auto-exposure; bloom glow past a silhouette
+  and fog over the background are dropped; `mesh.slang`'s lit alpha and
+  `water.slang`'s are checked by colour in no test; and
+  `capture_probe_visibility` still sees instances that cast no shadow.
+- Straight alpha leaves empty texels black, so a magnified sprite of such a view
+  fringes dark (only 1:1 is tested); premultiplied output or a dilated edge
+  fixes it, and nobody has asked.
+- Atlas slots: a copy from another queue would need a semaphore; a freed slot's
+  UVs are not detected; `write_slot` is one buffer and pass a call; not run on
+  WebGPU.

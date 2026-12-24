@@ -1042,12 +1042,9 @@ impl Viewer {
     /// `LoadError` names the file either way, which is what makes the sentence
     /// worth reading.
     ///
-    /// **Empty on every frame in a browser, and on X11.** The web backend
-    /// clears [`ShellCaps::DRAG_DROP`](crcbl::shell::ShellCaps::DRAG_DROP) and
-    /// so does X11 — XDND is unimplemented there, which `docs/backlog.md`
-    /// carries as a standing gap — so no path ever reaches
-    /// [`HostedGame::dropped_file`] on either. Wayland, Win32 and AppKit all
-    /// send one.
+    /// **Empty on every frame in a browser.** The web backend clears
+    /// [`ShellCaps::DRAG_DROP`](crcbl::shell::ShellCaps::DRAG_DROP), so no path
+    /// ever reaches [`HostedGame::dropped_file`] there.
     #[cfg(not(target_arch = "wasm32"))]
     fn poll_for_dropped_files(&mut self, gpu: &mut Gpu) {
         if gpu.is_building() || self.dropped.is_empty() {
@@ -1432,8 +1429,8 @@ impl HostedGame for Viewer {
         // latched. The browser gate's focus click is that click: it coalesces
         // here and on the Linux and Windows runners, and on macOS it split
         // about one run in three, freezing the turntable a second into the run
-        // at 20.6° and 20.3° in the two failures on record. See
-        // `docs/backlog.md`. Nothing had stalled; the rule was wrong.
+        // at 20.6° and 20.3° in the two failures on record. Nothing had
+        // stalled; the rule was wrong.
         //
         // A held button reaches here on the frames it is held for, so a press
         // that becomes a drag latches on the first frame the hand moves.
@@ -1813,9 +1810,9 @@ impl DebugModule for Viewer {
         );
         // **The only thing that stops the turntable**, and the reading that tells
         // a camera someone took hold of from a page whose loop died — see the
-        // viewer's intermittent macOS stall in `docs/backlog.md`, where the
-        // angle sat frozen while the picture went on changing and nothing said
-        // which of the two it was.
+        // viewer's intermittent macOS stall, where the angle sat frozen while
+        // the picture went on changing and nothing said which of the two it
+        // was.
         out.row(
             "held",
             format_args!("{}", if self.handed_over { "on" } else { "off" }),
@@ -2207,7 +2204,7 @@ mod tests {
     /// one with a failure behind it: a press that never moves is a gesture
     /// about focus, and stopping the turntable on it stopped it for a visitor
     /// who had clicked to type. See `pointer_event`, and the browser gate's
-    /// macOS failures in `docs/backlog.md`.
+    /// macOS failures.
     #[test]
     fn the_turntable_turns_until_someone_takes_hold_and_then_never_again() {
         let (_dir, options) = model_at(&fixture::quad_glb(Vec3::ZERO), 64);
@@ -2410,7 +2407,7 @@ mod tests {
     /// read: the browser gate's macOS run reported the turntable's angle frozen
     /// while the picture went on changing, and nothing in the run said whether
     /// the camera had been handed over or the loop had died. Those want
-    /// opposite investigations — see `docs/backlog.md`.
+    /// opposite investigations.
     ///
     /// So the row is asserted against the thing it claims to report, in one
     /// run: it reads `off` while the turntable is carrying the camera, and `on`

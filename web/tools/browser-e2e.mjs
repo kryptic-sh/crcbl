@@ -3636,9 +3636,9 @@ const until = (probe, timeout = pollCeiling()) => pollUntil(probe, timeout);
  * two agree right up until they do not. On the macOS runner they stopped
  * agreeing: with the canvas blurred and the demo paused, the page delivered no
  * animation frame at all, `Runtime.evaluate` never came back, and `probe the
- * seam on macOS` died at its 20-minute cap three runs in a row — see
- * `docs/backlog.md`. A loop that is not running now makes this **fail**, with
- * the frames it did run, rather than hang.
+ * seam on macOS` died at its 20-minute cap three runs in a row. A loop that is
+ * not running now makes this **fail**, with the frames it did run, rather than
+ * hang.
  *
  * @returns {Promise<number | null>} frames run, or `null` if it never got there
  */
@@ -4759,7 +4759,7 @@ try {
   // demo that is running while the number is stuck logs many. "It never
   // changed" reads as the second and is usually the first, so the report counts
   // the lines as well as the values — see `apps/viewer`'s intermittent macOS
-  // stall in `docs/backlog.md`, which was diagnosed off exactly this number.
+  // stall, which was diagnosed off exactly this number.
   const beats = hud().length - beforeLaunch;
   // **And, where the demo reports one, whether its camera was taken hold of.**
   // A stuck number with the loop still running has two causes that want

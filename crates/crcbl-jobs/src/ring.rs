@@ -25,7 +25,6 @@
 //! and a producer that advanced it to make room would be a second writer to it
 //! — which is precisely what makes an SPSC ring cheap. A ring wanting that
 //! behaviour wants the consumer to drain more eagerly, or a mailbox instead.
-//! Recorded in `docs/backlog.md` rather than left as a surprise.
 
 use core::cell::UnsafeCell;
 use core::fmt;

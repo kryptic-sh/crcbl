@@ -6,17 +6,17 @@
 #
 # # What this is for
 #
-# `docs/backlog.md`'s "The render layer has only ever run on Vulkan and wgpu".
-# `crcbl-mtl`'s own suite covers the Metal HAL and has never constructed a
-# `ForwardRenderer`; `crcbl-vk`'s `vk_e2e/mesh.rs` covers the renderer and only
-# on Vulkan. `tests/render_e2e.rs` is the same frames on whichever backend
-# `CRCBL_GPU` names, so the renderer stops being a Vulkan-only claim.
+# The render layer had only ever run on Vulkan and wgpu. `crcbl-mtl`'s own suite
+# covers the Metal HAL and has never constructed a `ForwardRenderer`;
+# `crcbl-vk`'s `vk_e2e/mesh.rs` covers the renderer and only on Vulkan.
+# `tests/render_e2e.rs` is the same frames on whichever backend `CRCBL_GPU`
+# names, so the renderer stops being a Vulkan-only claim.
 #
 # One test per scene — cube, sprite and UI — because `sprite.slang` and
 # `ui.slang` are the two shaders that have diverged per target in this repo, and
 # before those scenes were here they were compared across targets only by the
-# vk-against-wgpu gate that went with `crcbl-wgpu`. See
-# `docs/backlog.md`'s "the four-backend compare is more scenes in `render_e2e`".
+# vk-against-wgpu gate that went with `crcbl-wgpu`. The decision is that the
+# four-backend compare is more scenes in `render_e2e`.
 #
 # # Why the backend must be named
 #

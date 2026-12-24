@@ -9,12 +9,12 @@
 //!                       inverse view-projection
 //! ```
 //!
-//! `docs/backlog.md` settled both halves of this before it was written. The
-//! **technique** is the screen-space one — Blender's overlay grid, Godot 4's
-//! editor grid and Unity's — because a grid drawn as geometry has lines whose
-//! screen width changes with zoom, so it needs a density LOD, and it either
-//! stops at its own edges or is drawn absurdly large. And the **place** is this
-//! crate rather than a sample, because every `.slang` in the workspace lives in
+//! Both halves of this were settled before it was written. The **technique** is
+//! the screen-space one — Blender's overlay grid, Godot 4's editor grid and
+//! Unity's — because a grid drawn as geometry has lines whose screen width
+//! changes with zoom, so it needs a density LOD, and it either stops at its own
+//! edges or is drawn absurdly large. And the **place** is this crate rather
+//! than a sample, because every `.slang` in the workspace lives in
 //! `crcbl-shaders` and because the depth image the grid has to be occluded by
 //! is here.
 //!

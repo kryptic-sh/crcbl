@@ -1002,7 +1002,8 @@ impl Shell for AppKitShell {
     ///   reason. This backend answers differently and says why: clearing the bit
     ///   would oblige `raw_delta: None`, which — with `abs` also `None` under
     ///   [`Locked`](PointerMode::Locked) — makes mouselook *impossible* on macOS
-    ///   rather than merely accelerated. `docs/backlog.md` carries the gap.
+    ///   rather than merely accelerated. `docs/notes/backends.md` records the
+    ///   gap.
     /// * [`TEXT_COMPOSE`](ShellCaps::TEXT_COMPOSE) — the view conforms to
     ///   `NSTextInputClient` and every key event goes through
     ///   `interpretKeyEvents:`, so a dead key composes in the input context
@@ -1057,7 +1058,7 @@ impl Shell for AppKitShell {
     ///   Wayland's `wp_viewport` buys. **The seam has no way to ask for it
     ///   yet** — nothing in [`Shell`] says "present a smaller buffer" — so
     ///   setting the bit would be a claim with no mechanism behind it and no
-    ///   test. `docs/backlog.md` carries it.
+    ///   test. `docs/notes/backends.md` records it.
     /// * [`POINTER_CONFINE`](ShellCaps::POINTER_CONFINE) — **macOS cannot
     ///   confine a pointer.** There is no `ClipCursor`, no
     ///   `XGrabPointer(confine_to)` and no `zwp_confined_pointer_v1`; the only

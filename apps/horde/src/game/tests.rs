@@ -2758,9 +2758,9 @@ fn lock_set<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
 /// **The design's `--threads 1` versus `--threads N` gate, on a whole
 /// run rather than one pass.**
 ///
-/// `docs/backlog.md` records this as the test the pool did not have because
-/// nothing was driving it: the same input script at every worker count.
-/// `--workers` is what drives it, and horde is the sim it was waiting for.
+/// This is the test the pool did not have while nothing was driving it: the
+/// same input script at every worker count. `--workers` is what drives it, and
+/// horde is the sim it was waiting for.
 ///
 /// It is a strictly stronger claim than
 /// [`steering_is_bit_identical_however_many_workers_run_it`] because it

@@ -1,7 +1,8 @@
 # Samples — records
 
 Records kept so they are not re-derived: measurements, investigations, ideas
-considered and declined, and lessons. Open work lives in `docs/backlog.md`.
+considered and declined, and lessons. Open work lives in
+[the backlog](../backlog/README.md).
 
 ## What the deleted sample plans 01, 02, 03 and 12 left behind (2026-09-24)
 
@@ -11,10 +12,11 @@ owe — exit-criterion measurements, one editor test, one debug-tools session an
 two design decisions — is in
 [soaks and harnesses](../backlog/samples-soak-and-harness-gaps.md) and
 [horde's scale](../backlog/horde-scale-gaps.md), with horde's arena-size
-decision still in `docs/backlog.md`. Each sample's gate and what it proves stay
-in the ladder table of `docs/plan/sample/00-samples-overview.md`. What follows
-is what still binds: the decisions, their reasons and, for horde, the only copy
-of its scale measurement.
+decision still open in
+[its play gaps](../backlog/samples-horde-and-asteroids-play-gaps.md). Each
+sample's gate and what it proves stay in the ladder table of
+`docs/plan/sample/00-samples-overview.md`. What follows is what still binds: the
+decisions, their reasons and, for horde, the only copy of its scale measurement.
 
 ### flappy (12): why a second game, and what it settled
 
@@ -1520,8 +1522,7 @@ Record. The one open finding this list left, whether `crcbl_ui::hud` gains a
 
 ## The debug-overlay retrofit: what was rejected, and one engine doc that is now stale
 
-Record; the finding that is not fixed is in docs/backlog.md under the same
-heading. Breakout, flappy and asteroids now contribute `DebugModule` sections
+Record. Breakout, flappy and asteroids now contribute `DebugModule` sections
 (`BoardStats`, `CourseStats`, `FieldStats`, plus `DebugModule for Audio` on
 flappy and asteroids), wired through `HostedGame::debug_sections` the way
 horde's `SceneStats` already was. What was considered and left out:
@@ -1552,7 +1553,7 @@ horde's `SceneStats` already was. What was considered and left out:
 ## `apps/lantern` is at milestone 1a: what it owes next (2026-08-14)
 
 Record; what the sample owes, and the one coverage gap the room produced, are in
-docs/backlog.md under the same heading.
+[the sample rules](../backlog/samples-golden-and-rules-gaps.md).
 
 ### Findings the first real room produced
 
@@ -1926,9 +1927,9 @@ elsewhere. Stated plainly, I did **not** read:
 - **`.github/workflows/ci.yml`** — I grepped it for the nine golden `run:` lines
   and read nothing else, so the "which gates this touches" notes are from those
   greps plus the demo lists, not from reading the workflow.
-- **`docs/backlog.md`** — 16,982 lines; I searched by symbol and by the topic
-  words the brief suggested and read six sections. An entry phrased in words I
-  did not guess would have been missed.
+- **The backlog (then one file)** — 16,982 lines; I searched by symbol and by
+  the topic words the brief suggested and read six sections. An entry phrased in
+  words I did not guess would have been missed.
   `docs/notes/{backends,browser,ci,process, rendering,simulation,tooling}.md`
   were searched by symbol only; `docs/notes/samples.md` I read in the four
   relevant sections.

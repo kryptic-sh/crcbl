@@ -71,9 +71,9 @@ fn dielectric_f0(ior: f32, specular_factor: f32, specular_color: [f32; 3]) -> [f
 /// were not applied while its factors were.
 ///
 /// The factors reach the row; a texture would be a page layer per material on
-/// two more pages, which `docs/backlog.md` carries. The count is the document's
-/// materials naming either texture, so the line says how much of the file
-/// shades with the factors alone.
+/// two more pages, which `docs/backlog/scene-gltf-import-gaps.md` carries. The
+/// count is the document's materials naming either texture, so the line says
+/// how much of the file shades with the factors alone.
 pub(super) fn warn_specular_textures(document: &gltf::Document, key: &Path) {
     let textured = document
         .materials()

@@ -25,3 +25,18 @@ None is a bug. Each is still in the tree on 2026-12-24.
   frame graph.
 - `crcbl-hal`'s hand-written list of `Command` variants is held by an exhaustive
   `match` in a test; folding it is optional.
+- `prepass_stats` is a wrapping counter nobody clears (documented).
+- `crcbl-webgpu`'s `MEMORY_*` codes are the one table not named for its enum,
+  `MemoryLocation`; `__crcbl_web_gpu_reply_pending` is exported and no shim
+  reads it.
+- The demos' `savedLabel: 'Nothing'` can be `''` (`demo.js` shows nothing for an
+  empty label); `demo-window.html` labels hud's canvas "game" and tells it about
+  audio it has none of.
+- The CI steps named "Draw a frame through ForwardRenderer" draw three scenes,
+  one of them through it.
+- `mesh_cluster.slang`'s `group_is_live` is only a range check now; removing it
+  drops a binding and renumbers the ones after.
+- `CRCBL_GPU=webgpu`'s refusal is tested through `request_open_backend`, not the
+  variable (`set_var` is unsafe; a CLI test could set it on a child).
+- `crcbl crpix` leaks sheet names to fill the `&'static str`s of its library's
+  `Options`; a lifetime there is the fix, and a breaking change.

@@ -2439,8 +2439,8 @@ mod tests {
         // picture, and `crcbl::debug_view` is one process-global value — so a
         // sibling test in this binary that has set a readout view makes every
         // comparison below come up one bit short, in the arm that happens to be
-        // running. That is the whole of the flake `docs/backlog.md` recorded as
-        // whole-workspace-only: nothing here is about settings or reloading, and
+        // running. That is the whole of the flake that showed only in a
+        // whole-workspace run: nothing here is about settings or reloading, and
         // the failure named `reflections` while the bit it lost was the
         // antialiasing one. `for_test` also puts the view back to `Shaded`,
         // which is the state these assertions are written against.

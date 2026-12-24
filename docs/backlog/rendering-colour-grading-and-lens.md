@@ -20,6 +20,12 @@
 **Depth of field, chromatic aberration, vignette and grain** follow it: each
 needs the same per-pass parameter shape. No design.
 
+**The other camera-stack passes carry no parameters** (every pass type in
+`stack.rs` but `AntialiasingPass` is field-less): the shadow atlas budget and
+cadence, bloom's strength (no setter), the froxel sample count (no setter),
+`ExposureAdaptation`, and nothing yet for AO, reflections or contact shadows. A
+serialized form is a decision per type.
+
 **Bloom.** Its Karis average is gated by the golden alone: `Scene::Bloom`'s
 emitter is smooth, so a fixture with a one-pixel firefly is what would test the
 claim. No sample golden has bloom in it (lantern takes it only through

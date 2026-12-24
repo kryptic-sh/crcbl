@@ -67,8 +67,8 @@ pub(crate) const GLB_HEADER_LEN: usize = 12;
 /// engine acts differently on "this file is corrupt" than on any other
 /// unrecoverable read, and a second error enum beside `StorageError` would make
 /// every caller of [`crate::import_gltf`] match twice. See
-/// `docs/backlog.md` for the smallest addition that would change that, and for
-/// why nothing needs it yet.
+/// `docs/backlog/scene-gltf-import-gaps.md` for the smallest addition that
+/// would change that.
 pub(crate) fn malformed(key: &Path, reason: impl fmt::Display) -> StorageError {
     StorageError::Other(format!("{}: {reason}", key.display()))
 }

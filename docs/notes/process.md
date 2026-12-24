@@ -1,7 +1,8 @@
 # Process — records
 
 Records kept so they are not re-derived: measurements, investigations, ideas
-considered and declined, and lessons. Open work lives in `docs/backlog.md`.
+considered and declined, and lessons. Open work lives in
+[the backlog](../backlog/README.md).
 
 ## What the deleted 12-testing plan left behind (2026-09-24)
 
@@ -433,8 +434,8 @@ Stated plainly. "Not reviewed" is the honest line.
   sample list in `00-overview.md` I rebuilt from `git ls-files apps/` and from
   the _filenames_ in `docs/plan/sample/`, not from those documents' contents.
   The one exception is `sample/15-shard.md`'s "second consumer" framing, which I
-  took from `docs/backlog.md`'s quotation of it and from `apps/shard`'s source
-  comments — not from the sample doc itself.
+  took from the backlog's quotation of it (then one file) and from
+  `apps/shard`'s source comments — not from the sample doc itself.
 - **I did not enumerate test suites.** For audio I read
   `crates/crcbl-audio/tests/spatial_chain.rs` and `synth.rs`'s in-crate tests;
   for netcode I noted `crates/crcbl-net/fuzz` and
@@ -463,8 +464,8 @@ Stated plainly. "Not reviewed" is the honest line.
   files.
 - **Carried forward on trust, not re-checked:** the audio plan's claim that the
   physics plan's correction requires the `libm` crate; the netcode plan's
-  assertion that WebRTC's costs are recorded in `docs/backlog.md` (I saw the RON
-  and inventory entries there, not the WebRTC one); the ROADMAP's phase markings
+  assertion that WebRTC's costs are recorded in the backlog (I saw the RON and
+  inventory entries there, not the WebRTC one); the ROADMAP's phase markings
   wherever a document says "which the ROADMAP marks done".
 - **Not audited for staleness at all** within my seven: the cue grammar's rule
   table, the latency budget table in `32-voip.md`, the coverage/mount model in
@@ -500,10 +501,10 @@ Stated plainly. "Not reviewed" is the honest line.
 - **I did not read** `docs/plan/ROADMAP.md`, any of `docs/plan/*.md` outside the
   sample directory beyond spot checks (`08-editor.md` existence, the LOD plan
   named by `simplify.rs`, `26-prediction.md`, `24-navigation.md`,
-  `20-particles.md`), or `docs/backlog.md` in full — it is very large and I read
-  only the passages my greps landed in. So an entry here may duplicate one
-  already in the backlog; the bracket transport entry is the one I checked and
-  it does duplicate, deliberately, because it needed re-verifying.
+  `20-particles.md`), or the backlog (then one file) in full — it is very large
+  and I read only the passages my greps landed in. So an entry here may
+  duplicate one already in the backlog; the bracket transport entry is the one I
+  checked and it does duplicate, deliberately, because it needed re-verifying.
 - **I did not read most app source.** For each of the fourteen shipping samples
   I read the `src/lib.rs` module header in full and spot-checked the specific
   symbols I cite (`debug_sections` in breakout and flappy, `DEFAULT_MAX_ENEMIES`
@@ -1869,11 +1870,11 @@ GAPS — reported honestly:
 
 ## Test-file names: what the rename slice left, and one rename declined
 
-Record; what is left unclaimed is in docs/backlog.md under the same heading. The
-naming slice took the testing plan's "filenames name the subject, never the
-taxonomy tier" (now _What the deleted 12-testing plan left behind_, above) and
-applied it to nine files. What it could not close, and one thing it deliberately
-did not do:
+Record; what is left unclaimed is in
+[test hygiene](../backlog/tooling-test-hygiene.md). The naming slice took the
+testing plan's "filenames name the subject, never the taxonomy tier" (now _What
+the deleted 12-testing plan left behind_, above) and applied it to nine files.
+What it could not close, and one thing it deliberately did not do:
 
 **`crates/crcbl-shell/tests/appkit_session.rs` is not renamed to `appkit_e2e.rs`
 — considered and declined.** By subject it is the macOS member of the family
@@ -2155,3 +2156,17 @@ windowed run goes through `crates/crcbl-shell/tests/sway-session.sh` or
 rather than inheriting the session's display. The one leak so far (2026-08-30)
 was a hand-run frame-limiter measurement: `--headless` never paces, so take
 `run_sandbox_paced` in `run-wayland-e2e.sh` as the shape.
+
+## Traps worth knowing
+
+- **`glam`'s `DMat3::default()` is the identity, not zero.** A derived `Default`
+  on a struct holding a glam matrix inherits it; `crcbl_scene::simplify`'s
+  quadric did, and only the hand-derived tests caught it.
+- **A push cancels the run before it** on a branch (`ci.yml`'s `concurrency`),
+  and EW pins only green commits, so push after the previous push's CI and Pages
+  runs have finished.
+- **A flat `simplify` fixture cannot assert `max_error == 0`:** flat and
+  crease-only shapes report zero while the sampled distance comes back around
+  `1.8e-15`, and a staircase reports `5.8e-7` against `1.1e-6`, both `f32`
+  position rounding. A flat fixture needs a tolerance derived from
+  `f32::EPSILON` times its extent, not a widened assertion.

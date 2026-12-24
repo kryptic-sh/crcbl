@@ -140,4 +140,4 @@ the **per-theme** part of it, because there are no themes yet.
 - Published on the Pages site; loads fast (UI-only bundle is the smallest wasm
   artifact — measure and record it). Published, and measured once: 2 720 934
   bytes, under breakout's, flappy's, asteroids' and horde's at the time
-  (`docs/backlog.md`, _`apps/hud` milestone 1: what was deliberately left out_).
+  (measured at milestone 1).

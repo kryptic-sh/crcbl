@@ -173,7 +173,7 @@ fn the_page_carries_the_hosts_mip_chain_on_every_layer() {
         PATTERN_LAYER
     );
     // One cube and one row, because a description with no mesh is not one the
-    // renderer builds — `docs/backlog.md` has the entry. Nothing here draws it.
+    // renderer builds. Nothing here draws it.
     let scene = SceneDesc {
         meshes: vec![MeshDesc {
             label: Cow::Borrowed("a cube nobody draws"),

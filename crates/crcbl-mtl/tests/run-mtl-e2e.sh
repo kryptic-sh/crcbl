@@ -152,7 +152,8 @@ export MTL_DEBUG_LAYER="${MTL_DEBUG_LAYER:-1}"
 # what a first run wants: the suite has never executed under this layer, so the
 # job now is to read what it says rather than to die on the first line of it.
 # `assert` is the stricter setting and is where this should end up once the log
-# is clean — `docs/backlog.md` carries that as the follow-up.
+# is clean — `docs/backlog/gpu-metal-leftovers.md` carries that as the
+# follow-up.
 export MTL_DEBUG_LAYER_ERROR_MODE="${MTL_DEBUG_LAYER_ERROR_MODE:-nslog}"
 export MTL_DEBUG_LAYER_WARNING_MODE="${MTL_DEBUG_LAYER_WARNING_MODE:-nslog}"
 export MTL_SHADER_VALIDATION="${MTL_SHADER_VALIDATION:-1}"

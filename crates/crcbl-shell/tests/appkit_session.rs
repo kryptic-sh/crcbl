@@ -1759,7 +1759,7 @@ mod macos {
     /// reads text and cannot be asked for `application/x-crcbl+ron`. So the
     /// cross-process claim is made about the format another application would
     /// actually read, and the RON half stays covered in-process by [`clipboard`].
-    /// `docs/backlog.md` records the difference rather than implying parity.
+    /// That is a difference, not parity.
     fn clipboard_peer(shell: &mut Box<dyn Shell>, window: WindowId) {
         const OURS: &str = "crcbl M4 — written by the shell 🎮";
         const THEIRS: &str = "crcbl M4 — written by pbcopy 🎮";

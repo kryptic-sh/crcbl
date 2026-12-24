@@ -685,9 +685,9 @@ jobs:
     # `Apple Paravirtual device`, and only some of them have one that executes:
     # `macos-14`'s `MTLCreateSystemDefaultDevice()` returns nil, while `15` and
     # `26` both run shaders. `ci.yml`'s `mtl-e2e` job carries the measurement
-    # and the run it came from, and `docs/backlog.md` the per-image output.
-    # Pinned to `15` rather than `macos-latest` so the image this gate is proven
-    # on does not change under it while it is still unproven.
+    # and the run it came from. Pinned to `15` rather than `macos-latest` so the
+    # image this gate is proven on does not change under it while it is still
+    # unproven.
     runs-on: macos-15
     # Was 20 while this job ran the probe alone; seven demo gates follow it now,
     # and the two 3D ones took over ten minutes each on the Linux runner after

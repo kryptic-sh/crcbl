@@ -4,6 +4,10 @@
 
 The Hi-Z march is built. Rung 4, ray-traced reflections, waits on P7C.
 
+**An L1 probe in a mirror is a gradient, not a room.** The fix is prefiltered
+radiance cubemaps, which need the filtered read `ssr.slang` refuses. Trigger:
+somebody looking at lantern's panel and objecting.
+
 **Planar reflections (rung 2):** a second scene draw through the camera mirrored
 in the plane, sampled by the surface; one plane a frame, flat mirrors and flat
 water only. It needs:

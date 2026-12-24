@@ -600,7 +600,7 @@ fn uniform_fog(density: f32) -> Fog {
 /// rather than assumed: flooring the density at `0.01` leaves this test green,
 /// and leaves this suite's `goldens` green too, because the darkening it
 /// produces is inside [`crcbl_golden::Tolerance::RASTERISER`] on this scene.
-/// See `docs/backlog.md`, which carries that as a coverage note.
+/// `docs/notes/rendering.md` carries that as a coverage note.
 ///
 /// What does carry the claim is the arithmetic, in three checked pieces:
 /// `crcbl_shaders::fog`'s `the_exponential_is_exactly_one_at_zero` says the
@@ -1834,8 +1834,8 @@ fn sky_camera_looking_up(projection: Projection) -> crcbl::render::Camera {
 /// scene camera looks down and sees only sky below the horizon; the second
 /// looks up and sees only sky above it. Asserting the count per camera is what
 /// stops this passing while one of the gradient's two arms is never entered —
-/// which is the gap `docs/backlog.md` recorded when the march's fallback was the
-/// only thing evaluating a sky on a GPU.
+/// which was the gap when the march's fallback was the only thing evaluating a
+/// sky on a GPU.
 #[test]
 #[ignore = "needs a real GPU; run crates/crcbl/tests/run-mesh-e2e.sh"]
 fn the_background_is_the_gradient_the_ray_through_it_sees() {

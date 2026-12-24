@@ -23,3 +23,14 @@
 - `tile_pcf`'s early-out trusts five filtered comparisons to agree exactly, so
   two rasterisers could disagree by a whole penumbra, and the five taps of
   `SHADOW_PROBE_INDEX` were never swept.
+- **The point faces are unpadded:** `tile_pcf` clamps taps half a texel inside
+  the tile, so an edge is under-filtered along the twelve cube edges. A border
+  of padding per tile is the named fix, if a seam ever shows.
+- `SHADOW_LOD_BIAS` is one constant for every cascade, and no test compares the
+  atlas itself for a DAG mesh (only the cut it selects and the colour frame).
+- The cascade fit is a sphere centred on the eye, about half as dense as a
+  frustum-fitted box; taken on purpose, since a tight fit branches on the
+  projection.
+- Sun bias: cascade 0 is measured on sundial's pavement pose. No measurement of
+  the 0.185 m over-reach at lantern's sill edge since the normal offset was
+  found, and dunes acne has no number.

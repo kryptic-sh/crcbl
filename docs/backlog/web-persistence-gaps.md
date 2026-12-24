@@ -12,3 +12,6 @@
 - The browser gate reads shard's save back after a reload, not towers', nor
   towers' save on a page's close (`pagehide` draining the write
   `HostedGame::exiting` queued).
+- **No page has run with no store** (`SaveState::Nowhere`, the screen's only way
+  to say settings will not persist): every demo installs one. A query parameter
+  the options shim reads, skipping `restoreOpfs`, would reach it.

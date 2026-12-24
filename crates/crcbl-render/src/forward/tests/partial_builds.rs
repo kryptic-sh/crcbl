@@ -22,7 +22,7 @@ const FRAMES: usize = FRAMES_IN_FLIGHT;
 /// **What this cannot see is a handle released twice.** The null backend's
 /// `destroy_*` on a dead handle does nothing and records nothing, so a double
 /// destroy, on a failure path or the success path, leaves the count where a
-/// single one would — see `docs/backlog.md`.
+/// single one would — see `docs/backlog/rendering-startup-pipelines.md`.
 ///
 /// Returns how many creations were failed, which is how many `build` makes.
 fn fails_cleanly_at_every_creation<T>(

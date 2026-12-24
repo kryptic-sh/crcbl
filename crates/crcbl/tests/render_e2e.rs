@@ -4,11 +4,11 @@
 //!
 //! # Why this exists, and why here
 //!
-//! `docs/backlog.md`'s "The render layer has only ever run on Vulkan" is the
-//! gap: the frame graph, the cull pass, draw generation, forward and tonemap
-//! execute on `crcbl-vk` (`crates/crcbl-vk/tests/vk_e2e/mesh.rs`) and on nothing
-//! else below the seam. `crcbl-mtl`'s own suite proves the *HAL* —
-//! dispatch, encoders, bindings, copies — and has never constructed a
+//! The render layer had only ever run on Vulkan, and that was the gap: the
+//! frame graph, the cull pass, draw generation, forward and tonemap execute on
+//! `crcbl-vk` (`crates/crcbl-vk/tests/vk_e2e/mesh.rs`) and on nothing else
+//! below the seam. `crcbl-mtl`'s own suite proves the *HAL* — dispatch,
+//! encoders, bindings, copies — and has never constructed a
 //! [`ForwardRenderer`]. A green `mtl e2e` is therefore not evidence about the
 //! renderer.
 //!
@@ -56,14 +56,14 @@
 //!
 //! # Why all three scenes, and why one test each
 //!
-//! `docs/backlog.md`'s "Decided: the four-backend compare is more scenes in
-//! `render_e2e`, not a new job". This file used to draw [`Scene::Cube`] alone,
-//! which exercises `mesh.slang` and `tonemap.slang`; `sprite.slang` and
-//! `ui.slang` were compared across targets only by the vk-against-wgpu gate
-//! that went with `crcbl-wgpu`. Those two
-//! shaders are precisely the ones that have diverged per target here —
-//! `SV_InstanceID` in the sprite pass, `SV_VertexID` in the mesh pool — so MSL
-//! and DXIL had no comparison at all for the code with the actual history.
+//! Decided: the four-backend compare is more scenes in `render_e2e`, not a new
+//! job. This file used to draw [`Scene::Cube`] alone, which exercises
+//! `mesh.slang` and `tonemap.slang`; `sprite.slang` and `ui.slang` were
+//! compared across targets only by the vk-against-wgpu gate that went with
+//! `crcbl-wgpu`. Those two shaders are precisely the ones that have diverged
+//! per target here — `SV_InstanceID` in the sprite pass, `SV_VertexID` in the
+//! mesh pool — so MSL and DXIL had no comparison at all for the code with the
+//! actual history.
 //!
 //! One `#[test]` per scene rather than one that loops, because the name is the
 //! failure report: a runner nobody can attach a debugger to prints the test
@@ -5724,10 +5724,9 @@ fn the_shader_and_the_rust_mirror_agree_about_the_irradiance(image: &Image) {
 /// Every other test in this suite draws **one** frame per device and compares it
 /// against a golden or against another path's single frame. A frame that is
 /// correct on its own and different from the frame before it passes all of them,
-/// which is how `docs/backlog.md`'s "lantern's window reveal flickers on the mesh
-/// path" reached a shipped tree: one face of a room drops out for a frame and
-/// comes back, with the scene frozen, and nothing in the suite looks at two
-/// frames at once.
+/// which is how lantern's window reveal flickering on the mesh path reached a
+/// shipped tree: one face of a room drops out for a frame and comes back, with
+/// the scene frozen, and nothing in the suite looks at two frames at once.
 ///
 /// **What it asserts is that there is no second frame.** The pose is fixed —
 /// `OffscreenSetup` draws at `t = 0` every time — the scene does not animate and
@@ -7279,8 +7278,7 @@ const PYRAMID_UNDERSIDE_LIT_FLOOR: f32 = 10.0;
 ///
 /// It is this scene and not [`Scene::Ao`], whose name suggests it: that camera
 /// looks into a closed trough, so every pixel of that frame is geometry and the
-/// frame holds no far plane to bleed and no silhouette to bleed across. See
-/// `docs/backlog.md`.
+/// frame holds no far plane to bleed and no silhouette to bleed across.
 fn the_clear_does_not_brighten_the_silhouette_in_front_of_it(image: &Image) {
     let rim = block_brightness(image, PYRAMID_UNDERSIDE_RIM_AT, PYRAMID_UNDERSIDE_BAND);
     let inside = block_brightness(image, PYRAMID_UNDERSIDE_INSIDE_AT, PYRAMID_UNDERSIDE_BAND);
@@ -7946,7 +7944,7 @@ const GRADIENT_MIRROR_BACKGROUND_APART: f32 = 12.0;
 /// blend of two zeroes is the same zero whichever branch runs. Removing the
 /// return and regenerating the artifacts left
 /// [`the_ssr_scene_reflects_its_pyramid_and_matches_its_golden`] at zero pixels
-/// differing, which is what put this fixture in `docs/backlog.md` as owed.
+/// differing, which is what made this fixture owed.
 ///
 /// This scene is the one that separates the branches: bands worth reflecting
 /// and no atmosphere to reflect. The plate is a near-mirror, so `sharpness_of`
@@ -8554,11 +8552,11 @@ fn predicted_sky_ambient_channel(
 ///
 /// **Shown red by sabotage** (2026-09-06, radv). `crcbl_render::forward`'s
 /// `PresentedSky::new` was changed to take `view.gradient_fit().irradiance()`
-/// in place of `view.irradiance()` — the swap `docs/backlog.md` recorded
-/// passing every suite in the tree — and this reported `the band at (173, 96)
-/// measures 94.00 on red and the host's own SkyView::irradiance predicts 62.73,
-/// a miss of 31.27 level(s) against a budget of 1`. Restored, and the re-run
-/// agreed to 0.27 levels.
+/// in place of `view.irradiance()` — the swap that once passed every suite in
+/// the tree — and this reported `the band at (173, 96) measures 94.00 on red
+/// and the host's own SkyView::irradiance predicts 62.73, a miss of 31.27
+/// level(s) against a budget of 1`. Restored, and the re-run agreed to 0.27
+/// levels.
 #[test]
 #[ignore = "needs a real GPU and a backend pin; run tests/run-render-e2e.sh"]
 fn an_atmospheres_ambient_rows_light_a_floor() {

@@ -11,6 +11,9 @@ The exit criteria are [their own item](viewer-exit-criteria.md).
   walk); a `Vec<SkinRange>` is allocated per frame.
 - **No node or mesh tree and no per-material or per-texture list:** the `I`
   panel shows totals. Audit `crcbl-ui` before adding widgets.
+- **The skeleton overlay projects each joint by hand** (`anim.rs`, UI-space
+  polylines), so a joint behind the mesh draws in front; `DebugDraw::line` would
+  remove the copy and depth-test it.
 - **Grid floor:** its pixels are checked on Vulkan only and no golden turns it
   on; the browser demo draws it unread, and Metal has not run it.
 - **Exposure slider:** no keyboard of its own, and its groove is flat

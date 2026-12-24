@@ -25,3 +25,6 @@
 - **The renderer's `NO_REFLECTION` clear has no pixel observer:** clearing the
   reflectivity attachment to zero passed `run-render-e2e.sh`. A counter of
   marches started would see it.
+- **`ssr_blur.slang`'s roughness weight is unmeasured:** no fixture puts a
+  mirror beside a rough surface at one depth. A mirror strip in lantern's brass
+  block, or its panel on the floor, would give it one.

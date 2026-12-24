@@ -408,9 +408,8 @@ AppKit's event dispatch).
   backticked full path. A bare "in `shell.rs`" that becomes wrong passes. Paths
   to the six files are named in `crates/crcbl/src/engine.rs`, `docs/notes/`
   (`backends.md`, `browser.md`, `simulation.md`), `docs/plan/54-android.md`,
-  `docs/backlog.md`, `web/README.md`, `web/engine/shell.js`,
-  `web/run-browser-e2e.sh`, `web/tools/browser-e2e.mjs`, and in this plan and
-  the frame.
+  `web/README.md`, `web/engine/shell.js`, `web/run-browser-e2e.sh`,
+  `web/tools/browser-e2e.mjs`, and in this plan and the frame.
 - **Other targets.** A missing import under a Windows, macOS or `wasm32` `cfg`
   does not fail a Linux run.
 - **Log targets** gain a segment. A filter on the parent module still matches,

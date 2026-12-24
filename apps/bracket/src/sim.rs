@@ -18,9 +18,10 @@
 //! precision anything here prints, and are not promised the same bytes.
 //! Nothing compares this sample's output across platforms: the browser gate
 //! reads that `error:` is a number and that matches are being played, and every
-//! assertion in this crate is a bound rather than a value. `docs/backlog.md`
-//! carries the workspace decision under "Cross-target determinism: the CPU side
-//! takes `libm`"; bracket is not one of the crates it names.
+//! assertion in this crate is a bound rather than a value.
+//! `docs/notes/simulation.md` carries the workspace decision under
+//! "Cross-target determinism: the CPU side takes `libm`"; bracket is not one of
+//! the crates it names.
 
 use crcbl::core::rand::{hash_unit, salt};
 

@@ -1,7 +1,8 @@
 # Backends — records
 
 Records kept so they are not re-derived: measurements, investigations, ideas
-considered and declined, and lessons. Open work lives in `docs/backlog.md`.
+considered and declined, and lessons. Open work lives in
+[the backlog](../backlog/README.md).
 
 ## What the deleted 15-windowing plan left behind (2026-09-24)
 
@@ -227,8 +228,8 @@ four-layer effect resolution (`crcbl_render::EffectRequest::resolve`,
 (`crcbl::settings::presets`). `TIER_A`, `TIER_B` and `RendererTier` are gone.
 What it left open is in
 [quality settings](../backlog/rendering-quality-preset-rows.md) and, for the
-camera stack's pass parameters, under _What the camera-stack slice left_ in
-`docs/backlog.md`.
+camera stack's pass parameters, in
+[colour grading and lens](../backlog/rendering-colour-grading-and-lens.md).
 
 Code cites the plan as "topic 39", "topic 39's rule", "topic 39's order" and the
 like. Those resolve here:
@@ -360,9 +361,10 @@ The rules, each with its _why_:
   drift undetectably. Do not revisit without a Metal compiler that runs off
   macOS or a differential gate on real Apple hardware.
 - **Every selector value is executed by something.** A path no device in CI
-  selects compiles and never runs; name it in `docs/backlog.md` as a coverage
-  gap. Subtraction is the mechanism when no local adapter selects the lesser
-  path: `crates/crcbl-vk/tests/vk_e2e/draw_gen.rs` opens a device without
+  selects compiles and never runs; name it in
+  [the backlog](../backlog/README.md) as a coverage gap. Subtraction is the
+  mechanism when no local adapter selects the lesser path:
+  `crates/crcbl-vk/tests/vk_e2e/draw_gen.rs` opens a device without
   `DRAW_INDIRECT_COUNT` or without `MESH_SHADER` and asserts it is on the
   intended path before comparing frames. **`required` must be shown to fail**
   against the null backend, and **goldens are per
@@ -832,7 +834,8 @@ earlier session's token could redeem a new call; a re-join made a second `Lobby`
 owner (now `AlreadyInLobby`); `EndReason::from_code` overflowed near `i32::MIN`;
 `Voice::decompress` grew to any size a remote packet named; and
 `crcbl_net::conformance` passed a transport that never returned reliable
-messages. What it recorded and did not fix is in the backlog entry.
+messages. What it recorded and did not fix is in
+[the Steam review findings](../backlog/steam-review-findings.md).
 
 ## What the deleted 01-foundations plan left behind (2026-09-24)
 
@@ -1056,7 +1059,8 @@ cross-target clippy pass.
 
 Half (1) of "Metal's debug layer warns on every bind, and the mesh suite pays
 for it", built 2026-09-06. The other half — the "unused binding" class, which is
-a bind-layout question — is untouched and stays in `docs/backlog.md`.
+a bind-layout question, is answered by the reflection this section describes;
+what is left is in [Metal leftovers](../backlog/gpu-metal-leftovers.md).
 
 **What is in the tree now.** `crates/crcbl-mtl/src/bind_cache.rs` is a plain
 Rust mirror of one encoder's argument tables: a `Stage` (vertex, fragment,
@@ -3871,10 +3875,17 @@ test that raises it, and that test passed.
 
 ## Bindless is a Vulkan-only path now, so what does P7 owe?
 
-Decision record; the decision is in docs/backlog.md. **Option A — implement
-`BindingModel::Bindless` as a second, Vulkan-only path.** Selected by
-`caps.binding_model()`, so a WebGPU run keeps `ArrayPages`. Cost: a descriptor
-array with a runtime bound, `BindingFlags::VARIABLE_COUNT` and
+Decision record. **Decided 2026-09-06: option C**, below: several pages bucketed
+by size class. Measure the classes first, then set the bucket count from that
+number. `BindingModel::Bindless` stays a seam capability with no renderer path,
+since the browser could never take it; the long-term answer to "any texture" is
+sparse virtual texturing (a page cache and an indirection table), recorded and
+not scheduled. Unbuilt:
+[material pages](../backlog/rendering-material-pages-gaps.md).
+
+**Option A — implement `BindingModel::Bindless` as a second, Vulkan-only path.**
+Selected by `caps.binding_model()`, so a WebGPU run keeps `ArrayPages`. Cost: a
+descriptor array with a runtime bound, `BindingFlags::VARIABLE_COUNT` and
 `BindGroupDesc::variable_count` used for the first time, a per-material index
 that is a descriptor slot rather than a layer, a second `mesh.slang` arm, and
 two paths that must render the same frame — a new cross-path observable on top
@@ -3915,12 +3926,11 @@ stable.
 
 ## The host-visible-write rule has now cost two devices, and the seam could enforce it
 
-Record; what is left is in docs/backlog.md under the same heading. `crcbl-dx12`
-refuses a shader-written binding that names a host-visible buffer — D3D12's
-upload and readback heaps refuse `ALLOW_UNORDERED_ACCESS` at creation, so there
-is no UAV of one. The refusal is correct and its message is excellent. It has
-now caught the same mistake **twice**: the draw-generation counters, and the LOD
-hysteresis state.
+Record. `crcbl-dx12` refuses a shader-written binding that names a host-visible
+buffer — D3D12's upload and readback heaps refuse `ALLOW_UNORDERED_ACCESS` at
+creation, so there is no UAV of one. The refusal is correct and its message is
+excellent. It has now caught the same mistake **twice**: the draw-generation
+counters, and the LOD hysteresis state.
 
 **Done.** `NullDevice` refuses a `read_only: false` entry naming a mappable
 buffer at `create_bind_group` and `update_bind_group`, and `MemoryLocation`
@@ -3958,7 +3968,8 @@ checked and how; there is nothing owed.
 
 ## The command stream's contract, read from the other side
 
-Record; the `MEMORY_*` naming is in `docs/backlog.md` under this heading.
+Record; the `MEMORY_*` naming is in
+[the cleanup list](../backlog/cleanup-review-low-findings.md).
 
 `crates/crcbl-webgpu` encodes the browser command stream and
 `web/engine/gpu-stream.js` decodes it. Writing the second implementation against
@@ -3992,7 +4003,8 @@ the two tables start being edited in separate sessions.
 
 ## `webgpu` is a refusal on native, and the browser's only backend
 
-Record; the two coverage gaps are in `docs/backlog.md` under this heading.
+Record; the one coverage gap left, the environment-variable path, is in
+[the cleanup list](../backlog/cleanup-review-low-findings.md).
 
 `crcbl::backend::REGISTRY`'s `GpuBackend::WebGpu` entry returns
 `WEBGPU_NOT_IMPLEMENTED` on native. On `wasm32` it does not: its `open` starts a
@@ -4019,8 +4031,9 @@ nothing fails if they lag.
 
 ## The adapter reply is not filtered, though the mapping is now gated
 
-Record; the unfiltered `Instance::adapters`, the probe gate's better fix and the
-corroboration gaps are in `docs/backlog.md` under this heading.
+Record; the unfiltered `Instance::adapters` is in
+[the WebGPU seam gaps](../backlog/web-webgpu-seam-gaps.md) and the probe gate's
+better fix in [the web gate coverage](../backlog/web-demo-gate-coverage.md).
 
 `web/engine/gpu-replay.js` maps a browser's `adapter.features` onto
 `crcbl_hal::Features` and reports what the browser said. Two different things
@@ -4179,9 +4192,10 @@ device without `timestamp-query` — which shows the machinery works in general
 while saying nothing about AI's copy of it. If a runner ever loses the feature,
 this is the entry that says the path was never proven.
 
-## DECISION NEEDED — the seam does not say whether an acquire is exclusive
+## An acquire is not exclusive, and the seam does not say so yet
 
-Decision record; the decision is in docs/backlog.md.
+Decision record. **Decided 2026-09-06: an acquire is not exclusive**; unbuilt,
+in [the seam decisions](../backlog/gpu-seam-decided-checks.md).
 
 Found while fixing dx12's missing acquire tracking; not a dx12 bug, and not
 something to fix on one backend alone.
@@ -4193,15 +4207,14 @@ something to fix on one backend alone.
   refused it was `crcbl-wgpu`**
   (`"acquire_next_frame with a frame already acquired; present it first"`),
   deleted 2026-08-21 — so the divergence that raised this question is gone and
-  every surviving backend now accepts the call. The question it raised is still
-  open, and making them refuse would turn dx12's own e2e job red today: the
-  windowed loop in `crcbl-dx12/src/swapchain.rs` acquires and then calls
-  `draw_and_present`, which acquires again before presenting. Decide what the
-  seam means before adding it to `hal_seam_e2e.rs`.
+  every surviving backend now accepts the call. Making them refuse would turn
+  dx12's own e2e job red: the windowed loop in `crcbl-dx12/src/swapchain.rs`
+  acquires and then calls `draw_and_present`, which acquires again before
+  presenting.
 
-The suite that would hold every native backend to an answer already exists
+The suite that holds every native backend to the answer already exists
 (`crates/crcbl/tests/hal_seam_e2e.rs`, run by CI on WARP, lavapipe and Metal),
-so this is a decision rather than infrastructure.
+so what is owed is a case in it rather than infrastructure.
 
 **The question is answered: accepting a second acquire is right, and refusing it
 would have been stricter than every API underneath.** Vulkan permits more than
@@ -4257,8 +4270,10 @@ slice deliberately did not do.
 
 ## Decision: should `crcbl-webgpu`'s encoder see device state? (2026-08-24)
 
-Decision record; the decision is in docs/backlog.md. The 2026-08-30 answer
-recorded here was superseded on 2026-09-06 by option B.
+Decision record. **Decided 2026-09-06: option B**, a handle on the device's
+tables for the encoder; unbuilt, in
+[the WebGPU seam gaps](../backlog/web-webgpu-seam-gaps.md). It superseded the
+2026-08-30 answer below.
 
 **DECIDED 2026-08-30 — option A, leave it:** the browser validates the range and
 the offsets itself; the seam's asterisk stays recorded here.

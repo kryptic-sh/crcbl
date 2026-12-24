@@ -27,7 +27,27 @@
   accept a multisampled image that is not 2D.
   `an_image_of_an_impossible_shape_is_refused` runs only the two rules they
   share with the seam on every backend; consolidating is one slice per deferred
-  backend ([the notes](../notes/backends.md)).
+  backend ([the notes](../notes/backends.md)). Their `create_sampler` floors are
+  `anisotropy < 1.0`, which a NaN passes, and their view creation clamps an
+  over-long mip or layer count the seam refuses (refusing is right; delete both
+  `resolve_count`s).
+- `crcbl-dx12` bounds no binding against `max_uniform_buffer_range` or
+  `max_storage_buffer_range` (null, vk and webgpu check it, and test it). No
+  seam-suite case binds past either limit, so nothing asks D3D12.
+- **Swapchain obligations on one backend:** the surface's deferred driver object
+  is tested only on Vulkan (`crcbl-mtl` argues it has none); no D3D12 test asks
+  past the 2D ceiling for the clamp-and-report; and nothing asserts that the
+  recorded render area is `AcquiredFrame::extent` (the null backend's
+  `clamp_acquired_extent_to` is ready for it).
+- `SampledImage` cannot say an integer texture or a multisampled source
+  (`SampleType`'s doc); no consumer asks.
+- Nothing below the seam checks a bind-group layout's stage visibility against
+  the shader bound to it; a Vulkan validation run or a browser does.
+- `crcbl-vk` has no unit test of `ImageViewDesc::check` at its own call site.
+- **Never audited:** the obligations in the `Limits` field docs, the
+  resource-state rules of `command.rs` (enforceable only at `finish`),
+  `shader.rs`' stage rules, `pipeline.rs`' push-constant and target-format
+  rules, and how the WebGPU encoder and replayer split enforcement.
 - `crcbl-vk`'s refusal of a mesh pipeline on a device without `MESH_SHADER` is
   run on no device: the seam suite leaves `MeshShading` unexercised.
 - The null surface's `current_extent` is always `None`. The engine only logs a

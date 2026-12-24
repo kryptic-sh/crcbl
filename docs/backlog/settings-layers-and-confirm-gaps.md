@@ -21,3 +21,9 @@ decisions.
   `other`, `get` refuses it and `set k "[1, 2]"` stores a string. Reading needs
   dynamic keys in the CLI's `Json`; writing needs a decided spelling.
 - The default config path on Windows and macOS is exercised only by CI.
+- No test relaunches `apps/options` against a platform config directory: its
+  restart tests run over a scratch profile, so only a hand run twice has checked
+  the platform path.
+- **"Every key" is not enumerated end to end:** nothing sets each `Read` key of
+  `catalogue()` through `crcbl settings`, dumps the file and checks the `Named`
+  ones are refused.

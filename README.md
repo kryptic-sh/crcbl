@@ -101,8 +101,7 @@ What is not:
   and from the shelf of Khronos CC0 models on its `ESC` panel.
 
 `docs/plan/ROADMAP.md` is the canonical build order and carries a fuller status;
-`docs/backlog/README.md` lists what was raised and not finished;
-`docs/backlog.md` holds what has not been moved there.
+`docs/backlog/README.md` lists what was raised and not finished.
 
 ## Try it
 
@@ -327,7 +326,6 @@ apps/                   the samples
 web/                    the demo site and its hand-written ES modules
 docs/plan/              the design docs and the canonical roadmap
 docs/backlog/           what was raised and not finished: owed work, gaps, decisions
-docs/backlog.md         the part of it not yet moved into docs/backlog/
 docs/notes/             records kept so they are not re-derived, by topic
 ```
 

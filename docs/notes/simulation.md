@@ -1,7 +1,8 @@
 # Simulation — records
 
 Records kept so they are not re-derived: measurements, investigations, ideas
-considered and declined, and lessons. Open work lives in `docs/backlog.md`.
+considered and declined, and lessons. Open work lives in
+[the backlog](../backlog/README.md).
 
 ### Cross-target determinism: the CPU side takes `libm` (2026-08-27, decided 2026-09-06)
 
@@ -967,17 +968,17 @@ Record; stage 5 designed `crcbl-phys`, the from-scratch physics pillar, for
 galaxy-scale worlds, simulator-grade dynamics and continuous collision. Built
 from it: L0's queries (`cast_ray`, sweeps, `overlap_sphere` and `QueryFilter`;
 the overlaps answer `OverlapHit`s — depth, normal, point and part — since
-2026-10-05, decisions in `docs/backlog.md`), trigger volumes and
-`CharacterController`; L1's force providers (`forces.rs`, `AtmosphericDrag` in
-`atmosphere.rs`), `SemiImplicitEuler`, the analytic Kepler `propagate`
-(`orbit.rs`) and the `Frames` hierarchy with sphere-of-influence crossings;
-continuous collision for spheres and capsules, and the bullet flag; `WorldPos`
-in `crcbl-core`; the `WindQuery` seam (`wind.rs`); rotation with an inertia
-tensor (`mass.rs`); the static `TriangleMesh` with its BVH midphase; and
-`crcbl_core::trig` with `crates/crcbl-phys/clippy.toml`'s deny. The contact
-solver section below built L2 and L3 through its rung 5. `apps/orbit` flies the
-L1 row, `apps/towers` the trigger and swept-bolt slice, and `apps/puppet` and
-`apps/breach` walk the controller over steps and slopes.
+2026-10-05, below), trigger volumes and `CharacterController`; L1's force
+providers (`forces.rs`, `AtmosphericDrag` in `atmosphere.rs`),
+`SemiImplicitEuler`, the analytic Kepler `propagate` (`orbit.rs`) and the
+`Frames` hierarchy with sphere-of-influence crossings; continuous collision for
+spheres and capsules, and the bullet flag; `WorldPos` in `crcbl-core`; the
+`WindQuery` seam (`wind.rs`); rotation with an inertia tensor (`mass.rs`); the
+static `TriangleMesh` with its BVH midphase; and `crcbl_core::trig` with
+`crates/crcbl-phys/clippy.toml`'s deny. The contact solver section below built
+L2 and L3 through its rung 5. `apps/orbit` flies the L1 row, `apps/towers` the
+trigger and swept-bolt slice, and `apps/puppet` and `apps/breach` walk the
+controller over steps and slopes.
 
 What it left unbuilt is in the backlog: bubbles, heightfields, design-speed
 bullets, substeps and `crcbl sim` in

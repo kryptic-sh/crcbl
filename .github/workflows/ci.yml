@@ -703,11 +703,11 @@ jobs:
       - name: Every sample that opens a window is run by the windowed gate
         run: ./tools/check-windowed-samples.sh
 
-      # `docs/backlog.md` is the working record and its worth is that an entry
-      # can be acted on months later. A moved file breaks that silently: the
-      # reader greps the cited path, finds nothing, and concludes the work was
-      # deleted rather than relocated. Prettier reads the file as prose and no
-      # test opens it, so nothing else would notice.
+      # `docs/backlog/` is the working record and its worth is that an item can
+      # be acted on months later. A moved file breaks that silently: the reader
+      # greps the cited path, finds nothing, and concludes the work was deleted
+      # rather than relocated. Prettier reads the file as prose and no test
+      # opens it, so nothing else would notice.
       - name: The docs cite paths that exist
         run: ./tools/check-doc-citations.sh
 
@@ -2700,8 +2700,8 @@ jobs:
       # frame holds: on this lavapipe build and SDK, with validation and sync
       # validation on, both suites stayed green and the golden comparisons
       # printed identical statistics with and without it. The measurements are
-      # in `docs/backlog.md`. The Linux legs keep Mesa's shader cache and do not
-      # need this.
+      # in `docs/notes/ci.md`. The Linux legs keep Mesa's shader cache and do
+      # not need this.
       GALLIVM_PERF: nopt
     steps:
       - uses: actions/checkout@v7
@@ -3069,10 +3069,9 @@ jobs:
     # the whole job measured 6 minutes 19 seconds on its first run. The suites
     # have grown since: on 2026-09-28 the mesh step took 911 s, the render step
     # 886 s and the forward step 364 s, the job 31 to 42 minutes, and one run on
-    # main crossed the old 45-minute cap. What the layer still reports, and what
-    # would let the mode move to `assert`, is in `docs/backlog.md` under
-    # "Metal's debug layer warns on every bind, and the mesh suite pays for it";
-    # the growth itself is in `docs/backlog/ci-speed.md`.
+    # main crossed the old 45-minute cap. The render, forward and mesh steps now
+    # run the layer on `assert`; `docs/backlog/gpu-metal-leftovers.md` covers
+    # the steps still on `nslog`, and `docs/backlog/ci-speed.md` the growth.
     #
     # **The forward-pass and lit-mesh suites run in `mtl-e2e-mesh`, beside this
     # job rather than after it.** Together this job was the run's critical path
@@ -3137,9 +3136,8 @@ jobs:
       # `crates/crcbl/tests/render_e2e.rs` draws one frame of each of the cube,
       # sprite and UI scenes and compares them against the goldens the `vk e2e`
       # job re-derives on lavapipe. It is what put the render layer on a second
-      # backend — the question `docs/backlog.md` now records as settled — and the
-      # sprite and UI frames are the first time `sprite.slang` and `ui.slang` are
-      # compared against anything on MSL at all.
+      # backend — and the sprite and UI frames are the first time `sprite.slang`
+      # and `ui.slang` are compared against anything on MSL at all.
       #
       # **It ran once before, on `878f582`, and hung** — every draw this backend
       # recorded did, because `bind_graphics_pipeline` passed nil to

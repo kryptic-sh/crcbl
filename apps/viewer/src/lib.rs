@@ -38,9 +38,8 @@
 //! *that* one reloads. A path that will not load keeps the document on screen
 //! and logs the loader's own sentence, where a bad path on the command line
 //! exits — after a drop there is something on screen to keep. See [`app`].
-//! **Wayland, Win32 and AppKit only**: X11 raises no drop event at all,
-//! because XDND is unimplemented in `crcbl-shell` — `docs/backlog.md` carries
-//! that as a standing gap.
+//! Native builds hear the drop from the shell; in a browser the page hands the
+//! file over (`web.rs`).
 //!
 //! **And it plays the document's animation.** A file's first skin and first
 //! clip are converted into what [`crcbl::anim`] poses — the conversion is this

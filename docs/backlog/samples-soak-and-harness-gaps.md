@@ -29,6 +29,7 @@ Breakout's and asteroids' plans are deleted; their rules are in
   no sample without a simulated tick count is expected.
 - No device clamps a lantern effect, so the pause menu's `unavailable` row is
   covered by a constructed device set only.
+- Hud's page was never looked at at a real size (not checked since 2026-09-24).
 - **The windowed sample gate** (`run-samples-windowed.sh`) runs vk under Xvfb
   once: no fullscreen or F11, no window manager, no null backend, and none of
   the viewer's features. Nobody has looked at a scaffolded game's window (not

@@ -2259,8 +2259,8 @@ impl PhysicsWorld {
     /// **For diagnostics, not for the frame path.** It forces the lazy rebuild
     /// if the tree is dirty, and the two shape diagnostics walk the whole tree
     /// — `O(n)` — so this is what a teleport rule's cost/benefit is argued
-    /// from, the way `docs/backlog.md`'s "A consumer cannot see the cost it is
-    /// being asked to avoid" asked for, and nothing a hot loop should call.
+    /// from, for a consumer that has to see the cost it is being asked to
+    /// avoid, and nothing a hot loop should call.
     ///
     /// The forced rebuild is counted: call this on a dirty tree and the
     /// [`rebuilds`](BroadphaseStats::rebuilds) it returns includes that one.

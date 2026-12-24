@@ -525,10 +525,10 @@ The frame's checks. In this area as well:
 
 Left alone: the files marked "leave", the functions marked "leave", and the
 repeats listed as left. Also `sandbox`'s own flag parser, which takes no
-`--exec` or `--set`: `docs/backlog.md` records that as deliberate. And `flappy`,
-`shard` and `orbit` keep their `Intent` and its bytes in `game.rs`: each file is
-under the limit, and a demo's input bytes are read with the tick that consumes
-them.
+`--exec` or `--set` (`docs/backlog/settings-layers-and-confirm-gaps.md`). And
+`flappy`, `shard` and `orbit` keep their `Intent` and its bytes in `game.rs`:
+each file is under the limit, and a demo's input bytes are read with the tick
+that consumes them.
 
 1. **`breach` and `shard` hold the same `draw_ghost`, `to_drag` and
    `from_drag`** for their inventory panels. Move them to `crcbl`, behind the

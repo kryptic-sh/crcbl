@@ -29,6 +29,10 @@ Builds on `gltf_check`'s accessor rules, the integer `TEXCOORD_0` and
   Embedded" export. Decided 2026-09-06: the `base64` crate, with the decoded
   length bounded before allocation. P1.
 - Sparse accessors and `KHR_texture_transform`.
+- `gltf` 1.4.1 panics on some malformed input, which `gltf_check` works around;
+  not reported upstream (details in its module docs).
+- A corrupt file is `StorageError::Other`, so no caller can tell it from an IO
+  failure; a `Malformed` variant waits for one that branches.
 - `JOINTS_1`/`WEIGHTS_1` are not read and not warned about; morph targets are
   dropped while their weight curves are read.
 - One square page holds every base-colour image, so many large textures cost

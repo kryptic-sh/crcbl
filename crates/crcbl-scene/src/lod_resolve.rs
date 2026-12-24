@@ -62,7 +62,8 @@
 //! each group to roughly half its triangles, so the halvings the default ratios
 //! spell out are what the structure does by construction, and level `k` of the
 //! DAG is the level ratio `2^-k` names. There is nothing here for a per-asset
-//! ratio to override, and no sidecar is read — see `docs/backlog.md`.
+//! ratio to override, and no sidecar is read — see
+//! `docs/backlog/assets-registry-and-ids.md`.
 //!
 //! # This is resolution and nothing else
 //!

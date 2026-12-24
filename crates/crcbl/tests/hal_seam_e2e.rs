@@ -2198,7 +2198,8 @@ fn a_second_copy_into_the_same_bytes_lands_after_the_first() {
 /// otherwise reach a driver unexamined, but `crcbl-mtl` and `crcbl-dx12` spell
 /// their floor `anisotropy < 1.0` — which is false for NaN — so they still pass
 /// one through. Asserting it here would fail on Windows and macOS for a gap on
-/// backends nobody is working on; `docs/backlog.md` carries it instead.
+/// backends nobody is working on; `docs/backlog/gpu-seam-coverage-gaps.md`
+/// carries it instead.
 #[test]
 #[ignore = "needs a real GPU and a backend pin; run tests/run-hal-seam-e2e.sh"]
 fn a_sampler_below_the_anisotropy_floor_is_refused() {

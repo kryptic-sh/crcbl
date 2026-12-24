@@ -590,7 +590,7 @@ pub struct ImageViewDesc<'a> {
     /// Reinterpretation is therefore a **capability this seam does not offer**,
     /// not a thing that quietly works in some places. Offering it means
     /// creating images typeless on D3D12 and with the view-format usage on
-    /// Metal, and paying for both — `docs/backlog.md` carries what that costs.
+    /// Metal, and paying for both.
     pub format: Format,
     /// Subrange covered.
     ///

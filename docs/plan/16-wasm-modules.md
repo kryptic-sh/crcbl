@@ -6,8 +6,7 @@
 > stands is the **static binding**: `crcbl_ecs::game_module::GameModule` is the
 > game API every sample implements, and the browser build needs no runtime
 > because the browser is one. Everything below is the design as it was settled,
-> kept for when this is reopened; `docs/plan/ROADMAP.md`'s P6A row and
-> `docs/backlog.md`'s "DEFERRED — P6A" entry point here.
+> kept for when this is reopened; `docs/plan/ROADMAP.md`'s P6A row points here.
 
 Game logic lives in **modules**: wasm binaries loaded by the engine host,
 talking through a flat FFI over linear memory. Any language that compiles to

@@ -33,6 +33,18 @@ Re-run only the failed job; treat a second failure on the same commit as real.
 - **The editor's `random_histories_walk_back_through_every_state`** can pass
   nextest's limit on a loaded machine; a fresh proptest seed and the disk set
   its time (20 to 190 s).
+- **A primitive shaded black on Windows lavapipe**
+  (`depth_probe::reversed_z_puts_the_nearer_surface_in_front_and_standard_z_would_not`):
+  five failures from 2026-08-12 to 08-14 (`e8d3dab` to `bfc270c`). The near quad
+  won the depth test and shaded to the clear colour. The test runs on that job
+  again since 2026-08-20 and passed on 2026-12-23; `GALLIVM_PERF: nopt` since
+  2026-09-22 changes what a quiet spell means. A recurrence wants the depth
+  attachment read back (needs `TRANSFER_SRC` on `scene_depth`).
+- **The vk render goldens faulted with `0xc0000005`** in 7 and then 19 tests at
+  the default thread count on an RX 7900 XTX (2026-09-24), with validation
+  errors about a command pool still in use; each passed alone and the suite at
+  `--test-threads 2`. Unattributed; command-pool reuse changed since
+  (`32d7140a`) and it was not re-run (not checked since 2026-09-24).
 - **Pages:** the finger-typed console on breakout (runs 36071089453,
   37409100181), tumble's heartbeat falling short of the check tick (runs
   36075292483, 37614793414, 38443118752, 38795753186; 37614793414's artifact

@@ -41,7 +41,8 @@
 //! [`set_tonemap_curve`] — and each of those takes a type that belongs to the
 //! pass rather than to this file. Giving a pass a parameter here means giving
 //! that type a serialized form and one owner, which is a slice of its own;
-//! `docs/backlog.md` lists which passes are waiting for one.
+//! `docs/backlog/rendering-colour-grading-and-lens.md` lists which passes are
+//! waiting for one.
 //!
 //! [`AntialiasingPass`] is the exception because the thing it names is not a
 //! pass but a **slot**. [`Antialiasing`] holds the argument: there is one

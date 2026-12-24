@@ -1,12 +1,11 @@
 # Stage 9 — Metal + DX12 Backends
 
 > **D3D12 resumed for defects, 2026-09-22.** The owner's goal of fixing every
-> Windows item in `docs/backlog.md` lifts the hold below for `crcbl-dx12` on a
-> Windows desktop with a real GPU (an RX 7900 XTX): its first fixes were a
-> missing UAV barrier between dependent storage passes and a root argument set
-> before any root signature, both invisible on WARP. The capability-row
-> bookkeeping still lists the backend as deferred until its rows are closed.
-> Metal stays deferred.
+> Windows item in the backlog lifts the hold below for `crcbl-dx12` on a Windows
+> desktop with a real GPU (an RX 7900 XTX): its first fixes were a missing UAV
+> barrier between dependent storage passes and a root argument set before any
+> root signature, both invisible on WARP. The capability-row bookkeeping still
+> lists the backend as deferred until its rows are closed. Metal stays deferred.
 >
 > **DEFERRED, 2026-08-21.** Work on both backends is stopped for now by the
 > owner's decision. Neither crate is deleted and neither CI job is removed —
@@ -186,8 +185,8 @@ The wider matrix this belongs to: Vulkan for Windows, Linux and Android; Metal
 for macOS and iOS; DX12 as the second Windows path, for the reasons the
 2026-07-27 correction already gives (the Xbox door and first-class Windows GPU
 debugging — **not** old-iGPU coverage). An OpenGL/GLES backend was considered
-and declined in the same pass; `docs/backlog.md` carries that entry and its
-reasons.
+and declined in the same pass; `docs/notes/backends.md` carries that entry and
+its reasons.
 
 ### Why, and what it costs
 

@@ -16,5 +16,9 @@ derive the seam edges and pass them to `simplify_with_locked_edges` (smaller,
 but freezes them). Golden meshes for the result, and the quadric extended over
 attributes if position error proves too coarse.
 
+`simplify` also compares vertices by index, so coincident duplicates read as two
+surfaces whose edges are borders and locked; and no test or benchmark runs it on
+an authored asset (the `lod gen` CLI tests import synthetic grids).
+
 Waiting on it: quarry's seam review and its one skinned prop (in the DAG, posed,
 drawn on every `GeometryPath` with a golden each).

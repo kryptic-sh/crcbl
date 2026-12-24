@@ -34,3 +34,5 @@
   decision of its own.
 - **Logging** renders an accepted record once for the console ring and again for
   the sink.
+- Horde's `SceneStats` asks `batch_count` for the batching
+  `SpriteRenderer::begin_frame` then redoes.

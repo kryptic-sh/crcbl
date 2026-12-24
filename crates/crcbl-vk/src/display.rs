@@ -16,12 +16,12 @@
 //! are different mechanisms for one fact, which is what lets a test hold one
 //! against the other.
 //!
-//! # Wayland and X11: not built
+//! # Wayland and X11: the compositor's DRM device
 //!
-//! There is no Win32 window off Windows — `create_surface` refuses one without
-//! `VK_KHR_win32_surface`, which no loader there offers — so the window
-//! systems that exist there answer `None` and the caller ranks by its power
-//! preference. `docs/backlog.md` names the mechanism each would need.
+//! Not this module: the surface records the main device the compositor or the
+//! X server names, and the adapter holding that DRM node is the answer (see
+//! `crcbl_vk::Instance`). What is not read there is in
+//! `docs/backlog/adapter-choice-gaps.md`.
 
 #[cfg(target_os = "windows")]
 mod win32 {

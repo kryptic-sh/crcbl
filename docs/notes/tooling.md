@@ -1,7 +1,8 @@
 # Tooling — records
 
 Records kept so they are not re-derived: measurements, investigations, ideas
-considered and declined, and lessons. Open work lives in `docs/backlog.md`.
+considered and declined, and lessons. Open work lives in
+[the backlog](../backlog/README.md).
 
 ## What the deleted 06-assets-scenes plan left behind (2026-09-25)
 
@@ -31,10 +32,9 @@ What it left unbuilt is shader reload in
 `PackSource`, the cooked mesh and `import --out` in
 [the bake](../backlog/assets-bake-and-cooked-mesh.md); the scene format's editor
 leftovers in [scene format](../backlog/assets-scene-format-leftovers.md); the
-Sponza-class exit in [the glTF golden](../backlog/assets-gltf-golden.md); and in
-`docs/backlog.md`, the sidecar GUIDs, `FetchSource` and the `std::fs` gate under
-_`crcbl-assets` after stage 6 task 2_ and _Sidecar meta RON: three items want
-it, and nothing writes one yet_.
+Sponza-class exit in [the glTF golden](../backlog/assets-gltf-golden.md); and
+the sidecar GUIDs, `FetchSource` and the `std::fs` gate in
+[the asset registry](../backlog/assets-registry-and-ids.md).
 
 Code cites the plan as "stage 6" or "topic 6", by task (also called step) and by
 section. Those resolve here:
@@ -157,8 +157,8 @@ The rules, each with its _why_:
   without the parser, so a shipped game links no `gltf`.
 - **Asset keys are `[A-Za-z0-9._-]` and `/`, on native too.** `DirSource` runs
   `crcbl_store::web::canonical_key` first, so a tree that loads from a directory
-  is one that can be served over HTTP; the rest is under _`crcbl-assets` after
-  stage 6 task 2_ in `docs/backlog.md`.
+  is one that can be served over HTTP; the rest is in
+  [non-ASCII keys](../backlog/assets-non-ascii-keys.md).
 - **The importer validates the document itself.** `gltf` 1.4.1 panics on inputs
   its validation exists to reject (reproduced: an out-of-range `POSITION`
   accessor index, and a `.glb` declaring a length under 12), so
@@ -287,9 +287,7 @@ and `crcbl_ui::budget`), to which `crcbl-render`'s `FrameTimings` and
 deleted, and `crcbl_ui::hud` keeps only `Anchor`.
 
 What it left unbuilt is in the `ui-*` items of `docs/backlog/`, and in
-[the netgraph's gaps](../backlog/ui-debug-tools-gaps.md), and in
-`docs/backlog.md` under _World-anchored debug text is not built_ and _The debug
-draw layer's console switch is one bit, not a category set_.
+[the netgraph and debug draw gaps](../backlog/ui-debug-tools-gaps.md).
 
 Code cites the plan as "stage 7" or "topic 7", and by rung, by architecture
 section and by debug-tool item. Those resolve here:
@@ -602,10 +600,9 @@ phases, `crcbl_core::stats`' percentiles, `crcbl_render::timing` and
 `crcbl_jobs::Pool::stats`, `crcbl bench --scenario jobs|phys`
 (`crates/crcbl-cli/src/bench/`) and the debug panel's Frame row
 (`crcbl_ui::budget`). What it left open is in
-[the profiling gaps](../backlog/tooling-profiling-gaps.md) and, in
-`docs/backlog.md`, _Profiling and benchmarking: decisions taken 2026-08-13,
-before any code_. The decisions of 2026-08-13 are recorded under that heading
-further down this file; this section holds the rest of what binds.
+[the profiling gaps](../backlog/tooling-profiling-gaps.md). The decisions of
+2026-08-13 are further down this file; this section holds the rest of what
+binds.
 
 Code cites the plan as "topic 40" and by the number of a **missing piece** in
 its original list of eight. The numbering is kept so each citation resolves:
@@ -687,8 +684,8 @@ Record; the plan was built. It specified a Source-engine-style console
 build: opened with the backtick, drawn over the top of the frame, showing the
 lines the engine logs, with every setting a variable it prints and sets. What it
 left open is in [console gaps](../backlog/tooling-console-gaps.md),
-[the web clipboard](../backlog/web-clipboard.md) and, in `docs/backlog.md`, the
-two touch-console entries.
+[the web clipboard](../backlog/web-clipboard.md) and
+[the touch item](../backlog/shell-touch-native.md).
 
 Code comments cite the plan's **decisions** and **delivery slices** by number —
 "debug-console decision 3", "debug-console slice 8". Both numberings are kept
@@ -813,8 +810,8 @@ built plan is deleted: the numbers live here, every citation outside
   other peer with the reason sent back, and records every applied set with its
   tick (`Host::sim_record`) for `Host::replay_sim_record`. So the console works
   the same over a connection as offline: a set applies on the next tick boundary
-  either way, and the answer is printed when it comes. The backlog entry holds
-  what is still owed.
+  either way, and the answer is printed when it comes.
+  [Console gaps](../backlog/tooling-console-gaps.md) holds what is still owed.
 - **Decision 10 — the cost needs no per-tier pricing.** Closed, one ring push
   per log record on a path that already formats a string; open, a copy of at
   most `CONSOLE_RING_LINES` records and a draw list of the visible lines; no GPU
@@ -1492,12 +1489,13 @@ mildly for (a), since a maintained crate has already been made to care.
 
 ## Profiling and benchmarking: decisions taken 2026-08-13, before any code
 
-Decision record; the work these leave owed is in docs/backlog.md under the same
-heading. The profiling plan these came from was deleted on 2026-09-24; the rest
-of its rules are under _What the deleted 40-profiling plan left behind_ at the
-top of this file. It was a cross-cutting track in the roadmap alongside CLI,
-testing, audio, persistence, debug tools and pixel art. The decisions, so they
-are not re-argued when a slice starts:
+Decision record; the work these leave owed is in
+[the profiling gaps](../backlog/tooling-profiling-gaps.md). The profiling plan
+these came from was deleted on 2026-09-24; the rest of its rules are under _What
+the deleted 40-profiling plan left behind_ at the top of this file. It was a
+cross-cutting track in the roadmap alongside CLI, testing, audio, persistence,
+debug tools and pixel art. The decisions, so they are not re-argued when a slice
+starts:
 
 - **Trace export is Chrome Trace Event JSON**, which Perfetto and
   `chrome://tracing` both read. Still unwritten: `crcbl_core::trace::Snapshot`
@@ -1582,11 +1580,10 @@ the backstop if one ever is. The alternative was every sample writing
 
 ## Re-affirmed: shader artifacts stay committed (2026-08-13)
 
-Record; the coverage gap it leaves is in docs/backlog.md under the same heading.
-Asked directly whether the shaders should be built during `cargo build` so no
-binaries live in the repo, and whether committing them is standard practice.
-Answered no on both counts, and recorded here so it is not re-argued from
-scratch.
+Record. Asked directly whether the shaders should be built during `cargo build`
+so no binaries live in the repo, and whether committing them is standard
+practice. Answered no on both counts, and recorded here so it is not re-argued
+from scratch.
 
 **Committing prebuilt shaders is a minority pattern**, not an industry standard.
 The common camps are: compile at build time (Khronos' Vulkan samples, most CMake
@@ -1674,8 +1671,8 @@ finds.
 
 ## `crcbl_scene::meshlet`: decisions taken, and what it does not do
 
-Record; what the bake step does not do is in `docs/backlog.md` under this
-heading.
+Record; what the builder does not do is in
+[the meshlet gaps](../backlog/rendering-meshlet-gaps.md).
 
 The §3.5 bake step exists as `build_meshlets` and has no producer and no
 consumer. Decisions, so they are not re-argued:

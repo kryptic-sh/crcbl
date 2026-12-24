@@ -1,4 +1,4 @@
-# Touch: no contact on Wayland, X11 or AppKit
+# Touch: missing backends, two seam fixes and no real phone
 
 2026-08-31
 
@@ -21,3 +21,15 @@ prose.
 **Win32 touch has met injected contacts only:** a real digitizer's timing, palm
 rejection, whether an edge swipe arrives as `Cancelled`, and press-and-hold are
 untested (not checked since 2026-10-23).
+
+**The web shim still carries two pointer fixes the seam should own** (decided
+2026-09-06): a release that arrives with a leave, and a cancel naming
+`button: -1` (`shell.js`' `heldButton`); move them into `crcbl-shell`'s
+handling. With them, `ShellEvent::Touch` gains `primary`, which the loop now
+re-derives.
+
+- A mouse click on the drawn pause button is swallowed and does not pause
+  (Escape does).
+- Horde's start line says "WASD to move" on a phone.
+- **Nothing has run on a phone:** `touch-action` and the gestures are checked in
+  Chromium's emulation only (not checked since 2026-08-31).

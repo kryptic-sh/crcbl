@@ -4,7 +4,7 @@
 #   tools/check-doc-citations.sh [file…]   # default: every tracked file that
 #                                          # carries prose, bar the changelog
 #
-# `docs/backlog.md` is the working record, and its worth is that an entry can be
+# `docs/backlog/` is the working record, and its worth is that an item can be
 # acted on months later. A citation that no longer resolves defeats that
 # silently: the reader greps, finds nothing, and concludes the work was deleted
 # rather than moved. That has happened here — a test subtree moved from
@@ -40,8 +40,29 @@ cd "$script_dir/.."
 # that the entry exists to report.
 allowed() {
   case "$1" in
-    # A layout the entry proposes if `web.rs` is ever split; not a real path.
+    # The layout plan 65 cuts `web.rs` into; not yet a real path.
     'crates/crcbl/src/web/') return 0 ;;
+    # The one-file backlog this repository converted. Only the files here may
+    # still name it: `AGENTS.md`, for its shared rule, the sources that
+    # `docs/backlog/stale-source-comments.md` reports, and that item.
+    'docs/backlog.md')
+      case "$2" in
+        AGENTS.md | docs/backlog/stale-source-comments.md) return 0 ;;
+        crates/crcbl-cli/src/args.rs | crates/crcbl-cli/src/save_args.rs) return 0 ;;
+        crates/crcbl-shaders/shaders/cmaa2_edges.slang) return 0 ;;
+        crates/crcbl-shaders/shaders/cmaa2_shapes.slang) return 0 ;;
+        crates/crcbl-shaders/shaders/grass.slang) return 0 ;;
+        crates/crcbl-shaders/shaders/mesh.slang) return 0 ;;
+        crates/crcbl-shaders/shaders/null_pixel.slang) return 0 ;;
+        crates/crcbl-shaders/shaders/probe_gather.slang) return 0 ;;
+        crates/crcbl-shaders/shaders/ssao.slang) return 0 ;;
+        crates/crcbl-shaders/shaders/ssr.slang) return 0 ;;
+        crates/crcbl-shaders/shaders/ssr_blur.slang) return 0 ;;
+        crates/crcbl-shaders/shaders/volumetric.slang) return 0 ;;
+        crates/crcbl-vk/tests/vk_e2e/mesh.rs) return 0 ;;
+        crates/crcbl-vk/tests/vk_e2e/mesh_shader.rs) return 0 ;;
+      esac
+      ;;
     # The org rules' names for a plan index and a plan file, cited inside the
     # `org-rules` block of `AGENTS.md`. This repository has neither under those
     # names: `docs/plan/00-overview.md` lists its plans.
@@ -117,7 +138,7 @@ for file in "${files[@]}"; do
     if [ -e "$path" ] ||
       [ -e "$(dirname "$file")/$path" ] ||
       { crate=$(crate_root_of "$file") && [ -n "$crate" ] && [ -e "$crate/$path" ]; } ||
-      allowed "$path"; then
+      allowed "$path" "$file"; then
       continue
     fi
     # `grep -n` so the report is a place to go, not just a name.
@@ -131,10 +152,10 @@ for file in "${files[@]}"; do
     *) continue ;;
   esac
 
-  # Inline code spans first: a doc that quotes a broken link as its example —
-  # `docs/backlog.md` does, in the entry this pass closes — is showing the
-  # syntax, not writing a link, and a gate that cannot tell them apart fails on
-  # the file describing it.
+  # Inline code spans first: a doc that quotes a broken link as its example — a
+  # backlog item about this very pass did — is showing the syntax, not writing a
+  # link, and a gate that cannot tell them apart fails on the file describing
+  # it.
   tick='`'
   targets=$(sed "s/${tick}${tick}[^${tick}]*${tick}${tick}//g; s/${tick}[^${tick}]*${tick}//g" \
     "$file" |
@@ -156,7 +177,7 @@ for file in "${files[@]}"; do
       *) continue ;;
     esac
     checked=$((checked + 1))
-    if [ -e "$(dirname "$file")/$path" ] || allowed "$path"; then
+    if [ -e "$(dirname "$file")/$path" ] || allowed "$path" "$file"; then
       continue
     fi
     line=$(grep -n -F -- "]($target)" "$file" | head -1 | cut -d: -f1)

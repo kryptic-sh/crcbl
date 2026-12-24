@@ -44,9 +44,9 @@
 //!   F3, Escape and F11 already follow. A menu navigated with different keys in
 //!   each game is three menus.
 //!
-//! `docs/backlog.md` records the shadowing so it is a decision on the record
-//! rather than a surprise. Nothing else changes: every key still does what it
-//! did the moment the panel is dismissed.
+//! That shadowing is a decision on the record rather than a surprise. Nothing
+//! else changes: every key still does what it did the moment the panel is
+//! dismissed.
 
 use crcbl::ui::WidgetId;
 use crcbl::ui::menu::{Menu, MenuItem, MenuSet};

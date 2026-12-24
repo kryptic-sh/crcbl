@@ -1,7 +1,8 @@
 # Browser — records
 
 Records kept so they are not re-derived: measurements, investigations, ideas
-considered and declined, and lessons. Open work lives in `docs/backlog.md`.
+considered and declined, and lessons. Open work lives in
+[the backlog](../backlog/README.md).
 
 ## What the atmosphere shipped without (2026-09-05)
 
@@ -587,10 +588,10 @@ Record; the built part of the plan is `crcbl-webgpu`, the `wasm32` build with no
 `wasm-bindgen`, the WGSL artifacts, `crcbl::web`, the audio worklet feed, OPFS
 storage, `web/run-browser-e2e.sh`, `web/run-cross-backend-e2e.sh` and the demos
 under `web/demos`. What it left open is in
-[horde's scale](../backlog/horde-scale-gaps.md) and in `docs/backlog.md`: the
-browser budget in [quarry's exit criteria](../backlog/quarry-exit-criteria.md),
-Firefox and WebKit in [threaded builds](../backlog/web-threaded-site-gaps.md),
-the fetch wrapper under _`crcbl-assets` after stage 6 task 2_, and the editor in
+[horde's scale](../backlog/horde-scale-gaps.md) and here: the browser budget in
+[quarry's exit criteria](../backlog/quarry-exit-criteria.md), Firefox and WebKit
+in [threaded builds](../backlog/web-threaded-site-gaps.md), the fetch wrapper in
+[the asset registry](../backlog/assets-registry-and-ids.md), and the editor in
 [the editor in a browser](../backlog/editor-in-browser.md). It specified stage
 10: games in the browser on WebGPU and `wasm32`, a track of its own that taxes
 every earlier stage with design constraints.
@@ -709,7 +710,7 @@ backlog still uses:
 ## What the deleted 41-webgpu-stream plan left behind (2026-09-24)
 
 Record; the plan was fully built, and the coverage it left is in
-`docs/backlog.md` under _What the reply channel still owes_, and in
+[the cleanup list](../backlog/cleanup-review-low-findings.md) and in
 [the WebGPU seam gaps](../backlog/web-webgpu-seam-gaps.md); the unrun
 error-scope bench is in [CI gaps](../backlog/ci-gaps-cron-apt-scripts.md). It
 specified the encoding `crcbl-webgpu` speaks: wasm serialises HAL calls into a
@@ -934,7 +935,10 @@ per sample, and it is per sample for a reason rather than by omission.
 
 ## `apps/hud` milestone 1: what was deliberately left out
 
-Record; what the sample still owes is in docs/backlog.md under the same heading.
+Record; what the sample still owes is in
+[the cleanup list](../backlog/cleanup-review-low-findings.md),
+[the sample harness gaps](../backlog/samples-soak-and-harness-gaps.md) and
+[the sample rules](../backlog/samples-golden-and-rules-gaps.md).
 
 - **Settled: Chrome 151 broke the browser gate, and it was a device mismatch,
   not a readback quirk.** This entry predicted the failure and it arrived
@@ -985,7 +989,7 @@ Record; what the sample still owes is in docs/backlog.md under the same heading.
 
 ## Mobile input: what it decided, and the bugs it found
 
-Record; what is left is in docs/backlog.md under the same heading.
+Record; what is left is in [the touch item](../backlog/shell-touch-native.md).
 
 ### Decisions taken
 
@@ -1056,7 +1060,7 @@ ends up covering the half nobody edits.
 ## The browser gate's budgets are measured, not fixed (2026-08-20)
 
 Record; the unscaled `TAP_INTERVAL_MS` and the unverified scaled second wait are
-in `docs/backlog.md` under this heading.
+in [the web gate coverage](../backlog/web-demo-gate-coverage.md).
 
 **Both 3D demos now render in a real browser on CI**, which closes the decision
 this entry used to be. What is kept is how it was closed, because the shape
@@ -1107,8 +1111,8 @@ packed.
 
 ## The browser entry point is shared; what the move left behind (2026-08-15)
 
-Record; `crates/crcbl/src/web.rs`'s size is in `docs/backlog.md` under this
-heading.
+Record; `crates/crcbl/src/web.rs`'s size is slice E11 of
+[plan 65](../plan/65-file-splits-engine.md).
 
 S1B finding 2 is closed: `crcbl::web_exports!` writes the ten
 `#[unsafe(no_mangle)]` symbols and the page state, and every sample's `web.rs`

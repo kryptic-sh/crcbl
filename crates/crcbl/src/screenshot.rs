@@ -2063,9 +2063,8 @@ const ATMOSPHERE_MIRROR_EYE_UP: f32 = 1.0;
 /// **Large enough that its far edge lands within a pixel of the horizon**,
 /// which is what makes the frame floor below the middle row and sky above it
 /// with nothing between. A plate ending short of the horizon would show a strip
-/// of the sky-view LUT's lower hemisphere — deliberately black, see
-/// `docs/backlog.md` — as a dark band across the picture, and a band a reader
-/// would have to be told to ignore.
+/// of the sky-view LUT's lower hemisphere — deliberately black — as a dark band
+/// across the picture, and a band a reader would have to be told to ignore.
 ///
 /// At this size the far edge sits about `0.29°` below the horizon, against the
 /// `0.31°` a row of the golden's extent spans — so it is inside the first row
@@ -2273,11 +2272,11 @@ fn atmosphere_mirror_scene() -> crate::render::scene::SceneDesc<'static> {
 /// to their mean would draw a flat plate.
 ///
 /// The ground band is what a ray below the horizon would see, and no ray in
-/// this frame looks there — `docs/backlog.md` carries that as a gap in the
-/// tree rather than as this fixture's job. It is well under the horizon's, so
-/// the little a near-mirror lobe reaches down for is a rounding step rather
-/// than a second bright band, and so the *background* under the horizon is
-/// unmistakably darker than the floor drawn over it.
+/// this frame looks there — that is a gap in the tree rather than this
+/// fixture's job. It is well under the horizon's, so the little a near-mirror
+/// lobe reaches down for is a rounding step rather than a second bright band,
+/// and so the *background* under the horizon is unmistakably darker than the
+/// floor drawn over it.
 ///
 /// Every band is far under one, so `tonemap.slang`'s `saturate` is the
 /// identity on this frame and the host's prediction has no clamp to model.
@@ -4200,7 +4199,7 @@ const POINT_REACH: f32 = 3.0;
 /// Past [`POINT_LIGHT_UP`], so a caster is already on the side face its shadow
 /// falls across and the two are one face's business rather than a shadow
 /// straddling a seam — the seam is real and untested here on purpose, and
-/// `docs/backlog.md` is where that belongs.
+/// `docs/backlog/rendering-shadow-atlas-gaps.md` is where that belongs.
 const POINT_CASTER_AT: f32 = 0.6;
 
 /// How much [`Scene::PointShadow`] scales the pyramid by to get each caster.

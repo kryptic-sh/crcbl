@@ -125,10 +125,11 @@ pub trait Stage {
     ///
     /// # Errors
     ///
-    /// [`Unsupported`] where this host has no clock to re-pace — which is every
-    /// host in this workspace today, since
-    /// [`Loop`](crate::engine::Loop) takes its limit when it is built. See
-    /// `docs/backlog.md`.
+    /// [`Unsupported`] where this host has no clock to re-pace. The
+    /// [`Loop`](crate::engine::Loop) does not implement this trait: it drains
+    /// [`Deferred`] and
+    /// [`HostedGame::take_pending_frame_limit`](crate::engine::HostedGame::take_pending_frame_limit)
+    /// into its clock.
     fn set_frame_limit(&mut self, limit: FrameLimit) -> Result<(), Unsupported> {
         let _ = limit;
         Err(Unsupported)

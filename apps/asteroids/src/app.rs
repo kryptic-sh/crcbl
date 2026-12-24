@@ -2,11 +2,10 @@
 //!
 //! # There is no loop in this file
 //!
-//! There was, and `docs/backlog.md` called it the third copy: the pump's key
-//! branch, `lose_focus`, the F11 toggle, `Loop::paused` and the pointer's
-//! press-capture bookkeeping were the same code in three files. All of it is
-//! [`crcbl::engine::Loop`]'s now and this crate reaches it through
-//! [`HostedGame`].
+//! There was, and it was the third copy: the pump's key branch, `lose_focus`,
+//! the F11 toggle, `Loop::paused` and the pointer's press-capture bookkeeping
+//! were the same code in three files. All of it is [`crcbl::engine::Loop`]'s
+//! now and this crate reaches it through [`HostedGame`].
 //!
 //! ```text
 //! Loop::frame()                     ← the engine's

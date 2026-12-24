@@ -30,3 +30,12 @@
   against 14 on the mesh demo, 2026-11-01). Count the seam term in
   `recorded_fullscreen`, or say on `FrameCounters` that the counters describe
   the frame without it. Tests comparing counters hold `ssao_split_switch`.
+- **The AO constants were never judged on the term alone.** Difference lantern's
+  golden view with and without `--no-ao`, then re-read the corner and silhouette
+  profiles; `DEPTH_TOLERANCE_RADII` is derived, not tuned.
+- The blur weighs depth only, so two surfaces that meet (`Scene::Ao`'s crease)
+  brighten by a level or two in that row; a normal term would fix it.
+- The halo check reads `Scene::Cube` at fixed pixel coordinates
+  (`PYRAMID_UNDERSIDE_RIM_AT`), so a camera or mesh change reads as a halo.
+- Nothing holds that each of the two marches reads its own uniform block: the
+  seam test in `forward.rs` still passes with both pointed at one buffer.

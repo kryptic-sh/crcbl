@@ -21,8 +21,9 @@
 //! needs a glyph atlas and a rasteriser seam, `crcbl_ui::text::FontAtlas` and
 //! [`crate::ui_pass`] already own one between them, and folding a second
 //! consumer of it into this module would double the diff and put a screen-space
-//! pass and a world-space one in one file. `docs/backlog.md` carries what the
-//! slice needs. Everything this module offers is geometry.
+//! pass and a world-space one in one file.
+//! `docs/backlog/ui-debug-tools-gaps.md` carries what the slice needs.
+//! Everything this module offers is geometry.
 //!
 //! # Immediate mode, on [`crate::ui_pass`]'s shape
 //!

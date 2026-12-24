@@ -51,8 +51,8 @@ Absent, and the tree has most of what it needs:
   the same notes; the only planned height march is the decals' T1 tier
   ([33-decals.md](33-decals.md)).
 - **The ~2 px triangle floor** topic 25 specified for the forward renderer is
-  not implemented (`docs/backlog.md`, _LOD: the ~2 px triangle floor_), and it
-  is the floor tessellation must respect.
+  not implemented (`docs/backlog/rendering-lod-unbuilt.md`), and it is the floor
+  tessellation must respect.
 
 ## The decisions
 

@@ -15,3 +15,12 @@
   spacing dominates. Not believed to matter for real UVs.
 - `QTangent([0; 4])` decodes to NaN. Declined to guard it until a mesh is read
   off disk; the cooked mesh is [unbuilt](assets-bake-and-cooked-mesh.md).
+- **Every page kind is one image**, so its layers share an extent, format and
+  mip count. Decided 2026-09-06: several pages bucketed by size class, one
+  binding a bucket, `base_color_texture` split into bucket and layer (bindless
+  stays a seam capability with no renderer path). Measure first how many classes
+  the shelf glTFs and the fixtures produce, and check the count against
+  `maxSampledTexturesPerShaderStage` ([options](../notes/backends.md)).
+- **A material is a start-up write:** `MaterialTable` has one host-visible
+  buffer and no ring. The first animated material makes it a ring (and
+  `instance_pool`'s dirty ranges worth sharing).

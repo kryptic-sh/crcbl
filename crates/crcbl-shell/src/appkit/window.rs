@@ -130,7 +130,7 @@
 //! pump, a delegate callback, macOS state restoration, and an illegal
 //! presentation-options combination. The answer was the ordering rule above, and
 //! the `crcbl_core::log::debug!` trail through [`AppKitShell::apply_mode`] and [`set_frame`]
-//! is what eliminated every one of them; `docs/backlog.md` carries the trail.
+//! is what eliminated every one of them.
 //!
 //! Unlike the Win32 backend there is no `WINDOWPLACEMENT` to save: AppKit's
 //! zoomed state is a property of the window rather than a rectangle to restore,

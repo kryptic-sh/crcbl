@@ -682,10 +682,10 @@ fi
 #  - the answer check is the per-platform one. On Windows and macOS it asserts
 #    the unadjusted request was GRANTED, which is what
 #    `ShellCaps::RAW_POINTER_MOTION` promises there; on Linux it asserts it was
-#    REFUSED with NotSupportedError, which is what `docs/backlog.md` records and
-#    what `takeLock` in `web/engine/shell.js` is built to recover from. Neither
-#    side is a skip: a platform that quietly changed its mind fails here rather
-#    than passing by having nothing asserted about it.
+#    REFUSED with NotSupportedError, which is what `docs/notes/browser.md`
+#    records and what `takeLock` in `web/engine/shell.js` is built to recover
+#    from. Neither side is a skip: a platform that quietly changed its mind
+#    fails here rather than passing by having nothing asserted about it.
 #  - the held check is what says the recovery works. Without it, a Linux run
 #    could assert the refusal and never notice that the fallback stopped taking
 #    the lock — which is a browser with no mouselook at all, reported as a pass.

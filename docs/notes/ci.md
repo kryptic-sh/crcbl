@@ -1,7 +1,8 @@
 # CI — records
 
 Records kept so they are not re-derived: measurements, investigations, ideas
-considered and declined, and lessons. Open work lives in `docs/backlog.md`.
+considered and declined, and lessons. Open work lives in
+[the backlog](../backlog/README.md).
 
 ### The browser gate's cap says "out of time", never "too slow" (2026-08-28)
 
@@ -1084,9 +1085,8 @@ the Linux leg proves the refusal.
 
 ## Where the Windows vk e2e leg's time goes, and the one measurement nobody has taken
 
-Record; the unmeasured suspicion and the decision on it are in docs/backlog.md
-under the same heading. The leg is 4.39x the Linux one (142.05s against 32.35s
-over the same 95 tests), read out of the two jobs' logs. Inside that:
+Record. The leg is 4.39x the Linux one (142.05s against 32.35s over the same 95
+tests), read out of the two jobs' logs. Inside that:
 
 - **GPU time is at parity.** The same four-frame test measures 8.856 ms of GPU
   work on Windows against 7.629 ms on Linux while wall time is 7.4x apart, so
@@ -1113,6 +1113,15 @@ over the same 95 tests), read out of the two jobs' logs. Inside that:
   `run-win32-e2e.ps1` pass it _without_ `--no-capture`, so nextest honours it —
   `run-win32-e2e.ps1`'s header says why. The one harness that carried the same
   dead pair was `crcbl-wgpu`'s, and it went with that crate on 2026-08-21.
+
+**Synchronisation validation is not the cost, so it stays on** (measured
+2026-09-22, decided 2026-09-06). Locally, with the job's layer and lavapipe
+builds pinned to four CPUs, it was 3–8% of the `vk_e2e` suite; validation
+altogether is not what the slow readbacks wait on. The time goes to lavapipe
+compiling shaders in each test's first submission (no shader cache in the
+Windows build), which `GALLIVM_PERF: nopt` cut: on the first run with it
+(35691957865) the suite took 70 s against about 142 s before. Validation was not
+toggled on the runner itself.
 
 ## `CARGO_NET_OFFLINE` on the vk e2e steps: looked at, not applied
 

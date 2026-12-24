@@ -31,3 +31,8 @@ test.
 Not audited: horde's `PhysicsSystem` lookup cost, hecs or Bevy comparisons, the
 apps that spawn nothing, the query world, `crcbl-nav`, `-inventory`, `-anim` and
 wasm.
+
+- **The churn soak runs without replication:** `churn_soak.rs` is the ECS half.
+  Drive the same churn through a `Server`, an `InMemoryTransport` and a `Client`
+  (`client_server_session.rs`'s fixture), and assert no baseline store keeps a
+  despawned entity; skip one removal to see it go red.

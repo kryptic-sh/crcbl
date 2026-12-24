@@ -400,9 +400,6 @@ pub trait Instance: core::fmt::Debug + crate::threading::HalThreadSafe {
     /// device together and calls this from one place. No crate under `apps/`
     /// contains an `unsafe` block now. The seam did not move for it.
     ///
-    /// What still hand-rolls the join is `crcbl new`'s generated `main.rs` —
-    /// see `docs/backlog.md`.
-    ///
     /// # Errors
     ///
     /// [`HalError::Unsupported`] if the backend has no support for that

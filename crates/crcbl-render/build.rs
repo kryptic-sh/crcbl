@@ -24,14 +24,10 @@
 //! argument in full, including the option that was rejected (a shared `assets/`
 //! directory both build scripts reach into).
 //!
-//! # This is `apps/*/build.rs` for the third time, and that is a finding
+//! # The body is `crcbl_sprite::bake::bake_dir`
 //!
-//! `apps/breakout/build.rs` and `apps/flappy/build.rs` are already the same
-//! script with a different `ASSETS` array, and `docs/backlog.md` has carried the
-//! duplication since they were written. This is another copy and it does not
-//! close it — the fix is a real `crcbl_sprite::bake::bake_dir` entry point, and
-//! it is a change to `crcbl-sprite` rather than to any of its callers, which are
-//! every `build.rs` carrying an `ASSETS` array.
+//! As in every `apps/*/build.rs` carrying an `ASSETS` array; what is this
+//! crate's own is which sheets exist.
 
 use std::path::PathBuf;
 

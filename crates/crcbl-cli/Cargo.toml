@@ -123,7 +123,7 @@ crcbl-scene = { workspace = true, features = ["gltf"] }
 # the engine's bodies and meshes, and the games whose scenes the workspace edits
 # — rather than a second list here that could drift from it. The umbrella
 # cannot hold that list, because every game depends on the umbrella. Decided
-# 2026-10-04; `docs/backlog.md`'s `crcbl scene` entry has what a game's own
+# 2026-10-04; `docs/backlog/editor-scene-cli-gaps.md` has what a game's own
 # vocabulary would take.
 editor = { workspace = true }
 crcbl-spawn = { workspace = true }

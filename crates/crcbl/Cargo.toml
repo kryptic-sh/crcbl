@@ -222,9 +222,8 @@ workspace = true
 # no GPU must stay green, and `tests/run-render-e2e.sh` is the only thing that
 # turns it on — and it fails when the suite reports zero tests run.
 #
-# The gate it closes is `docs/backlog.md`'s "The render layer has only ever run
-# on Vulkan and wgpu": until this existed, no Metal test had ever constructed a
-# `ForwardRenderer`.
+# The gate it closes: the render layer had only ever run on Vulkan and wgpu.
+# Until this existed, no Metal test had ever constructed a `ForwardRenderer`.
 #
 # It turns `parsed-font` on because one of its goldens, `ui_text`, is the
 # committed font through the glyph atlas: a suite that could be built without
@@ -358,10 +357,10 @@ dx12-windowed-e2e = []
 # `Font::sans` and the `sans-serif` family — forwarded to it and to
 # `crcbl-render`. **Off by default**: linked unconditionally it cost every
 # browser demo the size `crcbl-ui`'s manifest records, for text none of them
-# draws — decided 2026-09-25 in `docs/backlog.md`.
-# An application that draws a parsed glyph — a stylesheet naming `sans-serif`,
-# a `Font` handed to `DrawList::glyphs` or `Ui::register_font` — turns it on;
-# without it the first cannot parse and the second cannot be made.
+# draws — decided 2026-09-25. An application that draws a parsed glyph — a
+# stylesheet naming `sans-serif`, a `Font` handed to `DrawList::glyphs` or
+# `Ui::register_font` — turns it on; without it the first cannot parse and the
+# second cannot be made.
 #
 # Here it also decides `screenshot`'s `ui_text` scene, the one golden drawn in
 # the parsed font: with it off that scene is refused when it opens.

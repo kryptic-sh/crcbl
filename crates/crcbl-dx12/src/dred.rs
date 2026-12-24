@@ -47,7 +47,7 @@
 //!
 //! This crate cannot check any of the above: it is developed on Linux and no
 //! machine here runs D3D12. What is asserted below is the arithmetic and the
-//! formatting; `docs/backlog.md` records what is not.
+//! formatting; nothing here sees a real removal.
 //!
 //! # Walking driver memory
 //!

@@ -1,10 +1,9 @@
-# Seam decisions not built: usage, format features and clears
+# Seam decisions not built: usage, formats, clears, access and acquire
 
 2026-09-06
 
-All decided 2026-09-06; the measurements and arguments of the first two are in
-[the backends notes](../notes/backends.md) (_The seam's two attachment usages_
-and _How a caller asks whether a format is usable_).
+All decided 2026-09-06; the arguments are in
+[the backends notes](../notes/backends.md).
 
 - **`ImageDesc::check`** (`crcbl-hal/src/resource.rs`) refuses a depth format
   with `ImageUsage::COLOR_ATTACHMENT`, and a colour format with
@@ -22,3 +21,13 @@ and _How a caller asks whether a format is usable_).
 - **`Format` and `Format::ALL` from one `macro_rules!`**, the next time a
   variant is added: a variant appended to the enum and not the list goes unseen
   today. No proc-macro dependency.
+- **`StorageAccess { Read, Write, ReadWrite }`** replaces
+  `BindingKind::StorageImage`'s `read_only`, and `crcbl-webgpu` refuses
+  `ReadWrite` outside WebGPU's read-write formats. It lands with the first
+  storage-image consumer; no shader declares one today.
+- **An acquire is not exclusive:** say so on the seam, make `crcbl-vk`'s single
+  `entry.acquired` slot model the ring, and have `hal_seam_e2e` acquire twice.
+- **A recording that names a swapchain view** is left holding a destroyed view
+  if `reconfigure_swapchain` or `destroy_swapchain` runs before it is submitted
+  (read from `crcbl-vk`'s `retire_swapchain`, not reproduced). Refuse it: return
+  an error naming the command buffer, and test acquire, record, reconfigure.

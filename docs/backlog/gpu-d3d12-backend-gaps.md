@@ -19,3 +19,6 @@
   returned in 2.7 µs, so whether it paces is not shown.
 - The swapchain calls `MakeWindowAssociation(DXGI_MWA_NO_ALT_ENTER)` on the
   caller's window, a window-wide effect nothing above the seam can turn off.
+- The debug layer's info queue keeps its default message limit and `diagnosis`
+  reads without draining, so a run past it would drop new messages (theoretical:
+  a healthy run stores none).

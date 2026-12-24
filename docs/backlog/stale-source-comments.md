@@ -27,12 +27,15 @@ Comments that no longer hold:
   has `previous_transform`. Fix with the next artifact rebuild.
 - `grass.slang` points at `docs/backlog.md` for its missing specular lobe, which
   is in [grass gaps](grass-gaps.md) now. Fix with the next artifact rebuild.
-- `mesh.slang` points at `docs/backlog.md` three times for text that moved: the
+- `mesh.slang` points at `docs/backlog.md` five times for text that moved: the
   grazing diffuse weight (`dielectric_diffuse_weight`), now in
   [the rendering notes](../notes/rendering.md); `f90` having no channel in the
   reflectivity attachment, now in [glTF import gaps](scene-gltf-import-gaps.md);
-  and the area-light half of specular antialiasing, now in
-  [area lights](rendering-area-light-gaps.md). Fix with the next artifact
+  the area-light half of specular antialiasing, now in
+  [area lights](rendering-area-light-gaps.md); the `punctual_visibility` trial,
+  now under _Forward-pass trials not taken_ in the rendering notes; and
+  `occlusionTexture.strength`, now in
+  [glTF import gaps](scene-gltf-import-gaps.md). Fix with the next artifact
   rebuild.
 - Other shader comments point at `docs/backlog.md` too: `cmaa2_edges.slang` and
   `cmaa2_shapes.slang` ([antialiasing](rendering-antialiasing-gaps.md),
@@ -46,10 +49,12 @@ Comments that no longer hold:
 - Not a comment: lantern's `unbuilt` panel row `bounce wall` (`gpu.rs`) says
   "the sun's first bounce, no GI solve", and the volume gathers the shadowed
   lamp's and downlight's too.
-- The `crcbl import` and `crcbl sim` help text (`crcbl-cli/src/args.rs`) says
-  `docs/backlog.md` sketches `--out` and a scene argument; they are in
-  [the bake](assets-bake-and-cooked-mesh.md) and
-  [physics against its plan](phys-world-plan-gaps.md) now.
+- The `crcbl import`, `crcbl sim` and `crcbl lod` help text
+  (`crcbl-cli/src/args.rs`) names `docs/backlog.md` for `--out`, a scene
+  argument and `preview`; they are in
+  [the bake](assets-bake-and-cooked-mesh.md),
+  [physics against its plan](phys-world-plan-gaps.md) and
+  [LOD](rendering-lod-unbuilt.md) now.
 - `crcbl save restore`'s refusal (`crcbl-cli/src/save_args.rs`) names
   `docs/backlog.md`; the reason is in [saves](save-format-and-verbs-gaps.md)
   now.
@@ -65,10 +70,10 @@ comments in `mesh.slang` and `grass.slang` name it.
 - `crcbl-shell` calls its backends "five" in `lib.rs`, `clipboard.rs` and
   `appkit/monitors.rs`, while `ShellBackend` has more variants. Check which is
   meant.
-- `crates/crcbl-render/build.rs` says both that `bake_dir` took the duplicated
-  body over and that the extraction has not happened.
 - The sweep for counted claims covered `apps/` and the CLI, not counts of
   crates, trait impls and enum variants.
+- `crcbl-assets`' `source.rs` says the fetch adapter has no consumer;
+  `apps/viewer`'s `shelf.rs` writes and uses it.
 - `null_pixel.slang` cites a D3D12 mesh-shading entry of `docs/backlog.md`; the
   record is in [the backends notes](../notes/backends.md).
 - Not comments: two `#[ignore]` reasons in `crates/crcbl-dx12/src/device.rs`
@@ -90,4 +95,6 @@ comments in `mesh.slang` and `grass.slang` name it.
 - Not comments: `appkit_session.rs`'s skip message and
   `tools/run-samples-windowed.ps1`'s dx12 warning name `docs/backlog.md`; the
   records are [AppKit's unverified paths](shell-appkit-unverified.md) and
-  [the debug layer](windows-graphics-tools.md).
+  [the debug layer](windows-graphics-tools.md). Assertion messages in
+  `crcbl-vk`'s `vk_e2e` `mesh.rs` and `mesh_shader.rs` send a driver without
+  mesh shaders there too; it belongs in [the backlog](README.md).

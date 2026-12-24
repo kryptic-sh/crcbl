@@ -1945,10 +1945,9 @@ export function webgpuBindingLayoutFor(kind) {
  * `createSampler` and lets the device clamp it. The pair is deliberate — a
  * caller who respects this limit never asks for more, and one who ignores it
  * gets what the device gives — but it only reads as deliberate from whichever
- * of the two you happen to open, so each names the other. `docs/backlog.md`
- * carries the decision that has not been taken: whether the seam should refuse
- * above `1` instead, which would make anisotropic filtering permanently
- * unreachable here.
+ * of the two you happen to open, so each names the other. The pass-through was
+ * kept (decided 2026-09-06, `docs/notes/browser.md`): refusing above `1` would
+ * make anisotropic filtering permanently unreachable here.
  *
  * @param {{ limits?: object, features?: ReadonlySet<string> }} source An
  *   adapter or a device.
@@ -7341,7 +7340,8 @@ export class Replayer {
         // is left alone — "by then" being the specification's order for "lose
         // the device", which resolves `lost` before it completes the steps that
         // wait on a loss, and what a real browser was watched doing under a real
-        // loss. `docs/backlog.md` records the one ordering that does not hold.
+        // loss. `docs/notes/browser.md` records the one ordering that does not
+        // hold.
         if (this.#lost !== null) return;
         const reason = `${named} could not be mapped: ${String(error)}`;
         this.#deviceError(reason);
@@ -7988,8 +7988,8 @@ export class Replayer {
    *
    * A rejection this replaces was pushed to the error queue when it landed and
    * cannot be taken back, so on that one path the queue reads the browser's
-   * sentence before this one. `docs/backlog.md` carries what closing that would
-   * take.
+   * sentence before this one. `docs/notes/browser.md` records what closing that
+   * would take.
    *
    * @param {{ reason?: string, message?: string }} info The `GPUDeviceLostInfo`
    *   the promise resolved with.

@@ -989,15 +989,15 @@ fn trough_camera() -> crcbl_render::Camera {
 /// | three units along its run | 5 | 1 — everything but one wall lost |
 /// | forty units along its run | 0 | 0 |
 ///
-/// The middle row is the defect `docs/backlog.md` recorded as "a large open box
-/// offset laterally from the camera stops drawing entirely": the trough spans
-/// `x = 0..6` there and the near half of its floor fills a good part of the
-/// frame, while a sphere of radius `0.71` about a centre three units off-axis is
-/// entirely outside the left plane. The instance cull above it keeps the
-/// instance — [`crcbl_render::cull::visible_instances`] works on the mesh's
-/// *box*, which the transform scales correctly — so the frame comes back as
-/// clear colour with the counters reporting a draw, and this counter is the only
-/// thing in the frame that can say why.
+/// The middle row is the defect once named "a large open box offset laterally
+/// from the camera stops drawing entirely": the trough spans `x = 0..6` there
+/// and the near half of its floor fills a good part of the frame, while a
+/// sphere of radius `0.71` about a centre three units off-axis is entirely
+/// outside the left plane. The instance cull above it keeps the instance —
+/// [`crcbl_render::cull::visible_instances`] works on the mesh's *box*, which
+/// the transform scales correctly — so the frame comes back as clear colour
+/// with the counters reporting a draw, and this counter is the only thing in
+/// the frame that can say why.
 ///
 /// The last row is what stops the first two being satisfied by a cull that
 /// rejects nothing: forty units out the trough is gone, radius and all. Which

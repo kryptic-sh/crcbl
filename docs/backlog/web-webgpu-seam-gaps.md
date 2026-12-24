@@ -2,6 +2,18 @@
 
 2026-08-23
 
+- **The encoder cannot see device state**, so it checks `draw_indirect`'s offset
+  and stride but not the argument buffer's length, and no dynamic-offset
+  alignment or count. Decided 2026-09-06: give the encoder a handle on the
+  device's tables (`Arc`, read-locked per recorded call,
+  [backends notes](../notes/backends.md)), measuring that lock against the
+  browser gate's frame timing before the slice is accepted.
+- `WebGpuInstance::adapters` returns the browser's replies unfiltered. That is
+  sound only while the gate holds `FEATURE_MAP` honest: a bit mapped today and
+  no longer served needs a filter on the reply.
+- `Features::DEBUG_MARKERS` is granted unconditionally; whether it reaches a
+  capture tool in every browser was never measured (not checked since
+  2026-08-23).
 - **`OffscreenSetup::finish` cannot see a device error:**
   `WebGpuDevice::take_error` only encodes the ask, and the device is dropped
   before the reply. A refused scene still renders; only the harness page's own

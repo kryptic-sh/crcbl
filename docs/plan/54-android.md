@@ -200,17 +200,18 @@ are is an open question in Risks.
 
 ### 6. The two touch fixes land in the seam before the backend, not with it
 
-`docs/backlog.md` records the decision, dated 2026-09-06: a release that arrives
-with a leave, and a `pointercancel` naming no button, are _"what any touch
-platform does — an Android or iOS backend would hit the same two"_, and the fix
-is to move both out of `web/engine/shell.js` into `crcbl-shell`'s pointer
-handling — `PointerCapture::resolve` treating a release-with-leave as a release,
-and `Pending::observe` remembering the button that went down.
+`docs/backlog/shell-touch-native.md` carries the decision, dated 2026-09-06: a
+release that arrives with a leave, and a `pointercancel` naming no button, are
+_"what any touch platform does — an Android or iOS backend would hit the same
+two"_, and the fix is to move both out of `web/engine/shell.js` into
+`crcbl-shell`'s pointer handling — `PointerCapture::resolve` treating a
+release-with-leave as a release, and `Pending::observe` remembering the button
+that went down.
 
 They are listed here as a **prerequisite rung** rather than as Android work.
 
-**Refused: an Android-local workaround.** That is the shape the backlog entry
-already rejected: _"a per-backend workaround would be written once per
+**Refused: an Android-local workaround.** That is the shape the 2026-09-06
+decision already rejected: _"a per-backend workaround would be written once per
 backend"_. Landing them first also means the Android backend is written against
 a seam that already behaves, so a touch defect found on a phone is a phone
 defect.
@@ -419,10 +420,10 @@ The rest are known, with what is actually known about each:
   they can run on a device over `adb` — which is rung 8's shape and why the
   goldens are the gate rather than an event injector.
 - **Nothing here has run on a phone, and neither has the touch path that
-  exists.** `docs/backlog.md` says so of the browser's touch coverage in as many
-  words: the `touch-action` check is Chromium under emulation, and _"nothing
-  here has run on a phone"_. Every touch behaviour this topic inherits is in
-  that state.
+  exists.** `docs/backlog/shell-touch-native.md` says so of the browser's touch
+  coverage: the `touch-action` check is Chromium under emulation, and nothing
+  has run on a phone. Every touch behaviour this topic inherits is in that
+  state.
 - **`dirs` answers wrongly on Android rather than not at all**, which is why
   decision 7 routes storage through `NativeStorage::at`. Read from the resolved
   version on disk: `dirs` 6.0.0 compiles its Linux XDG module for Android, so

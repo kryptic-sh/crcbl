@@ -8,10 +8,10 @@ raster). One ray gives radiance, distance and backface, and dynamic objects
 occlude. A fixed direction set, single bounce, no accumulation
 ([the history decision](rendering-temporal-goldens.md) governs a second one).
 
-- Waits on the acceleration-structure seam (_Foundation (c)_ in
-  `docs/backlog.md`). `Features::RAY_QUERY` exists and nothing reads it; Slang
-  cannot emit ray queries for Metal yet and dx12 is deferred, so Vulkan is
-  first.
+- Waits on the acceleration-structure seam
+  ([ray tracing](rendering-ray-tracing.md)). `Features::RAY_QUERY` exists and
+  nothing reads it; Slang cannot emit ray queries for Metal yet and dx12 is
+  deferred, so Vulkan is first.
 - A selector on the volume beside `ProbeUpdate`, a price before it counts, and
   tests: the two leak tests and `Scene::Probes` on this producer, plus a wall
   moved after load that hides a probe.

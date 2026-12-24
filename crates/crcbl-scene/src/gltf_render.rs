@@ -108,15 +108,16 @@
 //! # What this does with textures, and what a page cannot hold
 //!
 //! A [`PageDesc`] holds one image per [`PageKind`]: every layer of a kind shares
-//! that kind's square extent and its one format — `docs/backlog.md`'s
-//! `ArrayPages` entry says what still binds. Real glTF textures are neither
-//! square nor equally sized, so they are **resampled** onto their kind's common
-//! extent — the largest side of the largest image *that kind* named, clamped to
-//! [`MAX_PAGE_EXTENT`] — by [`crcbl_render::mip::resample`], the alpha-weighted
-//! box filter that averages in *linear* light and re-encodes to sRGB, which is
-//! what the base-colour page's `Rgba8UnormSrgb` format means. The same filter
-//! builds each layer's mip chain when the page is uploaded. The normal page has
-//! an extent and a filter of its own; see below.
+//! that kind's square extent and its one format —
+//! `docs/backlog/rendering-material-pages-gaps.md` says what still binds. Real
+//! glTF textures are neither square nor equally sized, so they are
+//! **resampled** onto their kind's common extent — the largest side of the
+//! largest image *that kind* named, clamped to [`MAX_PAGE_EXTENT`] — by
+//! [`crcbl_render::mip::resample`], the alpha-weighted box filter that averages
+//! in *linear* light and re-encodes to sRGB, which is what the base-colour
+//! page's `Rgba8UnormSrgb` format means. The same filter builds each layer's
+//! mip chain when the page is uploaded. The normal page has an extent and a
+//! filter of its own; see below.
 //!
 //! **A kind no material names is left empty**, and a document with no textures
 //! at all therefore allocates nothing: the renderer creates one placeholder
@@ -125,8 +126,8 @@
 //! A page costs `layers × extent² × 4` bytes on the device, and a third again
 //! for the chain below level 0, so a document with many large textures is
 //! expensive by construction. That is the single-page shape's limit rather than
-//! this module's choice; the fix is the bindless form the backlog entry
-//! describes.
+//! this module's choice; the fix is several pages bucketed by size class
+//! (`docs/backlog/rendering-material-pages-gaps.md`).
 //!
 //! Only images a slot the shading actually reads can use are decoded:
 //! `baseColorTexture` and `normalTexture`, which is what [`mesh::GpuMaterial`]'s
@@ -1241,7 +1242,8 @@ fn place_instances(scene: &GltfScene, slots: &Slots, skips: &mut Skips<'_>) -> V
             // be rejected. What is left is throughput — such an instance is
             // culled by its bounding sphere alone. Reported because a file that
             // draws more slowly than its geometry says it should is worth
-            // knowing about, and `docs/backlog.md` carries the bound that would
+            // knowing about, and
+            // `docs/backlog/rendering-scaled-instance-cull.md` is what would
             // let the cone test run on it.
             skips.push(
                 "scale",

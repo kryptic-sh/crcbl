@@ -3,11 +3,11 @@
 // ABI binding and the two strings that differ, and nothing else.
 //
 // WHY THIS IS SHARED. `apps/breakout/src/web.rs` and `apps/flappy/src/web.rs`
-// are the same file with a different symbol prefix (see `docs/backlog.md`), and
-// their shims were the same file too — 288 lines each, differing in the sample
-// name, one status line and one comment. A copy is not a template: the first
-// time flappy shipped, it carried breakout's control hint into production,
-// because the only thing keeping the two in step was remembering to edit both.
+// are the same file with a different symbol prefix, and their shims were the
+// same file too — 288 lines each, differing in the sample name, one status line
+// and one comment. A copy is not a template: the first time flappy shipped, it
+// carried breakout's control hint into production, because the only thing
+// keeping the two in step was remembering to edit both.
 //
 // The order below is not arbitrary — `apps/<sample>/src/web.rs` specifies it,
 // and each step exists because the one before it is a precondition:

@@ -1,4 +1,4 @@
-# Shadow cadence on the low tier: decided, not built
+# Shadow cadence: build the low-tier row, or drop the decision?
 
 2026-09-28
 

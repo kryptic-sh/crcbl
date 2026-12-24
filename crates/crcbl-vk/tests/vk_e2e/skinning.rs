@@ -5,9 +5,9 @@
 //! `crcbl_hal::null` — a recorder whose `dispatch` records a command and
 //! returns. Those tests prove the group counts, the dispatch order, the bind
 //! groups and the exact bytes that reached each buffer; they prove nothing at
-//! all about the arithmetic, and `docs/backlog.md` recorded the hole they leave:
-//! deleting `if (index >= skin.vertex_count) return;` from the kernel passed
-//! every test in the workspace.
+//! all about the arithmetic, and that left a hole: deleting `if (index >=
+//! skin.vertex_count) return;` from the kernel passed every test in the
+//! workspace.
 //!
 //! So this module runs the shader on a real driver and compares what came back
 //! against [`crcbl_render::skinning::skin_vertex`], which is that entry point
@@ -121,12 +121,12 @@ const GUARD_WORD: u32 = 0xC0DE_FACE;
 /// How far a read-back component may sit from the oracle's, relative to the
 /// larger of the expected magnitude and one.
 ///
-/// **Not bit equality.** `docs/backlog.md` records that float output is not
-/// bit-portable across implementations, and it is not portable across *sides*
-/// here either: the CPU oracle evaluates a 4×4 blend and a matrix-vector product
-/// in `glam`'s order, and the driver is free to contract any of those
-/// multiply-adds into an FMA and to re-associate the sums. Neither is wrong;
-/// they simply round differently.
+/// **Not bit equality.** `docs/notes/simulation.md` records that float output
+/// is not bit-portable across implementations, and it is not portable across
+/// *sides* here either: the CPU oracle evaluates a 4×4 blend and a
+/// matrix-vector product in `glam`'s order, and the driver is free to contract
+/// any of those multiply-adds into an FMA and to re-associate the sums. Neither
+/// is wrong; they simply round differently.
 ///
 /// `1e-5` is about 84 ulps of `f32` — room for the ten or so roundings between
 /// a palette matrix and a written component, plus the two ulps Vulkan's
@@ -1014,10 +1014,10 @@ fn a_normal_under_a_non_uniform_scale_goes_through_the_cofactor_basis() {
 /// **The tail of a partial last workgroup writes nothing.**
 ///
 /// The case `if (index >= skin.vertex_count) return;` exists for, and the one
-/// `docs/backlog.md` recorded as passing every test in the workspace with the
-/// line deleted. A caller dispatches `vertex_count.div_ceil(WORKGROUP_SIZE)`
-/// groups, so a range of [`TAIL_VERTICES`] vertices launches two full workgroups
-/// and the last of them carries invocations for vertices the range has not got.
+/// that once passed every test in the workspace with the line deleted. A caller
+/// dispatches `vertex_count.div_ceil(WORKGROUP_SIZE)` groups, so a range of
+/// [`TAIL_VERTICES`] vertices launches two full workgroups and the last of them
+/// carries invocations for vertices the range has not got.
 ///
 /// The pool immediately after the skinned run holds [`guard_pool`]'s fill, and
 /// the assertion is that those bytes are **unchanged** — exact, because "nothing

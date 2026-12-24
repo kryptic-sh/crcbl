@@ -205,7 +205,7 @@ fn frame_name(path: &Path) -> Result<String, Failure> {
 /// process whose whole job is to convert one sheet and exit — the same lifetime
 /// a `&'static str` would have had. Widening `Options` to carry a lifetime is
 /// the library-side fix and is a breaking change to a crate outside this
-/// slice's scope; `docs/backlog.md` is where that belongs.
+/// slice's scope; `docs/backlog/cleanup-review-low-findings.md` lists it.
 fn leak(name: &str) -> &'static str {
     Box::leak(name.to_owned().into_boxed_str())
 }

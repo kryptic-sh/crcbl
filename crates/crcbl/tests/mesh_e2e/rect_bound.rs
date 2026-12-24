@@ -606,9 +606,9 @@ fn sweep(headless: &Headless, reach: Reach) -> Vec<Row> {
 ///
 /// The measurement this module exists for, printed as a table and asserted only
 /// where a number would be meaningless. Both readings of the radius are swept —
-/// see [`Reach`] — because the backlog's "fits it loosely" is a claim about the
-/// second one and `KIND_RECT`'s "froxels behind a panel" is a claim about what
-/// is left after either.
+/// see [`Reach`] — because the claim that it "fits loosely" is about the second
+/// one and `KIND_RECT`'s "froxels behind a panel" is a claim about what is left
+/// after either.
 ///
 /// **The `behind` column is an over-estimate of what could be removed**, and
 /// deliberately so: it tests the froxel's own eight corners, where a bound

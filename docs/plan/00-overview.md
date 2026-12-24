@@ -84,18 +84,18 @@ is an orthographic projection with `z` as z-index.
 
 ## Stages
 
-| Stage | Doc                                                                                            | Theme                                                          |
-| ----- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| 1     | ✅ 01-foundations — done, deleted 2026-09-24; rules in `docs/notes/backends.md`                | Workspace, crates, core types, HAL seam, window/event loop     |
-| 2     | ◐ 02-vulkan-backend — built part done, deleted 2026-09-24; the rest in `docs/backlog.md`       | Vulkan device, swapchain, render graph, first triangle         |
-| 3     | ◐ 03-gpu-driven-rendering — built part done, deleted 2026-09-24; the rest in `docs/backlog.md` | Bindless, geometry pools, indirect draws, GPU culling          |
-| 4     | ◐ 04-ecs-server-client — built part done, deleted 2026-09-24; the rest in `docs/backlog.md`    | ECS, tick loop, transport seam, replication                    |
-| 5     | ◐ 05-physics — built part done, deleted 2026-09-24; the rest in `docs/backlog.md`              | From-scratch physics: sector space, forces/orbits, CCD         |
-| 6     | ◐ 06-assets-scenes — built part done, deleted 2026-09-25; the rest in `docs/backlog.md`        | glTF import, scene format, asset ids, hot reload               |
-| 7     | ◐ 07-ui-debug — built part done, deleted 2026-09-24; the rest in `docs/backlog.md`             | Immediate-mode GUI, debug draw, profiler, inspector            |
-| 8     | [08-editor.md](08-editor.md) — ◐ slices 1–3 built; protocol, viewport, gizmos, play open       | Scene editor built on the engine, gizmos, play-in-editor       |
-| 9     | [09-backends-metal-dx12.md](09-backends-metal-dx12.md)                                         | Metal and DX12 implementations of the HAL — **deferred**       |
-| 10    | ◐ 10-wasm-webgpu — built part done, deleted 2026-09-24; the rest in `docs/backlog.md`          | Wasm target: WebGPU backend, browser platform, capability gaps |
+| Stage | Doc                                                                                          | Theme                                                          |
+| ----- | -------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| 1     | ✅ 01-foundations — done, deleted 2026-09-24; rules in `docs/notes/backends.md`              | Workspace, crates, core types, HAL seam, window/event loop     |
+| 2     | ◐ 02-vulkan-backend — built part done, deleted 2026-09-24; the rest in `docs/backlog/`       | Vulkan device, swapchain, render graph, first triangle         |
+| 3     | ◐ 03-gpu-driven-rendering — built part done, deleted 2026-09-24; the rest in `docs/backlog/` | Bindless, geometry pools, indirect draws, GPU culling          |
+| 4     | ◐ 04-ecs-server-client — built part done, deleted 2026-09-24; the rest in `docs/backlog/`    | ECS, tick loop, transport seam, replication                    |
+| 5     | ◐ 05-physics — built part done, deleted 2026-09-24; the rest in `docs/backlog/`              | From-scratch physics: sector space, forces/orbits, CCD         |
+| 6     | ◐ 06-assets-scenes — built part done, deleted 2026-09-25; the rest in `docs/backlog/`        | glTF import, scene format, asset ids, hot reload               |
+| 7     | ◐ 07-ui-debug — built part done, deleted 2026-09-24; the rest in `docs/backlog/`             | Immediate-mode GUI, debug draw, profiler, inspector            |
+| 8     | [08-editor.md](08-editor.md) — ◐ slices 1–3 built; protocol, viewport, gizmos, play open     | Scene editor built on the engine, gizmos, play-in-editor       |
+| 9     | [09-backends-metal-dx12.md](09-backends-metal-dx12.md)                                       | Metal and DX12 implementations of the HAL — **deferred**       |
+| 10    | ◐ 10-wasm-webgpu — built part done, deleted 2026-09-24; the rest in `docs/backlog/`          | Wasm target: WebGPU backend, browser platform, capability gaps |
 
 > **Stage 9 is deferred as of 2026-08-21.** `crcbl-mtl` and `crcbl-dx12` stay in
 > the tree and their CI jobs keep running and passing, but no new backend work
@@ -110,21 +110,21 @@ Cross-cutting topic docs (identity, no ordering implied):
 
 | Topic | Doc                                                                                                     | Theme                                                                      |
 | ----- | ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| 11    | ◐ 11-cli-headless — built part done, deleted 2026-09-25; the rest in `docs/backlog.md`                  | `crcbl` CLI: headless engine/editor control, scripting                     |
-| 12    | ◐ 12-testing — built part done, deleted 2026-09-24; the rest in `docs/backlog.md`                       | Test infra: unit/property/e2e, golden images, determinism                  |
+| 11    | ◐ 11-cli-headless — built part done, deleted 2026-09-25; the rest in `docs/backlog/`                    | `crcbl` CLI: headless engine/editor control, scripting                     |
+| 12    | ◐ 12-testing — built part done, deleted 2026-09-24; the rest in `docs/backlog/`                         | Test infra: unit/property/e2e, golden images, determinism                  |
 | 13    | ◐ 13-audio — built part done, deleted 2026-09-24; the rest in [the backlog](../backlog/README.md)       | Spatial cue grammar, mixer, occlusion, audio testing                       |
 | 14    | ◐ 14-persistence — built part done, deleted 2026-09-24; the rest in [the backlog](../backlog/README.md) | Save games (snapshot-based), settings layers, profiles                     |
-| 15    | ◐ 15-windowing — built part done, deleted 2026-09-24; the rest in `docs/backlog.md`                     | Own windowing: wire-protocol backends, 2 modes, agnostic seam              |
+| 15    | ◐ 15-windowing — built part done, deleted 2026-09-24; the rest in `docs/backlog/`                       | Own windowing: wire-protocol backends, 2 modes, agnostic seam              |
 | 16    | [16-wasm-modules.md](16-wasm-modules.md)                                                                | Game logic as wasm modules: FFI ABI, any language, modding                 |
-| 17    | ◐ 17-animation — built part done, deleted 2026-09-24; the rest in `docs/backlog.md`                     | Skeletal animation: cooked clips, state machine, GPU skinning              |
+| 17    | ◐ 17-animation — built part done, deleted 2026-09-24; the rest in `docs/backlog/`                       | Skeletal animation: cooked clips, state machine, GPU skinning              |
 | 18    | [18-render-features.md](18-render-features.md)                                                          | Render features index: how the techniques interact, deliver and risk       |
-| 19    | ◐ 19-input — built part done, deleted 2026-09-24; the rest in `docs/backlog.md`                         | Device-agnostic action input: kb/mouse/pad/touch, one config               |
+| 19    | ◐ 19-input — built part done, deleted 2026-09-24; the rest in `docs/backlog/`                           | Device-agnostic action input: kb/mouse/pad/touch, one config               |
 | 20    | [20-particles.md](20-particles.md) — ◐ CPU staging and gallery built; GPU system open                   | GPU-resident particles/VFX: compute sim, RON effects, workbench            |
 | 21    | [21-jobs.md](21-jobs.md) — ◐ primitives, pool, wasm threads built; topology open                        | Threading: pipeline threads + job pool, mailboxes, tick sync               |
 | 22    | [22-replay.md](22-replay.md) — ◐ flat container, playback, crash ring built; rest open                  | State recording: replays, black-box debug, spectating                      |
 | 23    | ◐ 23-netcode — built part done, deleted 2026-09-24; the rest in [the backlog](../backlog/README.md)     | Transports (UDP + own reliability, LAN discovery), protocol foundations    |
 | 24    | [24-navigation.md](24-navigation.md)                                                                    | Navmesh gen (Recast-lineage, sector-tiled), A\*+funnel, crowds             |
-| 25    | ◐ 25-lod — built part done, deleted 2026-09-24; the rest in `docs/backlog.md`                           | LOD: hand-first + QEM auto fallback, GPU selection in cull pass            |
+| 25    | ◐ 25-lod — built part done, deleted 2026-09-24; the rest in `docs/backlog/`                             | LOD: hand-first + QEM auto fallback, GPU selection in cull pass            |
 | 26    | [26-prediction.md](26-prediction.md)                                                                    | Client prediction/rollback + query-only lag comp, fairness harness         |
 | 27    | [27-auth.md](27-auth.md)                                                                                | Trust tiers (open/PSK/token), identity, ranked chain, crcbl-mint           |
 | 28    | [28-ballistics.md](28-ballistics.md)                                                                    | Penetrating sweeps: material energy loss, ricochet, media drag             |
@@ -135,22 +135,22 @@ Cross-cutting topic docs (identity, no ordering implied):
 | 33    | [33-decals.md](33-decals.md)                                                                            | Decals: projected/parallax/carve-volume tiers, impact + decoration         |
 | 34    | [34-inventory.md](34-inventory.md) — ◐ grid kit and pointer drag built; the rest open                   | UI drag-drop + optional grid-inventory kit (looting, slots)                |
 | 35    | [35-ragdolls.md](35-ragdolls.md)                                                                        | Ragdolls: server settles / client performs, anim→physics handoff           |
-| 36    | ◐ 36-contact-solver — built part done, deleted 2026-09-24; the rest in `docs/backlog.md`                | Physics L2/L3: substepped impulses, islands, sleeping, joints              |
+| 36    | ◐ 36-contact-solver — built part done, deleted 2026-09-24; the rest in `docs/backlog/`                  | Physics L2/L3: substepped impulses, islands, sleeping, joints              |
 | 37    | [37-materials.md](37-materials.md)                                                                      | Material authoring: templates+instances, render↔surface link, lint         |
 | 38    | [38-weapons.md](38-weapons.md)                                                                          | Weapon kit: attachments, server-authoritative fire, recoil patterns        |
-| 39    | ◐ 39-capabilities — built part done, deleted 2026-09-24; the rest in `docs/backlog.md`                  | Device capabilities, graceful degradation, path selectors, feature matrix  |
-| 40    | ◐ 40-profiling — built part done, deleted 2026-09-24; the rest in `docs/backlog.md`                     | Profiling, benchmarking: CPU/GPU spans, counters, trace export, perf rows  |
+| 39    | ◐ 39-capabilities — built part done, deleted 2026-09-24; the rest in `docs/backlog/`                    | Device capabilities, graceful degradation, path selectors, feature matrix  |
+| 40    | ◐ 40-profiling — built part done, deleted 2026-09-24; the rest in `docs/backlog/`                       | Profiling, benchmarking: CPU/GPU spans, counters, trace export, perf rows  |
 | 41    | ✅ 41-webgpu-stream — done, deleted 2026-09-24; rules in `docs/notes/browser.md`                        | The encoding `crcbl-webgpu` speaks — slice 2 of stage 10's WebGPU track    |
-| 42    | ◐ 42-steam — built part done, deleted 2026-09-24; the rest in `docs/backlog.md`                         | Steamworks (`crcbl-steam`): hand-written FFI over the SDK's flat C API     |
-| 43    | ◐ 43-render-standards — built part done, deleted 2026-09-24; the rest in `docs/backlog.md`              | What a current engine ships and where this one stands — the gap survey     |
-| 44    | ◐ 44-lighting — built part done, deleted 2026-09-24; the rest in `docs/backlog.md`                      | Lighting: the two paths, the light list, clustered forward, the BRDF       |
-| 45    | ◐ 45-shadows — built part done, deleted 2026-09-24; the rest in `docs/backlog.md`                       | Shadows: cascades, atlas tiles, bias, and the filter quality ladder        |
+| 42    | ◐ 42-steam — built part done, deleted 2026-09-24; the rest in `docs/backlog/`                           | Steamworks (`crcbl-steam`): hand-written FFI over the SDK's flat C API     |
+| 43    | ◐ 43-render-standards — built part done, deleted 2026-09-24; the rest in `docs/backlog/`                | What a current engine ships and where this one stands — the gap survey     |
+| 44    | ◐ 44-lighting — built part done, deleted 2026-09-24; the rest in `docs/backlog/`                        | Lighting: the two paths, the light list, clustered forward, the BRDF       |
+| 45    | ◐ 45-shadows — built part done, deleted 2026-09-24; the rest in `docs/backlog/`                         | Shadows: cascades, atlas tiles, bias, and the filter quality ladder        |
 | 46    | ✅ 46-ambient-occlusion — done, deleted 2026-09-24; rules in `docs/notes/rendering.md`                  | Ambient occlusion: SSAO, its depth-weighted blur, and GTAO next            |
-| 47    | ◐ 47-reflections — built part done, deleted 2026-09-24; the rest in `docs/backlog.md`                   | Screen-space reflections: the Hi-Z march, roughness, determinism           |
-| 48    | ◐ 48-post-processing — built part done, deleted 2026-09-24; the rest in `docs/backlog.md`               | The post stack: pipeline order, HDR, tonemap, bloom, where toggles live    |
-| 49    | ◐ 49-antialiasing — built part done, deleted 2026-09-24; the rest in `docs/backlog.md`                  | Antialiasing: FXAA, CMAA2, TAA's blocker, and MSAA repriced                |
-| 50    | ◐ 50-irradiance-probes — built part done, deleted 2026-09-24; the rest in `docs/backlog.md`             | Irradiance probes: the static L1 grid, the diffuse GI twin                 |
-| 51    | ◐ 51-volumetrics — built part done, deleted 2026-09-24; the rest in `docs/backlog.md`                   | Volumetrics: height fog and the froxel column                              |
+| 47    | ◐ 47-reflections — built part done, deleted 2026-09-24; the rest in `docs/backlog/`                     | Screen-space reflections: the Hi-Z march, roughness, determinism           |
+| 48    | ◐ 48-post-processing — built part done, deleted 2026-09-24; the rest in `docs/backlog/`                 | The post stack: pipeline order, HDR, tonemap, bloom, where toggles live    |
+| 49    | ◐ 49-antialiasing — built part done, deleted 2026-09-24; the rest in `docs/backlog/`                    | Antialiasing: FXAA, CMAA2, TAA's blocker, and MSAA repriced                |
+| 50    | ◐ 50-irradiance-probes — built part done, deleted 2026-09-24; the rest in `docs/backlog/`               | Irradiance probes: the static L1 grid, the diffuse GI twin                 |
+| 51    | ◐ 51-volumetrics — built part done, deleted 2026-09-24; the rest in `docs/backlog/`                     | Volumetrics: height fog and the froxel column                              |
 | 52    | ✅ 52-debug-console — done, deleted 2026-09-24; rules in `docs/notes/tooling.md`                        | The debug console: variables and commands declared beside the code         |
 | 53    | [53-transparency.md](53-transparency.md)                                                                | Blended transparency: the sorted pass, its keys, and what it blocks        |
 | 54    | [54-android.md](54-android.md)                                                                          | Android: the shell backend the platform is missing, and its device floor   |
@@ -257,7 +257,7 @@ presence at all, except `render-harness`, which has one that is not a demo —
   left behind_).
 - Physics L2 contact solver is MVP-stretch (non-gating); L2 + L3 joints got a
   full design in topic 36, whose rungs 0 to 5 are built (its decisions are in
-  [simulation notes](../notes/simulation.md), the rest in `docs/backlog.md`)
+  [simulation notes](../notes/simulation.md), the rest in `docs/backlog/`)
   (ragdolls, 35, are their flagship consumer). L3 constraints/joints are
   post-MVP — see the layer table in the
   [simulation notes](../notes/simulation.md). L0/L1/CCD are MVP.

@@ -102,7 +102,8 @@
 //!    platform has an equivalent: a Win32 process is an application by existing.
 //!    (This backend does not build a menu bar. An unbundled application with the
 //!    Regular policy gets the system's default one, which is enough for a window
-//!    to be focusable and is not enough to ship; `docs/backlog.md` carries it.)
+//!    to be focusable and is not enough to ship; `docs/notes/backends.md`
+//!    records it.)
 //! 7. **The menu bar and the Dock are process-wide state a borderless window has
 //!    to take.** `NSApplicationPresentationOptions` is not a window property, so
 //!    the shell derives it from *all* its windows and hands it back on the way

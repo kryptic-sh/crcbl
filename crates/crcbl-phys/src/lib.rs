@@ -68,7 +68,7 @@
 //! only at the render boundary via `crcbl_core::WorldPos::relative_to`.
 //!
 //! The design's rules are in `docs/notes/simulation.md`, under "What the deleted
-//! 05-physics plan left behind"; what is still owed is in `docs/backlog.md`.
+//! 05-physics plan left behind"; what is still owed is in `docs/backlog/`.
 
 pub mod atmosphere;
 pub mod broadphase;

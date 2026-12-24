@@ -148,8 +148,7 @@ fn a_sprite_is_drawn_the_right_way_up_in_the_right_place_from_the_right_frame() 
 /// red, green, blue, then red again — at four separate rectangles, which is
 /// four batches because a batch is a *consecutive* run of one sheet.
 ///
-/// The regression this exists for, written up in `docs/backlog.md` before it was
-/// fixed: `SpriteRenderer::add_pass` used to emit one
+/// The regression this exists for: `SpriteRenderer::add_pass` used to emit one
 /// `draw(0..6, batch.instances)` per batch, so `firstInstance` was the batch's
 /// start index and `sprite.slang` had to index the frame's instance buffer
 /// **absolutely** for that to mean anything. It did not — Slang compiles

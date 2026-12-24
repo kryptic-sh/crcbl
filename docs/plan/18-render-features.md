@@ -22,7 +22,7 @@ Nothing was rewritten in the move. Topics 44 to 51 were then folded away on
 [rendering notes](../notes/rendering.md) titled _What the deleted NN-name plan
 left behind_, whose table resolves the section, rung and decision numbers code
 cites ("topic 45's third decision"), and what each left unbuilt is in
-`docs/backlog.md`. The table below is the one hop from here to either. A comment
+`docs/backlog/`. The table below is the one hop from here to either. A comment
 that names this file cites what it still holds — the interactions, the delivery
 table and the risks.
 

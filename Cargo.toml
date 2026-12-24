@@ -116,12 +116,11 @@ rand_core = { version = "0.10", default-features = false }
 # RON, the format stage 6's scene rules (`docs/notes/tooling.md`) and the
 # camera-stack rules (`docs/notes/rendering.md`, _What the deleted
 # 48-post-processing plan left behind_) write entity and render-stack data in.
-# Approved 2026-08-30 as a user decision recorded in `docs/backlog.md`, and
-# added here by the slice that first reads a file: `crcbl_render::stack`, the
-# per-camera render stack. Default features are `std` alone; what a deterministic
-# writer needs — `ron::ser::PrettyConfig` with a fixed struct order and stable
-# float formatting — is in the base crate, which is why nothing here is hand
-# rolled.
+# Approved by the owner on 2026-08-30, and added here by the slice that first
+# reads a file: `crcbl_render::stack`, the per-camera render stack. Default
+# features are `std` alone; what a deterministic writer needs —
+# `ron::ser::PrettyConfig` with a fixed struct order and stable float formatting
+# — is in the base crate, which is why nothing here is hand rolled.
 ron = "0.12.3"
 # Font tables. `crcbl-ui` parses and hints faces with it and `crcbl-font` reads
 # their names and weights, through this one entry so the two always read a face

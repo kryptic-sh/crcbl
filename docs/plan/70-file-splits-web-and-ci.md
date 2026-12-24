@@ -222,7 +222,7 @@ own.
   was compared with its globs).
 - **No PowerShell file is parsed or linted by any step.** Two run in the Windows
   jobs or the summary test. `tools/run-samples-windowed.ps1` is run by no
-  workflow (the backlog's "No sample-level pass in CI"). C1 adds a parse.
+  workflow (`docs/backlog/shell-platform-coverage.md`). C1 adds a parse.
 - Bash and PowerShell inside `run:` blocks and composite actions is linted by
   nothing. See decision 4.
 - `run-mtl-mesh-e2e.sh` and `run-metal-stage-link.sh` are run by no workflow.

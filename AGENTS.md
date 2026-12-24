@@ -328,10 +328,7 @@ Crucible (`crcbl`), a from-scratch Rust game engine. README's _Layout_ maps the
 crates. Plans differ from the org rule: `docs/plan/00-overview.md` lists them
 (no `00-index.md`) and `docs/plan/sample/00-samples-overview.md` the sample
 plans, a number names a topic, and `docs/plan/ROADMAP.md` holds the build order.
-The backlog is being moved to `docs/backlog/`: `docs/backlog/README.md` lists
-those items, and `docs/backlog.md` still holds what has not been moved. Grep the
-old file, it is too long to read whole; a new item gets a file in
-`docs/backlog/`.
+The backlog is `docs/backlog/`; `docs/backlog/README.md` lists it.
 
 Before a push (CI adds `RUSTFLAGS='-D warnings'` and more steps and jobs):
 

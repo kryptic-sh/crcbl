@@ -24,3 +24,15 @@
   `requestFullscreen`; it needs `Browser.setPermission` or a headed run.
 - **No visual baseline for the site's own pages:** the gate captures the canvas
   only, so a template or stylesheet change that breaks the layout passes.
+- **No gate asserts anything about audio**, on any demo. `demo.js` exposes an
+  `audio` stat (render rate, underruns); first establish whether a page with no
+  user gesture can start its `AudioContext` under CDP.
+- **A null adapter's page message is never read:** `gpu-replay.mjs` tests the
+  replayer with one, but no browser gate serves it and reads the banner
+  `demo.js` shows.
+- Probe group X, run on a hardware adapter under Xvfb, fails instead of refusing
+  to run and saying why (`run-probe-e2e.sh`'s header documents it; not checked
+  since 2026-08-23).
+- The budgets' `TAP_INTERVAL_MS` is not scaled with a slow page (no demo with a
+  `touch` row is slow), and no red run has shown the scaled second heartbeat
+  wait.
