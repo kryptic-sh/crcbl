@@ -1,6 +1,13 @@
 use super::*;
 use crcbl_hal::null::NullInstance;
-use crcbl_hal::{DeviceDesc, Features, Instance, QueueKind};
+use crcbl_hal::{
+    Device, DeviceDesc, Extent3d, Features, HalError, Instance, Offset3d, QueueHandle, QueueKind,
+    ResourceState,
+};
+use crcbl_ui::draw_list::{DrawList, Vertex2d};
+use crcbl_ui::font::atlas::{GLYPH_MAX_PAGES, GLYPH_PAGE_SIZE};
+use crcbl_ui::image::PAGE_SIZE;
+use crcbl_ui::text::FontAtlas;
 
 fn open() -> (Box<dyn Device>, QueueHandle) {
     let instance = NullInstance::gpu_driven();

@@ -5,13 +5,17 @@
 //! group set 1 had bound for each draw, which view that group names, and where
 //! the graph put the pass that drew the view and the barrier out of it.
 
+use core::ops::Range;
 use std::cell::Cell;
 
 use crcbl_hal::null::{Command, NullInstance, Recorder};
 use crcbl_hal::{
-    CommandEncoderDesc, DeviceDesc, Features, ImageUsage, Instance, QueueKind, ResourceState,
+    CommandEncoderDesc, Device, DeviceDesc, Features, ImageUsage, Instance, QueueHandle, QueueKind,
+    ResourceState,
 };
 use crcbl_ui::TextureId;
+use crcbl_ui::draw_list::DrawList;
+use crcbl_ui::text::FontAtlas;
 use glam::Vec2;
 
 use super::*;
