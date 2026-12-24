@@ -22503,17 +22503,123 @@ mod tests {
         );
     }
 
-    /// `web/engine/gpu-probe.js` (and its split modules once extracted) — the
-    /// page's half of this file's state codes, pulled in whole so the mirror
-    /// can be checked without a browser.
+    /// `web/engine/gpu-probe.js` and its split modules — the page's half of
+    /// this file's state codes, pulled in whole so the mirror can be checked
+    /// without a browser.
     ///
     /// `include_str!` resolves against this file, so the crate is coupled to the
     /// repository's layout on purpose. Move the page's half and this stops
     /// compiling, which is a failure nobody can read as a pass.
-    const GPU_PROBE_JS: &[crate::js_mirror::SourceFile] = &[(
-        "web/engine/gpu-probe.js",
-        include_str!("../../../web/engine/gpu-probe.js"),
-    )];
+    const GPU_PROBE_JS: &[crate::js_mirror::SourceFile] = &[
+        (
+            "web/engine/gpu-probe.js",
+            include_str!("../../../web/engine/gpu-probe.js"),
+        ),
+        (
+            "web/engine/gpu-probe/adapter.js",
+            include_str!("../../../web/engine/gpu-probe/adapter.js"),
+        ),
+        (
+            "web/engine/gpu-probe/bc-sample.js",
+            include_str!("../../../web/engine/gpu-probe/bc-sample.js"),
+        ),
+        (
+            "web/engine/gpu-probe/clamp.js",
+            include_str!("../../../web/engine/gpu-probe/clamp.js"),
+        ),
+        (
+            "web/engine/gpu-probe/copy-chain.js",
+            include_str!("../../../web/engine/gpu-probe/copy-chain.js"),
+        ),
+        (
+            "web/engine/gpu-probe/depth.js",
+            include_str!("../../../web/engine/gpu-probe/depth.js"),
+        ),
+        (
+            "web/engine/gpu-probe/device.js",
+            include_str!("../../../web/engine/gpu-probe/device.js"),
+        ),
+        (
+            "web/engine/gpu-probe/dispatch-indirect.js",
+            include_str!("../../../web/engine/gpu-probe/dispatch-indirect.js"),
+        ),
+        (
+            "web/engine/gpu-probe/dispatch.js",
+            include_str!("../../../web/engine/gpu-probe/dispatch.js"),
+        ),
+        (
+            "web/engine/gpu-probe/draw.js",
+            include_str!("../../../web/engine/gpu-probe/draw.js"),
+        ),
+        (
+            "web/engine/gpu-probe/fill.js",
+            include_str!("../../../web/engine/gpu-probe/fill.js"),
+        ),
+        (
+            "web/engine/gpu-probe/first-instance.js",
+            include_str!("../../../web/engine/gpu-probe/first-instance.js"),
+        ),
+        (
+            "web/engine/gpu-probe/indirect-draw.js",
+            include_str!("../../../web/engine/gpu-probe/indirect-draw.js"),
+        ),
+        (
+            "web/engine/gpu-probe/limits.js",
+            include_str!("../../../web/engine/gpu-probe/limits.js"),
+        ),
+        (
+            "web/engine/gpu-probe/msaa.js",
+            include_str!("../../../web/engine/gpu-probe/msaa.js"),
+        ),
+        (
+            "web/engine/gpu-probe/occlusion.js",
+            include_str!("../../../web/engine/gpu-probe/occlusion.js"),
+        ),
+        (
+            "web/engine/gpu-probe/parity.js",
+            include_str!("../../../web/engine/gpu-probe/parity.js"),
+        ),
+        (
+            "web/engine/gpu-probe/pass-span.js",
+            include_str!("../../../web/engine/gpu-probe/pass-span.js"),
+        ),
+        (
+            "web/engine/gpu-probe/pipelines.js",
+            include_str!("../../../web/engine/gpu-probe/pipelines.js"),
+        ),
+        (
+            "web/engine/gpu-probe/present.js",
+            include_str!("../../../web/engine/gpu-probe/present.js"),
+        ),
+        (
+            "web/engine/gpu-probe/readback.js",
+            include_str!("../../../web/engine/gpu-probe/readback.js"),
+        ),
+        (
+            "web/engine/gpu-probe/reconfigure.js",
+            include_str!("../../../web/engine/gpu-probe/reconfigure.js"),
+        ),
+        (
+            "web/engine/gpu-probe/resources.js",
+            include_str!("../../../web/engine/gpu-probe/resources.js"),
+        ),
+        (
+            "web/engine/gpu-probe/stencil.js",
+            include_str!("../../../web/engine/gpu-probe/stencil.js"),
+        ),
+        (
+            "web/engine/gpu-probe/surface-caps.js",
+            include_str!("../../../web/engine/gpu-probe/surface-caps.js"),
+        ),
+        (
+            "web/engine/gpu-probe/texture-sample.js",
+            include_str!("../../../web/engine/gpu-probe/texture-sample.js"),
+        ),
+        (
+            "web/engine/gpu-probe/timestamp.js",
+            include_str!("../../../web/engine/gpu-probe/timestamp.js"),
+        ),
+    ];
 
     /// This file's own text (and its split modules once extracted), for the
     /// names the mirror is checked to be complete over. Rust has no reflection,
