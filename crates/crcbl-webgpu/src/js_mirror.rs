@@ -185,10 +185,32 @@ const HAL_PIPELINE_RS: &[SourceFile] = &[(
 /// [`TAG_RS`]'s reason applied to the encoder rather than to a table: the width
 /// a field crosses the wire at is a call, `put_u32` or `put_u64`, and nothing
 /// but the file that call is written in can say which one it is.
-const WEBGPU_WRITER_RS: &[SourceFile] = &[(
-    "crates/crcbl-webgpu/src/writer.rs",
-    include_str!("writer.rs"),
-)];
+const WEBGPU_WRITER_RS: &[SourceFile] = &[
+    (
+        "crates/crcbl-webgpu/src/writer.rs",
+        include_str!("writer.rs"),
+    ),
+    (
+        "crates/crcbl-webgpu/src/writer/fields.rs",
+        include_str!("writer/fields.rs"),
+    ),
+    (
+        "crates/crcbl-webgpu/src/writer/passes.rs",
+        include_str!("writer/passes.rs"),
+    ),
+    (
+        "crates/crcbl-webgpu/src/writer/resources.rs",
+        include_str!("writer/resources.rs"),
+    ),
+    (
+        "crates/crcbl-webgpu/src/writer/session.rs",
+        include_str!("writer/session.rs"),
+    ),
+    (
+        "crates/crcbl-webgpu/src/writer/transfer.rs",
+        include_str!("writer/transfer.rs"),
+    ),
+];
 
 /// Walk `dir` recursively and collect repository-relative `/`-separated paths
 /// of files ending in `extension`.
