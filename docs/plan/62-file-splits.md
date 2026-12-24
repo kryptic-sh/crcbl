@@ -79,7 +79,7 @@ functions and names are there.
 | `web/engine/gpu-replay.js`                         |      8,212 |      0 | WebGPU     | tables, then the class (W15, W19-W21) |
 | `web/tools/probe-groups.mjs`                       |          0 |  5,319 | WebGPU     | one module per probe (W22)            |
 | `crates/crcbl-webgpu/src/hal/tests.rs`             |          0 |  3,505 | WebGPU     | split by area (W11)                   |
-| `crates/crcbl-webgpu/tests/stream.rs`              |          0 |  3,442 | WebGPU     | split by area (W12)                   |
+| `crates/crcbl-webgpu/tests/stream/`                |          0 |  3,442 | WebGPU     | split by area (W12)                   |
 | `web/engine/gpu-probe.js`                          |      3,050 |      0 | WebGPU     | by probe (W14)                        |
 | `web/engine/gpu-stream.js`                         |      2,671 |      0 | WebGPU     | `tables`, `reader`, `decode` (W16)    |
 | `crates/crcbl-webgpu/src/tag.rs`                   |      2,129 |    788 | WebGPU     | leave: lookup tables                  |

@@ -2,7 +2,7 @@
 //! the way the shim drives them.
 //!
 //! An integration test rather than a `#[cfg(test)]` module in `web.rs`, for
-//! `stream.rs`'s reason and one of its own. The reason it shares: the ABI is a
+//! `stream/`'s reason and one of its own. The reason it shares: the ABI is a
 //! public contract, and this is the only place it gets exercised the way its
 //! caller will — through the exported surface, with nothing `pub(crate)` in
 //! reach, so a test that needed the private `ReplyInbox` to say what it meant
