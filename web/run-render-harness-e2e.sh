@@ -119,6 +119,7 @@ for js in gpu-transport.js gpu-replay.js gpu-stream.js gpu-reply.js; do
   cp "$REPO/web/engine/$js" "$SITE/engine/$js"
 done
 cp -R "$REPO/web/engine/gpu-replay" "$SITE/engine/gpu-replay"
+cp -R "$REPO/web/engine/gpu-stream" "$SITE/engine/gpu-stream"
 cp "$REPO/web/harness/index.html" "$SITE/harness/index.html"
 cp "$REPO/web/harness/main.js" "$SITE/harness/main.js"
 

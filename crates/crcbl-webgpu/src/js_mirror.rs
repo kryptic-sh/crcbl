@@ -89,10 +89,24 @@ pub(crate) type SourceFile = (&'static str, &'static str);
 /// `include_str!` resolves against this file, so the crate is coupled to the
 /// repository's layout on purpose. Move the page's half and this stops
 /// compiling, which is a failure nobody can read as a pass.
-const GPU_STREAM_JS: &[SourceFile] = &[(
-    "web/engine/gpu-stream.js",
-    include_str!("../../../web/engine/gpu-stream.js"),
-)];
+const GPU_STREAM_JS: &[SourceFile] = &[
+    (
+        "web/engine/gpu-stream.js",
+        include_str!("../../../web/engine/gpu-stream.js"),
+    ),
+    (
+        "web/engine/gpu-stream/decode.js",
+        include_str!("../../../web/engine/gpu-stream/decode.js"),
+    ),
+    (
+        "web/engine/gpu-stream/reader.js",
+        include_str!("../../../web/engine/gpu-stream/reader.js"),
+    ),
+    (
+        "web/engine/gpu-stream/tables.js",
+        include_str!("../../../web/engine/gpu-stream/tables.js"),
+    ),
+];
 
 /// The same source with CRLF folded to LF, which is what every parse and every
 /// pin below reads.
@@ -1314,8 +1328,9 @@ struct InvertedMirror {
     source: &'static str,
 }
 
-/// The module `gpu-stream.js` imports the tables it inverts from.
-const REPLY_MODULE: &str = "./gpu-reply.js";
+/// The module `web/engine/gpu-stream/tables.js` imports the tables it inverts
+/// from.
+const REPLY_MODULE: &str = "../gpu-reply.js";
 
 /// What one `web/engine` module's (or split directory's) declarations must
 /// mirror.
