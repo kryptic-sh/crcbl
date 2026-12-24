@@ -1,12 +1,18 @@
 //! Opacity groups through the UI pass: the plan of passes, and what a frame
 //! with a group records on the null backend.
 
+use core::ops::Range;
+
 use super::opacity::{Draw, Pass, Source, Target, plan};
 use super::*;
 use crcbl_hal::null::{Command, Event, NullInstance, Recorder};
-use crcbl_hal::{CommandEncoderDesc, DeviceDesc, Features, Instance, QueueKind};
-use crcbl_ui::draw_list::ClipRect;
+use crcbl_hal::{
+    CommandEncoderDesc, Device, DeviceDesc, Features, ImageUsage, Instance, LoadOp, QueueHandle,
+    QueueKind,
+};
+use crcbl_ui::draw_list::{ClipRect, DrawList, Vertex2d};
 use crcbl_ui::image::TextureId;
+use crcbl_ui::text::FontAtlas;
 
 /// A run over `indices` at a half, with bounds nothing reads here.
 fn group(indices: Range<u32>) -> OpacityRun {
