@@ -217,7 +217,7 @@ impl Probe {
     /// dispatches `1×1×1`** (one 64-invocation workgroup filling the 64 slots), the
     /// buffer→buffer copy, the finish, the submit, and the `request_readback` under
     /// [`PROBE_DISPATCH_READBACK`]. None is answered — every handle is
-    /// caller-allocated — so it is [`encode`](StreamChannel::encode); the poll is
+    /// caller-allocated — so it is [`encode`](crate::web::StreamChannel::encode); the poll is
     /// what is awaited.
     ///
     /// `false` until a device has opened, [`request_draw`](Self::request_draw)'s

@@ -289,7 +289,7 @@ impl Probe {
     /// (the documented no-op) between the dispatch and the first copy, the three
     /// copies, the finish, the submit, and the `request_readback` under
     /// [`PROBE_COPYCHAIN_READBACK`]. None is answered, so it is
-    /// [`encode`](StreamChannel::encode); the poll is what is awaited.
+    /// [`encode`](crate::web::StreamChannel::encode); the poll is what is awaited.
     ///
     /// `false` until a device has opened, [`request_compute`](Self::request_compute)'s
     /// ordering rule — every command here is a device method.

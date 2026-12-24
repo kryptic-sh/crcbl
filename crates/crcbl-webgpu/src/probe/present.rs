@@ -187,7 +187,7 @@ impl Probe {
     /// acquired image, the
     /// finish, the submit, the present (a no-op) and the `request_readback` under
     /// [`PROBE_PRESENT_READBACK`]. None is answered — every handle is
-    /// caller-allocated — so it is [`encode`](StreamChannel::encode); the poll is
+    /// caller-allocated — so it is [`encode`](crate::web::StreamChannel::encode); the poll is
     /// what is awaited.
     ///
     /// **The copy is recorded before the present, which is deliberate**: the

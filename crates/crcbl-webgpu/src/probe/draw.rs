@@ -224,7 +224,7 @@ impl Probe {
     /// **binds [`PROBE_DRAW_PIPELINE`] and draws three vertices**, the copy, the
     /// finish, the submit, and the `request_readback` under [`PROBE_DRAW_READBACK`].
     /// None is answered — every handle is caller-allocated — so it is
-    /// [`encode`](StreamChannel::encode); the poll is what is awaited.
+    /// [`encode`](crate::web::StreamChannel::encode); the poll is what is awaited.
     ///
     /// `false` until a device has opened, [`request_readback`](Self::request_readback)'s
     /// ordering rule — every command here is a device method.

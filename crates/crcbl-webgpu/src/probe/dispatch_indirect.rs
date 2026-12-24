@@ -308,7 +308,7 @@ impl Probe {
     /// [`request_indirect`](Self::request_indirect) does.
     ///
     /// None is answered — every handle is caller-allocated — so it is
-    /// [`encode`](StreamChannel::encode); the poll is what is awaited.
+    /// [`encode`](crate::web::StreamChannel::encode); the poll is what is awaited.
     ///
     /// `false` until a device has opened, [`request_draw`](Self::request_draw)'s
     /// ordering rule — every command here is a device method.

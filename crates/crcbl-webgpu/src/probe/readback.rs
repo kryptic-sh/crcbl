@@ -143,8 +143,8 @@ impl Probe {
     /// [`PROBE_READBACK_CLEAR`], the copy of the image into the buffer, the
     /// finish, the submit, and finally the `request_readback` that files the
     /// in-flight map under [`PROBE_READBACK`]. None of these is answered — every
-    /// handle is caller-allocated — so it is [`encode`](StreamChannel::encode),
-    /// not [`encode_awaited`](StreamChannel::encode_awaited); the poll is what is
+    /// handle is caller-allocated — so it is [`encode`](crate::web::StreamChannel::encode),
+    /// not [`encode_awaited`](crate::web::StreamChannel::encode_awaited); the poll is what is
     /// awaited.
     ///
     /// `false` until a device has opened — every command here is a device method
@@ -215,7 +215,7 @@ impl Probe {
     ///
     /// Answered by a [`Reply::ReadbackReady`](crate::reply::Reply::ReadbackReady) or
     /// [`Reply::ReadbackPending`](crate::reply::Reply::ReadbackPending), so it goes
-    /// through [`encode_awaited`](StreamChannel::encode_awaited) — the reply
+    /// through [`encode_awaited`](crate::web::StreamChannel::encode_awaited) — the reply
     /// names the sequence it returns.
     pub(super) fn poll_readback(&mut self) -> bool {
         if !self.readback.can_poll() {

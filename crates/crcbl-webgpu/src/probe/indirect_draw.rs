@@ -331,7 +331,7 @@ impl Probe {
     /// on the queue ahead of the submit that reads the buffers.
     ///
     /// None is answered — every handle is caller-allocated — so it is
-    /// [`encode`](StreamChannel::encode); the poll is what is awaited.
+    /// [`encode`](crate::web::StreamChannel::encode); the poll is what is awaited.
     ///
     /// `false` until a device has opened, [`request_draw`](Self::request_draw)'s
     /// ordering rule — every command after the resources is a device method.
