@@ -73,14 +73,26 @@
 //!   whose shape changes is caught rather than dropped.
 
 use std::collections::BTreeSet;
+use std::ffi::OsStr;
+use std::path::Path;
 
-/// `web/engine/gpu-stream.js` — the page's half of the command stream, pulled in
-/// whole so the mirror can be checked without a browser.
+/// One repository-relative path paired with its `include_str!` text.
+///
+/// Paths use `/` separators from the repository root so failure messages and
+/// [`assert_file_list_complete`] name the same file on every platform.
+pub(crate) type SourceFile = (&'static str, &'static str);
+
+/// `web/engine/gpu-stream.js` (and its split modules once extracted) — the
+/// page's half of the command stream, pulled in whole so the mirror can be
+/// checked without a browser.
 ///
 /// `include_str!` resolves against this file, so the crate is coupled to the
 /// repository's layout on purpose. Move the page's half and this stops
 /// compiling, which is a failure nobody can read as a pass.
-const GPU_STREAM_JS: &str = include_str!("../../../web/engine/gpu-stream.js");
+const GPU_STREAM_JS: &[SourceFile] = &[(
+    "web/engine/gpu-stream.js",
+    include_str!("../../../web/engine/gpu-stream.js"),
+)];
 
 /// The same source with CRLF folded to LF, which is what every parse and every
 /// pin below reads.
@@ -138,35 +150,161 @@ const HEAD_BYTES: usize = 60;
 
 /// `web/engine/gpu-reply.js` — the page's half of the reply stream, for
 /// [`GPU_STREAM_JS`]'s reason.
-const GPU_REPLY_JS: &str = include_str!("../../../web/engine/gpu-reply.js");
+const GPU_REPLY_JS: &[SourceFile] = &[(
+    "web/engine/gpu-reply.js",
+    include_str!("../../../web/engine/gpu-reply.js"),
+)];
 
 /// [`crate::tag`]'s own text, for the names the mirror is checked to be complete
 /// over. Rust has no reflection, so the list of what a module declares can only
 /// be read back out of the module.
-const TAG_RS: &str = include_str!("tag.rs");
+const TAG_RS: &[SourceFile] = &[("crates/crcbl-webgpu/src/tag.rs", include_str!("tag.rs"))];
 
 /// `crcbl-hal`'s `resource` module, for [`bitflags_names`] — [`TAG_RS`]'s reason
 /// applied to a `bitflags` type, which cannot say what it declares either.
-const HAL_RESOURCE_RS: &str = include_str!("../../crcbl-hal/src/resource.rs");
+const HAL_RESOURCE_RS: &[SourceFile] = &[(
+    "crates/crcbl-hal/src/resource.rs",
+    include_str!("../../crcbl-hal/src/resource.rs"),
+)];
 
 /// `crcbl-hal`'s `shader` module, for [`HAL_RESOURCE_RS`]'s reason.
-const HAL_SHADER_RS: &str = include_str!("../../crcbl-hal/src/shader.rs");
+const HAL_SHADER_RS: &[SourceFile] = &[(
+    "crates/crcbl-hal/src/shader.rs",
+    include_str!("../../crcbl-hal/src/shader.rs"),
+)];
 
 /// `crcbl-hal`'s `pipeline` module, for [`HAL_RESOURCE_RS`]'s reason.
-const HAL_PIPELINE_RS: &str = include_str!("../../crcbl-hal/src/pipeline.rs");
+const HAL_PIPELINE_RS: &[SourceFile] = &[(
+    "crates/crcbl-hal/src/pipeline.rs",
+    include_str!("../../crcbl-hal/src/pipeline.rs"),
+)];
 
-/// [`crate::writer`]'s own text, for [`writer_flag_sites`].
+/// [`crate::writer`]'s own text (and its split modules once extracted), for
+/// [`writer_flag_sites`].
 ///
 /// [`TAG_RS`]'s reason applied to the encoder rather than to a table: the width
 /// a field crosses the wire at is a call, `put_u32` or `put_u64`, and nothing
 /// but the file that call is written in can say which one it is.
-const WEBGPU_WRITER_RS: &str = include_str!("writer.rs");
+const WEBGPU_WRITER_RS: &[SourceFile] = &[(
+    "crates/crcbl-webgpu/src/writer.rs",
+    include_str!("writer.rs"),
+)];
+
+/// Walk `dir` recursively and collect repository-relative `/`-separated paths
+/// of files ending in `extension`.
+///
+/// When `skip_tests` is `true`, any `tests` subdirectory and any `tests.rs`
+/// file are skipped so production module lists do not have to include test
+/// modules.
+fn collect_source_files(
+    repo_root: &Path,
+    dir: &Path,
+    extension: &str,
+    skip_tests: bool,
+    out: &mut Vec<String>,
+) {
+    let entries = std::fs::read_dir(dir)
+        .unwrap_or_else(|err| panic!("could not read split directory {}: {err}", dir.display()));
+    for entry in entries {
+        let entry =
+            entry.unwrap_or_else(|err| panic!("could not read entry in {}: {err}", dir.display()));
+        let path = entry.path();
+        let file_type = entry
+            .file_type()
+            .unwrap_or_else(|err| panic!("could not read file type of {}: {err}", path.display()));
+        let name = entry.file_name();
+        if file_type.is_dir() {
+            if skip_tests && name == "tests" {
+                continue;
+            }
+            collect_source_files(repo_root, &path, extension, skip_tests, out);
+        } else if file_type.is_file() {
+            if skip_tests && name == "tests.rs" {
+                continue;
+            }
+            if path.extension().and_then(OsStr::to_str) == Some(extension) {
+                let rel = path.strip_prefix(repo_root).unwrap_or_else(|err| {
+                    panic!(
+                        "{} is not under repository root {}: {err}",
+                        path.display(),
+                        repo_root.display()
+                    )
+                });
+                let normalized = rel
+                    .components()
+                    .map(|component| component.as_os_str().to_string_lossy())
+                    .collect::<Vec<_>>()
+                    .join("/");
+                out.push(normalized);
+            }
+        }
+    }
+}
+
+/// Assert that `files` lists every `extension` file under `split_dir` (once
+/// `split_dir` exists) and that every path named in `files` exists on disk.
+///
+/// Both `files` and `split_dir` use repository-relative `/` paths. When
+/// `skip_tests` is `true`, `tests.rs` files and `tests` subdirectories under
+/// `split_dir` are excluded so production module lists skip test modules while
+/// still failing if any production module is omitted.
+pub(crate) fn assert_file_list_complete(
+    list_name: &str,
+    files: &[SourceFile],
+    split_dir: &str,
+    extension: &str,
+    skip_tests: bool,
+) {
+    let manifest_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let repo_root = manifest_dir
+        .parent()
+        .and_then(Path::parent)
+        .expect("CARGO_MANIFEST_DIR is crates/crcbl-webgpu under the repository root");
+
+    let mut listed: BTreeSet<&str> = BTreeSet::new();
+    for &(path, _) in files {
+        assert!(
+            listed.insert(path),
+            "{list_name} lists `{path}` more than once"
+        );
+        let full = repo_root.join(path);
+        assert!(
+            full.is_file(),
+            "{list_name} names `{path}`, which does not exist on disk at {}",
+            full.display()
+        );
+    }
+
+    let dir = repo_root.join(split_dir);
+    if !dir.exists() {
+        return;
+    }
+    assert!(
+        dir.is_dir(),
+        "{list_name}'s split directory `{split_dir}` exists on disk but is not a directory"
+    );
+
+    let mut discovered: Vec<String> = Vec::new();
+    collect_source_files(repo_root, &dir, extension, skip_tests, &mut discovered);
+    discovered.sort();
+
+    let missing: Vec<&str> = discovered
+        .iter()
+        .map(String::as_str)
+        .filter(|path| !listed.contains(path))
+        .collect();
+    assert!(
+        missing.is_empty(),
+        "{list_name} is missing .{extension} files present under `{split_dir}`: {}",
+        missing.join(", ")
+    );
+}
 
 // ── Reading the page's half ──────────────────────────────────────────────────
 
-/// One `Object.freeze` table parsed out of a `web/engine` module: its name, and
-/// its entries in file order.
-pub(crate) type JsTable = (&'static str, Vec<(&'static str, u32)>);
+/// One `Object.freeze` table parsed out of a `web/engine` module: the file it
+/// came from, its name, and its entries in file order.
+pub(crate) type JsTable = (&'static str, &'static str, Vec<(&'static str, u32)>);
 
 /// One table and the Rust constants that must mirror it: the table's name in the
 /// JS, the shared prefix of the constants, and each constant's own name and
@@ -262,7 +400,8 @@ fn array_entries(file: &str, number: usize, body: &'static str) -> Vec<&'static 
         .collect()
 }
 
-/// Every top-level `const` a `web/engine` module declares, classified.
+/// Every top-level `const` a `web/engine` module (or its split files) declares,
+/// paired with the file it came from and classified.
 ///
 /// Total by construction, and that is the whole of its discipline: a
 /// declaration whose shape this does not recognise is a panic naming the file,
@@ -271,89 +410,93 @@ fn array_entries(file: &str, number: usize, body: &'static str) -> Vec<&'static 
 /// declaration it belongs to is lost. How many declarations a file holds is
 /// pinned by its own test rather than here, because a mirror and a file can
 /// narrow together and still agree.
-fn js_decls(file: &str, src: &'static str) -> Vec<(&'static str, JsDecl)> {
-    let lines: Vec<&'static str> = src.lines().collect();
-    let mut decls: Vec<(&'static str, JsDecl)> = Vec::new();
-    let mut at = 0;
-    while at < lines.len() {
-        let number = at + 1;
-        let line = lines[at];
-        at += 1;
-        let Some(rest) = line
-            .strip_prefix("export const ")
-            .or_else(|| line.strip_prefix("const "))
-        else {
-            continue;
-        };
-        let Some((name, value)) = rest.split_once(" = ") else {
-            panic!("{file}:{number}: a top-level declaration this test cannot read: {line}");
-        };
+fn js_decls(files: &[SourceFile]) -> Vec<(&'static str, &'static str, JsDecl)> {
+    let mut decls: Vec<(&'static str, &'static str, JsDecl)> = Vec::new();
+    for &(file, raw) in files {
+        let src = lf(raw);
+        let lines: Vec<&'static str> = src.lines().collect();
+        let mut at = 0;
+        while at < lines.len() {
+            let number = at + 1;
+            let line = lines[at];
+            at += 1;
+            let Some(rest) = line
+                .strip_prefix("export const ")
+                .or_else(|| line.strip_prefix("const "))
+            else {
+                continue;
+            };
+            let Some((name, value)) = rest.split_once(" = ") else {
+                panic!("{file}:{number}: a top-level declaration this test cannot read: {line}");
+            };
 
-        let decl = if value == "Object.freeze({" {
-            JsDecl::Frozen
-        } else if value == "[];" {
-            JsDecl::Ordered(Vec::new())
-        } else if let Some(inline) = value
-            .strip_prefix('[')
-            .and_then(|rest| rest.strip_suffix("];"))
-        {
-            JsDecl::Ordered(array_entries(file, number, inline))
-        } else if value == "[" {
-            let mut entries = Vec::new();
-            while at < lines.len() && lines[at] != "];" {
-                entries.extend(array_entries(file, at + 1, lines[at]));
-                at += 1;
-            }
-            assert!(
-                at < lines.len(),
-                "{file}:{number}: `{name}` opens an array this file never closes"
-            );
-            at += 1;
-            JsDecl::Ordered(entries)
-        } else if value == "new Uint8Array([" {
-            let mut bytes = Vec::new();
-            while at < lines.len() && !lines[at].starts_with("])") {
-                for text in lines[at]
-                    .split(',')
-                    .map(str::trim)
-                    .filter(|b| !b.is_empty())
-                {
-                    let byte = js_number(text).and_then(|value| u8::try_from(value).ok());
-                    let Some(byte) = byte else {
-                        panic!(
-                            "{file}:{}: `{name}` holds a byte this test cannot read: {text}",
-                            at + 1
-                        );
-                    };
-                    bytes.push(byte);
+            let decl = if value == "Object.freeze({" {
+                JsDecl::Frozen
+            } else if value == "[];" {
+                JsDecl::Ordered(Vec::new())
+            } else if let Some(inline) = value
+                .strip_prefix('[')
+                .and_then(|rest| rest.strip_suffix("];"))
+            {
+                JsDecl::Ordered(array_entries(file, number, inline))
+            } else if value == "[" {
+                let mut entries = Vec::new();
+                while at < lines.len() && lines[at] != "];" {
+                    entries.extend(array_entries(file, at + 1, lines[at]));
+                    at += 1;
                 }
+                assert!(
+                    at < lines.len(),
+                    "{file}:{number}: `{name}` opens an array this file never closes"
+                );
                 at += 1;
-            }
-            assert!(
-                at < lines.len(),
-                "{file}:{number}: `{name}` opens a byte array this file never closes"
-            );
-            at += 1;
-            JsDecl::Bytes(bytes)
-        } else if let Some(text) = value
-            .strip_prefix('\'')
-            .and_then(|rest| rest.strip_suffix("';"))
-        {
-            JsDecl::Text(text)
-        } else if let Some(number) = value.strip_suffix(';').and_then(js_number) {
-            JsDecl::Scalar(number)
-        } else if let Some(mask) = value.strip_suffix(';').and_then(js_bigint) {
-            JsDecl::Mask(mask)
-        } else {
-            JsDecl::Opaque
-        };
-        decls.push((name, decl));
+                JsDecl::Ordered(entries)
+            } else if value == "new Uint8Array([" {
+                let mut bytes = Vec::new();
+                while at < lines.len() && !lines[at].starts_with("])") {
+                    for text in lines[at]
+                        .split(',')
+                        .map(str::trim)
+                        .filter(|b| !b.is_empty())
+                    {
+                        let byte = js_number(text).and_then(|value| u8::try_from(value).ok());
+                        let Some(byte) = byte else {
+                            panic!(
+                                "{file}:{}: `{name}` holds a byte this test cannot read: {text}",
+                                at + 1
+                            );
+                        };
+                        bytes.push(byte);
+                    }
+                    at += 1;
+                }
+                assert!(
+                    at < lines.len(),
+                    "{file}:{number}: `{name}` opens a byte array this file never closes"
+                );
+                at += 1;
+                JsDecl::Bytes(bytes)
+            } else if let Some(text) = value
+                .strip_prefix('\'')
+                .and_then(|rest| rest.strip_suffix("';"))
+            {
+                JsDecl::Text(text)
+            } else if let Some(number) = value.strip_suffix(';').and_then(js_number) {
+                JsDecl::Scalar(number)
+            } else if let Some(mask) = value.strip_suffix(';').and_then(js_bigint) {
+                JsDecl::Mask(mask)
+            } else {
+                JsDecl::Opaque
+            };
+            decls.push((file, name, decl));
+        }
     }
 
     decls
 }
 
-/// The names one `web/engine` module imports from `module`, in file order.
+/// The names one `web/engine` module (or its split files) imports from
+/// `module`, in file order.
 ///
 /// [`js_decls`]'s discipline applied to the one line that is not a declaration
 /// and still binds a name: a line that mentions the module and is not a
@@ -361,117 +504,127 @@ fn js_decls(file: &str, src: &'static str) -> Vec<(&'static str, JsDecl)> {
 /// `gpu-stream.js`'s `FORMAT` *be* `gpu-reply.js`'s `FORMAT`, so an import this
 /// could not read would leave [`check_inverted`] holding a table against a name
 /// bound somewhere else entirely.
-fn imported_names(file: &str, src: &'static str, module: &str) -> Vec<&'static str> {
+fn imported_names(label: &str, files: &[SourceFile], module: &str) -> Vec<&'static str> {
     let mention = format!("from '{module}'");
     let closing = format!(" }} from '{module}';");
     let mut names: Vec<&'static str> = Vec::new();
     let mut found = 0usize;
-    for (index, line) in src.lines().enumerate() {
-        if !line.contains(mention.as_str()) {
-            continue;
+    for &(file, raw) in files {
+        let src = lf(raw);
+        for (index, line) in src.lines().enumerate() {
+            if !line.contains(mention.as_str()) {
+                continue;
+            }
+            let list = line
+                .strip_prefix("import { ")
+                .and_then(|rest| rest.strip_suffix(closing.as_str()));
+            let Some(list) = list else {
+                panic!(
+                    "{file}:{}: an import from {module} this test cannot read, so the tables it \
+                     binds are held against nothing: {line}",
+                    index + 1
+                );
+            };
+            found += 1;
+            names.extend(list.split(',').map(str::trim));
         }
-        let list = line
-            .strip_prefix("import { ")
-            .and_then(|rest| rest.strip_suffix(closing.as_str()));
-        let Some(list) = list else {
-            panic!(
-                "{file}:{}: an import from {module} this test cannot read, so the tables it \
-                 binds are held against nothing: {line}",
-                index + 1
-            );
-        };
-        found += 1;
-        names.extend(list.split(',').map(str::trim));
     }
     assert_eq!(
         found, 1,
-        "{file} has {found} single-line imports from {module}, and the tables it inverts are \
+        "{label} has {found} single-line imports from {module}, and the tables it inverts are \
          only that module's tables if it has exactly one"
     );
     names
 }
 
-/// Every `Object.freeze` table in a `web/engine` module, parsed.
+/// Every `Object.freeze` table in a list of `web/engine` files, parsed.
 ///
 /// A line inside a table body this cannot read is a panic rather than a skip,
-/// and the table count is held against the `Object.freeze` count in the whole
-/// file: a parse that quietly matched less than it claims would leave the mirror
-/// checked with a hole in it and the test still green.
-pub(crate) fn freeze_tables(file: &str, src: &'static str) -> Vec<JsTable> {
+/// and each file's table count is held against the `Object.freeze` count in
+/// that file: a parse that quietly matched less than it claims would leave the
+/// mirror checked with a hole in it and the test still green.
+pub(crate) fn freeze_tables(files: &[SourceFile]) -> Vec<JsTable> {
     let mut tables: Vec<JsTable> = Vec::new();
-    let mut inside = false;
-    for (index, line) in src.lines().enumerate() {
-        let number = index + 1;
-        if !inside {
-            if let Some(name) = line
-                .strip_prefix("export const ")
-                .and_then(|rest| rest.strip_suffix(" = Object.freeze({"))
-            {
-                tables.push((name, Vec::new()));
-                inside = true;
+    for &(file, raw) in files {
+        let src = lf(raw);
+        let mut inside = false;
+        let mut file_tables = 0usize;
+        for (index, line) in src.lines().enumerate() {
+            let number = index + 1;
+            if !inside {
+                if let Some(name) = line
+                    .strip_prefix("export const ")
+                    .and_then(|rest| rest.strip_suffix(" = Object.freeze({"))
+                {
+                    tables.push((file, name, Vec::new()));
+                    file_tables += 1;
+                    inside = true;
+                }
+                continue;
             }
-            continue;
+            if line == "});" {
+                inside = false;
+                continue;
+            }
+            let (_, name, entries) = tables.last_mut().expect("a table is open");
+            let entry = line
+                .strip_prefix("  ")
+                .and_then(|rest| rest.strip_suffix(','))
+                .and_then(|rest| rest.split_once(": "))
+                .and_then(|(key, code)| js_number(code).map(|code| (key, code)));
+            let Some(entry) = entry else {
+                panic!(
+                    "{file}:{number}: `{name}` holds a line this test cannot read, so the table \
+                     would be checked with a hole in it: {line}"
+                );
+            };
+            entries.push(entry);
         }
-        if line == "});" {
-            inside = false;
-            continue;
-        }
-        let (name, entries) = tables.last_mut().expect("a table is open");
-        let entry = line
-            .strip_prefix("  ")
-            .and_then(|rest| rest.strip_suffix(','))
-            .and_then(|rest| rest.split_once(": "))
-            .and_then(|(key, code)| js_number(code).map(|code| (key, code)));
-        let Some(entry) = entry else {
-            panic!(
-                "{file}:{number}: `{name}` holds a line this test cannot read, so the table \
-                 would be checked with a hole in it: {line}"
-            );
-        };
-        entries.push(entry);
+        assert!(
+            !inside,
+            "{file} ends inside an Object.freeze table, so its last table is short"
+        );
+        assert_eq!(
+            file_tables,
+            src.matches("Object.freeze").count(),
+            "{file} has Object.freeze tables this parse never reached, so they are mirrored by \
+             nothing"
+        );
     }
-    assert!(
-        !inside,
-        "{file} ends inside an Object.freeze table, so its last table is short"
-    );
-    assert_eq!(
-        tables.len(),
-        src.matches("Object.freeze").count(),
-        "{file} has Object.freeze tables this parse never reached, so they are mirrored by \
-         nothing"
-    );
     tables
 }
 
-/// Hold one file's `Object.freeze` tables against `mirror`, and answer how many
-/// tables and how many codes were checked so the caller can pin its own totals.
+/// Hold one module's (or split directory's) `Object.freeze` tables against
+/// `mirror`, and answer how many tables and how many codes were checked so the
+/// caller can pin its own totals.
 ///
 /// A value that disagrees, a table the page's half has lost, and a name the
 /// page's half believes in that no constant mirrors all fail by name.
 pub(crate) fn check_frozen(
-    file: &str,
-    src: &'static str,
+    label: &str,
+    files: &[SourceFile],
     mirror: &[MirrorTable],
 ) -> (usize, usize) {
-    let tables = freeze_tables(file, src);
-    let codes_seen: usize = tables.iter().map(|(_, entries)| entries.len()).sum();
+    let tables = freeze_tables(files);
+    let codes_seen: usize = tables.iter().map(|(_, _, entries)| entries.len()).sum();
 
-    let mut unclaimed: BTreeSet<(&str, &str)> = tables
+    let mut unclaimed: BTreeSet<(&str, &str, &str)> = tables
         .iter()
-        .flat_map(|(table, entries)| entries.iter().map(move |(key, _)| (*table, *key)))
+        .flat_map(|(file, table, entries)| {
+            entries.iter().map(move |(key, _)| (*file, *table, *key))
+        })
         .collect();
 
     for (table, prefix, codes) in mirror {
-        let entries = &tables
+        let (file, _, entries) = tables
             .iter()
-            .find(|(name, _)| name == table)
+            .find(|(_, name, _)| name == table)
             .unwrap_or_else(|| {
                 panic!(
-                    "{file} declares no `{table}` table, so the {prefix}_* codes are named \
+                    "{label} declares no `{table}` table, so the {prefix}_* codes are named \
                      nowhere in the page's half"
                 )
-            })
-            .1;
+            });
         for (name, code) in codes {
             let key = name
                 .strip_prefix(prefix)
@@ -496,17 +649,17 @@ pub(crate) fn check_frozen(
                 *code, js,
                 "{file} has {table}.{key} = {js}, but {name} = {code}"
             );
-            unclaimed.remove(&(*table, key));
+            unclaimed.remove(&(*file, *table, key));
         }
     }
 
     let strays: Vec<String> = unclaimed
         .iter()
-        .map(|(table, key)| format!("{table}.{key}"))
+        .map(|(file, table, key)| format!("{file}:{table}.{key}"))
         .collect();
     assert!(
         strays.is_empty(),
-        "{file} names codes this crate publishes no constant for, so the browser believes in \
+        "{label} names codes this crate publishes no constant for, so the browser believes in \
          values wasm never sends: {}",
         strays.join(", ")
     );
@@ -516,7 +669,7 @@ pub(crate) fn check_frozen(
     assert_eq!(
         tables.len(),
         mirror.len(),
-        "{file} has {} tables and this test mirrors {}",
+        "{label} has {} tables and this test mirrors {}",
         tables.len(),
         mirror.len()
     );
@@ -526,28 +679,32 @@ pub(crate) fn check_frozen(
             .iter()
             .map(|(_, _, codes)| codes.len())
             .sum::<usize>(),
-        "{file} and this test's mirror hold different numbers of codes"
+        "{label} and this test's mirror hold different numbers of codes"
     );
     (tables.len(), codes_seen)
 }
 
-/// Every `pub const <NAME>: <ty> = …;` a module's own text declares at its top
-/// level, in file order.
-pub(crate) fn pub_const_names(src: &'static str, ty: &str) -> Vec<&'static str> {
+/// Every `pub const <NAME>: <ty> = …;` a list of Rust source files declares at
+/// top level, in file order.
+pub(crate) fn pub_const_names(files: &[SourceFile], ty: &str) -> Vec<&'static str> {
     let opening = format!(": {ty} = ");
-    src.lines()
+    files
+        .iter()
+        .flat_map(|&(_, raw)| lf(raw).lines())
         .filter_map(|line| line.strip_prefix("pub const "))
         .filter_map(|rest| rest.split_once(opening.as_str()).map(|(name, _)| name))
         .collect()
 }
 
-/// Every `pub const <NAME>: … = …;` a module's own text declares at its top
+/// Every `pub const <NAME>: … = …;` a list of Rust source files declares at top
 /// level, whatever the type, in file order.
 ///
 /// `pub const fn` is the only other thing the prefix reaches, and is dropped —
 /// which is why the partition below is over values and not over items.
-fn pub_const_value_names(src: &'static str) -> Vec<&'static str> {
-    src.lines()
+fn pub_const_value_names(files: &[SourceFile]) -> Vec<&'static str> {
+    files
+        .iter()
+        .flat_map(|&(_, raw)| lf(raw).lines())
         .filter_map(|line| line.strip_prefix("pub const "))
         .filter(|rest| !rest.starts_with("fn "))
         .filter_map(|rest| rest.split_once(':').map(|(name, _)| name))
@@ -562,51 +719,59 @@ fn pub_const_value_names(src: &'static str) -> Vec<&'static str> {
 /// the flags somebody remembered would narrow silently as the type grew. Total
 /// over the block's lines for [`js_decls`]'s reason — a doc comment, an
 /// attribute, a blank line and the continuation of a multi-line union are each
-/// recognised, and anything else is a panic naming the module and the line, so a
+/// recognised, and anything else is a panic naming the file and the line, so a
 /// flag written in a shape this cannot read fails rather than going unmirrored.
-fn bitflags_names(module: &str, src: &'static str, ty: &str) -> Vec<&'static str> {
+fn bitflags_names(module: &str, files: &[SourceFile], ty: &str) -> Vec<&'static str> {
     let opening = format!("    pub struct {ty}: ");
     let mut names: Vec<&'static str> = Vec::new();
-    let mut inside = false;
-    let mut closed = false;
-    let mut continuing = false;
-    for (index, line) in src.lines().enumerate() {
-        let number = index + 1;
-        if !inside {
-            inside = line.starts_with(opening.as_str()) && line.ends_with('{');
-            continue;
+    let mut found = false;
+    for &(file, raw) in files {
+        let src = lf(raw);
+        let mut inside = false;
+        let mut closed = false;
+        let mut continuing = false;
+        for (index, line) in src.lines().enumerate() {
+            let number = index + 1;
+            if !inside {
+                inside = line.starts_with(opening.as_str()) && line.ends_with('{');
+                continue;
+            }
+            if line == "    }" {
+                closed = true;
+                break;
+            }
+            let text = line.trim();
+            if continuing {
+                continuing = !text.ends_with(';');
+                continue;
+            }
+            if text.is_empty() || text.starts_with("//") || text.starts_with("#[") {
+                continue;
+            }
+            let name = text
+                .strip_prefix("const ")
+                .and_then(|rest| rest.split_once(" = ").map(|(name, _)| name));
+            let Some(name) = name else {
+                panic!(
+                    "{file}:{number}: a line inside `{ty}` this test cannot read, so the type \
+                     would be mirrored with a hole in it: {line}"
+                );
+            };
+            names.push(name);
+            continuing = !text.ends_with(';');
         }
-        if line == "    }" {
-            closed = true;
+        if inside {
+            assert!(
+                closed,
+                "{file}'s `{ty}` block never closes, so its flag list is short"
+            );
+            found = true;
             break;
         }
-        let text = line.trim();
-        if continuing {
-            continuing = !text.ends_with(';');
-            continue;
-        }
-        if text.is_empty() || text.starts_with("//") || text.starts_with("#[") {
-            continue;
-        }
-        let name = text
-            .strip_prefix("const ")
-            .and_then(|rest| rest.split_once(" = ").map(|(name, _)| name));
-        let Some(name) = name else {
-            panic!(
-                "{module}:{number}: a line inside `{ty}` this test cannot read, so the type \
-                 would be mirrored with a hole in it: {line}"
-            );
-        };
-        names.push(name);
-        continuing = !text.ends_with(';');
     }
     assert!(
-        inside,
+        found,
         "{module} declares no `{ty}` bitflags type, so the table that mirrors it mirrors nothing"
-    );
-    assert!(
-        closed,
-        "{module}'s `{ty}` block never closes, so its flag list is short"
     );
     names
 }
@@ -634,9 +799,17 @@ fn screaming_snake(variant: &str) -> String {
 
 // ── The width a flag crosses the wire at ─────────────────────────────────────
 
-/// Every bitflags word [`crate::writer`] puts on the wire, as `writer.rs`
-/// spells it: the method, the expression, and the primitive that fixes the
-/// field's width.
+/// One bitflags write site parsed out of [`WEBGPU_WRITER_RS`].
+struct WriterFlagSite {
+    file: &'static str,
+    method: &'static str,
+    encoded: &'static str,
+    put: &'static str,
+}
+
+/// Every bitflags word [`crate::writer`] puts on the wire, as `writer.rs` (and
+/// its split modules) spells it: the file, the method, the expression, and the
+/// primitive that fixes the field's width.
 ///
 /// Total over the lines that mention `bits()`, for [`js_decls`]'s reason — and
 /// that totality is the whole of the guard. A `bits()` word that reaches the
@@ -646,117 +819,142 @@ fn screaming_snake(variant: &str) -> String {
 /// helper that never says `bits()` drops a row out of this list, which the
 /// caller holds against a written-out mirror. A comment is the one recognised
 /// exception, because prose puts no bytes on the wire.
-fn writer_flag_sites() -> Vec<(&'static str, &'static str, &'static str)> {
-    let src = lf(WEBGPU_WRITER_RS);
-    let mut method = "";
-    let mut sites: Vec<(&'static str, &'static str, &'static str)> = Vec::new();
-    for (index, line) in src.lines().enumerate() {
-        let number = index + 1;
-        let text = line.trim();
-        if let Some(rest) = text
-            .strip_prefix("pub const fn ")
-            .or_else(|| text.strip_prefix("pub fn "))
-            .or_else(|| text.strip_prefix("const fn "))
-            .or_else(|| text.strip_prefix("fn "))
-            && let Some((name, _)) = rest.split_once('(')
-        {
-            method = name;
-        }
-        if !text.contains(".bits()") || text.starts_with("//") {
-            continue;
-        }
-        let site = text
-            .strip_suffix(".bits());")
-            .and_then(|rest| rest.rsplit_once('('))
-            .and_then(|(call, encoded)| {
-                let put = call.rsplit_once('.').map_or(call, |(_, put)| put);
-                put.starts_with("put_u").then_some((put, encoded))
-            });
-        let Some((put, encoded)) = site else {
-            panic!(
-                "writer.rs:{number}: a bits() word this test cannot read, so the width it \
-                 crosses the wire at is fixed by nothing: {text}"
+fn writer_flag_sites(files: &[SourceFile]) -> Vec<WriterFlagSite> {
+    let mut sites: Vec<WriterFlagSite> = Vec::new();
+    for &(file, raw) in files {
+        let src = lf(raw);
+        let mut method = "";
+        for (index, line) in src.lines().enumerate() {
+            let number = index + 1;
+            let text = line.trim();
+            if let Some(rest) = text
+                .strip_prefix("pub const fn ")
+                .or_else(|| text.strip_prefix("pub fn "))
+                .or_else(|| text.strip_prefix("pub(super) const fn "))
+                .or_else(|| text.strip_prefix("pub(super) fn "))
+                .or_else(|| text.strip_prefix("pub(crate) const fn "))
+                .or_else(|| text.strip_prefix("pub(crate) fn "))
+                .or_else(|| text.strip_prefix("const fn "))
+                .or_else(|| text.strip_prefix("fn "))
+                && let Some((name, _)) = rest.split_once('(')
+            {
+                method = name;
+            }
+            if !text.contains(".bits()") || text.starts_with("//") {
+                continue;
+            }
+            let site = text
+                .strip_suffix(".bits());")
+                .and_then(|rest| rest.rsplit_once('('))
+                .and_then(|(call, encoded)| {
+                    let put = call.rsplit_once('.').map_or(call, |(_, put)| put);
+                    put.starts_with("put_u").then_some((put, encoded))
+                });
+            let Some((put, encoded)) = site else {
+                panic!(
+                    "{file}:{number}: a bits() word this test cannot read, so the width it \
+                     crosses the wire at is fixed by nothing: {text}"
+                );
+            };
+            assert!(
+                !method.is_empty(),
+                "{file}:{number} puts {encoded} on the wire outside any method this test found"
             );
-        };
-        assert!(
-            !method.is_empty(),
-            "writer.rs:{number} puts {encoded} on the wire outside any method this test found"
-        );
-        sites.push((method, encoded, put));
+            sites.push(WriterFlagSite {
+                file,
+                method,
+                encoded,
+                put,
+            });
+        }
     }
     sites
 }
 
-/// Every bitflags read `gpu-stream.js` performs: the reader it goes through,
-/// the field name its decode error carries, and the table it decodes against —
-/// `None` for `readFeatures`, which answers a word rather than a list of names.
+/// One bitflags read site parsed out of [`GPU_STREAM_JS`].
+struct StreamFlagRead {
+    file: &'static str,
+    reader: &'static str,
+    field: &'static str,
+    table: Option<&'static str>,
+}
+
+/// Every bitflags read `gpu-stream.js` (and its split modules) performs: the
+/// file, the reader it goes through, the field name its decode error carries,
+/// and the table it decodes against — `None` for `readFeatures`, which answers
+/// a word rather than a list of names.
 ///
 /// Read from a [`collapsed`] copy so a call prettier wrapped and one it left
 /// inline are the same call. Total for [`writer_flag_sites`]'s reason: a call
 /// this cannot read is a panic quoting it, and each reader's own definition is
 /// recognised *and counted*, so a parse that found the definitions and none of
 /// the calls cannot pass for one that found nothing to read.
-fn stream_flag_reads(
-    file: &str,
-    src: &'static str,
-) -> Vec<(&'static str, &'static str, Option<&'static str>)> {
-    let text = collapsed(src);
-    let mut reads: Vec<(&'static str, &'static str, Option<&'static str>)> = Vec::new();
+fn stream_flag_reads(label: &str, files: &[SourceFile]) -> Vec<StreamFlagRead> {
+    let mut reads: Vec<StreamFlagRead> = Vec::new();
     for (reader, declaration) in [("readFlags", "field, table)"), ("readFeatures", "field)")] {
         let opening = format!("{reader}(");
         let mut definitions = 0usize;
-        let mut rest = text;
-        while let Some(at) = rest.find(opening.as_str()) {
-            rest = &rest[at + opening.len()..];
-            let body = rest.trim_start();
-            let Some(after) = body.strip_prefix('\'') else {
-                assert!(
-                    body.starts_with(declaration),
-                    "{file}: a `{reader}` call this test cannot read, so the field it decodes \
-                     is held against nothing: {reader}({}",
-                    head(body)
-                );
-                definitions += 1;
-                continue;
-            };
-            let Some((field, tail)) = after.split_once('\'') else {
-                panic!(
-                    "{file}: a `{reader}` call whose field name never closes: {reader}('{}",
-                    head(after)
-                );
-            };
-            let table = if declaration.contains("table") {
-                let named = tail.strip_prefix(',').and_then(|rest| rest.split_once(')'));
-                let Some((name, _)) = named else {
+        for &(file, raw) in files {
+            let text = collapsed(lf(raw));
+            let mut rest = text;
+            while let Some(at) = rest.find(opening.as_str()) {
+                rest = &rest[at + opening.len()..];
+                let body = rest.trim_start();
+                let Some(after) = body.strip_prefix('\'') else {
+                    assert!(
+                        body.starts_with(declaration),
+                        "{file}: a `{reader}` call this test cannot read, so the field it \
+                         decodes is held against nothing: {reader}({}",
+                        head(body)
+                    );
+                    definitions += 1;
+                    continue;
+                };
+                let Some((field, tail)) = after.split_once('\'') else {
                     panic!(
-                        "{file}: `{reader}('{field}', …)` names a table this test cannot read: {}",
-                        head(tail)
+                        "{file}: a `{reader}` call whose field name never closes: {reader}('{}",
+                        head(after)
                     );
                 };
-                let name = name.trim();
-                assert!(
-                    !name.is_empty()
-                        && name
-                            .chars()
-                            .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_'),
-                    "{file}: `{reader}('{field}', {name})` does not name a table this test can \
-                     hold against a crcbl_hal type"
-                );
-                Some(name)
-            } else {
-                assert!(
-                    tail.trim_start().starts_with(')'),
-                    "{file}: `{reader}('{field}', …)` was passed an argument this reader has no \
-                     room for: {}",
-                    head(tail)
-                );
-                None
-            };
-            reads.push((reader, field, table));
+                let table = if declaration.contains("table") {
+                    let named = tail.strip_prefix(',').and_then(|rest| rest.split_once(')'));
+                    let Some((name, _)) = named else {
+                        panic!(
+                            "{file}: `{reader}('{field}', …)` names a table this test cannot \
+                             read: {}",
+                            head(tail)
+                        );
+                    };
+                    let name = name.trim();
+                    assert!(
+                        !name.is_empty()
+                            && name
+                                .chars()
+                                .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_'),
+                        "{file}: `{reader}('{field}', {name})` does not name a table this test \
+                         can hold against a crcbl_hal type"
+                    );
+                    Some(name)
+                } else {
+                    assert!(
+                        tail.trim_start().starts_with(')'),
+                        "{file}: `{reader}('{field}', …)` was passed an argument this reader has \
+                         no room for: {}",
+                        head(tail)
+                    );
+                    None
+                };
+                reads.push(StreamFlagRead {
+                    file,
+                    reader,
+                    field,
+                    table,
+                });
+            }
         }
         assert_eq!(
             definitions, 1,
-            "{file} declares `{reader}` {definitions} times and this test expects one, so the \
+            "{label} declares `{reader}` {definitions} times and this test expects one, so the \
              calls it found are held against a reader that may not be the one they use"
         );
     }
@@ -964,8 +1162,8 @@ struct FlagMirror {
     rust: &'static str,
     /// That type's module in `crcbl-hal`, for the failure messages.
     module: &'static str,
-    /// That module's text, for [`bitflags_names`].
-    src: &'static str,
+    /// That module's source files, for [`bitflags_names`].
+    files: &'static [SourceFile],
     /// Each single-bit flag paired with its own name, in ascending bit order —
     /// which is the order the table has to spell them in, because a name's
     /// position there is its bit.
@@ -991,7 +1189,7 @@ fn stream_flag_mirrors() -> Vec<FlagMirror> {
             table: "BUFFER_USAGE",
             rust: "BufferUsage",
             module: "crcbl-hal/src/resource.rs",
-            src: lf(HAL_RESOURCE_RS),
+            files: HAL_RESOURCE_RS,
             bits: flag_bits![
                 BufferUsage,
                 TRANSFER_SRC,
@@ -1009,7 +1207,7 @@ fn stream_flag_mirrors() -> Vec<FlagMirror> {
             table: "SHADER_STAGES",
             rust: "ShaderStages",
             module: "crcbl-hal/src/shader.rs",
-            src: lf(HAL_SHADER_RS),
+            files: HAL_SHADER_RS,
             bits: flag_bits![ShaderStages, VERTEX, FRAGMENT, COMPUTE, MESH, TASK],
             composites: flag_unions![
                 ShaderStages,
@@ -1023,7 +1221,7 @@ fn stream_flag_mirrors() -> Vec<FlagMirror> {
             table: "BINDING_FLAGS",
             rust: "BindingFlags",
             module: "crcbl-hal/src/pipeline.rs",
-            src: lf(HAL_PIPELINE_RS),
+            files: HAL_PIPELINE_RS,
             bits: flag_bits![
                 BindingFlags,
                 PARTIALLY_BOUND,
@@ -1036,7 +1234,7 @@ fn stream_flag_mirrors() -> Vec<FlagMirror> {
             table: "IMAGE_USAGE",
             rust: "ImageUsage",
             module: "crcbl-hal/src/resource.rs",
-            src: lf(HAL_RESOURCE_RS),
+            files: HAL_RESOURCE_RS,
             bits: flag_bits![
                 ImageUsage,
                 TRANSFER_SRC,
@@ -1053,7 +1251,7 @@ fn stream_flag_mirrors() -> Vec<FlagMirror> {
             table: "IMAGE_ASPECT",
             rust: "ImageAspect",
             module: "crcbl-hal/src/resource.rs",
-            src: lf(HAL_RESOURCE_RS),
+            files: HAL_RESOURCE_RS,
             bits: flag_bits![ImageAspect, COLOR, DEPTH, STENCIL],
             composites: flag_unions![ImageAspect],
         },
@@ -1061,7 +1259,7 @@ fn stream_flag_mirrors() -> Vec<FlagMirror> {
             table: "COLOR_WRITES",
             rust: "ColorWrites",
             module: "crcbl-hal/src/pipeline.rs",
-            src: lf(HAL_PIPELINE_RS),
+            files: HAL_PIPELINE_RS,
             bits: flag_bits![ColorWrites, R, G, B, A],
             composites: flag_unions![
                 ColorWrites,
@@ -1097,12 +1295,14 @@ struct InvertedMirror {
 /// The module `gpu-stream.js` imports the tables it inverts from.
 const REPLY_MODULE: &str = "./gpu-reply.js";
 
-/// What one `web/engine` module's declarations must mirror.
+/// What one `web/engine` module's (or split directory's) declarations must
+/// mirror.
 struct FileMirror {
-    /// The file's name, for the failure messages.
-    file: &'static str,
-    /// Its text.
-    src: &'static str,
+    /// The module's name, for the failure messages when a declaration is
+    /// missing across all files.
+    label: &'static str,
+    /// Its source files.
+    files: &'static [SourceFile],
     /// Constants the page's half restates under the *same* name, one flat
     /// declaration each.
     scalars: Vec<(&'static str, u32)>,
@@ -1131,8 +1331,8 @@ fn stream_mirror() -> FileMirror {
     use crate::tag::*;
 
     FileMirror {
-        file: "gpu-stream.js",
-        src: lf(GPU_STREAM_JS),
+        label: "gpu-stream.js",
+        files: GPU_STREAM_JS,
         scalars: codes![
             STREAM_VERSION,
             MAX_FIELD_BYTES,
@@ -1441,8 +1641,8 @@ fn reply_mirror() -> FileMirror {
     use crate::tag::*;
 
     FileMirror {
-        file: "gpu-reply.js",
-        src: lf(GPU_REPLY_JS),
+        label: "gpu-reply.js",
+        files: GPU_REPLY_JS,
         scalars: codes![
             REPLY_VERSION,
             MAX_FIELD_BYTES,
@@ -1625,22 +1825,27 @@ const NOT_MIRRORED: &[&str] = &[
 
 // ── The guards ───────────────────────────────────────────────────────────────
 
-/// The declaration `wanted` binds, or a panic saying the page's half has lost
-/// it — which is what a wire code with no browser case for it looks like.
-fn find_decl<'a>(file: &str, decls: &'a [(&'static str, JsDecl)], wanted: &str) -> &'a JsDecl {
-    &decls
+/// The file and declaration `wanted` binds, or a panic saying the page's half
+/// has lost it — which is what a wire code with no browser case for it looks
+/// like.
+fn find_decl<'a>(
+    label: &str,
+    decls: &'a [(&'static str, &'static str, JsDecl)],
+    wanted: &str,
+) -> (&'static str, &'a JsDecl) {
+    let (file, _, decl) = decls
         .iter()
-        .find(|(name, _)| *name == wanted)
+        .find(|(_, name, _)| *name == wanted)
         .unwrap_or_else(|| {
             panic!(
-                "{file} declares no `{wanted}`, so the browser has no name for a value tag.rs \
+                "{label} declares no `{wanted}`, so the browser has no name for a value tag.rs \
                  publishes"
             )
-        })
-        .1
+        });
+    (*file, decl)
 }
 
-/// Hold one file's bitflag tables against the `crcbl_hal` types they restate,
+/// Hold one module's bitflag tables against the `crcbl_hal` types they restate,
 /// and account for every table one restates.
 ///
 /// Four directions, because this is the one shape on the seam whose failure is
@@ -1655,17 +1860,22 @@ fn find_decl<'a>(file: &str, decls: &'a [(&'static str, JsDecl)], wanted: &str) 
 ///   and wasm can never send;
 /// * a composite left out of the table on purpose that turns out to hold a bit
 ///   of its own, which is the first three wearing a reason.
-fn check_flags(file: &str, decls: &[(&'static str, JsDecl)], mirrors: &[FlagMirror]) {
+fn check_flags(
+    label: &str,
+    decls: &[(&'static str, &'static str, JsDecl)],
+    mirrors: &[FlagMirror],
+) {
     for FlagMirror {
         table,
         rust,
         module,
-        src,
+        files,
         bits,
         composites,
     } in mirrors
     {
-        let JsDecl::Ordered(entries) = find_decl(file, decls, table) else {
+        let (file, decl) = find_decl(label, decls, table);
+        let JsDecl::Ordered(entries) = decl else {
             panic!(
                 "{file}'s `{table}` is not an array, so its positions are not the bits of \
                  crcbl_hal::{rust}"
@@ -1707,7 +1917,7 @@ fn check_flags(file: &str, decls: &[(&'static str, JsDecl)], mirrors: &[FlagMirr
         );
 
         let claimed = bits.iter().fold(0, |mask, (_, bit)| mask | bit);
-        let declared = bitflags_names(module, src, rust);
+        let declared = bitflags_names(module, files, rust);
         for (name, value, why) in composites {
             assert!(
                 declared.contains(name),
@@ -1752,8 +1962,8 @@ fn check_flags(file: &str, decls: &[(&'static str, JsDecl)], mirrors: &[FlagMirr
     }
 }
 
-/// Hold each table a file builds by inverting one of [`REPLY_MODULE`]'s frozen
-/// tables against the table it inverts.
+/// Hold each table a module builds by inverting one of [`REPLY_MODULE`]'s
+/// frozen tables against the table it inverts.
 ///
 /// Four directions, matching [`check_flags`]'s, because the failures here are
 /// the same quiet kind — an inverted table that is wrong decodes a *valid*
@@ -1768,20 +1978,22 @@ fn check_flags(file: &str, decls: &[(&'static str, JsDecl)], mirrors: &[FlagMirr
 ///   table is `undefined` — the page refuses a code `tag.rs` publishes — or two
 ///   names land in the same row and one is lost.
 fn check_inverted(
-    file: &str,
-    src: &'static str,
-    decls: &[(&'static str, JsDecl)],
+    label: &str,
+    files: &[SourceFile],
+    decls: &[(&'static str, &'static str, JsDecl)],
     inverted: &'static [InvertedMirror],
 ) {
     if inverted.is_empty() {
         return;
     }
-    let mut imported = imported_names(file, src, REPLY_MODULE);
-    let sources = freeze_tables("gpu-reply.js", lf(GPU_REPLY_JS));
-    let text = collapsed(src);
+    let mut imported = imported_names(label, files, REPLY_MODULE);
+    let sources = freeze_tables(GPU_REPLY_JS);
+    let collapsed_files: Vec<&'static str> =
+        files.iter().map(|&(_, raw)| collapsed(lf(raw))).collect();
 
     for InvertedMirror { table, source } in inverted {
-        let JsDecl::Ordered(rows) = find_decl(file, decls, table) else {
+        let (file, decl) = find_decl(label, decls, table);
+        let JsDecl::Ordered(rows) = decl else {
             panic!(
                 "{file}'s `{table}` is not an array, so its positions are not the codes of \
                  {REPLY_MODULE}'s `{source}`"
@@ -1796,28 +2008,29 @@ fn check_inverted(
         );
         assert!(
             imported.contains(source),
-            "{file} no longer imports `{source}` from {REPLY_MODULE}, so the `{table}` it \
-             inverts is built from something else"
+            "{label} no longer imports `{source}` from {REPLY_MODULE}, so {file}'s `{table}` \
+             is built from something else"
         );
 
         let inversion =
             format!("for (const [name, code] of Object.entries({source})) {table}[code] = name;");
         assert!(
-            text.contains(inversion.as_str()),
+            collapsed_files
+                .iter()
+                .any(|text| text.contains(inversion.as_str())),
             "{file} no longer fills `{table}` by inverting `{source}` code-first, so a code no \
              longer indexes a name; this test looked for `{inversion}`"
         );
 
-        let entries = &sources
+        let (source_file, _, entries) = sources
             .iter()
-            .find(|(name, _)| name == source)
+            .find(|(_, name, _)| name == source)
             .unwrap_or_else(|| {
                 panic!(
                     "{REPLY_MODULE} declares no `{source}` table, so {file}'s `{table}` inverts \
                      nothing"
                 )
-            })
-            .1;
+            });
         let mut by_code: Vec<(u32, &str)> =
             entries.iter().map(|(key, code)| (*code, *key)).collect();
         by_code.sort_unstable();
@@ -1827,7 +2040,7 @@ fn check_inverted(
             };
             assert_ne!(
                 first_code, second_code,
-                "gpu-reply.js gives `{source}`'s {first} and {second} the same code \
+                "{source_file} gives `{source}`'s {first} and {second} the same code \
                  {first_code}, so inverting it puts both in {table}[{first_code}] and loses one"
             );
         }
@@ -1835,7 +2048,7 @@ fn check_inverted(
             let position = widen("a table position", index);
             assert_eq!(
                 *code, position,
-                "inverting gpu-reply.js's `{source}` puts {key} at {table}[{code}] and leaves \
+                "inverting {source_file}'s `{source}` puts {key} at {table}[{code}] and leaves \
                  {table}[{position}] undefined, so the page refuses a code tag.rs publishes \
                  rather than decoding it"
             );
@@ -1849,36 +2062,39 @@ fn check_inverted(
     imported.sort_unstable();
     assert_eq!(
         imported, sources,
-        "{file} imports {imported:?} from {REPLY_MODULE} and this test inverts {sources:?}"
+        "{label} imports {imported:?} from {REPLY_MODULE} and this test inverts {sources:?}"
     );
 }
 
-/// Hold one file's declarations against `mirror`, and answer the Rust constant
-/// names it claimed.
+/// Hold one module's declarations against `mirror`, and answer the Rust
+/// constant names it claimed.
 ///
 /// Every declaration [`js_decls`] found has to be claimed by exactly one arm of
 /// the mirror; one that is claimed by none fails by name, which is the direction
 /// that catches a code the page believes in and wasm never sends.
 fn check_file(mirror: &FileMirror) -> BTreeSet<&'static str> {
-    let file = mirror.file;
-    let decls = js_decls(file, mirror.src);
-    let mut unclaimed: BTreeSet<&'static str> = decls.iter().map(|(name, _)| *name).collect();
+    let label = mirror.label;
+    let decls = js_decls(mirror.files);
+    let mut unclaimed: BTreeSet<(&'static str, &'static str)> =
+        decls.iter().map(|(file, name, _)| (*file, *name)).collect();
     let mut claimed: BTreeSet<&'static str> = BTreeSet::new();
 
     for (name, value) in &mirror.scalars {
-        let JsDecl::Scalar(js) = find_decl(file, &decls, name) else {
+        let (file, decl) = find_decl(label, &decls, name);
+        let JsDecl::Scalar(js) = decl else {
             panic!("{file}'s `{name}` is not a plain number, so it cannot mirror tag::{name}");
         };
         assert_eq!(
             js, value,
             "{file} has {name} = {js}, but tag::{name} = {value}"
         );
-        unclaimed.remove(name);
+        unclaimed.remove(&(file, *name));
         claimed.insert(name);
     }
 
     for (table, prefix, codes) in &mirror.ordered {
-        let JsDecl::Ordered(variants) = find_decl(file, &decls, table) else {
+        let (file, decl) = find_decl(label, &decls, table);
+        let JsDecl::Ordered(variants) = decl else {
             panic!("{file}'s `{table}` is not an array, so its positions are not wire codes");
         };
         for (index, (name, code)) in codes.iter().enumerate() {
@@ -1909,12 +2125,13 @@ fn check_file(mirror: &FileMirror) -> BTreeSet<&'static str> {
              in values wasm never sends: {}",
             surplus.join(", ")
         );
-        unclaimed.remove(table);
+        unclaimed.remove(&(file, *table));
         claimed.extend(codes.iter().map(|(name, _)| *name));
     }
 
     for (js_name, rust_name, value) in &mirror.bytes {
-        let JsDecl::Bytes(bytes) = find_decl(file, &decls, js_name) else {
+        let (file, decl) = find_decl(label, &decls, js_name);
+        let JsDecl::Bytes(bytes) = decl else {
             panic!("{file}'s `{js_name}` is not a byte array, so it cannot mirror {rust_name}");
         };
         assert_eq!(
@@ -1924,24 +2141,26 @@ fn check_file(mirror: &FileMirror) -> BTreeSet<&'static str> {
             String::from_utf8_lossy(bytes),
             String::from_utf8_lossy(value)
         );
-        unclaimed.remove(js_name);
+        unclaimed.remove(&(file, *js_name));
         claimed.insert(rust_name);
     }
 
     for (js_name, rust_name, value) in &mirror.text {
-        let JsDecl::Text(text) = find_decl(file, &decls, js_name) else {
+        let (file, decl) = find_decl(label, &decls, js_name);
+        let JsDecl::Text(text) = decl else {
             panic!("{file}'s `{js_name}` is not a string, so it cannot mirror {rust_name}");
         };
         assert_eq!(
             text, value,
             "{file}'s `{js_name}` is {text:?}, but {rust_name} is {value:?}"
         );
-        unclaimed.remove(js_name);
+        unclaimed.remove(&(file, *js_name));
         claimed.insert(rust_name);
     }
 
     for (js_name, rust_name, value) in &mirror.masks {
-        let JsDecl::Mask(mask) = find_decl(file, &decls, js_name) else {
+        let (file, decl) = find_decl(label, &decls, js_name);
+        let JsDecl::Mask(mask) = decl else {
             panic!(
                 "{file}'s `{js_name}` is not a mask expression, so it cannot mirror {rust_name}"
             );
@@ -1950,42 +2169,46 @@ fn check_file(mirror: &FileMirror) -> BTreeSet<&'static str> {
             mask, value,
             "{file}'s `{js_name}` is {mask:#x}, but {rust_name} is {value:#x}"
         );
-        unclaimed.remove(js_name);
+        unclaimed.remove(&(file, *js_name));
         claimed.insert(rust_name);
     }
 
-    check_flags(file, &decls, &mirror.flags);
+    check_flags(label, &decls, &mirror.flags);
     for FlagMirror { table, .. } in &mirror.flags {
-        unclaimed.remove(table);
+        unclaimed.retain(|(_, name)| name != table);
     }
 
     // The frozen tables are held by `check_frozen` against their own mirror, so
     // here they are only accounted for.
-    for (name, decl) in &decls {
+    for (file, name, decl) in &decls {
         if matches!(decl, JsDecl::Frozen) {
-            unclaimed.remove(name);
+            unclaimed.remove(&(*file, *name));
         }
     }
 
-    check_inverted(file, mirror.src, &decls, mirror.inverted);
+    check_inverted(label, mirror.files, &decls, mirror.inverted);
     for InvertedMirror { table, .. } in mirror.inverted {
-        unclaimed.remove(table);
+        unclaimed.retain(|(_, name)| name != table);
     }
 
     for (name, reason) in mirror.opaque {
-        let JsDecl::Opaque = find_decl(file, &decls, name) else {
+        let (file, decl) = find_decl(label, &decls, name);
+        let JsDecl::Opaque = decl else {
             panic!(
                 "{file}'s `{name}` is now an expression this test can read, so it no longer \
                  belongs in `opaque` — it was listed as {reason}"
             );
         };
-        unclaimed.remove(name);
+        unclaimed.remove(&(file, *name));
     }
 
-    let strays: Vec<&str> = unclaimed.iter().copied().collect();
+    let strays: Vec<String> = unclaimed
+        .iter()
+        .map(|(file, name)| format!("{file}:{name}"))
+        .collect();
     assert!(
         strays.is_empty(),
-        "{file} declares wire values this file's mirror checks nothing against, so the browser \
+        "{label} declares wire values this file's mirror checks nothing against, so the browser \
          believes in codes wasm never sends: {}",
         strays.join(", ")
     );
@@ -2006,7 +2229,7 @@ fn gpu_stream_js_mirrors_every_command_tag_and_enum_code_tag_rs_declares() {
     let claimed = check_file(&mirror);
 
     assert_eq!(
-        js_decls("gpu-stream.js", lf(GPU_STREAM_JS)).len(),
+        js_decls(GPU_STREAM_JS).len(),
         109,
         "gpu-stream.js's top-level declaration count moved; the mirror above has to move with it"
     );
@@ -2061,12 +2284,16 @@ fn gpu_stream_js_mirrors_every_bit_of_the_crcbl_hal_flag_sets_it_restates() {
     check_file(&mirror);
 
     assert!(
-        lf(GPU_STREAM_JS).contains(FLAGS_READ_AS_U32),
+        GPU_STREAM_JS
+            .iter()
+            .any(|&(_, raw)| lf(raw).contains(FLAGS_READ_AS_U32)),
         "gpu-stream.js no longer reads a bitflags word as a u32, so its bitflag tables are \
          checked against a width the stream does not use"
     );
     assert!(
-        lf(GPU_STREAM_JS).contains(FEATURES_READ_AS_U64),
+        GPU_STREAM_JS
+            .iter()
+            .any(|&(_, raw)| lf(raw).contains(FEATURES_READ_AS_U64)),
         "gpu-stream.js no longer reads a crcbl_hal::Features word as a u64, so FEATURES_CLAIMED \
          is checked against a width the stream does not use"
     );
@@ -2157,12 +2384,12 @@ fn every_bitflags_field_crosses_the_wire_at_the_width_the_page_reads() {
         }
     }
 
-    let encoded = writer_flag_sites();
+    let encoded = writer_flag_sites(WEBGPU_WRITER_RS);
     for field in WIRE_FLAG_FIELDS {
         let site = encoded
             .iter()
-            .find(|(method, spelling, _)| *method == field.method && *spelling == field.encoded);
-        let Some((_, _, put)) = site else {
+            .find(|site| site.method == field.method && site.encoded == field.encoded);
+        let Some(site) = site else {
             panic!(
                 "writer.rs's `{}` no longer puts {} on the wire, so gpu-stream.js's \
                  `{}('{}')` reads a field nothing encodes",
@@ -2170,27 +2397,30 @@ fn every_bitflags_field_crosses_the_wire_at_the_width_the_page_reads() {
             );
         };
         assert_eq!(
-            *put, field.put,
-            "writer.rs's `{}` puts {} on the wire with {put}, but gpu-stream.js reads {} with \
+            site.put, field.put,
+            "{}'s `{}` puts {} on the wire with {}, but gpu-stream.js reads {} with \
              `{}`, which takes {} bytes",
-            field.method, field.encoded, field.field, field.read, field.bytes
+            site.file, field.method, field.encoded, site.put, field.field, field.read, field.bytes
         );
     }
-    for (method, spelling, put) in &encoded {
+    for site in &encoded {
         assert!(
             WIRE_FLAG_FIELDS
                 .iter()
-                .any(|field| field.method == *method && field.encoded == *spelling),
-            "writer.rs's `{method}` puts {spelling} on the wire with {put} and this test holds \
-             it against no gpu-stream.js read, so a bitflags field crosses the seam at a width \
-             nothing checks"
+                .any(|field| field.method == site.method && field.encoded == site.encoded),
+            "{}'s `{}` puts {} on the wire with {} and this test holds it against no \
+             gpu-stream.js read, so a bitflags field crosses the seam at a width nothing checks",
+            site.file,
+            site.method,
+            site.encoded,
+            site.put
         );
     }
 
-    let decoded = stream_flag_reads("gpu-stream.js", lf(GPU_STREAM_JS));
+    let decoded = stream_flag_reads("gpu-stream.js", GPU_STREAM_JS);
     for field in WIRE_FLAG_FIELDS {
-        let read = decoded.iter().find(|(_, name, _)| *name == field.field);
-        let Some((reader, _, table)) = read else {
+        let read = decoded.iter().find(|read| read.field == field.field);
+        let Some(read) = read else {
             panic!(
                 "gpu-stream.js reads no `{}`, so the {} writer.rs's `{}` puts on the wire \
                  arrives as bytes the page decodes as something else",
@@ -2198,21 +2428,26 @@ fn every_bitflags_field_crosses_the_wire_at_the_width_the_page_reads() {
             );
         };
         assert_eq!(
-            *reader, field.read,
-            "gpu-stream.js reads {} through `{reader}`, but writer.rs writes it with {}",
-            field.field, field.put
+            read.reader, field.read,
+            "{} reads {} through `{}`, but writer.rs writes it with {}",
+            read.file, field.field, read.reader, field.put
         );
         assert_eq!(
-            *table, field.table,
-            "gpu-stream.js decodes {} against {table:?}, and this test holds it against {:?}",
-            field.field, field.table
+            read.table, field.table,
+            "{} decodes {} against {:?}, and this test holds it against {:?}",
+            read.file, field.field, read.table, field.table
         );
     }
-    for (reader, name, _) in &decoded {
+    for read in &decoded {
         assert!(
-            WIRE_FLAG_FIELDS.iter().any(|field| field.field == *name),
-            "gpu-stream.js reads {name} through `{reader}` and nothing in writer.rs encodes it, \
-             so the page reads a field wasm never wrote"
+            WIRE_FLAG_FIELDS
+                .iter()
+                .any(|field| field.field == read.field),
+            "{} reads {} through `{}` and nothing in writer.rs encodes it, so the page reads a \
+             field wasm never wrote",
+            read.file,
+            read.field,
+            read.reader
         );
     }
 
@@ -2381,16 +2616,16 @@ fn gpu_stream_js_inverts_gpu_reply_js_tables_into_gapless_code_indexed_rows() {
          left this list is one nothing compares the codes of any more"
     );
 
-    let sources = freeze_tables("gpu-reply.js", lf(GPU_REPLY_JS));
+    let sources = freeze_tables(GPU_REPLY_JS);
     let codes: usize = mirror
         .inverted
         .iter()
         .map(|entry| {
             sources
                 .iter()
-                .find(|(name, _)| *name == entry.source)
+                .find(|(_, name, _)| *name == entry.source)
                 .expect("check_inverted found the source table")
-                .1
+                .2
                 .len()
         })
         .sum();
@@ -2406,10 +2641,10 @@ fn gpu_stream_js_inverts_gpu_reply_js_tables_into_gapless_code_indexed_rows() {
 fn gpu_reply_js_mirrors_every_reply_tag_and_capability_code_tag_rs_declares() {
     let mirror = reply_mirror();
     let claimed = check_file(&mirror);
-    let (tables, codes) = check_frozen("gpu-reply.js", lf(GPU_REPLY_JS), &reply_frozen_mirror());
+    let (tables, codes) = check_frozen("gpu-reply.js", GPU_REPLY_JS, &reply_frozen_mirror());
 
     assert_eq!(
-        js_decls("gpu-reply.js", lf(GPU_REPLY_JS)).len(),
+        js_decls(GPU_REPLY_JS).len(),
         25,
         "gpu-reply.js's top-level declaration count moved; the mirror above has to move with it"
     );
@@ -2451,7 +2686,7 @@ fn every_wire_code_tag_rs_declares_is_named_in_web_engine_js() {
             .iter()
             .flat_map(|(_, _, codes)| codes.iter().map(|(name, _)| *name)),
     );
-    let declared = pub_const_value_names(lf(TAG_RS));
+    let declared = pub_const_value_names(TAG_RS);
 
     for &name in NOT_MIRRORED {
         assert!(
@@ -2513,8 +2748,8 @@ const UNREADABLE = new Map([['a', 1]]);
 /// varies.
 fn opaque_module_mirror(opaque: &'static [(&'static str, &'static str)]) -> FileMirror {
     FileMirror {
-        file: "opaque-module.js",
-        src: OPAQUE_MODULE,
+        label: "opaque-module.js",
+        files: &[("opaque-module.js", OPAQUE_MODULE)],
         scalars: vec![("READABLE", 7)],
         ordered: Vec::new(),
         bytes: Vec::new(),
@@ -2560,4 +2795,31 @@ fn a_declaration_this_parse_can_read_may_not_stay_on_the_opaque_list() {
         "READABLE",
         "a Map literal, which it stopped being",
     )]));
+}
+
+/// Every `.js` file placed in the `gpu-stream` split directory must appear in
+/// [`GPU_STREAM_JS`], so a new module cannot silently escape the mirror tests.
+#[test]
+fn gpu_stream_js_list_covers_every_file_under_gpu_stream_dir() {
+    assert_file_list_complete(
+        "GPU_STREAM_JS",
+        GPU_STREAM_JS,
+        "web/engine/gpu-stream",
+        "js",
+        false,
+    );
+}
+
+/// Every production `.rs` file placed in the `writer` split directory must
+/// appear in [`WEBGPU_WRITER_RS`], so a moved encoder method cannot silently
+/// escape [`writer_flag_sites`].
+#[test]
+fn webgpu_writer_rs_list_covers_every_file_under_writer_dir() {
+    assert_file_list_complete(
+        "WEBGPU_WRITER_RS",
+        WEBGPU_WRITER_RS,
+        "crates/crcbl-webgpu/src/writer",
+        "rs",
+        true,
+    );
 }
