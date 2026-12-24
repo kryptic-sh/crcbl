@@ -340,7 +340,6 @@ impl Probe {
 
 pub(super) mod shim {
     use super::super::PROBE;
-    use super::COMPUTE_UNASKED;
 
     /// Ask the page to run a compute dispatch that writes a known pattern into a
     /// storage buffer and start reading it back on the device it opened.

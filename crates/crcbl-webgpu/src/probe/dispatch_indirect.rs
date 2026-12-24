@@ -446,7 +446,6 @@ impl Probe {
 
 pub(super) mod shim {
     use super::super::PROBE;
-    use super::DISPATCH_INDIRECT_UNASKED;
 
     /// Ask the page to run a compute dispatch whose **workgroup counts come out
     /// of a buffer**, and start reading its tally back on the device it opened.

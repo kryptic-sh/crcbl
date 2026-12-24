@@ -257,7 +257,6 @@ impl Probe {
 
 pub(super) mod shim {
     use super::super::PROBE;
-    use super::READBACK_UNASKED;
 
     /// Ask the page to clear a texture and start reading it back on the device
     /// it opened.

@@ -291,7 +291,6 @@ impl Probe {
 
 pub(super) mod shim {
     use super::super::PROBE;
-    use super::RECONFIG_UNASKED;
 
     /// Ask the page to reconfigure a swapchain and present a frame in the new
     /// format, and start reading it back on the device it opened.

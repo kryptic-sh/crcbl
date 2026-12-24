@@ -307,7 +307,6 @@ impl Probe {
 
 pub(super) mod shim {
     use super::super::PROBE;
-    use super::PRESENT_UNASKED;
 
     /// Ask the page to present a frame to the canvas `canvas_id` names and start
     /// reading it back on the device it opened.

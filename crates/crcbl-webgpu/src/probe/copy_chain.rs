@@ -433,7 +433,6 @@ impl Probe {
 
 pub(super) mod shim {
     use super::super::PROBE;
-    use super::COPYCHAIN_UNASKED;
 
     /// Ask the page to run the copy chain — a dispatch that fills a storage
     /// buffer red, a buffer→image copy into a texture, an image→image copy to a

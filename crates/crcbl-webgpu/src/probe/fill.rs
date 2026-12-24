@@ -307,7 +307,6 @@ impl Probe {
 
 pub(super) mod shim {
     use super::super::PROBE;
-    use super::FILL_UNASKED;
 
     /// Ask the page to run the fill probe — a dispatch that fills a storage buffer
     /// with a pattern, a zero [`clear_buffer`](crate::StreamWriter::clear_buffer)

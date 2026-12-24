@@ -462,7 +462,6 @@ impl Probe {
 
 pub(super) mod shim {
     use super::super::PROBE;
-    use super::INDIRECT_UNASKED;
 
     /// Ask the page to render one frame with an INDIRECT draw and start reading it
     /// back on the device it opened.
