@@ -127,6 +127,17 @@ pub struct TransientBufferDesc {
     pub usage: BufferUsage,
 }
 
+impl TransientBufferDesc {
+    /// A device-local storage buffer of `size` bytes.
+    #[must_use]
+    pub const fn storage(size: u64) -> Self {
+        Self {
+            size,
+            usage: BufferUsage::STORAGE.union(BufferUsage::TRANSFER_DST),
+        }
+    }
+}
+
 /// What the last frame to use a pooled resource left it in.
 ///
 /// The source scope of the next frame's first barrier against that resource.
