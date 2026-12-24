@@ -102,8 +102,45 @@ impl<'a> StreamReader<'a> {
     }
 
     fn decode_command(&mut self) -> Result<Command, DecodeError> {
+        let opcode = self.reader.read_u8()?;
+        if let Some(command) = self.decode_create_resource(opcode)? {
+            return Ok(command);
+        }
+        if let Some(command) = self.decode_create_pipeline(opcode)? {
+            return Ok(command);
+        }
+        if let Some(command) = self.decode_destroy(opcode)? {
+            return Ok(command);
+        }
+        if let Some(command) = self.decode_encoder(opcode)? {
+            return Ok(command);
+        }
+        if let Some(command) = self.decode_draw(opcode)? {
+            return Ok(command);
+        }
+        if let Some(command) = self.decode_dispatch(opcode)? {
+            return Ok(command);
+        }
+        if let Some(command) = self.decode_copy(opcode)? {
+            return Ok(command);
+        }
+        if let Some(command) = self.decode_query(opcode)? {
+            return Ok(command);
+        }
+        if let Some(command) = self.decode_present(opcode)? {
+            return Ok(command);
+        }
+        if let Some(command) = self.decode_instance(opcode)? {
+            return Ok(command);
+        }
+        if let Some(command) = self.decode_device(opcode)? {
+            return Ok(command);
+        }
+        Err(DecodeError::UnknownTag { tag: opcode })
+    }
+
+    fn decode_create_resource(&mut self, opcode: u8) -> Result<Option<Command>, DecodeError> {
         let r = &mut self.reader;
-        let opcode = r.read_u8()?;
         match opcode {
             tag::CREATE_BUFFER_TAG => {
                 let buffer = r.read_handle("CreateBuffer::buffer")?;
@@ -217,6 +254,56 @@ impl<'a> StreamReader<'a> {
                     compare,
                 })
             }
+            tag::CREATE_QUERY_SET_TAG => {
+                // The handle, the label, the kind code, then the count. See
+                // `Command::CreateQuerySet`.
+                let set = r.read_handle("CreateQuerySet::set")?;
+                let label = r.read_opt_string("QuerySetDesc::label")?;
+                let kind_code = r.read_u8()?;
+                let kind =
+                    tag::query_kind_from_code(kind_code).ok_or(DecodeError::InvalidEnum {
+                        field: "QuerySetDesc::kind",
+                        code: kind_code.into(),
+                    })?;
+                let count = r.read_u32()?;
+                Ok(Command::CreateQuerySet {
+                    set,
+                    label,
+                    kind,
+                    count,
+                })
+            }
+            tag::REQUEST_READBACK_TAG => {
+                let readback = r.read_handle("RequestReadback::readback")?;
+                let label = r.read_opt_string("ReadbackDesc::label")?;
+                let buffer = r.read_handle("ReadbackDesc::buffer")?;
+                let offset = r.read_u64()?;
+                let size = r.read_u64()?;
+                // A presence byte then the wait, as `create_sampler`'s `compare`
+                // is: `None` is `mapAsync`, `Some` the semaphore wait the replayer
+                // refuses. See `Command::RequestReadback`.
+                let after = if r.read_present("ReadbackDesc::after")? {
+                    Some(r.read_semaphore_wait()?)
+                } else {
+                    None
+                };
+                Ok(Command::RequestReadback {
+                    readback,
+                    label,
+                    buffer,
+                    offset,
+                    size,
+                    after,
+                })
+            }
+            _ => return Ok(None),
+        }
+        .map(Some)
+    }
+
+    fn decode_create_pipeline(&mut self, opcode: u8) -> Result<Option<Command>, DecodeError> {
+        let r = &mut self.reader;
+        match opcode {
             tag::CREATE_BIND_GROUP_LAYOUT_TAG => {
                 let layout = r.read_handle("CreateBindGroupLayout::layout")?;
                 let label = r.read_opt_string("BindGroupLayoutDesc::label")?;
@@ -372,25 +459,14 @@ impl<'a> StreamReader<'a> {
                     color_targets,
                 })
             }
-            tag::CREATE_QUERY_SET_TAG => {
-                // The handle, the label, the kind code, then the count. See
-                // `Command::CreateQuerySet`.
-                let set = r.read_handle("CreateQuerySet::set")?;
-                let label = r.read_opt_string("QuerySetDesc::label")?;
-                let kind_code = r.read_u8()?;
-                let kind =
-                    tag::query_kind_from_code(kind_code).ok_or(DecodeError::InvalidEnum {
-                        field: "QuerySetDesc::kind",
-                        code: kind_code.into(),
-                    })?;
-                let count = r.read_u32()?;
-                Ok(Command::CreateQuerySet {
-                    set,
-                    label,
-                    kind,
-                    count,
-                })
-            }
+            _ => return Ok(None),
+        }
+        .map(Some)
+    }
+
+    fn decode_destroy(&mut self, opcode: u8) -> Result<Option<Command>, DecodeError> {
+        let r = &mut self.reader;
+        match opcode {
             tag::DESTROY_COMPUTE_PIPELINE_TAG => Ok(Command::DestroyComputePipeline {
                 pipeline: r.read_handle("DestroyComputePipeline::pipeline")?,
             }),
@@ -427,6 +503,20 @@ impl<'a> StreamReader<'a> {
             tag::DESTROY_QUERY_SET_TAG => Ok(Command::DestroyQuerySet {
                 set: r.read_handle("DestroyQuerySet::set")?,
             }),
+            tag::DESTROY_READBACK_TAG => Ok(Command::DestroyReadback {
+                readback: r.read_handle("DestroyReadback::readback")?,
+            }),
+            tag::DESTROY_COMMAND_BUFFER_TAG => Ok(Command::DestroyCommandBuffer {
+                command_buffer: r.read_handle("DestroyCommandBuffer::command_buffer")?,
+            }),
+            _ => return Ok(None),
+        }
+        .map(Some)
+    }
+
+    fn decode_encoder(&mut self, opcode: u8) -> Result<Option<Command>, DecodeError> {
+        let r = &mut self.reader;
+        match opcode {
             tag::BEGIN_DEBUG_LABEL_TAG => Ok(Command::BeginDebugLabel {
                 label: r.read_string("BeginDebugLabel::label")?,
             }),
@@ -527,6 +617,62 @@ impl<'a> StreamReader<'a> {
                     layout,
                 })
             }
+            tag::BEGIN_COMPUTE_PASS_TAG => {
+                let label = r.read_opt_string("ComputePassDesc::label")?;
+                let timestamp_writes =
+                    r.read_timestamp_writes("ComputePassDesc::timestamp_writes")?;
+                Ok(Command::BeginComputePass {
+                    label,
+                    timestamp_writes,
+                })
+            }
+            tag::BIND_COMPUTE_PIPELINE_TAG => Ok(Command::BindComputePipeline {
+                pipeline: r.read_handle("BindComputePipeline::pipeline")?,
+            }),
+            tag::END_COMPUTE_PASS_TAG => Ok(Command::EndComputePass),
+            tag::CREATE_COMMAND_ENCODER_TAG => {
+                // No handle: the encoder is the replayer's implicit-current one,
+                // as `crcbl-hal`'s recording methods assume no receiver. `queue`
+                // crosses and selects nothing — see `Command::CreateCommandEncoder`.
+                let label = r.read_opt_string("CommandEncoderDesc::label")?;
+                let queue = r.read_handle("CommandEncoderDesc::queue")?;
+                Ok(Command::CreateCommandEncoder { label, queue })
+            }
+            tag::END_RENDER_PASS_TAG => Ok(Command::EndRenderPass),
+            tag::PIPELINE_BARRIER_TAG => {
+                // The `Barriers` batch: the counted buffer list, the counted
+                // image list, then the `global` flag. Symmetric with
+                // `StreamWriter::pipeline_barrier`; the replayer does nothing with
+                // it, but it decodes whole so it round-trips. See
+                // `Command::PipelineBarrier`.
+                let buffer_count = r.read_count("Barriers::buffers")?;
+                let mut buffers = Vec::with_capacity(buffer_count);
+                for _ in 0..buffer_count {
+                    buffers.push(r.read_buffer_barrier()?);
+                }
+                let image_count = r.read_count("Barriers::images")?;
+                let mut images = Vec::with_capacity(image_count);
+                for _ in 0..image_count {
+                    images.push(r.read_image_barrier()?);
+                }
+                let global = r.read_bool("Barriers::global")?;
+                Ok(Command::PipelineBarrier {
+                    buffers,
+                    images,
+                    global,
+                })
+            }
+            tag::FINISH_TAG => Ok(Command::Finish {
+                command_buffer: r.read_handle("Finish::command_buffer")?,
+            }),
+            _ => return Ok(None),
+        }
+        .map(Some)
+    }
+
+    fn decode_draw(&mut self, opcode: u8) -> Result<Option<Command>, DecodeError> {
+        let r = &mut self.reader;
+        match opcode {
             tag::DRAW_TAG => {
                 // Spelled out rather than `r.read_u32()?..r.read_u32()?`: the
                 // range's two halves are read in source order either way, but
@@ -584,18 +730,14 @@ impl<'a> StreamReader<'a> {
                     stride,
                 })
             }
-            tag::BEGIN_COMPUTE_PASS_TAG => {
-                let label = r.read_opt_string("ComputePassDesc::label")?;
-                let timestamp_writes =
-                    r.read_timestamp_writes("ComputePassDesc::timestamp_writes")?;
-                Ok(Command::BeginComputePass {
-                    label,
-                    timestamp_writes,
-                })
-            }
-            tag::BIND_COMPUTE_PIPELINE_TAG => Ok(Command::BindComputePipeline {
-                pipeline: r.read_handle("BindComputePipeline::pipeline")?,
-            }),
+            _ => return Ok(None),
+        }
+        .map(Some)
+    }
+
+    fn decode_dispatch(&mut self, opcode: u8) -> Result<Option<Command>, DecodeError> {
+        let r = &mut self.reader;
+        match opcode {
             tag::DISPATCH_TAG => {
                 let x = r.read_u32()?;
                 let y = r.read_u32()?;
@@ -609,160 +751,14 @@ impl<'a> StreamReader<'a> {
                 let offset = r.read_u64()?;
                 Ok(Command::DispatchIndirect { buffer, offset })
             }
-            tag::END_COMPUTE_PASS_TAG => Ok(Command::EndComputePass),
-            tag::RESET_QUERY_SET_TAG => {
-                // The set, then the range as a first index and a count. See
-                // `Command::ResetQuerySet`.
-                let set = r.read_handle("ResetQuerySet::set")?;
-                let first_query = r.read_u32()?;
-                let query_count = r.read_u32()?;
-                Ok(Command::ResetQuerySet {
-                    set,
-                    first_query,
-                    query_count,
-                })
-            }
-            tag::RESOLVE_QUERY_SET_TAG => {
-                // The set and its range, then the destination and its byte
-                // offset. See `Command::ResolveQuerySet`.
-                let set = r.read_handle("ResolveQuerySet::set")?;
-                let first_query = r.read_u32()?;
-                let query_count = r.read_u32()?;
-                let dst = r.read_handle("ResolveQuerySet::dst")?;
-                let dst_offset = r.read_u64()?;
-                Ok(Command::ResolveQuerySet {
-                    set,
-                    first_query,
-                    query_count,
-                    dst,
-                    dst_offset,
-                })
-            }
-            tag::QUERY_RESULTS_TAG => {
-                // The set and the range to read. See `Command::QueryResults`.
-                let set = r.read_handle("QueryResults::set")?;
-                let first_query = r.read_u32()?;
-                let query_count = r.read_u32()?;
-                Ok(Command::QueryResults {
-                    set,
-                    first_query,
-                    query_count,
-                })
-            }
-            tag::ENUMERATE_ADAPTERS_TAG => Ok(Command::EnumerateAdapters),
-            tag::REQUEST_DEVICE_TAG => {
-                let adapter = AdapterId(r.read_u32()?);
-                let label = r.read_opt_string("DeviceDesc::label")?;
-                let required_features = r.read_features("DeviceDesc::required_features")?;
-                let optional_features = r.read_features("DeviceDesc::optional_features")?;
-                let compatible_surface = r.read_opt_handle()?;
-                Ok(Command::RequestDevice {
-                    adapter,
-                    label,
-                    required_features,
-                    optional_features,
-                    compatible_surface,
-                })
-            }
-            tag::SURFACE_CAPS_TAG => Ok(Command::SurfaceCaps),
-            tag::CREATE_SWAPCHAIN_TAG => {
-                // `SwapchainDesc` in declaration order behind the caller-allocated
-                // handle: the surface, the format, the extent's two components, the
-                // image count, then the present-mode and composite-alpha enum
-                // codes. `image_count` and `present_mode` are carried verbatim
-                // even though the replayer drops them — see `Command::CreateSwapchain`.
-                let swapchain = r.read_handle("CreateSwapchain::swapchain")?;
-                let label = r.read_opt_string("SwapchainDesc::label")?;
-                let surface = r.read_handle("SwapchainDesc::surface")?;
-                let format = r.read_format("SwapchainDesc::format")?;
-                let width = r.read_u32()?;
-                let height = r.read_u32()?;
-                let image_count = r.read_u32()?;
-                let present_mode = r.read_present_mode("SwapchainDesc::present_mode")?;
-                let composite_alpha = r.read_composite_alpha("SwapchainDesc::composite_alpha")?;
-                Ok(Command::CreateSwapchain {
-                    swapchain,
-                    label,
-                    surface,
-                    format,
-                    extent: (width, height),
-                    image_count,
-                    present_mode,
-                    composite_alpha,
-                })
-            }
-            tag::ACQUIRE_NEXT_FRAME_TAG => {
-                // The swapchain, then the two caller-allocated handles the acquired
-                // texture and its view are filed under — three handles that mean
-                // different things, so spelled out one at a time.
-                let swapchain = r.read_handle("AcquireNextFrame::swapchain")?;
-                let image = r.read_handle("AcquireNextFrame::image")?;
-                let view = r.read_handle("AcquireNextFrame::view")?;
-                Ok(Command::AcquireNextFrame {
-                    swapchain,
-                    image,
-                    view,
-                })
-            }
-            tag::PRESENT_TAG => {
-                // The swapchain, the counted waits, then the optional `present_id`
-                // behind a presence byte. The wait list is decoded whole so the
-                // replayer can refuse a non-empty one by name. See `Command::Present`.
-                let swapchain = r.read_handle("PresentInfo::swapchain")?;
-                let wait_count = r.read_count("PresentInfo::waits")?;
-                let mut waits = Vec::with_capacity(wait_count);
-                for _ in 0..wait_count {
-                    waits.push(r.read_handle("PresentInfo::waits")?);
-                }
-                let present_id = if r.read_present("PresentInfo::present_id")? {
-                    Some(r.read_u64()?)
-                } else {
-                    None
-                };
-                Ok(Command::Present {
-                    swapchain,
-                    waits,
-                    present_id,
-                })
-            }
-            tag::DESTROY_SWAPCHAIN_TAG => Ok(Command::DestroySwapchain {
-                swapchain: r.read_handle("DestroySwapchain::swapchain")?,
-            }),
-            tag::RECONFIGURE_SWAPCHAIN_TAG => {
-                // The same `SwapchainDesc` layout `CreateSwapchain` decodes, behind
-                // the handle of the swapchain to re-configure. Parallel to that arm
-                // rather than sharing a helper: the two build different variants and
-                // the round-trip corpus is what proves they stay in step — see
-                // `Command::ReconfigureSwapchain`.
-                let swapchain = r.read_handle("ReconfigureSwapchain::swapchain")?;
-                let label = r.read_opt_string("SwapchainDesc::label")?;
-                let surface = r.read_handle("SwapchainDesc::surface")?;
-                let format = r.read_format("SwapchainDesc::format")?;
-                let width = r.read_u32()?;
-                let height = r.read_u32()?;
-                let image_count = r.read_u32()?;
-                let present_mode = r.read_present_mode("SwapchainDesc::present_mode")?;
-                let composite_alpha = r.read_composite_alpha("SwapchainDesc::composite_alpha")?;
-                Ok(Command::ReconfigureSwapchain {
-                    swapchain,
-                    label,
-                    surface,
-                    format,
-                    extent: (width, height),
-                    image_count,
-                    present_mode,
-                    composite_alpha,
-                })
-            }
-            tag::CREATE_COMMAND_ENCODER_TAG => {
-                // No handle: the encoder is the replayer's implicit-current one,
-                // as `crcbl-hal`'s recording methods assume no receiver. `queue`
-                // crosses and selects nothing — see `Command::CreateCommandEncoder`.
-                let label = r.read_opt_string("CommandEncoderDesc::label")?;
-                let queue = r.read_handle("CommandEncoderDesc::queue")?;
-                Ok(Command::CreateCommandEncoder { label, queue })
-            }
-            tag::END_RENDER_PASS_TAG => Ok(Command::EndRenderPass),
+            _ => return Ok(None),
+        }
+        .map(Some)
+    }
+
+    fn decode_copy(&mut self, opcode: u8) -> Result<Option<Command>, DecodeError> {
+        let r = &mut self.reader;
+        match opcode {
             tag::COPY_IMAGE_TO_BUFFER_TAG => {
                 // `BufferImageCopy` in declaration order; the direction is the
                 // opcode, never a field. `buffer_row_length` is texels and `0` is
@@ -875,32 +871,182 @@ impl<'a> StreamReader<'a> {
                     data,
                 })
             }
-            tag::PIPELINE_BARRIER_TAG => {
-                // The `Barriers` batch: the counted buffer list, the counted
-                // image list, then the `global` flag. Symmetric with
-                // `StreamWriter::pipeline_barrier`; the replayer does nothing with
-                // it, but it decodes whole so it round-trips. See
-                // `Command::PipelineBarrier`.
-                let buffer_count = r.read_count("Barriers::buffers")?;
-                let mut buffers = Vec::with_capacity(buffer_count);
-                for _ in 0..buffer_count {
-                    buffers.push(r.read_buffer_barrier()?);
-                }
-                let image_count = r.read_count("Barriers::images")?;
-                let mut images = Vec::with_capacity(image_count);
-                for _ in 0..image_count {
-                    images.push(r.read_image_barrier()?);
-                }
-                let global = r.read_bool("Barriers::global")?;
-                Ok(Command::PipelineBarrier {
-                    buffers,
-                    images,
-                    global,
+            _ => return Ok(None),
+        }
+        .map(Some)
+    }
+
+    fn decode_query(&mut self, opcode: u8) -> Result<Option<Command>, DecodeError> {
+        let r = &mut self.reader;
+        match opcode {
+            tag::RESET_QUERY_SET_TAG => {
+                // The set, then the range as a first index and a count. See
+                // `Command::ResetQuerySet`.
+                let set = r.read_handle("ResetQuerySet::set")?;
+                let first_query = r.read_u32()?;
+                let query_count = r.read_u32()?;
+                Ok(Command::ResetQuerySet {
+                    set,
+                    first_query,
+                    query_count,
                 })
             }
-            tag::FINISH_TAG => Ok(Command::Finish {
-                command_buffer: r.read_handle("Finish::command_buffer")?,
+            tag::RESOLVE_QUERY_SET_TAG => {
+                // The set and its range, then the destination and its byte
+                // offset. See `Command::ResolveQuerySet`.
+                let set = r.read_handle("ResolveQuerySet::set")?;
+                let first_query = r.read_u32()?;
+                let query_count = r.read_u32()?;
+                let dst = r.read_handle("ResolveQuerySet::dst")?;
+                let dst_offset = r.read_u64()?;
+                Ok(Command::ResolveQuerySet {
+                    set,
+                    first_query,
+                    query_count,
+                    dst,
+                    dst_offset,
+                })
+            }
+            tag::QUERY_RESULTS_TAG => {
+                // The set and the range to read. See `Command::QueryResults`.
+                let set = r.read_handle("QueryResults::set")?;
+                let first_query = r.read_u32()?;
+                let query_count = r.read_u32()?;
+                Ok(Command::QueryResults {
+                    set,
+                    first_query,
+                    query_count,
+                })
+            }
+            _ => return Ok(None),
+        }
+        .map(Some)
+    }
+
+    fn decode_present(&mut self, opcode: u8) -> Result<Option<Command>, DecodeError> {
+        let r = &mut self.reader;
+        match opcode {
+            tag::CREATE_SWAPCHAIN_TAG => {
+                // `SwapchainDesc` in declaration order behind the caller-allocated
+                // handle: the surface, the format, the extent's two components, the
+                // image count, then the present-mode and composite-alpha enum
+                // codes. `image_count` and `present_mode` are carried verbatim
+                // even though the replayer drops them — see `Command::CreateSwapchain`.
+                let swapchain = r.read_handle("CreateSwapchain::swapchain")?;
+                let label = r.read_opt_string("SwapchainDesc::label")?;
+                let surface = r.read_handle("SwapchainDesc::surface")?;
+                let format = r.read_format("SwapchainDesc::format")?;
+                let width = r.read_u32()?;
+                let height = r.read_u32()?;
+                let image_count = r.read_u32()?;
+                let present_mode = r.read_present_mode("SwapchainDesc::present_mode")?;
+                let composite_alpha = r.read_composite_alpha("SwapchainDesc::composite_alpha")?;
+                Ok(Command::CreateSwapchain {
+                    swapchain,
+                    label,
+                    surface,
+                    format,
+                    extent: (width, height),
+                    image_count,
+                    present_mode,
+                    composite_alpha,
+                })
+            }
+            tag::ACQUIRE_NEXT_FRAME_TAG => {
+                // The swapchain, then the two caller-allocated handles the acquired
+                // texture and its view are filed under — three handles that mean
+                // different things, so spelled out one at a time.
+                let swapchain = r.read_handle("AcquireNextFrame::swapchain")?;
+                let image = r.read_handle("AcquireNextFrame::image")?;
+                let view = r.read_handle("AcquireNextFrame::view")?;
+                Ok(Command::AcquireNextFrame {
+                    swapchain,
+                    image,
+                    view,
+                })
+            }
+            tag::PRESENT_TAG => {
+                // The swapchain, the counted waits, then the optional `present_id`
+                // behind a presence byte. The wait list is decoded whole so the
+                // replayer can refuse a non-empty one by name. See `Command::Present`.
+                let swapchain = r.read_handle("PresentInfo::swapchain")?;
+                let wait_count = r.read_count("PresentInfo::waits")?;
+                let mut waits = Vec::with_capacity(wait_count);
+                for _ in 0..wait_count {
+                    waits.push(r.read_handle("PresentInfo::waits")?);
+                }
+                let present_id = if r.read_present("PresentInfo::present_id")? {
+                    Some(r.read_u64()?)
+                } else {
+                    None
+                };
+                Ok(Command::Present {
+                    swapchain,
+                    waits,
+                    present_id,
+                })
+            }
+            tag::DESTROY_SWAPCHAIN_TAG => Ok(Command::DestroySwapchain {
+                swapchain: r.read_handle("DestroySwapchain::swapchain")?,
             }),
+            tag::RECONFIGURE_SWAPCHAIN_TAG => {
+                // The same `SwapchainDesc` layout `CreateSwapchain` decodes, behind
+                // the handle of the swapchain to re-configure. Parallel to that arm
+                // rather than sharing a helper: the two build different variants and
+                // the round-trip corpus is what proves they stay in step — see
+                // `Command::ReconfigureSwapchain`.
+                let swapchain = r.read_handle("ReconfigureSwapchain::swapchain")?;
+                let label = r.read_opt_string("SwapchainDesc::label")?;
+                let surface = r.read_handle("SwapchainDesc::surface")?;
+                let format = r.read_format("SwapchainDesc::format")?;
+                let width = r.read_u32()?;
+                let height = r.read_u32()?;
+                let image_count = r.read_u32()?;
+                let present_mode = r.read_present_mode("SwapchainDesc::present_mode")?;
+                let composite_alpha = r.read_composite_alpha("SwapchainDesc::composite_alpha")?;
+                Ok(Command::ReconfigureSwapchain {
+                    swapchain,
+                    label,
+                    surface,
+                    format,
+                    extent: (width, height),
+                    image_count,
+                    present_mode,
+                    composite_alpha,
+                })
+            }
+            _ => return Ok(None),
+        }
+        .map(Some)
+    }
+
+    fn decode_instance(&mut self, opcode: u8) -> Result<Option<Command>, DecodeError> {
+        let r = &mut self.reader;
+        match opcode {
+            tag::ENUMERATE_ADAPTERS_TAG => Ok(Command::EnumerateAdapters),
+            tag::REQUEST_DEVICE_TAG => {
+                let adapter = AdapterId(r.read_u32()?);
+                let label = r.read_opt_string("DeviceDesc::label")?;
+                let required_features = r.read_features("DeviceDesc::required_features")?;
+                let optional_features = r.read_features("DeviceDesc::optional_features")?;
+                let compatible_surface = r.read_opt_handle()?;
+                Ok(Command::RequestDevice {
+                    adapter,
+                    label,
+                    required_features,
+                    optional_features,
+                    compatible_surface,
+                })
+            }
+            tag::SURFACE_CAPS_TAG => Ok(Command::SurfaceCaps),
+            _ => return Ok(None),
+        }
+        .map(Some)
+    }
+
+    fn decode_device(&mut self, opcode: u8) -> Result<Option<Command>, DecodeError> {
+        let r = &mut self.reader;
+        match opcode {
             tag::SUBMIT_TAG => {
                 let count = r.read_count("SubmitInfo::command_buffers")?;
                 let mut command_buffers = Vec::with_capacity(count);
@@ -923,29 +1069,6 @@ impl<'a> StreamReader<'a> {
                     signals,
                 })
             }
-            tag::REQUEST_READBACK_TAG => {
-                let readback = r.read_handle("RequestReadback::readback")?;
-                let label = r.read_opt_string("ReadbackDesc::label")?;
-                let buffer = r.read_handle("ReadbackDesc::buffer")?;
-                let offset = r.read_u64()?;
-                let size = r.read_u64()?;
-                // A presence byte then the wait, as `create_sampler`'s `compare`
-                // is: `None` is `mapAsync`, `Some` the semaphore wait the replayer
-                // refuses. See `Command::RequestReadback`.
-                let after = if r.read_present("ReadbackDesc::after")? {
-                    Some(r.read_semaphore_wait()?)
-                } else {
-                    None
-                };
-                Ok(Command::RequestReadback {
-                    readback,
-                    label,
-                    buffer,
-                    offset,
-                    size,
-                    after,
-                })
-            }
             tag::POLL_READBACK_TAG => Ok(Command::PollReadback {
                 readback: r.read_handle("PollReadback::readback")?,
             }),
@@ -953,14 +1076,9 @@ impl<'a> StreamReader<'a> {
             // device. A decoder that read a field here would consume whatever
             // follows, which is why the corpus puts a command after it.
             tag::TAKE_ERROR_TAG => Ok(Command::TakeError),
-            tag::DESTROY_READBACK_TAG => Ok(Command::DestroyReadback {
-                readback: r.read_handle("DestroyReadback::readback")?,
-            }),
-            tag::DESTROY_COMMAND_BUFFER_TAG => Ok(Command::DestroyCommandBuffer {
-                command_buffer: r.read_handle("DestroyCommandBuffer::command_buffer")?,
-            }),
-            unknown => Err(DecodeError::UnknownTag { tag: unknown }),
+            _ => return Ok(None),
         }
+        .map(Some)
     }
 }
 
