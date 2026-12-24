@@ -18,11 +18,11 @@ Present feedback and pacing:
   `VK_KHR_present_wait`, on Linux or Windows. By hand it passed on radv, NVIDIA
   and Intel ANV (2026-10-24).
 - **`Device::display_timing` has only ever answered `Unknown`**, on every driver
-  tried ([the measurement](../notes/backends.md)). dx12, Metal and WebGPU answer
-  it by construction. So of `Pacing::resolve`'s inputs only `(Auto, Unknown)`
-  has run for real; the rebuild onto `Adaptive` for a `Variable` or `Stepped`
-  display is argued, not measured, and `Stepped` resolving to `Adaptive` is a
-  judgement. It needs a VRR panel under a compositor that reports a cadence.
-  Untried: Hyprland on DRM, and `vkGetPastPresentationTimingEXT`.
+  tried ([the measurement](../backends.md)). dx12, Metal and WebGPU answer it by
+  construction. So of `Pacing::resolve`'s inputs only `(Auto, Unknown)` has run
+  for real; the rebuild onto `Adaptive` for a `Variable` or `Stepped` display is
+  argued, not measured, and `Stepped` resolving to `Adaptive` is a judgement. It
+  needs a VRR panel under a compositor that reports a cadence. Untried: Hyprland
+  on DRM, and `vkGetPastPresentationTimingEXT`.
 - `NullDevice::display_timing` returns `Unknown` too, so no engine test drives
   `Fixed`, `Variable` or `Stepped` into `settle_pacing`.

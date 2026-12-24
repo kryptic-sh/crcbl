@@ -1194,7 +1194,7 @@ pub(crate) mod tests {
     /// `mesh.slang`'s.
     ///
     /// The rule that the light loop exists twice and the guard has to say so
-    /// (`docs/notes/rendering.md`): the fragment stage and the scatter pass read
+    /// (`docs/rendering.md`): the fragment stage and the scatter pass read
     /// the same rows out of the same list, and a copy that drifted would put a
     /// light's glow somewhere other than the surface it lights — a cone that
     /// closes at one angle in the air and another on the wall. The struct and

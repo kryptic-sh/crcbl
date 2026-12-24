@@ -3326,7 +3326,7 @@ fn the_two_bias_counts_trade_acne_against_the_plinths_own_contact() {
             if (pushed_offset.contact - shipped_arm.contact).abs() >= CONTACT_HELD {
                 faults.push(format!(
                     "on {name} at {pushed_to} texels of normal offset the contact's shadow \
-                     term moved from {:.2} to {:.2}. `docs/notes/rendering.md`'s seventh \
+                     term moved from {:.2} to {:.2}. `docs/rendering.md`'s seventh \
                      decision is that a move along the receiver's own normal leaves the depth it \
                      compares alone and therefore keeps a contact; this is the fixture that says \
                      so",

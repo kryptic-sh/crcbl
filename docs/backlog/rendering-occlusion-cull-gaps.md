@@ -2,7 +2,7 @@
 
 2026-09-27
 
-Off by default and set per scene ([rendering notes](../notes/rendering.md)).
+Off by default and set per scene ([rendering notes](../rendering.md)).
 
 - **Per-cluster occlusion** in `mesh_cluster.slang`'s amplification stage (and
   in the cull compute pass on the indirect paths) is not built; the mesh-shader

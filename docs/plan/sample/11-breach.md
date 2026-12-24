@@ -54,11 +54,11 @@ whoever happens to connect.
 
 What it removes from this sample: ranked-shaped auth (topic 27 tier 3), a
 matchmaking service, and the server-signed result chain — all of which move to
-`bracket` (`apps/bracket`, its rules in
-[the samples notes](../../notes/samples.md)), where they can be tested against a
-synthetic population instead of needing a real playerbase. The **integrity gate
-(31) stays** — it is a property of what the server sends, not of who is allowed
-to connect, and it is the more interesting half.
+`bracket` (`apps/bracket`, its rules in [the samples notes](../../samples.md)),
+where they can be tested against a synthetic population instead of needing a
+real playerbase. The **integrity gate (31) stays** — it is a property of what
+the server sends, not of who is allowed to connect, and it is the more
+interesting half.
 
 What it adds as engine work: **LAN host discovery** — hosts announce on the
 local network, clients enumerate them. It is built (`crcbl_net::udp::discovery`,

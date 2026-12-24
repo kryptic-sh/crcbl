@@ -3,7 +3,7 @@
 2026-10-02
 
 `crcbl-vk` and `crcbl-dx12` report a retire timeline past its last submission as
-`DeviceLost` ([how it was found](../notes/ci.md)).
+`DeviceLost` ([how it was found](../ci.md)).
 
 - **`crcbl-vk`'s `query_results`, `semaphore_value` and `wait_semaphores` have
   never run on a lost device.** Opening 21 devices in one process would lose

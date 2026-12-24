@@ -1,8 +1,8 @@
 # Sample plans
 
 Numbers are allocation order (01 to 11 were also the build order).
-[The samples notes](../../notes/samples.md) say when one starts and hold the
-rules for all.
+[The samples notes](../../samples.md) say when one starts and hold the rules for
+all.
 
 - 01 breakout: done
 - 02 asteroids: done

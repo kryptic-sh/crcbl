@@ -20,4 +20,4 @@ verifies the rest.
   buffer is its own allocation.
 
 Considered and declined: sharing GPU frame buffers across frames in flight
-([rendering notes](../notes/rendering.md)).
+([rendering notes](../rendering.md)).

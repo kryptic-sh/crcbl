@@ -79,7 +79,7 @@
 //! # What the join revealed
 //!
 //! P0.7 was the first time anything drove both seams at once, and neither seam
-//! was frozen at P0 (`docs/notes/backends.md` records when each froze). The
+//! was frozen at P0 (`docs/backends.md` records when each froze). The
 //! findings are kept here because this is where they were found.
 //!
 //! 1. **Two sources of truth for the swapchain extent, with no stated
@@ -847,7 +847,7 @@ impl From<GpuOptions> for GpuContextDesc<'_> {
 /// preferred geometry path. Binding only limits negotiated capabilities and
 /// does not select a binding implementation in the forward renderer.
 ///
-/// `docs/notes/samples.md` rule 12's "a flag forces a lesser one" is what asks
+/// `docs/samples.md` rule 12's "a flag forces a lesser one" is what asks
 /// for this, and the flags themselves are [`crate::args::geometry_from_name`]
 /// and [`crate::args::binding_from_name`].
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -2771,7 +2771,7 @@ pub const FULLSCREEN_KEY: crcbl_core::input::KeyCode = crcbl_core::input::KeyCod
 /// [`KeyCode::Backquote`](crcbl_core::input::KeyCode::Backquote) on every
 /// backend the engine has. It is the engine's rather than each game's for
 /// [`DEBUG_OVERLAY_KEY`]'s reason — the thing it opens is the engine's — and
-/// debug-console decision 5 in `docs/notes/tooling.md` is where that is argued.
+/// debug-console decision 5 in `docs/tooling.md` is where that is argued.
 ///
 /// **Only the bare key toggles.** With `Ctrl` or `Meta` held it is a browser's
 /// devtools shortcut on two platforms, so [`Pending::observe`] leaves those
@@ -4332,7 +4332,7 @@ pub trait GameGpu: GpuSurface + Sized {
 
     /// Put a `[engine.video]` section into force on this bundle's renderers.
     ///
-    /// The seam debug-console decision 3 (`docs/notes/tooling.md`) adds so that
+    /// The seam debug-console decision 3 (`docs/tooling.md`) adds so that
     /// [`crcbl::settings::apply`](crate::settings::apply) has somewhere to send
     /// a write: the render scale, the page's anisotropy and the player's half of
     /// the effect resolution all live on a
@@ -4366,7 +4366,7 @@ pub trait GameGpu: GpuSurface + Sized {
     /// holds.
     ///
     /// [`apply_video`](Self::apply_video)'s sibling and
-    /// debug-console decision 8's whole mechanism (`docs/notes/tooling.md`):
+    /// debug-console decision 8's whole mechanism (`docs/tooling.md`):
     /// the debug views are the engine's, not one sample's, so `r_debug_view`
     /// needs one forwarder per bundle rather than a key binding in each game.
     /// [`ForwardRenderer::debug_view`](crcbl_render::ForwardRenderer::debug_view)
@@ -5670,7 +5670,7 @@ pub trait HostedGame: Sized {
 
     /// Everything this game exposes to the debug console.
     ///
-    /// The one seam debug-console decision 2 (`docs/notes/tooling.md`) puts on
+    /// The one seam debug-console decision 2 (`docs/tooling.md`) puts on
     /// a host: a game declares its variables and commands beside the code that
     /// owns them, lists them once in a `console_table()` of its own, and hands
     /// that list over here. [`Loop::new`] gathers it beside the engine's own
@@ -5695,7 +5695,7 @@ pub trait HostedGame: Sized {
     /// The action map the console's `bind` and `unbind` rebind.
     ///
     /// Debug-console slice 8's second follow-up, recorded in
-    /// `docs/notes/tooling.md`. An [`ActionMap`](crate::input::ActionMap) is
+    /// `docs/tooling.md`. An [`ActionMap`](crate::input::ActionMap) is
     /// the *game's* — the engine
     /// declares no actions and holds no map — so rebinding one needs the game
     /// to hand it over, exactly as
@@ -5718,7 +5718,7 @@ pub trait HostedGame: Sized {
     /// Where a typed set of a `Flags::SIM` console variable goes: this game's
     /// simulation.
     ///
-    /// Debug-console decision 9 (`docs/notes/tooling.md`): a variable the
+    /// Debug-console decision 9 (`docs/tooling.md`): a variable the
     /// simulation reads changes only on a tick boundary, so the console does
     /// not write it. It checks the line against the variable's kind and hands
     /// `set` here, and the game passes it to whichever simulation it runs —
@@ -5804,7 +5804,7 @@ pub trait HostedGame: Sized {
     /// Move one `[engine.audio]` bus's gain on the mixer this game plays
     /// through.
     ///
-    /// Debug-console slice 5's one open seam (`docs/notes/tooling.md`), and
+    /// Debug-console slice 5's one open seam (`docs/tooling.md`), and
     /// [`actions`](Self::actions)' shape for
     /// [`Deferred`](crate::settings::Deferred)'s reason: a console write reaches
     /// its host as `&mut dyn Any` and cannot hold a borrow of the mixer, so it
@@ -7514,7 +7514,7 @@ impl<S: Shell + ?Sized, G: HostedGame> Loop<S, G> {
 
     /// Hands what a console write recorded to the seams that can apply it.
     ///
-    /// Debug-console slice 2 (`docs/notes/tooling.md`) left this: a
+    /// Debug-console slice 2 (`docs/tooling.md`) left this: a
     /// [`Binding`](crcbl_console::Binding) reaches its host as `&mut dyn Any`
     /// and so cannot hold a borrow of the renderer or the clock, and records
     /// into a [`settings::Deferred`](crate::settings::Deferred) instead. This is
@@ -7651,7 +7651,7 @@ impl<S: Shell + ?Sized, G: HostedGame> Loop<S, G> {
 
     /// Puts the debug view every host shares into force where it has moved.
     ///
-    /// Debug-console decision 8's whole seam (`docs/notes/tooling.md`):
+    /// Debug-console decision 8's whole seam (`docs/tooling.md`):
     /// [`crate::debug_view::r_debug_view`] is the value — set by
     /// `debug_view ambient occlusion`, by `apps/lantern`'s `AO VIEW` row, by
     /// `apps/quarry`'s `LOD`/`HEATMAP` rows and by `apps/viewer`'s `N` — and
@@ -7732,7 +7732,7 @@ impl<S: Shell + ?Sized, G: HostedGame> Loop<S, G> {
         // named**, because a number whose conditions are not stated is not a
         // measurement — `apps/horde`'s `--wall-clock` exists to make this line
         // mean something and every figure in horde's scale measurement
-        // (`docs/notes/samples.md`) was taken through it.
+        // (`docs/samples.md`) was taken through it.
         let frame = &self.debug.frame;
         if let (Some(best), Some(worst)) = (frame.best(), frame.worst()) {
             log::info!(
@@ -15347,7 +15347,7 @@ mod tests {
     /// pressed anywhere.**
     ///
     /// The whole of debug-console slice 10's touch half
-    /// (`docs/notes/tooling.md`), end to end: a finger lands, the engine's own
+    /// (`docs/tooling.md`), end to end: a finger lands, the engine's own
     /// button appears and opens the panel, the on-screen keyboard appears with
     /// it, and taps on it spell a line that **Send** then runs. Every step is a
     /// contact or a pointer press — nothing here presses a key, which is the
@@ -15979,7 +15979,7 @@ mod tests {
 
     /// **A set reaches the bundle on the frame it was typed.**
     ///
-    /// The drain debug-console slice 2 left owed (`docs/notes/tooling.md`): a
+    /// The drain debug-console slice 2 left owed (`docs/tooling.md`): a
     /// `Binding` records into a `settings::Deferred` because it cannot hold a
     /// borrow of the renderer, and this is the loop handing that over. Both
     /// spellings decision 7 promises are exercised, because the `=` is optional
@@ -16021,7 +16021,7 @@ mod tests {
     /// **`debug_view ambient occlusion` reaches the bundle**, in both the
     /// spellings decision 7 promises and with the space in the value intact.
     ///
-    /// Debug-console slice 6's exit criterion (`docs/notes/tooling.md`), at the
+    /// Debug-console slice 6's exit criterion (`docs/tooling.md`), at the
     /// seam it is made of: the command and the variable underneath it write one
     /// cell, and [`Loop::apply_debug_view`] is what carries it to
     /// [`GameGpu::set_debug_view`]. The value is two words, which is the case a
@@ -16225,7 +16225,7 @@ mod tests {
 
     /// **Ctrl+V puts what is on the clipboard into the field.**
     ///
-    /// Debug-console slice 8's first follow-up (`docs/notes/tooling.md`), end
+    /// Debug-console slice 8's first follow-up (`docs/tooling.md`), end
     /// to end through the loop — and down **one** path since rung 7d2: the key
     /// is an `Edit::Paste` like it is in any other field, the field asks
     /// through `Ui::take_clipboard_requests`, the loop's `TextPump` issues the
@@ -16451,7 +16451,7 @@ mod tests {
     /// **A gain typed at the console reaches the running mixer**, and is read
     /// back off it.
     ///
-    /// Debug-console slice 5's one open seam (`docs/notes/tooling.md`). The
+    /// Debug-console slice 5's one open seam (`docs/tooling.md`). The
     /// observable is deliberately not the settings key —
     /// `crcbl::settings::apply` wrote that before this existed and a check on
     /// it passed while the mix never moved — but

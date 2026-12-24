@@ -131,7 +131,7 @@ pub struct Summary {
     /// **Which of the three selectors the frames were drawn through**, and
     /// whether the run forced any of them.
     ///
-    /// `docs/notes/samples.md` rule 12: the selected paths appear in the debug
+    /// `docs/samples.md` rule 12: the selected paths appear in the debug
     /// panel *and* in the headless summary line. This is the second of those —
     /// the panel is a windowed run's answer, and a CI job has no window.
     pub paths: Paths,
@@ -333,7 +333,7 @@ impl Quarry {
     /// fixture's own and [`HostedGame::draw`] pushed it at the renderer every
     /// frame; they write [`crcbl::debug_view`] now, so a row and the console's
     /// `debug_view lod tint` are one value — debug-console decision 8 in
-    /// `docs/notes/tooling.md` — and [`crcbl::engine::Loop`] is what puts it
+    /// `docs/tooling.md` — and [`crcbl::engine::Loop`] is what puts it
     /// into force.
     #[must_use]
     pub fn debug_view(&self) -> DebugView {
@@ -1063,7 +1063,7 @@ mod tests {
     ///
     /// Three zeroes are a claim — "every cluster was tested and every one of
     /// them survived nothing" — about a frame that has no per-cluster cull at
-    /// all. `docs/notes/samples.md` rule 12 is what this row answers, and
+    /// all. `docs/samples.md` rule 12 is what this row answers, and
     /// answering it with a fabricated number is worse than not answering it.
     #[test]
     fn the_cull_row_says_there_is_no_cluster_stage_rather_than_printing_zeroes() {

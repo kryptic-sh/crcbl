@@ -5,7 +5,7 @@
 //!
 //! Every input-bearing variant carries an [`EventTime`]. This is not
 //! decoration: the input design makes the pattern evaluator a pure function
-//! over timestamped edges (`docs/notes/simulation.md`) — tap versus hold versus
+//! over timestamped edges (`docs/simulation.md`) — tap versus hold versus
 //! double-tap are *defined* by inter-event durations — and topic 26's client
 //! prediction needs input-to-photon latency, which is a subtraction between an
 //! event timestamp and a present timestamp. Neither works if the timestamp is
@@ -100,7 +100,7 @@ pub enum ShellEvent {
     /// Carries the *new* physical size as well: on Wayland a scale change is a
     /// `configure` that also restates the size, and on Win32 `WM_DPICHANGED`
     /// hands over a suggested rectangle. A consumer must treat this as a resize
-    /// too. The windowing rules (`docs/notes/backends.md`) call out "scale-factor changes
+    /// too. The windowing rules (`docs/backends.md`) call out "scale-factor changes
     /// mid-session must not leak wrong-size swapchains" as a required test, and
     /// putting both facts in one event is what makes that testable rather than
     /// order-dependent.

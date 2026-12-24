@@ -2,9 +2,9 @@
 
 Records kept so they are not re-derived: measurements, investigations, ideas
 considered and declined, and lessons. Open work lives in
-[the backlog](../backlog/README.md). GPU skinning's rules are in
-`docs/notes/simulation.md` (_What the deleted 17-animation plan left behind_),
-beside the pose rules they share a pipeline with.
+[the backlog](backlog/README.md). GPU skinning's rules are in
+`docs/simulation.md` (_What the deleted 17-animation plan left behind_), beside
+the pose rules they share a pipeline with.
 
 ### Considered and declined: a per-scene golden tolerance
 
@@ -39,14 +39,13 @@ Record; the built part of the plan is `crcbl_render`'s `mesh_pool`,
 `occlusion_cull`, `timing`, `cull_stats` and `debug_draw`, with `cull.slang`,
 `draw_gen.slang` and `mesh_cluster.slang`, and `apps/quarry` rendering each
 `GeometryPath` against a golden. What it left open is the unmade RenderDoc check
-in [the seam coverage gaps](../backlog/gpu-seam-coverage-gaps.md); and in
-[camera-relative rendering](../backlog/rendering-camera-relative.md),
-[the transparency plan](../plan/53-transparency.md) and, for the per-cluster
-occlusion, the
-[occlusion cull gaps](../backlog/rendering-occlusion-cull-gaps.md). `Bindless`
-has no implementation (its record is below). It specified stage 3: turning
-"draws a mesh" into a GPU-driven renderer where the CPU uploads deltas and
-records a near-constant command stream and the GPU decides what draws.
+in [the seam coverage gaps](backlog/gpu-seam-coverage-gaps.md); and in
+[camera-relative rendering](backlog/rendering-camera-relative.md),
+[the transparency plan](plan/53-transparency.md) and, for the per-cluster
+occlusion, the [occlusion cull gaps](backlog/rendering-occlusion-cull-gaps.md).
+`Bindless` has no implementation (its record is below). It specified stage 3:
+turning "draws a mesh" into a GPU-driven renderer where the CPU uploads deltas
+and records a near-constant command stream and the GPU decides what draws.
 
 Code cites the plan as "topic 03 §3.5", "§3.3's second half" or "the 2026-07-27
 correction". Those numbers resolve here:
@@ -181,8 +180,8 @@ with per-group hysteresis (`draw_gen.slang`, `mesh_cluster.slang`,
 bias (`SHADOW_LOD_BIAS`), hand-authored precedence at import
 (`crcbl_scene::lod_resolve`), `crcbl lod stats|gen`, and the LOD tint,
 screen-error heatmap and frozen-selection debug views. What it left open is in
-[LOD, unbuilt](../backlog/rendering-lod-unbuilt.md), and
-[attribute collapse](../backlog/rendering-lod-skinned-collapse.md).
+[LOD, unbuilt](backlog/rendering-lod-unbuilt.md), and
+[attribute collapse](backlog/rendering-lod-skinned-collapse.md).
 
 Code cites the plan as "topic 25's hysteresis", "topic 25's uniform cut", "topic
 25's observable", by a section's name, or by a step of the build. Those resolve
@@ -271,7 +270,7 @@ crack-free cluster hierarchy. **No silent substitution**: the import report
 per-asset overridable in sidecar meta RON" described a generator that took a
 ratio list, and the DAG's levels halve structurally, so reinstating one changes
 `build_cluster_dag`'s signature; anything owed there belongs with
-[the sidecar and `AssetId`](../backlog/assets-registry-and-ids.md). **Skinned
+[the sidecar and `AssetId`](backlog/assets-registry-and-ids.md). **Skinned
 meshes** build the hierarchy over the bind pose and GPU skinning skins whichever
 clusters were selected.
 
@@ -380,13 +379,13 @@ the probe volume's scroll; the motion-vector target; mips and anisotropy
 the spatial upscale; the gradient sky and Hillaire's atmosphere. Row (f) was
 refused. The open rows — blended transparency, block compression, grading, MSAA,
 the motion-vector consumers, HDR output and foundation (c) — are in
-[transparency](../plan/53-transparency.md),
-[block-compressed pages](../backlog/rendering-block-compressed-pages.md),
-[colour grading](../backlog/rendering-colour-grading-and-lens.md),
-[antialiasing](../backlog/rendering-antialiasing-gaps.md),
-[temporal passes](../backlog/rendering-temporal-passes.md),
-[HDR output](../backlog/rendering-hdr-display-output.md) and
-[ray tracing](../backlog/rendering-ray-tracing.md).
+[transparency](plan/53-transparency.md),
+[block-compressed pages](backlog/rendering-block-compressed-pages.md),
+[colour grading](backlog/rendering-colour-grading-and-lens.md),
+[antialiasing](backlog/rendering-antialiasing-gaps.md),
+[temporal passes](backlog/rendering-temporal-passes.md),
+[HDR output](backlog/rendering-hdr-display-output.md) and
+[ray tracing](backlog/rendering-ray-tracing.md).
 
 Code cites the plan as "topic 43 §2", "topic 43's filtering rung", "row (d)" or
 "topic 43 prices a rung". Those resolve here:
@@ -417,15 +416,15 @@ screen-space-error LOD (Nanite's shape at a fraction of its scope — no softwar
 rasteriser, no streaming), clustered forward, four backends with byte-comparable
 goldens including a browser, reversed-Z with an HDR target and linear lighting,
 and the Cook-Torrance BRDF Unreal, HDRP and Filament shade with. The comparand
-claims cannot be checked from this tree; `docs/notes/process.md` (_What the plan
-audit of 2026-09-03 did not reach_) says so.
+claims cannot be checked from this tree; `docs/process.md` (_What the plan audit
+of 2026-09-03 did not reach_) says so.
 
 **A rung is priced before it is called built** (2026-08-30). Milliseconds per
 pass on the desktop adapter, on lavapipe and in the browser, read off
 `crcbl_render::PassStats` — not a sentence saying it is cheap. The software and
 browser tiers pay tens of times the desktop cost and are the tiers every golden
 runs on, so the desktop number alone is not a price. The per-machine baseline is
-in [the profiling gaps](../backlog/tooling-profiling-gaps.md). Two prices the
+in [the profiling gaps](backlog/tooling-profiling-gaps.md). Two prices the
 delivery table recorded: row (a)'s depth prepass costs 20.6/20.4 ms against the
 full stage's 22.9/24.2 ms on lavapipe over 144 dunes patches at 640x480, and
 0.073–0.074 ms either way on an RX 7900 XTX; row (e)'s 1024 boxes at 256x192
@@ -571,7 +570,7 @@ Henyey-Greenstein's three-halves power, since IEEE requires a correctly rounded
 `sqrt`). The same rule bins the exposure histogram by the float's exponent field
 rather than `log2`, steps adaptation linearly rather than by
 `1 - exp(-rate * delta)`, and blends the gradient sky by a cubic rather than a
-`pow`. `docs/notes/simulation.md` records it as the workspace policy. The fog's
+`pow`. `docs/simulation.md` records it as the workspace policy. The fog's
 observables are laws, not differences:
 `doubling_the_fog_density_squares_the_transmittance` and
 `splitting_a_slice_composites_to_the_same_radiance`.
@@ -645,11 +644,11 @@ Record; the built part of the plan is clustered forward (`light_cluster.slang`,
 `crcbl_render::mip::normal_resample`, `crcbl_shaders::sky_prefilter`,
 `specular_aa_kernel`, and `crcbl_shaders::ltc` with `Light::Rect` and
 `FLAG_FILL`. What it left open is in
-[area lights](../backlog/rendering-area-light-gaps.md) and
-[reflections](../backlog/rendering-reflections-gaps.md),
-[ray tracing](../backlog/rendering-ray-tracing.md); the normal-length bullet is
-in [tangents and normal mips](../backlog/rendering-tangents-and-normal-mips.md).
-It was split out of topic 18 on 2026-08-27.
+[area lights](backlog/rendering-area-light-gaps.md) and
+[reflections](backlog/rendering-reflections-gaps.md),
+[ray tracing](backlog/rendering-ray-tracing.md); the normal-length bullet is in
+[tangents and normal mips](backlog/rendering-tangents-and-normal-mips.md). It
+was split out of topic 18 on 2026-08-27.
 
 Code cites the plan as "topic 44's rung 3", "topic 44's rule" or "topic 44's
 'Clustered forward' section". Those resolve here:
@@ -678,7 +677,7 @@ Code cites the plan as "topic 44's rung 3", "topic 44's rule" or "topic 44's
   deferred (2026-08-21) the raster twin is very nearly the only path anyone
   sees, which makes it more clearly the right call, not less. Whether the
   ray-traced implementation is worth building next is a scheduling question, and
-  it lives in [ray tracing](../backlog/rendering-ray-tracing.md).
+  it lives in [ray tracing](backlog/rendering-ray-tracing.md).
 - **The paths differ in how visibility and radiance are gathered, never in how
   they are shaded.** One material table, one BRDF, one set of inputs; one
   tonemapped output target, with the post stack identical after either path so
@@ -906,12 +905,12 @@ texel-snapped cascades, spot and point maps as atlas tiles, `AtlasAllocator` in
 `DebugView::Cascades` and `DebugView::ShadowAtlas`, and the contact-shadow pass
 (`crates/crcbl-render/src/contact_shadows.rs`, `contact_shadows.slang`), which
 is parked outside `RenderEffects::DEFAULT_STACK`. What it left open is in
-[contact shadows](../backlog/rendering-contact-shadows.md),
-[the shadow atlas](../backlog/rendering-shadow-atlas-gaps.md),
-[the shadow cache](../backlog/rendering-shadow-cache-gaps.md),
-[the cadence row](../backlog/rendering-shadow-cadence-low-tier.md) and
-[area lights](../backlog/rendering-area-light-gaps.md). It was split out of
-topic 18 on 2026-08-27; `apps/sundial` is its comparison fixture.
+[contact shadows](backlog/rendering-contact-shadows.md),
+[the shadow atlas](backlog/rendering-shadow-atlas-gaps.md),
+[the shadow cache](backlog/rendering-shadow-cache-gaps.md),
+[the cadence row](backlog/rendering-shadow-cadence-low-tier.md) and
+[area lights](backlog/rendering-area-light-gaps.md). It was split out of topic
+18 on 2026-08-27; `apps/sundial` is its comparison fixture.
 
 Code cites the plan's numbered **decisions** and its named **rungs** — "topic
 45's seventh decision", "topic 45's cadence rung". Those resolve here:
@@ -970,7 +969,7 @@ Code cites the plan's numbered **decisions** and its named **rungs** — "topic
   barrier story; a cube is a second image type, view type and sampling path. The
   cost is no hardware filtering across a face seam, mitigated by a border of
   padding per tile (unbuilt,
-  [shadow atlas](../backlog/rendering-shadow-atlas-gaps.md)) and by PCF sampling
+  [shadow atlas](backlog/rendering-shadow-atlas-gaps.md)) and by PCF sampling
   within a face. A cube map is the better answer only if seam artefacts turn up
   in practice.
 - **Selection by screen influence, the same metric family as LOD**, so there is
@@ -999,7 +998,7 @@ Code cites the plan's numbered **decisions** and its named **rungs** — "topic
   bought a second point light by shrinking `SHADOW_TILE` from 1024 to 768 texels
   rather than growing the image. **Decided 2026-09-25:** the atlas size becomes
   a tier knob, the browser keeping the small cell, which is
-  [not built](../backlog/rendering-shadow-atlas-gaps.md).
+  [not built](backlog/rendering-shadow-atlas-gaps.md).
 
 **Bias (the fifth to seventh decisions).**
 
@@ -1025,9 +1024,9 @@ Code cites the plan's numbered **decisions** and its named **rungs** — "topic
   against lantern's 150 mm shell and three would pass through it;
   `DEPTH_BIAS_TEXELS` fell to one and rose to 1.5 with the ninth decision. **The
   cost is a scalloped fringe** a couple of pixels deep at a silhouette's foot
-  ([the shadow atlas item](../backlog/rendering-shadow-atlas-gaps.md)). Both
-  counts are console variables, `r_shadow_bias` and `r_shadow_normal_offset`,
-  and `apps/sundial` walks one against the other. `crcbl_shaders::mesh`'s
+  ([the shadow atlas item](backlog/rendering-shadow-atlas-gaps.md)). Both counts
+  are console variables, `r_shadow_bias` and `r_shadow_normal_offset`, and
+  `apps/sundial` walks one against the other. `crcbl_shaders::mesh`'s
   `both_shadow_lookups_offset_along_the_facet_normal` holds the direction.
 
 **The cascade band (the eighth decision).** Inside `CASCADE_FADE_FRACTION` (a
@@ -1170,10 +1169,10 @@ and contact shadows. Static caching is the rung above the cadence.
 ## What the deleted 46-ambient-occlusion plan left behind (2026-09-24)
 
 Record; the plan was built, and what it left open is in
-[the AO tests](../backlog/rendering-ao-test-gaps.md) and
-[bent normals](../backlog/rendering-ao-bent-normals.md). It specified the
-occlusion chain: a depth prepass, a gather at half resolution (GTAO in
-`ssao.slang`, or the eight-tap hemisphere in `ssao_hemisphere.slang`, chosen by
+[the AO tests](backlog/rendering-ao-test-gaps.md) and
+[bent normals](backlog/rendering-ao-bent-normals.md). It specified the occlusion
+chain: a depth prepass, a gather at half resolution (GTAO in `ssao.slang`, or
+the eight-tap hemisphere in `ssao_hemisphere.slang`, chosen by
 `crates/crcbl-render/src/ssao.rs`'s `r_ssao_technique`), a depth-weighted blur,
 a depth-aware upsample and a consumer in `mesh.slang`. The shader headers
 describe the pass as it stands; what follows is the rules and their reasons,
@@ -1256,8 +1255,8 @@ which live nowhere else.
   tap is rejected still has a divisor.
 - **The off-switch is data, not a branch, and the fetch is clamped.** AO has no
   device fact to gate on, and inventing a capability that is really a
-  performance opinion is what the capability rules in `docs/notes/backends.md`
-  exist to prevent. With the pass off,
+  performance opinion is what the capability rules in `docs/backends.md` exist
+  to prevent. With the pass off,
   `ForwardRenderer::ambient_occlusion_placeholder` binds an uploaded 1×1 holding
   `AMBIENT_OCCLUSION_NONE` (a clear cannot carry the direction sentinel), and no
   occlusion pass is recorded at all. A `Load` outside an image's extent yields
@@ -1296,15 +1295,15 @@ which live nowhere else.
   `TransientImageDesc::ambient_occlusion` is `Rgba8Unorm` everywhere and
   `[engine.video] ssao_bent_normals` (off on the Low preset) is the switch.
   Which scalar body low runs is
-  [still a measurement](../backlog/rendering-ao-test-gaps.md). The direction
-  costs the two filters 0.002 ms and 0.004 ms at 1920×1080 on radv (2026-09-02);
-  the format itself has never been priced.
+  [still a measurement](backlog/rendering-ao-test-gaps.md). The direction costs
+  the two filters 0.002 ms and 0.004 ms at 1920×1080 on radv (2026-09-02); the
+  format itself has never been priced.
 - **Specular occlusion needs a cone angle the channel does not carry, and until
   it exists the SSR row's refusal of specular occlusion (_What the deleted
   47-reflections plan left behind_) stands.** A scalar AO is the wrong term for
   a reflection. The chosen encoding (an octahedral direction in `.gb`, a cone
   angle in `.a`, and GTSO) is
-  [decided and unbuilt](../backlog/rendering-ao-bent-normals.md).
+  [decided and unbuilt](backlog/rendering-ao-bent-normals.md).
 - **Declined: HBAO and HBAO+.** They read the same depth and GTAO supersedes
   them on it, so one is a step onto a rung already obsolete. **Declined: a
   frame-sized transient cleared to 1.0** (`ssao-none`), which shipped first and
@@ -1318,10 +1317,9 @@ Record; the screen-space row was built — the Hi-Z march in `ssr.slang` over
 `crcbl_render::ssr`. The ladder above it is not: **rung 1** the Hi-Z march
 (built), **rung 2** planar reflections, **rung 3** cone tracing over a colour
 mip chain, **rung 4** ray-traced reflections at P7C, with temporal accumulation
-beside them. Rungs 2 and 3 are
-[unbuilt](../backlog/rendering-reflection-rungs.md); the refusals are below. The
-shader headers describe the passes as they stand; what follows is the rules and
-their reasons.
+beside them. Rungs 2 and 3 are [unbuilt](backlog/rendering-reflection-rungs.md);
+the refusals are below. The shader headers describe the passes as they stand;
+what follows is the rules and their reasons.
 
 - **One reflectivity attachment on the forward pass, and no G-buffer.**
   `Rgba8Unorm`: `rgb` is `F0`, `a` is the roughness quantised to
@@ -1400,8 +1398,8 @@ their reasons.
     many frames were drawn before it.
   - **No specular occlusion from the AO scalar.** AO scales the ambient term
     alone; a highlight and a reflection do not take the same factor. It is its
-    own term ([GTSO](../backlog/rendering-ao-bent-normals.md), decided
-    2026-09-06, which retires this refusal once built).
+    own term ([GTSO](backlog/rendering-ao-bent-normals.md), decided 2026-09-06,
+    which retires this refusal once built).
   - **No `F0` packed into the scene target's alpha** (one channel cannot carry a
     coloured `F0` and a roughness, and transparency will want it) and **no
     material-id channel** the pass reads the table with: a textured metal's base
@@ -1432,9 +1430,9 @@ Record; most of the stack is built — the `Rgba16Float` scene, the tonemap
 render-scale upscale (`upscale.slang`, `crcbl_render::upscale`), the camera
 stack as RON (`crcbl_render::stack`) and the four-layer toggle resolution
 (`crcbl_render::effects`). What is not is in
-[colour grading and lens](../backlog/rendering-colour-grading-and-lens.md), and
-[pass fusion and exposure](../backlog/rendering-pass-fusion-and-exposure.md).
-What follows is the rules and their reasons.
+[colour grading and lens](backlog/rendering-colour-grading-and-lens.md), and
+[pass fusion and exposure](backlog/rendering-pass-fusion-and-exposure.md). What
+follows is the rules and their reasons.
 
 - **The order is a contract.** Scene (HDR `Rgba16Float`, lit in linear from the
   start — retrofitting HDR is repainting every material) → bloom → exposure,
@@ -1503,8 +1501,8 @@ Record; the first two rungs and the settings row are built — FXAA 3.11
 (`cmaa2_edges.slang`, `cmaa2_shapes.slang`, `cmaa2_apply.slang`,
 `crcbl_render::cmaa2`, `RenderEffects::CMAA2`, the default tier since
 2026-09-06) and one `antialiasing` row (`crcbl_render::Antialiasing`). What is
-not is in [antialiasing gaps](../backlog/rendering-antialiasing-gaps.md) and
-[temporal passes](../backlog/rendering-temporal-passes.md).
+not is in [antialiasing gaps](backlog/rendering-antialiasing-gaps.md) and
+[temporal passes](backlog/rendering-temporal-passes.md).
 
 Code cites the plan's decisions by number, so the numbering is kept:
 
@@ -1621,9 +1619,9 @@ SSR miss in `ssr.slang`; the per-probe visibility maps
 levels and whole-step scroll (`ProbeVolume::level_origin`, `follow`, `exposed`,
 `probe_capture::recapture`, `ForwardRenderer::follow_probe_volume`). What is not
 is in
-[the traced updater and relocation](../backlog/rendering-probe-traced-updater.md),
-[the sky term](../backlog/rendering-sky-occlusion.md) and
-[the scroll and capture](../backlog/rendering-probe-scroll-and-capture.md); the
+[the traced updater and relocation](backlog/rendering-probe-traced-updater.md),
+[the sky term](backlog/rendering-sky-occlusion.md) and
+[the scroll and capture](backlog/rendering-probe-scroll-and-capture.md); the
 refusals are at the end of this section. The plan was topic 18's probe section,
 split out verbatim on 2026-08-27; code that cites "the probe plan's rung" means
 the visibility rung below.
@@ -1658,7 +1656,7 @@ stays; what fills it changed:
   C2 (a frame is a function of its own inputs) holds.
 - **The traced updater fills the same rows** from inline ray queries on
   `crcbl-vk`, `crcbl-dx12` and `crcbl-mtl` —
-  [unbuilt](../backlog/rendering-probe-traced-updater.md). The volume, the
+  [unbuilt](backlog/rendering-probe-traced-updater.md). The volume, the
   visibility test and the shader readers are the same on both tiers; only the
   pass that writes the rows differs. That is what "the diffuse GI twin" meant.
 - **Single bounce on both tiers**, until C2's temporal question is answered yes;
@@ -1778,10 +1776,9 @@ not resolve on the diffuse path (`forward` 0.293 ms p50 with
 price is in _The SSR visibility weight costs the software tier 11% of a frame_
 below. A frame that follows without stepping is free (1.476 against 1.475 ms on
 radv); a step's cost and its stall are in
-[the scroll item](../backlog/rendering-probe-scroll-and-capture.md). A clipmap
-of a few thousand probes is a load of tens of milliseconds, a load path rather
-than a redesign; each figure is measured on the three tiers before a rung
-counts.
+[the scroll item](backlog/rendering-probe-scroll-and-capture.md). A clipmap of a
+few thousand probes is a load of tens of milliseconds, a load path rather than a
+redesign; each figure is measured on the three tiers before a rung counts.
 
 **What this amended.** The 2026-08-30 GI decision said the tier below ray
 tracing has no bounce term; it has this one, because it is leak-free and costs
@@ -1814,8 +1811,8 @@ Record; rungs 1a to 2 are built — `crcbl_render::volumetric`'s
 `volumetric-scatter`, `volumetric-integrate` and `volumetric-composite` passes
 (`volumetric.slang`, `volumetric_composite.slang`), switched by
 `RenderEffects::VOLUMETRIC_FOG`. What is left is in
-[volumetric fog gaps](../backlog/rendering-volumetric-gaps.md). The two-media
-rule is guarded by
+[volumetric fog gaps](backlog/rendering-volumetric-gaps.md). The two-media rule
+is guarded by
 `the_froxel_volume_integrates_the_same_medium_the_closed_form_does`
 (`mesh_e2e/hdr.rs`), so the plan's frame-level check, an unlit scene rendered
 once per path, was declined: it would guard the same line twice.
@@ -1855,7 +1852,7 @@ The rules:
   reflections are fogged; **as built it runs before the march**, where the
   analytic fog runs, so the two paths stay comparable (`ForwardRenderer`'s
   `add_passes` in `crates/crcbl-render/src/forward/view.rs`). Moving both after
-  `ssr_blur.slang` is [open](../backlog/rendering-reflections-gaps.md).
+  `ssr_blur.slang` is [open](backlog/rendering-reflections-gaps.md).
 - **The two media are one medium, and only one charges the transmittance.**
   Height fog's optical depth and the column's transmittance are the same air
   integrated twice; compositing both darkens the frame by the square of what the
@@ -1915,17 +1912,17 @@ into topics 44 to 51 on 2026-08-27, so "topic 18's fourth decision" and its
 2026-08-13 rule are decisions of the 45-shadows record above. What is left here
 is what belongs to no one technique.
 
-| Technique                                      | Record above, and what is open                                                                                                                                                              |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Lighting paths, light list, clustered forward  | 44-lighting; [ray tracing](../backlog/rendering-ray-tracing.md), [area lights](../backlog/rendering-area-light-gaps.md)                                                                     |
-| Shadows: cascades, atlas tiles, bias, filters  | 45-shadows; [static caching](../backlog/rendering-shadow-cache-gaps.md), [the atlas](../backlog/rendering-shadow-atlas-gaps.md), [contact shadows](../backlog/rendering-contact-shadows.md) |
-| Ambient occlusion: SSAO, its blur, GTAO        | 46-ambient-occlusion; [AO tests](../backlog/rendering-ao-test-gaps.md), [bent normals](../backlog/rendering-ao-bent-normals.md)                                                             |
-| Screen-space reflections                       | 47-reflections; [the upper rungs](../backlog/rendering-reflection-rungs.md)                                                                                                                 |
-| Post stack: order, HDR, tonemap, bloom         | 48-post-processing; [grading](../backlog/rendering-colour-grading-and-lens.md), [fusion](../backlog/rendering-pass-fusion-and-exposure.md)                                                  |
-| Antialiasing: FXAA, CMAA2, TAA, MSAA           | 49-antialiasing; [MSAA](../backlog/rendering-antialiasing-gaps.md), [TAA](../backlog/rendering-temporal-passes.md)                                                                          |
-| Irradiance probes                              | 50-irradiance-probes; [traced updater](../backlog/rendering-probe-traced-updater.md)                                                                                                        |
-| Volumetrics                                    | 51-volumetrics; [the rest](../backlog/rendering-volumetric-gaps.md)                                                                                                                         |
-| Transparency, water, grass, hair, tessellation | Plans [53](../plan/53-transparency.md), [55](../plan/55-water.md), [57](../plan/57-grass.md), [58](../plan/58-hair.md), [59](../plan/59-tessellation.md)                                    |
+| Technique                                      | Record above, and what is open                                                                                                                                                     |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Lighting paths, light list, clustered forward  | 44-lighting; [ray tracing](backlog/rendering-ray-tracing.md), [area lights](backlog/rendering-area-light-gaps.md)                                                                  |
+| Shadows: cascades, atlas tiles, bias, filters  | 45-shadows; [static caching](backlog/rendering-shadow-cache-gaps.md), [the atlas](backlog/rendering-shadow-atlas-gaps.md), [contact shadows](backlog/rendering-contact-shadows.md) |
+| Ambient occlusion: SSAO, its blur, GTAO        | 46-ambient-occlusion; [AO tests](backlog/rendering-ao-test-gaps.md), [bent normals](backlog/rendering-ao-bent-normals.md)                                                          |
+| Screen-space reflections                       | 47-reflections; [the upper rungs](backlog/rendering-reflection-rungs.md)                                                                                                           |
+| Post stack: order, HDR, tonemap, bloom         | 48-post-processing; [grading](backlog/rendering-colour-grading-and-lens.md), [fusion](backlog/rendering-pass-fusion-and-exposure.md)                                               |
+| Antialiasing: FXAA, CMAA2, TAA, MSAA           | 49-antialiasing; [MSAA](backlog/rendering-antialiasing-gaps.md), [TAA](backlog/rendering-temporal-passes.md)                                                                       |
+| Irradiance probes                              | 50-irradiance-probes; [traced updater](backlog/rendering-probe-traced-updater.md)                                                                                                  |
+| Volumetrics                                    | 51-volumetrics; [the rest](backlog/rendering-volumetric-gaps.md)                                                                                                                   |
+| Transparency, water, grass, hair, tessellation | Plans [53](plan/53-transparency.md), [55](plan/55-water.md), [57](plan/57-grass.md), [58](plan/58-hair.md), [59](plan/59-tessellation.md)                                          |
 
 - **Two complete lighting paths are MVP scope**, ray traced and rasterised, with
   shadows and the HDR, tonemap and FXAA core; TAA is after the MVP, and MSAA has
@@ -1950,7 +1947,7 @@ is what belongs to no one technique.
 
 ## What the alpha-mask and double-sided material modes shipped without (2026-09-05)
 
-What is left is in [material modes](../backlog/rendering-material-mode-gaps.md).
+What is left is in [material modes](backlog/rendering-material-mode-gaps.md).
 
 - **The bucket table is twinned per scene, not per mesh, and the empty twins
   cost measurable time on the raster tier.** `ForwardRenderer::build` walks
@@ -2000,7 +1997,7 @@ What is left is in [material modes](../backlog/rendering-material-mode-gaps.md).
 
 ## What the atmosphere shipped without (2026-09-05)
 
-What is left is in [atmosphere gaps](../backlog/rendering-atmosphere-gaps.md).
+What is left is in [atmosphere gaps](backlog/rendering-atmosphere-gaps.md).
 
 - **The ground below the horizon is black, deliberately.** A view ray that meets
   the planet returns only the air in front of it, so the atmosphere's own lower
@@ -2113,10 +2110,10 @@ What is left is in [atmosphere gaps](../backlog/rendering-atmosphere-gaps.md).
 ## What sundial still owes (2026-09-04)
 
 Open claims are in
-[sundial's shadow tests](../backlog/sundial-shadow-test-gaps.md). The fixture's
-own rules and the readings its deleted plan recorded for the bias pair, the
-cross-fade, the penumbra and the seam are in `docs/notes/samples.md` under _What
-the deleted sample plans 05, 14, 18, 19 and 20 left behind_.
+[sundial's shadow tests](backlog/sundial-shadow-test-gaps.md). The fixture's own
+rules and the readings its deleted plan recorded for the bias pair, the
+cross-fade, the penumbra and the seam are in `docs/samples.md` under _What the
+deleted sample plans 05, 14, 18, 19 and 20 left behind_.
 
 - **Subdivision is the coverage ladder's doing, not the allocator running out.**
   Recorded because the entry this replaces said the opposite: a scene with more
@@ -2275,8 +2272,8 @@ touches.
 zone was measured on 2026-09-04 with `r_probe_bounce` off and on and moved by
 0.01 of a luma level, because the one light left burning there is faint and
 stands in a corner — see "shard's doused zone was never lifted" in
-`docs/notes/samples.md`. The gather is not at fault and no engine change
-addresses it; it is what a scene with nothing to bounce looks like.
+`docs/samples.md`. The gather is not at fault and no engine change addresses it;
+it is what a scene with nothing to bounce looks like.
 
 ## Two price fixtures print a `forward` that bundles its fused clears (2026-09-05)
 
@@ -2511,7 +2508,7 @@ which already samples a froxel grid far below the frame's resolution and would
 trade its nearest-froxel lookup for a depth-aware one. Only the AO reader was
 built. The volumetrics plan's rung 3 stopped citing a shared pass — the
 generalisation is that rung's own work, now in
-[volumetric fog gaps](../backlog/rendering-volumetric-gaps.md) — and the
+[volumetric fog gaps](backlog/rendering-volumetric-gaps.md) — and the
 reflections plan never cited it (checked whole-file for "upsample", "bilateral"
 and "depth-aware" before it was deleted on 2026-09-24).
 
@@ -2638,7 +2635,7 @@ most of a frame on one cube.
 
 ### What the LTC area-light rung left (2026-08-31)
 
-What is left is in [area lights](../backlog/rendering-area-light-gaps.md).
+What is left is in [area lights](backlog/rendering-area-light-gaps.md).
 
 - **`fill` is drawn on all three kinds, and no sample sets it.** The rectangle's
   frame is `Scene::AreaLight`; the two punctual kinds got theirs on 2026-09-02 —
@@ -2797,7 +2794,7 @@ carry a temporal blend now that it never runs on a golden's tier — C2 stands
 until this is answered, and the fixed-pattern every-probe-every-frame update is
 the default; (ii) what the seam adds — an acceleration-structure build and
 refit, a ray-query capability, and the storage the hit shading reads — which is
-foundation (c), now in [ray tracing](../backlog/rendering-ray-tracing.md); (iii)
+foundation (c), now in [ray tracing](backlog/rendering-ray-tracing.md); (iii)
 whether ray-traced shadows and reflections join the RT tier as a preset above
 the atlas and SSR, which is a pricing question once the queries exist.
 
@@ -2980,9 +2977,9 @@ in the probe design; a contained escalation later).
 Nothing here is started until question 1 is answered.
 
 **Where it sits in the schedule (2026-08-30):** the bake tool itself is
-foundation (c) ([ray tracing](../backlog/rendering-ray-tracing.md)), and
-candidate 1's probe volume is its first output — so the tool is scheduled, and
-its first output waits on question 1, not the other way round.
+foundation (c) ([ray tracing](backlog/rendering-ray-tracing.md)), and candidate
+1's probe volume is its first output — so the tool is scheduled, and its first
+output waits on question 1, not the other way round.
 
 ### The mesh goldens absorb a whole-frame darkening of a few per cent (2026-08-27)
 
@@ -3091,7 +3088,7 @@ that differs from the index buffer's would move the barycentric evaluation and
 
 ### No transparent pass, and therefore no depth sort (2026-08-27)
 
-Decision record; the pass is [plan 53](../plan/53-transparency.md)'s.
+Decision record; the pass is [plan 53](plan/53-transparency.md)'s.
 
 **Scoped 2026-09-06, and held on the decisions below.** The whole rung was read
 against the tree before anything was written, because the rendering-gap survey's
@@ -3228,7 +3225,7 @@ not carry is invisible to a position-only comparison like this one.
 ## Normal maps: what the tangent and page rungs left (2026-08-30)
 
 Record; the open work is in
-[tangents and normal mips](../backlog/rendering-tangents-and-normal-mips.md).
+[tangents and normal mips](backlog/rendering-tangents-and-normal-mips.md).
 
 - **Surprise, not a bug: only the browser gate sees a uniformity break.**
   `shading_normal_of` was first written with its `layer == 0` early return above
@@ -3248,7 +3245,7 @@ Record; the open work is in
 
 Record; the gap it leaves — nothing below the GPU seam checks a bind-group
 layout's visibility against the module bound to it — is in
-[the seam coverage gaps](../backlog/gpu-seam-coverage-gaps.md).
+[the seam coverage gaps](backlog/gpu-seam-coverage-gaps.md).
 
 ### What the probe found, which is not what it was pointed at
 
@@ -3427,11 +3424,11 @@ own printed numbers at its 256×192.
 ## The AO constants against lantern's room (2026-08-14)
 
 Record; the measurement it leaves takeable is in
-[the AO test gaps](../backlog/rendering-ao-test-gaps.md). The measurement the
-entry above could not make, now that there is an eye-height camera inside a real
-room. Read off `apps/lantern/tests/golden.rs`'s own projection at 1280×960 on
-AMD RX 7900 XTX, radv, Mesa 26.1.6, `MeshShader / Bindless / Rasterised`,
-averaging a 21×21 block about each world point. **Nothing was retuned.**
+[the AO test gaps](backlog/rendering-ao-test-gaps.md). The measurement the entry
+above could not make, now that there is an eye-height camera inside a real room.
+Read off `apps/lantern/tests/golden.rs`'s own projection at 1280×960 on AMD RX
+7900 XTX, radv, Mesa 26.1.6, `MeshShader / Bindless / Rasterised`, averaging a
+21×21 block about each world point. **Nothing was retuned.**
 
 - **AO reads as contact occlusion in a real room, and its reach is the kernel's
   rather than the geometry's.** Floor luma approaching the back wall, in the
@@ -3473,7 +3470,7 @@ averaging a 21×21 block about each world point. **Nothing was retuned.**
 ## Irradiance probes: the slice plan (designed 2026-08-14)
 
 Record; the limit still deferred, an L1 probe seen in a mirror, is in
-[the reflection rungs](../backlog/rendering-reflection-rungs.md).
+[the reflection rungs](backlog/rendering-reflection-rungs.md).
 
 The design is recorded above under _What the deleted 50-irradiance-probes plan
 left behind_ — a static grid of L1 spherical-harmonic probes in a read-only
@@ -3593,7 +3590,7 @@ and it has been green with `Scene::Probes` in it since.
 ## The effect toggles landed, and two things about them are owed (2026-08-14)
 
 Record; the coverage gaps this slice left are in
-[the sample rules](../backlog/samples-golden-and-rules-gaps.md).
+[the sample rules](backlog/samples-golden-and-rules-gaps.md).
 
 `crcbl_render::effects` is topic 39's resolution point: `RenderEffects` is the
 effect set, `EffectRequest` carries the three requested layers,
@@ -3626,7 +3623,7 @@ effect on. The first rule that fires arrives with the ray-traced variants, which
 ## The scene API: the slice plan (decided 2026-08-13)
 
 Record; what the API still owes is in
-[the scene API gaps](../backlog/rendering-scene-api-gaps.md).
+[the scene API gaps](backlog/rendering-scene-api-gaps.md).
 
 `apps/lantern` could not be built because an application cannot describe a
 scene: `ForwardRenderer::begin_frame` takes the cube's transform as an argument,
@@ -3768,7 +3765,7 @@ and the per-kind extent makes it `layer_bytes(kind)` rather than a constant, so
 the accessor would now have to carry the kind too.
 
 (The instance-index reuse this slice documented rather than removed is in
-[the scene API gaps](../backlog/rendering-scene-api-gaps.md).)
+[the scene API gaps](backlog/rendering-scene-api-gaps.md).)
 
 ### Instance order is the caller's now, and it is what keeps a golden still
 
@@ -3890,7 +3887,7 @@ application that had sized its pools exactly right.
 `a_description_that_exactly_fits_its_capacities_is_built` is what fails there.
 
 (`Capacities::lights`, which nothing drives, is in
-[the scene API gaps](../backlog/rendering-scene-api-gaps.md).)
+[the scene API gaps](backlog/rendering-scene-api-gaps.md).)
 
 ### What the cook slice actually had to move, and what was already there
 
@@ -3913,7 +3910,7 @@ three `to_vec`s cost), so the mapping lives in one place.
 ## Screen-space reflections: the slice plan (decided 2026-08-14)
 
 Record; the one coverage gap left is in
-[the reflection gaps](../backlog/rendering-reflections-gaps.md).
+[the reflection gaps](backlog/rendering-reflections-gaps.md).
 
 The design and its refusals are in _What the deleted 47-reflections plan left
 behind_ above. This is the slice order and what each one's observable is.
@@ -4097,7 +4094,7 @@ did.
 ## Left over from packing draw args into eight storage buffers
 
 Record; the `crcbl-dx12` register case list is in
-[the D3D12 hardware gaps](../backlog/gpu-d3d12-hardware-gaps.md).
+[the D3D12 hardware gaps](backlog/gpu-d3d12-hardware-gaps.md).
 
 - **Settled — `ssr` and `ui` are excused by name on SwiftShader, and widening
   the tolerance was declined.** The choice this entry posed was between widening
@@ -5273,13 +5270,13 @@ is skipped; 0.508 to 0.503 ms), and fewer march steps (changes the picture for
 ## The mesh path against IndirectCount (2026-10-28)
 
 Measured on an RX 7900 XTX; what is still open is
-[its backlog item](../backlog/rendering-mesh-path-cost.md). Lantern at
-1920x1080, three mirrored runs a side with `--force-geometry`: Vulkan's GPU
-frame 1.300 ms on IndirectCount against 1.363 ms on the mesh path (+4.8%; depth
-prepass +45%, shadow +85%, forward +2.4%), D3D12 level (1.423 against 1.415;
-depth prepass +60%, shadow 36% faster). The sandbox's stress grids on D3D12,
-four mirrored runs: GPU frame +7.3% on `lights-fit`, +7.5% on `area-lights-fit`,
-+5.7% on `instances`.
+[its backlog item](backlog/rendering-mesh-path-cost.md). Lantern at 1920x1080,
+three mirrored runs a side with `--force-geometry`: Vulkan's GPU frame 1.300 ms
+on IndirectCount against 1.363 ms on the mesh path (+4.8%; depth prepass +45%,
+shadow +85%, forward +2.4%), D3D12 level (1.423 against 1.415; depth prepass
++60%, shadow 36% faster). The sandbox's stress grids on D3D12, four mirrored
+runs: GPU frame +7.3% on `lights-fit`, +7.5% on `area-lights-fit`, +5.7% on
+`instances`.
 
 - **Declined: position-only depth twins** (`depthMeshMain` and an amplified one,
   writing only `SV_Position`). Against the same tree without them, Vulkan depth
@@ -5316,8 +5313,8 @@ of 6 and 0.66% over tolerance.
 ## A cone under a linear map (2026-08-23)
 
 A non-similarity instance gets no cone cull, because no cone test is written for
-one yet ([open](../backlog/rendering-scaled-instance-cull.md)). The bound to
-build it on, so it is not derived again:
+one yet ([open](backlog/rendering-scaled-instance-cull.md)). The bound to build
+it on, so it is not derived again:
 
 ```text
 tan(θ'/2) ≤ κ · tan(θ/2),   κ = σ_max/σ_min

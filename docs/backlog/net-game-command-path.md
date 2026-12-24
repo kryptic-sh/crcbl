@@ -5,5 +5,5 @@
 The server's receive loop takes console sets and scene edits; neither reaches a
 module, so a game cannot take its own command and reply. `apps/bracket` owes
 sample rule 2 (a `World` and a `GameModule`) on it: queueing, leaving and
-reporting are commands ([samples notes](../notes/samples.md)). Wasm hosting is
+reporting are commands ([samples notes](../samples.md)). Wasm hosting is
 deferred by the owner ([plan 16](../plan/16-wasm-modules.md)).

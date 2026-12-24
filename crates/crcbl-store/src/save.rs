@@ -728,7 +728,7 @@ impl AutosaveRing {
 /// Where a game's saves are kept: the platform's **data** directory natively,
 /// the installed Origin Private File System store in a browser, or nowhere.
 ///
-/// The persistence rules in `docs/notes/simulation.md` put saves in the data
+/// The persistence rules in `docs/simulation.md` put saves in the data
 /// directory and records in the config directory, so this is not
 /// [`Backing::platform`](crate::record::Backing::platform), which answers with
 /// the config directory and hands out a path. This hands out the

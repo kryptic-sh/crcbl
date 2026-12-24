@@ -1,5 +1,5 @@
 //! Contacts and joints: contact-solver rungs 1 to 5, recorded in
-//! `docs/notes/simulation.md`.
+//! `docs/simulation.md`.
 //!
 //! ```text
 //!   PhysicsSystem::step(dt), in a system built with contacts

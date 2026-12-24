@@ -9,7 +9,7 @@
 //! agents and then ten thousand**, so the interesting number is not how often
 //! something spawns but how much work one tick does per live body.
 //!
-//! The rules the plan set are in `docs/notes/samples.md`. What is here is the
+//! The rules the plan set are in `docs/samples.md`. What is here is the
 //! core loop — arena, player, enemies, damage, death — plus the progression the
 //! art sub-slice added: XP that drops where an enemy died, and a "pick 1 of 3"
 //! level-up from a fixed pool of six upgrades. The scale push, the measurement
@@ -1378,7 +1378,7 @@ pub fn push_out_of_props(position: DVec3, radius: f64, props: &[PropView]) -> DV
 /// normalised vector, from the same action — and the on-screen stick is a
 /// [`Binding::Virtual`] beside it, as a pad's left stick and d-pad are.
 /// Nothing downstream can tell them apart, which is the whole of the input
-/// design's claim (`docs/notes/simulation.md`, _What the deleted 19-input plan
+/// design's claim (`docs/simulation.md`, _What the deleted 19-input plan
 /// left behind_).
 ///
 /// [`Binding::Wasd`]: crcbl::input::Binding::Wasd
@@ -3904,7 +3904,7 @@ impl Game {
     /// is somewhere over ten minutes of play that nothing survives — there is no
     /// way to *measure* the plan's target by playing to it. `--prefill` puts the
     /// field there on frame zero instead, and the numbers in horde's
-    /// measurement in `docs/notes/samples.md` are all taken through it.
+    /// measurement in `docs/samples.md` are all taken through it.
     ///
     /// The layout is a grid over the **whole arena**, sized so `count` fits:
     /// staging them at the 1.25 units separation settles at would need 125 × 125

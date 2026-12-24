@@ -8,7 +8,7 @@
 //!                                            mesh.slang's fragment ◀─┘
 //! ```
 //!
-//! Topic 44's "Many lights" (`docs/notes/rendering.md`): a light is a row in a
+//! Topic 44's "Many lights" (`docs/rendering.md`): a light is a row in a
 //! storage buffer, the sun included. The sun keeps a type of its own on this
 //! side — it is the light that owns the ambient term and the shadow cascades,
 //! and [`ForwardRenderer::begin_frame`] has always taken one — but it stops

@@ -20,7 +20,7 @@
 //! instead of two axes, instant loss instead of three lives. Any place the
 //! engine resists that is a **finding**, recorded in `docs/backlog/` rather
 //! than worked around here. The rules the sample settled are in
-//! `docs/notes/samples.md`.
+//! `docs/samples.md`.
 //!
 //! # Two front ends, one loop
 //!

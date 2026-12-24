@@ -39,4 +39,4 @@ The heavy demos are split into `--groups` rows. Left:
 - A dispatch is faster only if it names its jobs (`-f jobs=…`).
 
 [Two calls](ci-speed-calls.md) wait on the owner. Ideas not taken:
-[CI notes](../notes/ci.md).
+[CI notes](../ci.md).

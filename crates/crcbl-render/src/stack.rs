@@ -1,7 +1,7 @@
 //! The camera layer of [`crate::effects`]' four-layer order, as a file.
 //!
 //! [`RenderEffects`] is what a frame draws; [`CameraStack`] is what a **view
-//! asks for**, written down. Topic 48's camera layer (`docs/notes/rendering.md`)
+//! asks for**, written down. Topic 48's camera layer (`docs/rendering.md`)
 //! is per view and is a file naming which passes run and with what parameters,
 //! and the toggle layering the same notes record puts that layer at the top
 //! of the resolution order, above the player's `[engine.video]` clamp; this module is
@@ -52,7 +52,7 @@
 //! file has **one** antialiasing field naming a tier, and no per-tier field
 //! beside it: two spellings of one rung is exactly what the antialiasing
 //! ladder refused when it collapsed the two bits into one
-//! (`docs/notes/rendering.md`).
+//! (`docs/rendering.md`).
 //!
 //! [`EffectRequest::camera`]: crate::EffectRequest::camera
 //! [`ForwardRenderer::set_fog`]: crate::ForwardRenderer::set_fog

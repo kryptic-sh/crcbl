@@ -19,4 +19,4 @@ nine samples. Left:
   ms and differs visibly on fine detail; bilinear saves 1.63 ms and is soft.
   Needs a `VIDEO_KEYS` row and a preset column.
 
-Alternatives not taken: [rendering notes](../notes/rendering.md).
+Alternatives not taken: [rendering notes](../rendering.md).

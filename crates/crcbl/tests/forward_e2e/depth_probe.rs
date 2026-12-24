@@ -1954,7 +1954,7 @@ fn the_reflectivity_target_carries_the_bound_material_row_and_no_reflection_wher
     assert_eq!(
         corner, no_reflection,
         "a pixel no geometry covered must hold `NO_REFLECTION` — no `F0`, fully \
-         rough: it has no material, and `docs/notes/rendering.md` asks \
+         rough: it has no material, and `docs/rendering.md` asks \
          for the clear that says so rather than one a later march would read as \
          a reflective surface, which a zero alpha now is. Got {corner:?}."
     );

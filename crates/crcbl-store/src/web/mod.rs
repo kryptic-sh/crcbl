@@ -150,7 +150,7 @@
 //! # What is not closed
 //!
 //! - **No IndexedDB fallback.** The persistence rules in
-//!   `docs/notes/simulation.md` name IndexedDB as the fallback for browsers
+//!   `docs/simulation.md` name IndexedDB as the fallback for browsers
 //!   without OPFS. Nothing here needs it — the wasm
 //!   side is a queue of `(name, bytes)` records and a shim could satisfy them
 //!   from IndexedDB without this crate knowing — but no shim does yet, and the

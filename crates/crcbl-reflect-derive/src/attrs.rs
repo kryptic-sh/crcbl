@@ -39,7 +39,7 @@ pub(crate) struct FieldAttrs {
 /// Reads `#[reflect(crate = "…")]` off the type.
 ///
 /// The default is `::crcbl_reflect`, which is right for a crate that names this
-/// one directly. A game names the engine and nothing else — `docs/notes/
+/// one directly. A game names the engine and nothing else — `docs/
 /// samples.md`'s rule 1 — so it reaches the trait through the umbrella and
 /// writes `#[reflect(crate = "crcbl::reflect")]`, exactly the way
 /// `apps/breakout` already writes `#[serde(crate = "crcbl::serde")]`.

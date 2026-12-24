@@ -961,7 +961,7 @@ pub const DIVERGENCES: &[Divergence] = &[
     // express occlusion queries, and the missing piece is a seam verb somebody
     // here would write — the alternative was deleting the capability, and
     // deleting it would have recorded a decision against occlusion queries that
-    // nobody took. `docs/notes/backends.md` holds the argument and the
+    // nobody took. `docs/backends.md` holds the argument and the
     // measurement the refusal replaced.
     Divergence {
         capability: Capability::OcclusionQuery,
@@ -990,7 +990,7 @@ pub const DIVERGENCES: &[Divergence] = &[
     // Metal timestamp queries were proved on an M3 Pro on 2026-09-10,
     // including render/compute boundaries and GPU-side resolves. Clear-only
     // render passes and empty compute passes needed fixes before that proof;
-    // docs/notes/metal-local-baseline.md records the hardware evidence.
+    // docs/metal-local-baseline.md records the hardware evidence.
     // The WebGPU TimestampQuery row that used to sit here is gone, and it left
     // the way `StorageImageBinding`'s did: the gap was the seam's own verb. It
     // had a free-standing `write_timestamp` naming an arbitrary point in the
@@ -1680,7 +1680,7 @@ mod tests {
         // has no verb that scopes a count, so every `create_query_set` refuses
         // the kind — see `NO_OCCLUSION_QUERY_VERB` and the four `DIVERGENCES`
         // rows it is the reason for. Decided 2026-09-06 to refuse rather than
-        // finish or delete; `docs/notes/backends.md` argues it. These four are
+        // finish or delete; `docs/backends.md` argues it. These four are
         // parked by that decision rather than by a backend's deferral, which is
         // what `DEFERRED_CAPABILITIES` says.
         (
@@ -1752,7 +1752,7 @@ mod tests {
     /// The backends whose remaining work is parked rather than owed.
     ///
     /// `crcbl-mtl` and `crcbl-dx12` were deferred on 2026-08-21 —
-    /// `docs/notes/backends.md` holds the state (_What the deleted
+    /// `docs/backends.md` holds the state (_What the deleted
     /// 09-backends-metal-dx12 plan left behind_) and the `DEFERRED` records.
     /// The crates and their CI jobs stay so a regression still shows; what
     /// stops is feature work on them.
@@ -1764,7 +1764,7 @@ mod tests {
     /// reason no backend's deferral covers: the work is a verb on
     /// [`crate::CommandEncoder`] plus its five implementations, and it was
     /// decided on 2026-09-06 that the verb waits until something wants the
-    /// counts — `docs/notes/backends.md` holds the decision. Folding these rows
+    /// counts — `docs/backends.md` holds the decision. Folding these rows
     /// into [`DEFERRED_BACKENDS`] would have meant calling `crcbl-vk` and
     /// `crcbl-webgpu` deferred, which they are not.
     const DEFERRED_CAPABILITIES: &[Capability] = &[Capability::OcclusionQuery];

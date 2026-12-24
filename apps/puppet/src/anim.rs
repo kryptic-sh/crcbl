@@ -18,7 +18,7 @@
 //!
 //! # The machine runs on the server, the pose on the client
 //!
-//! The split `docs/notes/simulation.md` gives animation (_What the deleted
+//! The split `docs/simulation.md` gives animation (_What the deleted
 //! 17-animation plan left behind_): state-machine ticks, transition decisions,
 //! normalised clip time and events are the server's, and sampling a pose is the
 //! client's. [`Locomotion`] is the server's half — it lives on

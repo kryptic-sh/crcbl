@@ -72,7 +72,7 @@ crcbl_console::convar! {
     /// [`ProbeUpdate`](crate::scene::ProbeUpdate) on the volume itself, and that
     /// module's docs say why a console variable cannot be it. This is what a
     /// pricing run turns off so the two passes' cost can be read off the frame
-    /// with everything else held still — `docs/notes/rendering.md`
+    /// with everything else held still — `docs/rendering.md`
     /// carries the numbers, under _What the RSM probe updater shipped without_.
     pub static r_probe_bounce: bool = true;
 }

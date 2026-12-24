@@ -406,7 +406,7 @@ AppKit's event dispatch).
   nothing. Only the name comparison sees it. A `#[path]` child is no exception.
 - **A renamed `mod.rs` in prose.** `tools/check-doc-citations.sh` fails on a
   backticked full path. A bare "in `shell.rs`" that becomes wrong passes. Paths
-  to the six files are named in `crates/crcbl/src/engine.rs`, `docs/notes/`
+  to the six files are named in `crates/crcbl/src/engine.rs`, `docs/`
   (`backends.md`, `browser.md`, `simulation.md`), `docs/plan/54-android.md`,
   `web/README.md`, `web/engine/shell.js`, `web/run-browser-e2e.sh`,
   `web/tools/browser-e2e.mjs`, and in this plan and the frame.

@@ -43,7 +43,7 @@
 //! # The device lists are presentation
 //!
 //! An action's bindings are one flat list, and nothing downstream can tell
-//! which binding spoke (`docs/notes/simulation.md`, _What the deleted 19-input
+//! which binding spoke (`docs/simulation.md`, _What the deleted 19-input
 //! plan left behind_). The four lists are only how a file groups them: they are
 //! flattened into [`ActionDecl::bindings`] in the fixed order
 //! [`DEVICE_LISTS`] gives — keyboard, mouse, gamepad, touch — whatever order

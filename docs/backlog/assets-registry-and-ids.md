@@ -4,11 +4,11 @@
 
 - **`AssetId` is still a hash of the path**, so renaming a file orphans every
   reference. Decided: a `crate.glb.meta.ron` sidecar with a random 128-bit GUID,
-  minted on first import ([tooling notes](../notes/tooling.md)).
-  `AssetId::from_bits` takes it; no reader, writer or registry path prefers it,
-  and nothing writes a `.meta.ron`. The same file takes the per-asset LOD
-  override (decided 2026-09-25: it scales the runtime selection error, not the
-  generator) and whatever the importer's report should persist.
+  minted on first import ([tooling notes](../tooling.md)). `AssetId::from_bits`
+  takes it; no reader, writer or registry path prefers it, and nothing writes a
+  `.meta.ron`. The same file takes the per-asset LOD override (decided
+  2026-09-25: it scales the runtime selection error, not the generator) and
+  whatever the importer's report should persist.
 - **`crcbl-assets` ships no browser source:** the viewer writes the adapter over
   `crcbl_store::web::FetchSource` for itself (`FetchAssets` in `shelf.rs`).
 - **The exit criterion "no synchronous IO in engine crates"** has no CI gate

@@ -10,7 +10,7 @@ authors.workspace = true
 rust-version.workspace = true
 
 # `ash` is the only binding in the engine and this is the only crate allowed to
-# name it (the HAL rules in `docs/notes/backends.md`). Nothing above the seam may learn
+# name it (the HAL rules in `docs/backends.md`). Nothing above the seam may learn
 # a Vulkan type, which is why `crcbl-hal` has no `ash` entry and never will.
 [dependencies]
 ash = { workspace = true }

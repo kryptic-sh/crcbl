@@ -22,10 +22,10 @@ FPS-era, with breach; the capture seam is useful earlier.
 >   seam one day.
 > - **The mixer voice bus exists; ducking does not.** "Team/direct routing +
 >   PTT/VAD actions + mixer voice bus/ducking" needs the buses the audio rules
->   in the [simulation notes](../notes/simulation.md) specify.
->   `crcbl_audio::Bus` now has six fixed gain stages, `Bus::Voice` among them,
->   each gain an `[engine.audio]` key; but a bus is a gain and nothing more — no
->   ducking and no limiter.
+>   in the [simulation notes](../simulation.md) specify. `crcbl_audio::Bus` now
+>   has six fixed gain stages, `Bus::Voice` among them, each gain an
+>   `[engine.audio]` key; but a bus is a gain and nothing more — no ducking and
+>   no limiter.
 > - **The `competitive_integrity` gate does not exist** either, so every "under
 >   the gate" behaviour below has no flag to hang on. Topic 31 is where that
 >   lands.

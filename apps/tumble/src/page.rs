@@ -39,7 +39,7 @@
 //! sag against the unloaded chain's, its hinges whole and the joints broken,
 //! and the worst joint error in the room.
 //!
-//! Tumble's rules (`docs/notes/samples.md`) ask that a scene the engine
+//! Tumble's rules (`docs/samples.md`) ask that a scene the engine
 //! cannot produce yet ship labelled as the gap it is, and each room's hint
 //! line is that label.
 

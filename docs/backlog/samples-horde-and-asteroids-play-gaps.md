@@ -3,8 +3,8 @@
 2026-09-23
 
 Horde's scale figures and its exit criteria are in
-[the samples notes](../notes/samples.md). Nothing below that rests on a
-measurement or on a person looking or listening was checked since 2026-09-23.
+[the samples notes](../samples.md). Nothing below that rests on a measurement or
+on a person looking or listening was checked since 2026-09-23.
 
 Horde:
 

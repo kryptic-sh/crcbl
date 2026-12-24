@@ -2,7 +2,7 @@
 //! above them. [`ragdoll`] reconstructs skeletal poses from rigid bodies at
 //! the animation-to-physics handoff.
 //!
-//! The animation evaluation stack recorded in `docs/notes/simulation.md` (_What
+//! The animation evaluation stack recorded in `docs/simulation.md` (_What
 //! the deleted 17-animation plan left behind_) — its clip-sampling step, the
 //! palette the stack ends at, and the blending above them; two-bone IK
 //! ([`ik`]), the one post op a caller has asked for, by EW, whose character rig
@@ -86,7 +86,7 @@
 //! # Determinism
 //!
 //! None is claimed for pose evaluation. The animation rules in
-//! `docs/notes/simulation.md` put it on the client — pose math is client
+//! `docs/simulation.md` put it on the client — pose math is client
 //! presentation and free to vary — and this crate is `f32` throughout, with a
 //! slerp that goes through a transcendental. A pose belongs in no tick hash.
 //!

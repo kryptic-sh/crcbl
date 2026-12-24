@@ -26,7 +26,7 @@ rust-version = "1.98"
 # `accesskit` feature of `crcbl-shell` and `crcbl-ui`, approved by the owner
 # on 2026-10-16.
 accesskit = "0.25.2"
-# The one sanctioned binding, per the HAL rules in `docs/notes/backends.md`:
+# The one sanctioned binding, per the HAL rules in `docs/backends.md`:
 # `crcbl-vk` is the only crate that may name it. Default features keep
 # `loaded`, which is `Entry::load()` — a `dlopen` of `libvulkan.so.1` at
 # runtime rather than a `DT_NEEDED` on it. The `linked` feature is deliberately
@@ -69,7 +69,7 @@ gltf = { version = "1.4.1", default-features = false, features = [
 # from the host instead.
 getrandom = "0.4.3"
 # The crypto primitives `crcbl_net::seal` is built on, approved 2026-09-06 as
-# RustCrypto (`docs/notes/simulation.md`, netcode). Every one
+# RustCrypto (`docs/simulation.md`, netcode). Every one
 # is featured so that nothing in it can draw randomness: `chacha20poly1305`'s
 # defaults are `alloc` and `getrandom`, and the seal derives its nonces and
 # takes key material from its caller, so neither is wanted — and `getrandom`
@@ -94,7 +94,7 @@ png = "0.18"
 proptest = "1.12"
 # The proc-macro trio, behind `crcbl-reflect-derive` and `crcbl-error`. Added by
 # the slice that first needs to read a type's fields at compile time —
-# `#[derive(Reflect)]`, for the editor's property panel (`docs/notes/editor.md`)
+# `#[derive(Reflect)]`, for the editor's property panel (`docs/editor.md`)
 # — and every one of them was already in `Cargo.lock` transitively, under
 # `thiserror`, `serde` and `bytemuck`. `syn` is pinned to the 3.x line the
 # workspace already resolves rather than the 2.x `deny.toml` skips as a
@@ -113,8 +113,8 @@ syn = "3.0.10"
 # which is the whole point of the seam.
 rand_chacha = { version = "0.10", default-features = false }
 rand_core = { version = "0.10", default-features = false }
-# RON, the format stage 6's scene rules (`docs/notes/tooling.md`) and the
-# camera-stack rules (`docs/notes/rendering.md`, _What the deleted
+# RON, the format stage 6's scene rules (`docs/tooling.md`) and the
+# camera-stack rules (`docs/rendering.md`, _What the deleted
 # 48-post-processing plan left behind_) write entity and render-stack data in.
 # Approved by the owner on 2026-08-30, and added here by the slice that first
 # reads a file: `crcbl_render::stack`, the per-camera render stack. Default
@@ -208,7 +208,7 @@ crcbl-store = { path = "crates/crcbl-store", version = "0.23.0" }
 crcbl-profile = { path = "crates/crcbl-profile", version = "0.23.0" }
 crcbl-audio = { path = "crates/crcbl-audio", version = "0.23.0" }
 # Steamworks over the SDK's flat C API, loaded at runtime — see
-# `docs/notes/backends.md`. Only the umbrella's `steam` feature names it.
+# `docs/backends.md`. Only the umbrella's `steam` feature names it.
 crcbl-steam = { path = "crates/crcbl-steam", version = "0.23.0" }
 crcbl-assets = { path = "crates/crcbl-assets", version = "0.23.0" }
 crcbl-ui = { path = "crates/crcbl-ui", version = "0.23.0" }

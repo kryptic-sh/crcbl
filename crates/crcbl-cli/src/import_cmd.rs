@@ -1,6 +1,6 @@
 //! `crcbl import` — run the glTF importer standalone and report what came out.
 //!
-//! Topic 11 (`docs/notes/tooling.md`) asks for "run the asset import pipeline
+//! Topic 11 (`docs/tooling.md`) asks for "run the asset import pipeline
 //! standalone; report what was imported/skipped", and this is the reporting
 //! half of it: a document goes through [`crcbl_scene::import_gltf`] and the
 //! counts a person wants after a bake come back — meshes, the primitives across

@@ -8,7 +8,7 @@
 //! charter's answer rather than an oversight: sample rules 2 and 10 exist so a
 //! *game*'s state lives on the server and its logic in module code, and there
 //! is no game state here — one face, one instance, a camera and a debug view
-//! selector. Its rules in `docs/notes/samples.md` say so, on the ground
+//! selector. Its rules in `docs/samples.md` say so, on the ground
 //! `apps/viewer` is exempt on.
 //!
 //! Where `apps/lantern` proves the two lighting paths agree, this proves the
@@ -50,7 +50,7 @@
 //! asks for. A run with `--headless --frames N` prints which paths its frames
 //! took, where the camera is, the triangle count and how the cut split between
 //! instance and cluster culling, which is what
-//! quarry's exit criteria ask be recorded (`docs/notes/samples.md`).
+//! quarry's exit criteria ask be recorded (`docs/samples.md`).
 //!
 //! **And there is a browser page.** `src/web.rs` is the second front end, compiled
 //! only on `wasm32`; it opens on the animated dolly, because a page showing one

@@ -14,8 +14,8 @@
 - **The probe environment is computed before the march for every pixel.** The
   2026-09-06 decision restricted it to pixels whose ray missed; moving it after
   the march was tried on 2026-09-30 and saved nothing
-  ([rendering notes](../notes/rendering.md), _SSR's cost_). Not measured since
-  on lavapipe, where the pass costs most.
+  ([rendering notes](../rendering.md), _SSR's cost_). Not measured since on
+  lavapipe, where the pass costs most.
 - **Reduced march (`ssr_resolution`):** the shipped form is untimed, no golden
   is taken below a share of 1, and no browser has drawn it.
 - **Nothing is known to catch a raw roughness store:** it passed `depth_probe`

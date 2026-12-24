@@ -11,7 +11,7 @@
 # to execute a shader — but that was generalised from macos-14, the one hosted
 # image whose `MTLCreateSystemDefaultDevice()` returns nil. macos-15 and
 # macos-26 both run a compute dispatch and a triangle draw correctly, and
-# `macos-latest` resolves to macos-26. `docs/notes/backends.md` has what was
+# `macos-latest` resolves to macos-26. `docs/backends.md` has what was
 # found.
 #
 # **A person on a real Mac runs it too, and that is still the only thing that
@@ -42,7 +42,7 @@
 # clear the zero check. That is the same "check that cannot fail" shape the guard
 # exists to prevent, one level up.
 #
-# `docs/notes/process.md`'s placement rule is what makes the narrower selection
+# `docs/process.md`'s placement rule is what makes the narrower selection
 # possible: a test lives ungated in `src/` iff it can pass with no GPU, and a
 # test that needs a live device is `#[ignore]`d. So `--run-ignored only` selects
 # exactly the device tests, and the number this script prints is the number that
@@ -56,7 +56,7 @@
 #
 # # The zero-tests check is the point
 #
-# `docs/notes/process.md` calls a silently-skipped e2e suite a known trap, and
+# `docs/process.md` calls a silently-skipped e2e suite a known trap, and
 # a suite that is both feature-gated and `#[ignore]`d has two ways to run
 # nothing. Parsing the summary is what closes that.
 #

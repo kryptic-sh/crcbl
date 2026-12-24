@@ -3,8 +3,8 @@
 2026-08-27
 
 The sample's rules and measured figures are in
-[the samples notes](../notes/samples.md) (_quarry (14)_). Milestones 1 to 3 and
-the tiling half of milestone 4 are built; the skinned prop waits on
+[the samples notes](../samples.md) (_quarry (14)_). Milestones 1 to 3 and the
+tiling half of milestone 4 are built; the skinned prop waits on
 [attribute collapse](rendering-lod-skinned-collapse.md).
 
 - **Three-way comparison, not judged:** the mesh path and the indirect paths

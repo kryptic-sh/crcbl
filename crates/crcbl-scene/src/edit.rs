@@ -1,7 +1,7 @@
 //! Every edit the editor makes, as a value — and the log that walks them back.
 //!
 //! **This is the decision of 2026-09-16**, recorded in
-//! `docs/notes/editor.md`: the command enum and the undo log exist from day
+//! `docs/editor.md`: the command enum and the undo log exist from day
 //! one, applied in-process, and are routed over the transport later. So no edit
 //! in the editor is a component field written at the call site: a key press
 //! builds an [`EditCommand`], hands it to the editor's `Document::apply`, and
@@ -516,7 +516,7 @@ pub fn set_variant(
 /// The document's history: what was done, what puts each one back, and where in
 /// the list the world currently stands.
 ///
-/// **One log, not one per client** — `docs/notes/editor.md`, _Commands, the
+/// **One log, not one per client** — `docs/editor.md`, _Commands, the
 /// undo log and the dirty marker_, fixes that for the multi-client case, and
 /// starting with anything else would be a shape to undo later. An edit notice
 /// names its author (`crcbl::scene_edit`'s `serve` module); the log records

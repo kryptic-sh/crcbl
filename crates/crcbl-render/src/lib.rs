@@ -53,10 +53,10 @@
 //! for [`ui_pass`]'s draw list and `crcbl-sprite` for [`sprite_pass`]'s sample
 //! modes, neither of which depends on a backend or on this crate.
 //! It contains no `ash`, no `crcbl-vk`, and no `#[cfg(target_os = …)]`, per
-//! the HAL rules in `docs/notes/backends.md` — which also name the render graph
+//! the HAL rules in `docs/backends.md` — which also name the render graph
 //! specifically as living above the seam rather than in it. The graph compiles
 //! identically against [`NullBackend`](crcbl_hal::null), which is what makes the
-//! graph-compile suite `docs/notes/process.md` calls a non-negotiable anchor
+//! graph-compile suite `docs/process.md` calls a non-negotiable anchor
 //! run on every machine, with no ICD in the room.
 //!
 //! # Two tiers, one renderer
@@ -302,7 +302,7 @@ pub use volumetric::FroxelBuffers;
 /// Everything this crate exposes to the debug console.
 ///
 /// One list per crate, gathered by the engine at one seam — debug-console
-/// decision 2 in `docs/notes/tooling.md`, whose worked example in the plan was
+/// decision 2 in `docs/tooling.md`, whose worked example in the plan was
 /// this crate. It holds [`debug_draw::r_debug_draw`], the switch the debug draw
 /// layer reads once a frame, the occlusion chain's own — `ssao::r_ssao_slices`
 /// and `ssao::r_ssao_blur_passes`, which `crate::ssao`'s header argues are two

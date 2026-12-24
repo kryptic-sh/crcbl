@@ -20,7 +20,7 @@
 //! [`SemiImplicitEuler`] through [`ForceProvider`]. The integrator turns bodies
 //! as well as moving them — torque, an inertia tensor from [`MassProperties`],
 //! the gyroscopic term by the implicit midpoint rule, and the quaternion turned
-//! to match — which is contact-solver rung 0 (`docs/notes/simulation.md`). This
+//! to match — which is contact-solver rung 0 (`docs/simulation.md`). This
 //! crate's `clippy.toml` refuses the platform's transcendental functions: the
 //! sine and cosine it constructs are `crcbl_core::trig`'s, and the three
 //! platform calls still standing — `AtmosphericDrag`'s exponential, the sphere
@@ -67,7 +67,7 @@
 //! All spatial types use `f64` for determinism. Downcasting to `f32` happens
 //! only at the render boundary via `crcbl_core::WorldPos::relative_to`.
 //!
-//! The design's rules are in `docs/notes/simulation.md`, under "What the deleted
+//! The design's rules are in `docs/simulation.md`, under "What the deleted
 //! 05-physics plan left behind"; what is still owed is in `docs/backlog/`.
 
 pub mod atmosphere;

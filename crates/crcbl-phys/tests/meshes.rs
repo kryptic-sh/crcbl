@@ -1,5 +1,5 @@
 //! Static triangle meshes, run whole: the half of rung 5 of
-//! the contact solver (`docs/notes/simulation.md`) that comes "before the
+//! the contact solver (`docs/simulation.md`) that comes "before the
 //! stairs" — bodies sliding and rolling on a mesh, down stairs and a ramp,
 //! across a seam without catching, not tunnelling through it, sleeping on it,
 //! and the query world hitting its triangles.

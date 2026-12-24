@@ -1,7 +1,7 @@
 //! The per-instance records `draw_gen.slang` takes a **uniform cut** with, in
 //! the byte layout that shader declares.
 //!
-//! Topic 25's "Runtime selection" (recorded in `docs/notes/rendering.md`) gives
+//! Topic 25's "Runtime selection" (recorded in `docs/rendering.md`) gives
 //! the two indirect tails a coarser granularity than the mesh path's: "on
 //! `IndirectCount` and `IndirectPerBatch` it runs in the cull compute pass and
 //! takes a **uniform cut** — every cluster at one depth, which is exactly a

@@ -13,7 +13,7 @@
 //!   [`Auth::encrypted_ticket`]) go to a backend holding the app's key.
 //!   Decrypting one needs Valve's separate `sdkencryptedappticket` library on
 //!   that backend, which this crate does not load: the project runs no
-//!   backend (`docs/notes/backends.md`, "Steam is a backend the project does
+//!   backend (`docs/backends.md`, "Steam is a backend the project does
 //!   not have to run").
 //!
 //! Every ticket and session is ended by the value that holds it — a

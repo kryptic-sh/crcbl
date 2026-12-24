@@ -283,7 +283,7 @@ pub mod level_select;
 /// `skinning.slang` declares, in the layouts that shader declares. What that
 /// pass writes is [`mesh::MeshVertex`], into the same pool the vertex stage
 /// pulls from, which is how GPU skinning stays out of the rendering path but
-/// for one instance flag (`docs/notes/simulation.md`).
+/// for one instance flag (`docs/simulation.md`).
 pub mod skinning;
 
 /// The geometry `triangle.slang` pulls, in the layout that shader declares.

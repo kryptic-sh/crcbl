@@ -2,8 +2,8 @@
 
 2026-09-29
 
-The design is in [the rendering notes](../notes/rendering.md) (_Flat task
-dispatch per pass_).
+The design is in [the rendering notes](../rendering.md) (_Flat task dispatch per
+pass_).
 
 - Not run with over 65,535 chunks in one segment (no scene holds 2.1 million
   pairs), and removing the compaction barrier turns no test red: no device here

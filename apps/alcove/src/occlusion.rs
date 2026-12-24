@@ -11,7 +11,7 @@
 //!
 //! `crcbl_render::ssao` is a private module: the variables it declares reach
 //! the outside world through [`crcbl::render::console_table`], which is the
-//! seam debug-console decision 2, recorded in `docs/notes/tooling.md`, puts on
+//! seam debug-console decision 2, recorded in `docs/tooling.md`, puts on
 //! a crate. So this module looks each one up in that table rather than naming a
 //! `pub static` that does not exist — and that is the right shape as well as
 //! the only one, because it is exactly the seam a person typing
@@ -254,7 +254,7 @@ pub fn reset() {
 ///
 /// **Read, not kept**, on `apps/lantern`'s terms: the `AO VIEW` row and the
 /// console's `debug_view ambient occlusion` are one value — debug-console
-/// decision 8 in `docs/notes/tooling.md` — and [`crcbl::engine::Loop`] is what
+/// decision 8 in `docs/tooling.md` — and [`crcbl::engine::Loop`] is what
 /// puts it into force.
 #[must_use]
 pub fn occlusion_view() -> bool {

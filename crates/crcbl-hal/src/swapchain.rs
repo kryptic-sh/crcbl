@@ -382,7 +382,7 @@ pub struct SwapchainDesc<'a> {
     ///
     /// The engine presents an **sRGB** swapchain and renders to an
     /// [`Rgba16Float`](Format::Rgba16Float) offscreen target that a tonemap pass
-    /// resolves into it — HDR from the start, per `docs/notes/rendering.md`.
+    /// resolves into it — HDR from the start, per `docs/rendering.md`.
     /// The swapchain format is therefore a display format, never a shading one.
     pub format: Format,
     /// Size in pixels, **from the shell** — the *request*.

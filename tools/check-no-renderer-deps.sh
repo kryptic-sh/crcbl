@@ -7,9 +7,9 @@
 # WHY THIS EXISTS
 #   Two of the plan's exit criteria are a crate that names no renderer:
 #   `crcbl-ui` produces draw lists and `crcbl-render` owns the pass
-#   (`docs/notes/tooling.md`'s UI rules), and `crcbl-server` is the
+#   (`docs/tooling.md`'s UI rules), and `crcbl-server` is the
 #   authoritative simulation a headless box runs with no GPU at all
-#   (`docs/notes/simulation.md`). Both held, and only the manifests' comments
+#   (`docs/simulation.md`). Both held, and only the manifests' comments
 #   said so. A dependency that pulls the HAL in two hops reads as harmless in
 #   the one manifest a reviewer is shown.
 #

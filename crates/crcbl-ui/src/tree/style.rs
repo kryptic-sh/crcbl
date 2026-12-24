@@ -1,7 +1,7 @@
 //! What a node is laid out and painted with.
 //!
 //! [`NodeStyle`] is a plain struct of the CSS subset
-//! UI section 2 (`docs/notes/tooling.md`) names, and it **is** the style Taffy
+//! UI section 2 (`docs/tooling.md`) names, and it **is** the style Taffy
 //! reads: it implements `taffy`'s `CoreStyle`, `FlexboxContainerStyle` and
 //! `FlexboxItemStyle` itself, so layout never converts it into a
 //! `taffy::Style` and there is no second copy of any value to drift. The value

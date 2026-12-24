@@ -12,7 +12,7 @@
 //!
 //! # Decision: libxkbcommon, not our own XKB parser
 //!
-//! The windowing rules in `docs/notes/backends.md` name "keymap handling (XKB
+//! The windowing rules in `docs/backends.md` name "keymap handling (XKB
 //! parsing)" as a
 //! specific cost risk, and this is the module that either pays it or does not.
 //! It does not, and the reasoning is the same "bindings, not frameworks" test

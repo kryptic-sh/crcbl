@@ -1029,7 +1029,7 @@ mod tests {
 
     /// **`--ticks` reaches the fixture, and the tree never re-picks a leaf.**
     ///
-    /// The two halves of `docs/notes/simulation.md`'s finding, as one
+    /// The two halves of `docs/simulation.md`'s finding, as one
     /// measurement. That the flag *did* something: the aged run queries a crowd
     /// somewhere else, so its checksum differs, and its `refits` is one per
     /// body per tick rather than one per body — a count no run that skipped the

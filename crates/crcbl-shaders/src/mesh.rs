@@ -1868,7 +1868,7 @@ pub struct GpuMaterial {
     /// is the environment rather than black. It is black only under a zeroed
     /// probe volume with nothing on screen to reflect. That is the model being
     /// right rather than the shader being wrong — see topic 44's BRDF decision
-    /// in `docs/notes/rendering.md`.
+    /// in `docs/rendering.md`.
     pub metallic: f32,
     /// How rough the surface is: `0.0` a mirror, `1.0` fully diffuse.
     ///

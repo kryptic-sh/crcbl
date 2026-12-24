@@ -49,7 +49,7 @@ pub const VIDEO_KEYS: [(&str, RenderEffects); 6] = [
 
 /// The effect switches a quality tier writes and a settings screen does not
 /// show: [`VIDEO_KEYS`]' twin for an effect topic 45 made "not a settings row of
-/// its own but a tier item" (2026-08-30, `docs/notes/rendering.md`).
+/// its own but a tier item" (2026-08-30, `docs/rendering.md`).
 ///
 /// Read, written, catalogued and bound to the console exactly as
 /// [`VIDEO_KEYS`] are — a preset clears a bit by writing its key, and a bit
@@ -305,7 +305,7 @@ pub fn video(stack: &SettingsStack) -> VideoSettings {
 /// # A file still holding the boolean reads as one of two things
 ///
 /// The key was a `bool` beside a second key called `smaa` until
-/// the antialiasing ladder's eighth decision (`docs/notes/rendering.md`)
+/// the antialiasing ladder's eighth decision (`docs/rendering.md`)
 /// folded the pair into this ladder. There is no migration — everything here is v0 — but the two spellings
 /// a hand-edited file can still hold are answered rather than warned about,
 /// because both had a meaning and neither is a mistake the player made:

@@ -1,5 +1,5 @@
 //! The contact broadphase: split trees, fattened proxies, a move buffer and a
-//! pair set — contact-solver decision 3 (`docs/notes/simulation.md`), after
+//! pair set — contact-solver decision 3 (`docs/simulation.md`), after
 //! Box2D v3.
 //!
 //! ```text

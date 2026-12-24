@@ -2,7 +2,7 @@
 //!
 //! A settings screen with nothing behind it: the player moves a fader, presses
 //! `SAVE`, and the value is still there the next time the sample starts. Its
-//! rules are in `docs/notes/samples.md`.
+//! rules are in `docs/samples.md`.
 //!
 //! # Why it exists
 //!

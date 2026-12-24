@@ -18,7 +18,7 @@
 //! # Native only, by design
 //!
 //! The whole module is `#[cfg(not(target_arch = "wasm32"))]`. That is the
-//! LOCKED rule in `docs/notes/simulation.md` (_Sessions are LAN, and web builds
+//! LOCKED rule in `docs/simulation.md` (_Sessions are LAN, and web builds
 //! have no networking_), not a missing arm: a browser cannot open a UDP socket
 //! at all, and the design gives web builds no network transport rather than a
 //! second-class one. The rest of the crate builds for `wasm32-unknown-unknown`
@@ -36,7 +36,7 @@
 //! carrying the server's public key. Each side then calls
 //! [`crate::seal::agree_channel`] with its [`crate::seal::Role`], and from
 //! there on **every datagram is sealed** — the encryption rule in
-//! `docs/notes/simulation.md`, with no plaintext mode and no switch. The tag
+//! `docs/simulation.md`, with no plaintext mode and no switch. The tag
 //! bytes are distinct from [`crate::seal::SEALED_TAG`], so one socket carries
 //! both and tells them apart by the first byte.
 //!

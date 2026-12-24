@@ -2,9 +2,9 @@
 
 2026-10-03
 
-The decisions are in [the tooling notes](../notes/tooling.md) and
-`crcbl_ui::tree`'s module docs (`popup.rs`, `tooltip.rs`,
-`widgets/context_menu.rs`). Deferred, none requested:
+The decisions are in [the tooling notes](../tooling.md) and `crcbl_ui::tree`'s
+module docs (`popup.rs`, `tooltip.rs`, `widgets/context_menu.rs`). Deferred,
+none requested:
 
 - Submenus do not open on hover (wants Windows' show delay and an answer to the
   diagonal move into the submenu).

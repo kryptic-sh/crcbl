@@ -19,7 +19,7 @@
 //! [`DrawList::texture`] rectangle over the pane's laid-out rectangle, naming
 //! [`VIEWPORT_TEXTURE`], which [`crate::app`] pairs with the target it drew the
 //! scene into — sized to [`Panels::viewport_pixels`] — when the frame's passes
-//! are added. That is the decision of 2026-09-30 (`docs/notes/editor.md`): a
+//! are added. That is the decision of 2026-09-30 (`docs/editor.md`): a
 //! view rendered to a texture a UI rect samples, rather than the scene drawn
 //! full-window under a hole in the panels.
 //!

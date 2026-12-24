@@ -78,7 +78,7 @@
 //! # Native only
 //!
 //! Web builds have no networking, by the LOCKED rule in
-//! `docs/notes/simulation.md`: the browser build offers none of the four
+//! `docs/simulation.md`: the browser build offers none of the four
 //! flags and has no LAN link.
 
 use std::net::SocketAddr;
@@ -99,7 +99,7 @@ use crate::replica::{self, Decoded};
 use event::{Event, EventError};
 
 /// The most players a towers session holds, the host's own among them: the
-/// "one to four players" of towers' scope (`docs/notes/samples.md`).
+/// "one to four players" of towers' scope (`docs/samples.md`).
 pub const MAX_PLAYERS: u16 = 4;
 
 /// What towers' printed lines start with.

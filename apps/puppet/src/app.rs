@@ -156,7 +156,7 @@ pub struct Puppet {
     /// **Presentation, like the camera**: it samples the state machine's state
     /// and never steps it, nothing in it crosses the wire, and the tick would
     /// run the same without it. The animation rules in
-    /// `docs/notes/simulation.md` put pose evaluation on the client, and this
+    /// `docs/simulation.md` put pose evaluation on the client, and this
     /// is where puppet's client is.
     anim: Animator,
     /// Seconds of frame time since the last `[POSE]` line.

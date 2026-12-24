@@ -129,7 +129,7 @@ const PROBED_SHADER_MODELS: [D3D_SHADER_MODEL; 11] = [
 /// The raw D3D12 answers every derived capability on this adapter comes from.
 ///
 /// Kept beside the [`AdapterInfo`] rather than discarded, for one reason: the
-/// "does WARP clear Tier A?" question (`docs/notes/backends.md`) is answered by
+/// "does WARP clear Tier A?" question (`docs/backends.md`) is answered by
 /// these numbers and not by the flags derived from them, so the tests have to
 /// be able to **print what the adapter said** and to check the derivation
 /// against its inputs. A test that only compared derived flags with each other
@@ -1087,7 +1087,7 @@ mod tests {
     ///
     /// [`shader_model_name`] is what puts `"6.6"` in the line this slice exists
     /// to publish, so a decoding bug would misreport the exact number
-    /// `docs/notes/backends.md` records. Checked against the bindings' own
+    /// `docs/backends.md` records. Checked against the bindings' own
     /// constants rather than against the prose on the function, and against the
     /// two ends of the range as well as the middle — a decoder that dropped the
     /// shift would pass on `6.6` alone, since both nibbles are the same digit.

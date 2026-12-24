@@ -1,7 +1,7 @@
 //! The light list and the froxel grid `light_cluster.slang` fills, in the byte
 //! layouts those shaders declare.
 //!
-//! Topic 44's "Many lights" rule (`docs/notes/rendering.md`), both halves: a
+//! Topic 44's "Many lights" rule (`docs/rendering.md`), both halves: a
 //! light is a row in a storage buffer exactly as [`GpuInstance`] and
 //! [`GpuMaterial`] already are, and a compute pass assigns the rows to a froxel
 //! grid — screen tiles by depth slices — which the fragment stage indexes by its

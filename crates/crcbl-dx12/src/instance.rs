@@ -676,7 +676,7 @@ fn candidates(factory: &IDXGIFactory4) -> Vec<(IDXGIAdapter1, DXGI_ADAPTER_DESC1
             }
         }
         // Loud, because this is the interesting failure: WARP ships in Windows,
-        // so its absence is an answer about WARP (`docs/notes/backends.md`)
+        // so its absence is an answer about WARP (`docs/backends.md`)
         // rather than a detail.
         Err(error) => {
             crcbl_core::log::warn!("crcbl-dx12: this Windows reports no WARP adapter: {error}")
@@ -1101,7 +1101,7 @@ pub(crate) mod tests {
     /// Every test below goes through this rather than tolerating `None`: a run
     /// on a machine where D3D12 opens nothing must fail the suite, because a
     /// suite that skips itself into green is how "compile-verified only"
-    /// backends happen — the trap `docs/notes/backends.md` names under _What
+    /// backends happen — the trap `docs/backends.md` names under _What
     /// the deleted 09-backends-metal-dx12 plan left behind_. WARP ships in
     /// Windows, so there is always something.
     ///

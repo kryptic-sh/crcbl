@@ -4,9 +4,9 @@
 
 - **Terse test names** remain in `crcbl-ecs`, `crcbl-net`, `crcbl-input`,
   `crcbl-phys`, `crcbl-audio` and `crcbl-store`
-  ([process notes](../notes/process.md)), for example
-  `centre_position_is_symmetric` and `orbit_cue_changes_over_time`, whose file
-  is no longer named after the fixture (`spatial_chain.rs`).
+  ([process notes](../process.md)), for example `centre_position_is_symmetric`
+  and `orbit_cue_changes_over_time`, whose file is no longer named after the
+  fixture (`spatial_chain.rs`).
 - **One name, two tests:** `automatic_selection_reports_what_it_tried`,
   `messages_name_the_specific_problem`, `the_seam_is_also_usable_generically`,
   `placeholder_compatibility_is_refused`, `sweep_removes_dead_entities`,

@@ -22,7 +22,7 @@
 //! Five copies of that machinery is duplicated **knowledge**: a fix to the
 //! adapter-line parse or to the stale-file removal has to land five times, and
 //! the copy that gets missed stays green while testing something slightly
-//! different. It had already happened — see `docs/notes/samples.md`.
+//! different. It had already happened — see `docs/samples.md`.
 //!
 //! # And the helpers a sample's own unit tests share
 //!

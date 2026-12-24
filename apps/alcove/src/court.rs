@@ -441,7 +441,7 @@ const RIM_LIFT: f32 = 0.9;
 ///
 /// The far wall is two metres behind the sphere — four times the shipped
 /// occlusion radius — so nothing on the sphere may darken this point. It is
-/// where the escalation clause in `docs/notes/rendering.md` (_What the deleted
+/// where the escalation clause in `docs/rendering.md` (_What the deleted
 /// 47-reflections plan left behind_) becomes visible: normals reconstructed
 /// from depth are exact on a plane and wrong on the one pixel of wall next to a
 /// silhouette, and a halo is what that looks like.

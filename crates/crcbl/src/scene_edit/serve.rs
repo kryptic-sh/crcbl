@@ -3,7 +3,7 @@
 //! one history.
 //!
 //! A served scene is a client and server pair, and every edit to it is a
-//! command through the transport (`docs/notes/editor.md`, _Served scenes and
+//! command through the transport (`docs/editor.md`, _Served scenes and
 //! the CLI_). This is the server: it takes each
 //! [`EditRequest`](crate::net::EditRequest) a peer sends, decodes its operation
 //! ([`decode_op`]), and applies it **through [`Document::apply`],

@@ -1549,7 +1549,7 @@ mod tests {
     use super::*;
     use crate::depth;
 
-    /// The locked decision from stage 2 (`docs/notes/backends.md`). If this test
+    /// The locked decision from stage 2 (`docs/backends.md`). If this test
     /// fails, someone changed the depth convention — that invalidates every
     /// golden image in the repo, so it needs a deliberate re-bless, not a
     /// test edit.

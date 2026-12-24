@@ -13,4 +13,4 @@
 - **`crcbl-vk`'s `resolve_query_set` waits over its whole range**, so resolving
   a query that was reset and never written blocks for ever. The settled fix
   (written-slot tracking, zero fill) and the hang test's shape are in
-  [the backends notes](../notes/backends.md).
+  [the backends notes](../backends.md).

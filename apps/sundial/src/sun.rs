@@ -251,7 +251,7 @@ impl Sky {
     /// it is laid out in metres, so its air is as thin as a plaza's is: an
     /// optical depth under a thousandth across the whole of it. Thin is not
     /// nothing — it moves pixels by a level or a few on the one adapter it was
-    /// measured on, and `docs/notes/rendering.md`'s "Aerial perspective" has
+    /// measured on, and `docs/rendering.md`'s "Aerial perspective" has
     /// the numbers.
     #[must_use]
     pub fn atmosphere(self) -> Atmosphere {

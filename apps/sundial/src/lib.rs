@@ -2,7 +2,7 @@
 //!
 //! One open plaza, a sun on a scripted clock, and every shadow filter the engine
 //! ships drawn from the same frame. **Not a game**: the shadow is the content,
-//! and there is nothing to play. Its rules are in `docs/notes/samples.md`, and
+//! and there is nothing to play. Its rules are in `docs/samples.md`, and
 //! its non-goals are a hard cap.
 //!
 //! **No `World`, no system, no `GameModule`**, and their absence is the charter's

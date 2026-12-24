@@ -1,7 +1,7 @@
 //! The transform gizmo: handles over the selection, and the drag that moves,
 //! resizes or turns it through one of them.
 //!
-//! Decided 2026-09-30 (`docs/notes/editor.md`) to be **drawn in the viewport
+//! Decided 2026-09-30 (`docs/editor.md`) to be **drawn in the viewport
 //! pane's screen space**, over the scene's picture, rather than through the
 //! world-space debug-draw layer. So a handle is a [`DrawList`] line or square
 //! placed from the selection's projected centre, a fixed number of pixels from
@@ -51,7 +51,7 @@
 //! moves by the same delta ([`Drag::spread`]) — snapped, it is the pivot that
 //! lands on the grid. Scale and rotate show no handles then: whether each
 //! entity resizes and turns about its own centre or the group about its
-//! pivot is a choice not yet taken (`docs/notes/editor.md`, _Selection_).
+//! pivot is a choice not yet taken (`docs/editor.md`, _Selection_).
 
 mod drag;
 mod ring;

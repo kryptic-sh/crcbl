@@ -7,7 +7,7 @@
 //! The first row it does have is the camera. A lighting fixture is looked at
 //! from two places — wherever the reviewer walked to, and the pose the golden
 //! was taken from — and getting back to the second is a thing a reviewer wants
-//! to do constantly. `docs/notes/samples.md` rule 4 is why there is a panel at
+//! to do constantly. `docs/samples.md` rule 4 is why there is a panel at
 //! all, and it is the same reason there is this: a sample that cannot show the
 //! engine's menu is a finding about the menu.
 //!
@@ -189,7 +189,7 @@ pub fn toggled_effect(
 /// The **resolved** answer rather than the requested one, and `UNAVAILABLE`
 /// rather than `OFF` where the device is what turned it off: a row ticking a
 /// request the device clamped away would be a switch that does nothing, which is
-/// the defect `docs/notes/rendering.md` records against the first AO off-switch
+/// the defect `docs/rendering.md` records against the first AO off-switch
 /// (_What the deleted 46-ambient-occlusion plan left behind_).
 fn effect_state(
     effect: RenderEffects,
@@ -513,7 +513,7 @@ mod tests {
     /// The two are one missing bit in the resolved set and a reviewer has to be
     /// able to tell them apart: a row showing `OFF` for a clamped effect is a
     /// switch that does nothing, which is the AO off-switch defect
-    /// `docs/notes/rendering.md` records.
+    /// `docs/rendering.md` records.
     #[test]
     fn a_row_the_device_cannot_draw_reads_as_unavailable() {
         let device = RenderEffects::all().difference(RenderEffects::REFLECTIONS);

@@ -2,7 +2,7 @@
 //! XChaCha20-Poly1305 with nonces derived rather than drawn, keyed by
 //! HKDF-SHA256 over an X25519 output.
 //!
-//! The encryption rule in `docs/notes/simulation.md` puts every packet on a
+//! The encryption rule in `docs/simulation.md` puts every packet on a
 //! network transport under AEAD from the first packet after the hello, with no
 //! plaintext mode and no switch to turn it off. This module is that AEAD, as
 //! pure logic like [`crate::reliable`] beneath it: bytes in, bytes out, no

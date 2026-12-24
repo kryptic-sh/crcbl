@@ -78,7 +78,7 @@
 //! has run dry — it holds there, the last state stays on screen, and the
 //! underrun is counted. Nothing extrapolates: guessing past the newest
 //! snapshot is prediction's job, and prediction is hooks, not an
-//! implementation (`docs/notes/simulation.md`).
+//! implementation (`docs/simulation.md`).
 
 use std::collections::VecDeque;
 use std::time::Duration;

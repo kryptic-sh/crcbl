@@ -11,7 +11,7 @@
 //!
 //! # Rule 12, as a value rather than a log line
 //!
-//! `docs/notes/samples.md` rule 12 asks every sample to say which of topic 39's
+//! `docs/samples.md` rule 12 asks every sample to say which of topic 39's
 //! selectors its frames took, in the debug panel **and** in the summary.
 //! [`Paths`] is that answer read once off [`DeviceCaps`], so the panel, the
 //! `[HUD]` heartbeat and the summary line all print the same three words rather
@@ -533,7 +533,7 @@ impl Gpu {
 /// A second inherent block rather than lines inside the one above, so the
 /// forward `crcbl::impl_game_gpu!(Gpu, with_renderer)` picks up sits beside the
 /// invocation that needs it. Debug-console decision 3 in
-/// `docs/notes/tooling.md` is where the pair comes from, and `crcbl::settings`
+/// `docs/tooling.md` is where the pair comes from, and `crcbl::settings`
 /// holds both bodies — every bundle with a `ForwardRenderer` writes exactly
 /// these two lines.
 impl Gpu {

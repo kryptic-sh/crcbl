@@ -1,5 +1,5 @@
 //! The contact pipeline, run whole: rung 1 of
-//! the contact solver (`docs/notes/simulation.md`), measured against what
+//! the contact solver (`docs/simulation.md`), measured against what
 //! physics says a ball, a capsule and a pair of balls should do.
 //!
 //! Every bound below was measured before it was written down, and each says

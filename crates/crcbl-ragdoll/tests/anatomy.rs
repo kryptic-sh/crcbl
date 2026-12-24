@@ -233,7 +233,7 @@ impl Drive {
     /// the plane square to `axis`, or of `zero` itself for a twist about the
     /// bone: driven on into a stop, the solver turns the bone along the
     /// stop's edge, out of the plane the stop is in, and a twist held at its
-    /// stop swings the bone (`docs/notes/simulation.md`).
+    /// stop swings the bone (`docs/simulation.md`).
     fn reach(mut self, zero: DVec3, axis: DVec3, measure: impl Fn(DQuat) -> f64) -> f64 {
         /// Slow enough that the stop is met within a degree of a tick.
         const SPEED: f64 = 0.5;

@@ -1,7 +1,7 @@
 # Sample 17 — mirrors (S4D, gates P7B–P7C)
 
 Reflection acceptance test, and the fixture that makes the reflection ladder —
-topic 47's, whose rules are in the [rendering notes](../../notes/rendering.md) —
+topic 47's, whose rules are in the [rendering notes](../../rendering.md) —
 comparable rather than merely implemented. One scene, one camera, several
 reflection techniques drawn from the same frame — and a human has looked at them
 next to each other.
@@ -81,7 +81,7 @@ technique — and a comparison demo with one technique in it is `apps/lantern`
 with extra steps.
 
 **The ladder is topic 47's.** Topic 47 was deleted on 2026-09-24 with the Hi-Z
-march built: its rules are in [rendering notes](../../notes/rendering.md) and
+march built: its rules are in [rendering notes](../../rendering.md) and
 [the unbuilt rungs](../../backlog/rendering-reflection-rungs.md) are in the
 backlog. **The second rung this sample waits on is planar reflections**, which
 is the industry answer for a mirror and for water — Unreal's planar reflection

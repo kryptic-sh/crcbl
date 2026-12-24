@@ -32,7 +32,7 @@
 //! every light's specular reach has nothing left to shade with. What fills it in
 //! is a reflection, and both of them now get one.
 //!
-//! The screen-space reflections (`docs/notes/rendering.md`, _What the deleted
+//! The screen-space reflections (`docs/rendering.md`, _What the deleted
 //! 47-reflections plan left behind_) light **the foot of the mirror panel**,
 //! and only the foot: the panel faces the camera, so a ray leaving it goes back
 //! past the eye and only the lowest part of the face sends one that reaches the
@@ -434,7 +434,7 @@ pub const MONITOR_EXTENT: (u32, u32) = (PAGE_EXTENT, PAGE_EXTENT);
 ///
 /// [`RenderEffects::DEFAULT_STACK`](crcbl::render::RenderEffects::DEFAULT_STACK)
 /// less the reflections, which are the camera-layer rule's own example
-/// (`docs/notes/rendering.md`, _What the deleted 48-post-processing plan left
+/// (`docs/rendering.md`, _What the deleted 48-post-processing plan left
 /// behind_) of what a render-to-texture camera does not want: a screen-space
 /// march in a view that is *about* to be pasted onto a surface standing in the
 /// same room is a frame's worth of work spent on the one thing the view cannot
@@ -1154,7 +1154,7 @@ pub fn place(
     // all rather than part of `with_scene`: a description carries no instances.
     //
     // **Timed, and the number is reported**, because it is the one the clipmap
-    // slice is priced against — `docs/notes/rendering.md` records what
+    // slice is priced against — `docs/rendering.md` records what
     // it costs today, and a capture that quietly grew a millisecond a probe is
     // exactly the regression a clipmap of thousands of probes cannot survive.
     // Native only:
@@ -1335,7 +1335,7 @@ const SPOT_INTENSITY: f32 = 5.0;
 /// being readable.
 const SPOT_COLOR: Vec3 = Vec3::new(0.72, 0.82, 1.0);
 
-/// The corner downlight: topic 44's **spot** (`docs/notes/rendering.md`, _What
+/// The corner downlight: topic 44's **spot** (`docs/rendering.md`, _What
 /// the deleted 44-lighting plan left behind_), in the sample.
 ///
 /// A cone is the one thing neither of this room's other lights has. The sun is

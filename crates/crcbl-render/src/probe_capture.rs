@@ -13,7 +13,7 @@
 //! ```
 //!
 //! The irradiance probes' raster sample producer — in the pipeline diagram
-//! `docs/notes/rendering.md` keeps, the half that says "depth cube per probe …
+//! `docs/rendering.md` keeps, the half that says "depth cube per probe …
 //! captured on load". [`crate::probe_visibility`]
 //! owns the geometry a capture is *about* and
 //! [`crcbl_shaders::probe_visibility`] owns the layout it produces; this module

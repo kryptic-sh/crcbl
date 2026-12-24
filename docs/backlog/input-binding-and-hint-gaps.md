@@ -2,8 +2,8 @@
 
 2026-10-03
 
-Rules are in [the simulation notes](../notes/simulation.md) (19-input) and the
-module docs of `patterns.rs`, `binding_asset.rs` and `hint.rs`.
+Rules are in [the simulation notes](../simulation.md) (19-input) and the module
+docs of `patterns.rs`, `binding_asset.rs` and `hint.rs`.
 
 - A pattern that emits nothing has no edge in `InputTickState`, and a repeat
   schedule cannot emit, so `to_ron` refuses a map with `set_repeat` (any map

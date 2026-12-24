@@ -2,11 +2,11 @@
 
 Records kept so they are not re-derived: measurements, investigations, ideas
 considered and declined, and lessons. Open work lives in
-[the backlog](../backlog/README.md).
+[the backlog](backlog/README.md).
 
 ### The browser gate's cap says "out of time", never "too slow" (2026-08-28)
 
-What is left is in [CI speed](../backlog/ci-speed.md).
+What is left is in [CI speed](backlog/ci-speed.md).
 
 **The sum is fixed; the instrument is not.** The Pages workflow's fourteen Linux
 demo gates were steps of the `build the demo site` job, run serially because
@@ -148,7 +148,7 @@ Vulkan three times (38.0–38.3 s, against 41–45 s for the failing validated r
 and twice on D3D12 (23.5–23.6 s, against 20.4–21.5 s ungrouped); mesh 120/120
 and forward 53/53 on both. CI's runners have four cores, so nextest runs four
 threads there and the cap never binds.
-[Lost devices](../backlog/gpu-lost-device-gaps.md) has what is left.
+[Lost devices](backlog/gpu-lost-device-gaps.md) has what is left.
 
 On Linux (2026-10-22, one process, validation off) Mesa's ANV and lavapipe each
 held 64 devices, the probe's cap, and NVIDIA 615.78 (MX550) segfaulted inside
@@ -638,8 +638,8 @@ parallel, so its tests race for the foreground (EW saw one fail that way on
 ## The published site went 15 commits stale, and three causes did it (2026-09-02)
 
 Record. Decided 2026-09-06: `deploy` keeps waiting on every demo. What it leaves
-owed is in [CI speed](../backlog/ci-speed.md) and
-[CI gaps](../backlog/ci-gaps-cron-apt-scripts.md). `231175d` is the last commit
+owed is in [CI speed](backlog/ci-speed.md) and
+[CI gaps](backlog/ci-gaps-cron-apt-scripts.md). `231175d` is the last commit
 whose Pages run deployed. Fifteen commits later the live site is still showing
 it. The five runs since break down as three different failures, which is the
 point — no single fix reaches all of them:
@@ -683,7 +683,7 @@ structure.
 ## `pages.yml` cancels the verification jobs it is not deploying (2026-08-22)
 
 Decision record. Decided 2026-08-30: the verification legs get a workflow of
-their own, which is slice C2 of [plan 70](../plan/70-file-splits-web-and-ci.md),
+their own, which is slice C2 of [plan 70](plan/70-file-splits-web-and-ci.md),
 not done yet. **The three-hour Windows leg is fixed and the cold-cache theory it
 spawned is dead — do not resurrect either.** For the record, because both were
 written down here as established and both were wrong: the leg was never slow.
@@ -796,13 +796,12 @@ runner GitHub retires. If this job ever goes red on a timeout, the fix is the
 
 ## A weekly job that goes red is invisible, and it happened twice at once
 
-Record; what is still open is in
-[CI gaps](../backlog/ci-gaps-cron-apt-scripts.md). `cron.yml`'s miri job was
-failing from **2026-08-17 to 2026-08-23** and nothing said so. Its own comment
-already warns that "a job that runs once a week is a job nobody is watching" —
-written after `crcbl-audio` gaining `cpal` broke it in August and went unnoticed
-for the same reason. It happened again, and this time two independent causes had
-stacked up before anybody looked:
+Record; what is still open is in [CI gaps](backlog/ci-gaps-cron-apt-scripts.md).
+`cron.yml`'s miri job was failing from **2026-08-17 to 2026-08-23** and nothing
+said so. Its own comment already warns that "a job that runs once a week is a
+job nobody is watching" — written after `crcbl-audio` gaining `cpal` broke it in
+August and went unnoticed for the same reason. It happened again, and this time
+two independent causes had stacked up before anybody looked:
 
 - **A test that cannot run under miri.** `crcbl-core`'s
   `the_environment_variable_is_what_turns_the_gate_on` re-executes the test
@@ -885,8 +884,8 @@ made it measurably _worse_: five runs, 3-5 failures each.
 ## What the Win32 backend has and has not been run against
 
 Record; what is unverified and owed is in
-[platform coverage](../backlog/shell-platform-coverage.md) and
-[the Win32 loop and devices](../backlog/win32-loop-and-device-gaps.md).
+[platform coverage](backlog/shell-platform-coverage.md) and
+[the Win32 loop and devices](backlog/win32-loop-and-device-gaps.md).
 
 ### The runner is a real, non-idle desktop
 
@@ -973,9 +972,9 @@ different question from the one this entry was open on.
 ### Vulkan on Windows: the loader ignores its environment when elevated
 
 Record; what is still unknown is in
-[driver bugs to report](../backlog/driver-bugs-to-report.md). **The cause, in
-the loader's own words** (`44bdf32`, with `VK_LOADER_DEBUG=all` finally on the
-right job):
+[driver bugs to report](backlog/driver-bugs-to-report.md). **The cause, in the
+loader's own words** (`44bdf32`, with `VK_LOADER_DEBUG=all` finally on the right
+job):
 
 ```
 [Vulkan Loader] INFO: Loader is running with elevated permissions.

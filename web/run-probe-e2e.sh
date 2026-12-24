@@ -8,7 +8,7 @@
 #
 # The same shape as `web/run-browser-e2e.sh`: it brings its own environment up,
 # says what it needs and why, prints what it actually checked, and **fails when
-# zero checks ran** — `docs/notes/process.md` names a silently-skipped e2e job
+# zero checks ran** — `docs/process.md` names a silently-skipped e2e job
 # as a known trap and this is the guard against it.
 #
 # WHAT THIS IS THE ONLY GATE FOR. The seam groups in
@@ -682,7 +682,7 @@ fi
 #  - the answer check is the per-platform one. On Windows and macOS it asserts
 #    the unadjusted request was GRANTED, which is what
 #    `ShellCaps::RAW_POINTER_MOTION` promises there; on Linux it asserts it was
-#    REFUSED with NotSupportedError, which is what `docs/notes/browser.md`
+#    REFUSED with NotSupportedError, which is what `docs/browser.md`
 #    records and what `takeLock` in `web/engine/shell.js` is built to recover
 #    from. Neither side is a skip: a platform that quietly changed its mind
 #    fails here rather than passing by having nothing asserted about it.

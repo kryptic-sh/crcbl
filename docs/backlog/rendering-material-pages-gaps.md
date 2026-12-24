@@ -20,7 +20,7 @@
   binding a bucket, `base_color_texture` split into bucket and layer (bindless
   stays a seam capability with no renderer path). Measure first how many classes
   the shelf glTFs and the fixtures produce, and check the count against
-  `maxSampledTexturesPerShaderStage` ([options](../notes/backends.md)).
+  `maxSampledTexturesPerShaderStage` ([options](../backends.md)).
 - **A material is a start-up write:** `MaterialTable` has one host-visible
   buffer and no ring. The first animated material makes it a ring (and
   `instance_pool`'s dirty ranges worth sharing).

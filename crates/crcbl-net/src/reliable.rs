@@ -2,7 +2,7 @@
 //! piggybacked acks, resend, ordering and fragmentation, over any datagram
 //! pipe.
 //!
-//! This is the packet layer of the design in `docs/notes/simulation.md`
+//! This is the packet layer of the design in `docs/simulation.md`
 //! (netcode) — the Gaffer On Games and netcode.io lineage. It is pure logic:
 //! an [`Endpoint`] takes datagram bytes in through
 //! [`Endpoint::receive_datagram`] and hands datagram bytes out through
@@ -18,7 +18,7 @@
 //! ```
 //!
 //! **Nothing here goes on a network as it is.** The encryption rule in
-//! `docs/notes/simulation.md` puts every packet on a network transport under
+//! `docs/simulation.md` puts every packet on a network transport under
 //! AEAD from the first packet after the hello, with no plaintext mode, so
 //! [`crate::seal`]'s `Sealer` belongs between [`Endpoint::poll_outgoing`] and
 //! the socket and its `Opener` between the socket and

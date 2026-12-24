@@ -4365,7 +4365,7 @@ fn the_record_reaches_the_render_state_without_entering_the_simulation() {
 /// **A prefilled field is the size it was asked for, inside the arena, and
 /// made of the game's own mix of kinds.**
 ///
-/// The fixture every number in horde's measurement in `docs/notes/samples.md`
+/// The fixture every number in horde's measurement in `docs/samples.md`
 /// is taken through, so a fixture that quietly staged a tenth of what it was
 /// asked for — or piled the whole field onto one wall, which is what a
 /// 1.25-unit grid does at ten thousand — would make every one of those numbers

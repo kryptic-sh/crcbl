@@ -1,6 +1,6 @@
 //! `crcbl-mtl` — the engine's Metal backend, and macOS's only path to a GPU.
 //!
-//! Metal came first of the two backends (`docs/notes/backends.md`, _What the
+//! Metal came first of the two backends (`docs/backends.md`, _What the
 //! deleted 09-backends-metal-dx12 plan left behind_) because it is the
 //! mandatory one — there is no Vulkan on macOS without MoltenVK — and because
 //! the API distance from the Vulkan-flavoured seam is the larger of the two, so
@@ -32,7 +32,7 @@
 //! is argued.
 //!
 //! **The swapchain is what makes macOS usable at all**, since the
-//! 2026-08-05 decision (`docs/notes/backends.md`) leaves Apple platforms with
+//! 2026-08-05 decision (`docs/backends.md`) leaves Apple platforms with
 //! no other GPU path. `Instance::create_surface` takes the shell's
 //! `CAMetalLayer` straight from
 //! [`SurfaceTarget::AppKit`](crcbl_core::SurfaceTarget::AppKit), `surface_caps`

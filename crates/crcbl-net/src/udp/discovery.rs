@@ -16,7 +16,7 @@
 //! # A hint, never trusted
 //!
 //! Discovery is a convenience over connecting by address, which stays
-//! first-class (`docs/notes/simulation.md`, _Sessions are LAN, and web builds
+//! first-class (`docs/simulation.md`, _Sessions are LAN, and web builds
 //! have no networking_). **An announcement is a hint.** Nothing signs it and
 //! anyone on the LAN can send one; a browser shows what it heard and nothing
 //! more. Connecting to a listed host runs the transport's hello, the session
@@ -79,7 +79,7 @@
 //!
 //! Part of [`super`], and native only with it: a browser cannot open a UDP
 //! socket, and web builds have no networking by the LOCKED rule in
-//! `docs/notes/simulation.md`.
+//! `docs/simulation.md`.
 //!
 //! [`Ipv4Addr::BROADCAST`]: std::net::Ipv4Addr::BROADCAST
 

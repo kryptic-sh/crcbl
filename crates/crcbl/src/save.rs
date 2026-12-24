@@ -1,7 +1,7 @@
 //! The one save path: what a save is asked for, what it answers, and the desk
 //! every trigger goes through.
 //!
-//! The persistence rules in `docs/notes/simulation.md` make a save the
+//! The persistence rules in `docs/simulation.md` make a save the
 //! server's, triggered by a command, so that the console, a game's key or
 //! button, the autosave timer and a dedicated server's console take **one
 //! path**. This module is that path's engine half:

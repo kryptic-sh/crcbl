@@ -7,7 +7,7 @@
 //! runs on, and the platform's `sin` and `cos` do not: glibc, Apple's libm,
 //! the MSVC runtime and the browser's `Math.sin` each round in their own way,
 //! so one tick of a spinning body lands on a different last bit on each. The
-//! user decided on 2026-09-17 — recorded in `docs/notes/simulation.md`, "What
+//! user decided on 2026-09-17 — recorded in `docs/simulation.md`, "What
 //! the deleted 05-physics plan left behind" — that the simulation's
 //! transcendentals are
 //! **constructed in-engine**: no platform `libm` and no `libm` crate, but a

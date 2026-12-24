@@ -9530,7 +9530,7 @@ impl ForwardRenderer {
 
     /// The debug draw layer's immediate-mode buffer, to append to.
     ///
-    /// The UI's debug item 5 (`docs/notes/tooling.md`): any system appends lines, boxes,
+    /// The UI's debug item 5 (`docs/tooling.md`): any system appends lines, boxes,
     /// spheres and frusta during the frame, and
     /// [`begin_frame`](Self::begin_frame) uploads and clears what is there — so
     /// a segment lives exactly the frame it was appended in and nothing has to
@@ -9729,7 +9729,7 @@ impl ForwardRenderer {
     /// before the upscale costs what its extent costs, so a scale of `0.7` is
     /// roughly half the shading work of `1.0`; the UI is composited onto the
     /// target afterwards at native resolution, so text stays sharp while the 3D
-    /// frame gets cheap. `docs/notes/rendering.md` (_What the deleted
+    /// frame gets cheap. `docs/rendering.md` (_What the deleted
     /// 48-post-processing plan left behind_) is where that trade is written down.
     ///
     /// **`1.0` is not a special case with a fast path, it is the absence of the
@@ -9843,7 +9843,7 @@ impl ForwardRenderer {
     /// default anisotropy has to name the feature beside the others it asks
     /// for. `crcbl-webgpu` withholds the feature and reports a ceiling of one,
     /// so through this function a browser samples isotropically
-    /// (`docs/notes/browser.md`, _Anisotropy: the limit says one, the replayer
+    /// (`docs/browser.md`, _Anisotropy: the limit says one, the replayer
     /// passes more through_).
     #[must_use]
     pub fn anisotropy_for(caps: &DeviceCaps) -> f32 {
@@ -16900,7 +16900,7 @@ mod tests {
                 "round {round}: and so do the draw arguments and the buffer holding the \
                  draw counts beside the mesh-dispatch arguments — plus the survivor list, \
                  which the cull pass has just written and this pass reads through the same \
-                 descriptor it scatters the runs into, and `docs/notes/rendering.md`'s \
+                 descriptor it scatters the runs into, and `docs/rendering.md`'s \
                  hysteresis state, which the clearing pass does *not* zero and which is \
                  behind the same kind of barrier for the opposite reason: it is the one \
                  buffer here carrying a value out of the previous frame, so what it needs \
@@ -20777,7 +20777,7 @@ mod tests {
     ///   the layer was switched on, so a pass that clears, blits or barriers
     ///   anything would show up here.
     /// * **Before the tonemap**, which is the overlay rule of
-    ///   `docs/notes/rendering.md` and the opposite of the ground grid above.
+    ///   `docs/rendering.md` and the opposite of the ground grid above.
     ///   Recorded a line later it would draw into the display-space target and
     ///   be free of the exposure, which compiles and draws lines and is the
     ///   wrong picture.
@@ -22130,7 +22130,7 @@ mod tests {
     fn every_pass_of_the_frame_gets_a_timing_row() {
         let _blurs = ssao_blur_switch();
         // And the comparison seam, so the frame this checks carries the
-        // occlusion chain's second march: `docs/notes/samples.md` asks the
+        // occlusion chain's second march: `docs/samples.md` asks the
         // comparison fixtures for a *per-technique* cost, and what makes that
         // true is this test's own claim — every pass that opens a scope gets a
         // row — applied to a frame that compares. See `crate::ssao`'s

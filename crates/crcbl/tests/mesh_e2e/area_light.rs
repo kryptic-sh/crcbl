@@ -387,7 +387,7 @@ fn a_fill_light_keeps_its_diffuse_and_loses_its_highlight() {
 /// minutes; at the suite's own extent and a window just past
 /// `crcbl_core::stats::MIN_PERCENTILE_SAMPLES` it costs a fraction of a second
 /// and still holds the ordering below. The numbers recorded in
-/// `docs/notes/rendering.md` came from the override:
+/// `docs/rendering.md` came from the override:
 ///
 /// ```text
 /// CRCBL_PRICE_SIZE=1920x1080 CRCBL_PRICE_FRAMES=400 \

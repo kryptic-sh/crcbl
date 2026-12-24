@@ -1,4 +1,4 @@
-//! Joints: the rest of contact-solver rung 5 (`docs/notes/simulation.md`) —
+//! Joints: the rest of contact-solver rung 5 (`docs/simulation.md`) —
 //! L3's constraints, solved by the same Soft Step as the contacts.
 //!
 //! A [`Joint`] ties two bodies together at a frame fixed in each: an anchor

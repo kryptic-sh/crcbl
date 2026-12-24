@@ -1,4 +1,4 @@
-//! The editor's first exit criterion (`docs/notes/editor.md`, _Exit criteria_),
+//! The editor's first exit criterion (`docs/editor.md`, _Exit criteria_),
 //! end to end through the loop: create a scene from empty, place a mesh from
 //! the asset browser, transform it with a gizmo, edit a property, save, reopen,
 //! play and stop — every step a key, a click, a drag or typed text delivered

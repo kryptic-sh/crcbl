@@ -108,7 +108,7 @@ impl SharedSettings {
 /// [`SharedSettings`], so the game's settings screen is editing the same one —
 /// and a [`Deferred`] — see that type. `Loop::new` builds one and the frame
 /// drains it; that is debug-console slice 5, recorded in
-/// `docs/notes/tooling.md`.
+/// `docs/tooling.md`.
 #[derive(Debug, Default)]
 pub struct ConsoleHost {
     pub(super) stack: SharedSettings,
@@ -563,7 +563,7 @@ mod tests {
     /// both ends.
     ///
     /// The failure this exists for is the one debug-console decision 3
-    /// (`docs/notes/tooling.md`) names: a domain that says "1 to 16" while the
+    /// (`docs/tooling.md`) names: a domain that says "1 to 16" while the
     /// setter clamps to something else, so a console accepts a value the file
     /// then reads back as a different one. Written as a sweep over
     /// [`catalogue`] rather than a list, so a key added with a hand-written

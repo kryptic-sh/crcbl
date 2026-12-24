@@ -2,8 +2,7 @@
 
 2026-09-06
 
-Both decided 2026-09-06 and not built
-([the rendering notes](../notes/rendering.md)).
+Both decided 2026-09-06 and not built ([the rendering notes](../rendering.md)).
 
 - **Tangents:** MikkTSpace through `bevy_mikktspace`, for a mesh whose file
   carries none. The crate is not yet a dependency.

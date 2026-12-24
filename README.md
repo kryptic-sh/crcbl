@@ -326,7 +326,7 @@ apps/                   the samples
 web/                    the demo site and its hand-written ES modules
 docs/plan/              the plans, listed with their status
 docs/backlog/           what was raised and not finished: owed work, gaps, decisions
-docs/notes/             records kept so they are not re-derived, by topic
+docs/*.md               records kept so they are not re-derived, by topic
 ```
 
 ## License

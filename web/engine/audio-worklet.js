@@ -15,7 +15,7 @@
 // would render silence.
 //
 // There is no `SharedArrayBuffer` in either shape: GitHub Pages cannot set the
-// COOP/COEP headers it needs, a rule `docs/notes/browser.md` records (the
+// COOP/COEP headers it needs, a rule `docs/browser.md` records (the
 // wasm-webgpu section). Blocks cross as transferred `ArrayBuffer`s instead.
 //
 // THE UNDERRUN RULE, from the same module docs: when there is not enough audio,

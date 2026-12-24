@@ -2,7 +2,7 @@
 
 Records kept so they are not re-derived: measurements, investigations, ideas
 considered and declined, and lessons. Open work lives in
-[the backlog](../backlog/README.md).
+[the backlog](backlog/README.md).
 
 ## The demo site
 
@@ -24,7 +24,7 @@ Markdown. How a demo is added is `web/README.md`'s _Adding a demo_.
 
 ## What the atmosphere shipped without (2026-09-05)
 
-What is left is in [atmosphere gaps](../backlog/rendering-atmosphere-gaps.md).
+What is left is in [atmosphere gaps](backlog/rendering-atmosphere-gaps.md).
 
 - **Neither mirror scene is on the browser gate's excuse list, and that is a
   measurement.** `./web/run-render-harness-e2e.sh --expect-fail ssr,ui` was run
@@ -447,7 +447,7 @@ happened.
 ### The Windows probe gate has no adapter; macOS is proven
 
 Record; what is still open is in
-[the demo gates' coverage](../backlog/web-demo-gate-coverage.md). **macOS works,
+[the demo gates' coverage](backlog/web-demo-gate-coverage.md). **macOS works,
 first run, exactly as predicted.** `probe-macos` ran headless on `macos-15`
 against a real Apple adapter — Chrome 150.0.7871.187, adapter mode `hardware`
 resolved automatically on darwin, **57/57 over groups `G…AA`**. So headless
@@ -548,8 +548,8 @@ decision, not the implicitness.
 ## The browser leak check watches occupancy, not just totals (2026-08-24)
 
 Record; the decision it still needs is in
-[the leak check's ring bounds](../backlog/web-leak-check-ring-bounds.md). Check
-I in `web/tools/browser-e2e.mjs` ("a steady-state frame gives back everything it
+[the leak check's ring bounds](backlog/web-leak-check-ring-bounds.md). Check I
+in `web/tools/browser-e2e.mjs` ("a steady-state frame gives back everything it
 takes") took one `liveObjects()` sample, waited 60 frames, took another, and
 failed on any kind that had risen. It failed twice on CI and neither was a leak:
 lantern `readbacks 2 -> 5` (commit `fa7fc11`) and quarry `readbacks 1 -> 2`
@@ -606,13 +606,13 @@ Record; the built part of the plan is `crcbl-webgpu`, the `wasm32` build with no
 `wasm-bindgen`, the WGSL artifacts, `crcbl::web`, the audio worklet feed, OPFS
 storage, `web/run-browser-e2e.sh`, `web/run-cross-backend-e2e.sh` and the demos
 under `web/demos`. What it left open is in
-[horde's scale](../backlog/horde-scale-gaps.md) and here: the browser budget in
-[quarry's exit criteria](../backlog/quarry-exit-criteria.md), Firefox and WebKit
-in [threaded builds](../backlog/web-threaded-site-gaps.md), the fetch wrapper in
-[the asset registry](../backlog/assets-registry-and-ids.md), and the editor in
-[the editor in a browser](../backlog/editor-in-browser.md). It specified stage
-10: games in the browser on WebGPU and `wasm32`, a track of its own that taxes
-every earlier stage with design constraints.
+[horde's scale](backlog/horde-scale-gaps.md) and here: the browser budget in
+[quarry's exit criteria](backlog/quarry-exit-criteria.md), Firefox and WebKit in
+[threaded builds](backlog/web-threaded-site-gaps.md), the fetch wrapper in
+[the asset registry](backlog/assets-registry-and-ids.md), and the editor in
+[the editor in a browser](backlog/editor-in-browser.md). It specified stage 10:
+games in the browser on WebGPU and `wasm32`, a track of its own that taxes every
+earlier stage with design constraints.
 
 Code cites the plan as "stage 10", "topic 10's risk list" or "the 2026-07-27
 correction". Its tasks were numbered 4 to 6, and those numbers are what the
@@ -663,7 +663,7 @@ backlog still uses:
   Timestamp queries, compute, indirect draw, `INDIRECT_FIRST_INSTANCE`, f16,
   dual-source blending and the BC/ETC2/ASTC families **are** available, so the
   profiler, GPU culling and the post stack all work; the gap is narrower than
-  "Tier B" implied (the capability rules are in `docs/notes/backends.md`).
+  "Tier B" implied (the capability rules are in `docs/backends.md`).
 
 - **The backend is `crcbl-webgpu`; do not rebuild on `wgpu`.** The plan first
   chose the `wgpu` crate for a native portability fallback and a "does it repro
@@ -703,8 +703,8 @@ backlog still uses:
   builds gate nothing and stay later choices.
 - **The networking half is removed.** Native multiplayer is LAN and web builds
   are single player, so no browser client has a server to reach;
-  `docs/notes/simulation.md` has the reasoning (_What the deleted 23-netcode
-  plan left behind_) and the WebRTC route deferred rather than refused.
+  `docs/simulation.md` has the reasoning (_What the deleted 23-netcode plan left
+  behind_) and the WebRTC route deferred rather than refused.
 - **The editor is a native target.** Its asset browser, OS drag-drop and polled
   file watch (`crcbl_assets::watch`, absent on `wasm32`) are native-shaped; see
   [the editor notes](editor.md).
@@ -728,17 +728,17 @@ backlog still uses:
 ## What the deleted 41-webgpu-stream plan left behind (2026-09-24)
 
 Record; the plan was fully built, and the coverage it left is in
-[the cleanup list](../backlog/cleanup-review-low-findings.md) and in
-[the WebGPU seam gaps](../backlog/web-webgpu-seam-gaps.md); the unrun
-error-scope bench is in [CI gaps](../backlog/ci-gaps-cron-apt-scripts.md). It
-specified the encoding `crcbl-webgpu` speaks: wasm serialises HAL calls into a
-buffer it owns, `web/engine/gpu-replay.js` replays them against WebGPU, and
-answers come back through a second buffer wasm also owns. It mattered because
-this encoding is the one part of the WebGPU track with no external specification
-— every bug in it is ours alone. The canvas-sizing ordering is recorded
-separately in the next section, and the two contract findings declined after the
-second decoder was written are in `docs/notes/backends.md` under _The command
-stream's contract, read from the other side_.
+[the cleanup list](backlog/cleanup-review-low-findings.md) and in
+[the WebGPU seam gaps](backlog/web-webgpu-seam-gaps.md); the unrun error-scope
+bench is in [CI gaps](backlog/ci-gaps-cron-apt-scripts.md). It specified the
+encoding `crcbl-webgpu` speaks: wasm serialises HAL calls into a buffer it owns,
+`web/engine/gpu-replay.js` replays them against WebGPU, and answers come back
+through a second buffer wasm also owns. It mattered because this encoding is the
+one part of the WebGPU track with no external specification — every bug in it is
+ours alone. The canvas-sizing ordering is recorded separately in the next
+section, and the two contract findings declined after the second decoder was
+written are in `docs/backends.md` under _The command stream's contract, read
+from the other side_.
 
 - **Nothing but integers crosses, and wasm owns every buffer.** Every export is
   `(i32, …) -> i32`, JS reads and writes wasm memory in place and never passes a
@@ -875,8 +875,8 @@ stream's contract, read from the other side_.
 ## What the deleted WebGPU plan left behind (2026-08-22)
 
 Record; what the deletion left open is in
-[unread render behaviour](../backlog/web-unread-render-checks.md) and
-[WebGPU seam gaps](../backlog/web-webgpu-seam-gaps.md).
+[unread render behaviour](backlog/web-unread-render-checks.md) and
+[WebGPU seam gaps](backlog/web-webgpu-seam-gaps.md).
 
 - **The ordering that makes `crcbl-webgpu`'s `suboptimal: false` true is guarded
   nowhere.** Settled 2026-08-22: the hard-coded `false` is correct, and correct
@@ -954,9 +954,9 @@ per sample, and it is per sample for a reason rather than by omission.
 ## `apps/hud` milestone 1: what was deliberately left out
 
 Record; what the sample still owes is in
-[the cleanup list](../backlog/cleanup-review-low-findings.md),
-[the sample harness gaps](../backlog/samples-soak-and-harness-gaps.md) and
-[the sample rules](../backlog/samples-golden-and-rules-gaps.md).
+[the cleanup list](backlog/cleanup-review-low-findings.md),
+[the sample harness gaps](backlog/samples-soak-and-harness-gaps.md) and
+[the sample rules](backlog/samples-golden-and-rules-gaps.md).
 
 - **Settled: Chrome 151 broke the browser gate, and it was a device mismatch,
   not a readback quirk.** This entry predicted the failure and it arrived
@@ -1007,7 +1007,7 @@ Record; what the sample still owes is in
 
 ## Mobile input: what it decided, and the bugs it found
 
-Record; what is left is in [the touch item](../backlog/shell-touch-native.md).
+Record; what is left is in [the touch item](backlog/shell-touch-native.md).
 
 ### Decisions taken
 
@@ -1078,7 +1078,7 @@ ends up covering the half nobody edits.
 ## The browser gate's budgets are measured, not fixed (2026-08-20)
 
 Record; the unscaled `TAP_INTERVAL_MS` and the unverified scaled second wait are
-in [the web gate coverage](../backlog/web-demo-gate-coverage.md).
+in [the web gate coverage](backlog/web-demo-gate-coverage.md).
 
 **Both 3D demos now render in a real browser on CI**, which closes the decision
 this entry used to be. What is kept is how it was closed, because the shape
@@ -1130,7 +1130,7 @@ packed.
 ## The browser entry point is shared; what the move left behind (2026-08-15)
 
 Record; `crates/crcbl/src/web.rs`'s size is slice E11 of
-[plan 65](../plan/65-file-splits-engine.md).
+[plan 65](plan/65-file-splits-engine.md).
 
 S1B finding 2 is closed: `crcbl::web_exports!` writes the ten
 `#[unsafe(no_mangle)]` symbols and the page state, and every sample's `web.rs`

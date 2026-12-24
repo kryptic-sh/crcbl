@@ -10,7 +10,7 @@
 //!                          the caller's render pass ◀────┘  ShaderRead
 //! ```
 //!
-//! Topic 44's clustered forward (`docs/notes/rendering.md`), on the same
+//! Topic 44's clustered forward (`docs/rendering.md`), on the same
 //! discipline as [`crate::draw_gen`]: a compute pass produces a compacted list,
 //! the draw reads it, the CPU uploads deltas and nothing else.
 //!

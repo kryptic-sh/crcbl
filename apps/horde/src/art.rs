@@ -49,7 +49,7 @@
 //! putting the shots between the crowd and the player, say — and
 //! `tests::an_interleaved_field_of_every_kind_is_four_batches` and
 //! `tests::ten_thousand_visible_enemies_are_still_four_batches` are what say
-//! it has not happened. The measured table in `docs/notes/samples.md` was
+//! it has not happened. The measured table in `docs/samples.md` was
 //! re-taken with both sheets in the frame and reads four.
 //!
 //! What the shared actors frame costs is the transparent margin round the two
@@ -108,7 +108,7 @@
 //! drawn to their own collider like every actor, so a wizard overlapping a
 //! canopy edge is a wizard standing on that ground. Splitting the sheet so a
 //! canopy could go over the actors would be a second run of one sheet, which is
-//! another draw call in a number `docs/notes/samples.md` and the changelog
+//! another draw call in a number `docs/samples.md` and the changelog
 //! both quote.
 //!
 //! They are above the ground rather than in it for a plainer reason: the ground
@@ -2668,7 +2668,7 @@ mod tests {
     /// **How much of the shared frame is transparent margin**, weighted by the
     /// mix the spawner actually deals.
     ///
-    /// The number horde's measurement in `docs/notes/samples.md` quotes when it
+    /// The number horde's measurement in `docs/samples.md` quotes when it
     /// says what the one-sheet decision costs, pinned here so it is checkable
     /// rather than recomputed by hand every time someone redraws a silhouette.
     /// Everything in it is derived — the silhouettes from the baked bytes, the
@@ -2711,7 +2711,7 @@ mod tests {
         assert!(
             (0.30..0.33).contains(&fraction),
             "the average enemy fills {:.1}% of its {side} x {side} quad; \
-             docs/notes/samples.md says 31.5%",
+             docs/samples.md says 31.5%",
             fraction * 100.0,
         );
         // The brute is the one that fills its frame exactly — the frame size is
@@ -2735,7 +2735,7 @@ mod tests {
         with_scene(|scene| {
             // The arena, filled evenly — the same shape `Game::stage_field`
             // produces, which is the fixture every number in horde's
-            // measurement in `docs/notes/samples.md` was taken through.
+            // measurement in `docs/samples.md` was taken through.
             let (half_x, half_y) = (
                 crate::game::ARENA_HALF_WIDTH,
                 crate::game::ARENA_HALF_HEIGHT,

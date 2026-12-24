@@ -8,7 +8,7 @@
 //!    method could not be written without naming a compositor, this module
 //!    would not compile.
 //! 2. **Be the substrate CI runs the engine through.**
-//!    The windowing rules in `docs/notes/backends.md` are explicit that this is
+//!    The windowing rules in `docs/backends.md` are explicit that this is
 //!    not a stub: "CI and
 //!    `crcbl screenshot`/`sim` run the identical engine loop through it". A
 //!    render test pairs it with [`SurfaceTarget::Offscreen`] — which
@@ -24,7 +24,7 @@
 //! from an internal [`ManualTime`], so a test that drives both the shell and a
 //! [`FrameClock`](crcbl_core::FrameClock) from the same schedule gets a session
 //! that is byte-identical on every machine — the property
-//! `docs/notes/process.md` demands of every nondeterminism source.
+//! `docs/process.md` demands of every nondeterminism source.
 //! [`HeadlessShell::set_time`] exists so the shell's clock can be slaved to a
 //! test's own `ManualTime` rather than drifting alongside it.
 //!
@@ -3046,7 +3046,7 @@ mod tests {
         );
         // 1280x720 logical at 1.5 is 1920x1080 physical — the swapchain must be
         // recreated at the new size, which is the leak the DPI matrix test in
-        // the windowing rules (`docs/notes/backends.md`) is looking for.
+        // the windowing rules (`docs/backends.md`) is looking for.
         assert_eq!(
             shell.window_state(window).expect("state").size(),
             Some(PhysicalSize::new(1920, 1080))

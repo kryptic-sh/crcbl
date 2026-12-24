@@ -1,6 +1,6 @@
 //! Scene format and glTF import.
 //!
-//! Stage 6's format rule (`docs/notes/tooling.md`) splits content into *source
+//! Stage 6's format rule (`docs/tooling.md`) splits content into *source
 //! formats, which are grounded open standards* and *cooked formats, which are
 //! ours*. This crate holds the two halves that meet: reading glTF 2.0, the
 //! source format for meshes, skins and animations (`import_gltf`, behind the
@@ -28,7 +28,7 @@
 //! `crcbl-sprite`, WAV in `crcbl-audio` — because each landed in the crate that
 //! owned the thing being decoded. glTF's owner is this crate: its package
 //! description has said "scene format and glTF import" since the workspace
-//! skeleton, `docs/notes/process.md`'s anchor list assigns the glTF corpus to
+//! skeleton, `docs/process.md`'s anchor list assigns the glTF corpus to
 //! it, and the dependency direction the plan states — `crcbl-scene` →
 //! `crcbl-assets` — is the one an importer that reads through the asset seam
 //! actually needs.

@@ -10,7 +10,7 @@
 //!                                  scene depth (tested, never written)
 //! ```
 //!
-//! The UI's debug item 5 (`docs/notes/tooling.md`) is what this is, and
+//! The UI's debug item 5 (`docs/tooling.md`) is what this is, and
 //! topic 43's foundations block is where it was
 //! scheduled: the layer the four owed views —
 //! topic 45's cascade overlay and atlas view,
@@ -36,7 +36,7 @@
 //!
 //! # Pre-tonemap, in HDR
 //!
-//! The rule was fixed before the layer existed (`docs/notes/rendering.md`,
+//! The rule was fixed before the layer existed (`docs/rendering.md`,
 //! _What the deleted 18-render-features plan left behind_): debug overlays
 //! render before the tonemap, in HDR, since they are in the world; UI-space
 //! panels do not. So a colour appended here is linear radiance and is exposed

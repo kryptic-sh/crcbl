@@ -1,7 +1,7 @@
 //! The console panel: where the log, the prompt, the field, the **Send** button
 //! and the completion rows sit, and what they draw.
 //!
-//! Debug-console decision 6 in `docs/notes/tooling.md`, on the element tree —
+//! Debug-console decision 6 in `docs/tooling.md`, on the element tree —
 //! UI rung 7d2. [`ConsolePanel::layout`] begins the
 //! frame, builds the tree and lays it out; [`ConsolePanel::point`] and
 //! [`ConsolePanel::render`] only read what it built. So a test can ask where a

@@ -1964,7 +1964,7 @@ fn take_owned<E: Owned, M>(
 /// once it has lost the device, and `vkDeviceWaitIdle` with `VK_SUCCESS` too.
 /// Taken at its word that reading completes every wait, so a readback copied
 /// memory the GPU never wrote and a test failed on a blank frame with no error
-/// anywhere. `docs/notes/ci.md`'s "More than twenty Vulkan devices at once"
+/// anywhere. `docs/ci.md`'s "More than twenty Vulkan devices at once"
 /// has the runs.
 fn retire_reading(reached: u64, submitted: u64) -> Result<u64, HalError> {
     if reached > submitted {

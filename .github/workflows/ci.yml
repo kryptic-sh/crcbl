@@ -480,7 +480,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       # **No `--run-ignored all` here, and that is the whole design.**
-      # `docs/notes/process.md` reserves the workspace sweep as the run that
+      # `docs/process.md` reserves the workspace sweep as the run that
       # deliberately does *not* execute the ignored suites, so it stays green on
       # a machine with no compositor, no X server, no Vulkan loader and no GPU —
       # which these runners are. `--all-features` compiles `vk-e2e` and
@@ -517,7 +517,7 @@ jobs:
       # `ResourceBindingTier`, its `HighestShaderModel`, whether SM6.6 dynamic
       # resources are supported, and the derived renderer tier. **That line is
       # the answer to a question to settle before committing to the DX12 phase
-      # (`docs/notes/backends.md`)**: whether WARP — D3D12's software
+      # (`docs/backends.md`)**: whether WARP — D3D12's software
       # rasteriser, which ships in Windows — clears Tier A. If it does, this
       # runner can render, and Windows gains the golden-image coverage it has
       # never had; if it does not, nothing else covers this runner: the second
@@ -607,7 +607,7 @@ jobs:
       # `tests/appkit_session.rs` is the *only* executable coverage the AppKit
       # backend has, it is `harness = false`, and it is behind no feature — so
       # nothing anywhere would go red if it stopped being built or was renamed.
-      # `docs/notes/process.md` calls a silently-skipped e2e job a known trap;
+      # `docs/process.md` calls a silently-skipped e2e job a known trap;
       # this is that trap's macOS shape, and naming the target explicitly is what
       # closes it. `tests/run-win32-e2e.ps1` does the same thing by parsing
       # nextest's summary, because its suite is feature-gated and `#[ignore]`d
@@ -1081,10 +1081,10 @@ jobs:
         run: ./web/run-horde-threads-e2e.sh
 
   # The only job that runs the Wayland backend against a real compositor.
-  # The windowing rules in `docs/notes/backends.md` schedule
+  # The windowing rules in `docs/backends.md` schedule
   # "scripted resize/mode-switch/input
   # sequences against the real backends under a nested compositor (sway
-  # headless / Xvfb) in CI", and `docs/notes/process.md` calls a
+  # headless / Xvfb) in CI", and `docs/process.md` calls a
   # silently-skipped e2e job a known trap — so this
   # job is required like every other one (no `continue-on-error`), and the
   # harness itself fails when the suite reports zero tests run.
@@ -1222,11 +1222,11 @@ jobs:
           key: ${{ steps.pacman-cache.outputs.cache-primary-key }}
 
   # The only job that runs the X11 backend against a real X server.
-  # The windowing rules in `docs/notes/backends.md` schedule
+  # The windowing rules in `docs/backends.md` schedule
   # "scripted resize/mode-switch/input
   # sequences against the real backends under a nested compositor (sway
   # headless / Xvfb) in CI" — this is the Xvfb half — and
-  # `docs/notes/process.md` calls a silently-skipped e2e job a known trap, so this job is required like every other one (no
+  # `docs/process.md` calls a silently-skipped e2e job a known trap, so this job is required like every other one (no
   # `continue-on-error`), and the harness itself fails when the suite reports
   # zero tests run.
   x11-e2e:
@@ -1341,7 +1341,7 @@ jobs:
   # `crcbl-vk` against lavapipe, with validation on, and asserts the summary line
   # it prints as it exits — the frames it was asked for, the `x11` shell, the
   # extent and the *effective* mode. The loader probe is a hard failure when `CI`
-  # is set, for the reason `docs/notes/process.md` gives: a silently-skipped
+  # is set, for the reason `docs/process.md` gives: a silently-skipped
   # e2e job is worse than no job.
   #
   # One pass, where `x11-e2e` runs two: nothing here asserts anything a window
@@ -1461,7 +1461,7 @@ jobs:
   # exactly as the X11 backend was from its first slice.
   #
   # **Its own job rather than a step in `windows`**, and not for tidiness.
-  # `docs/notes/process.md` calls a silently-skipped e2e job a known trap, and
+  # `docs/process.md` calls a silently-skipped e2e job a known trap, and
   # the counter-measure is a harness that fails when the suite reports zero
   # tests run — which needs the suite to be the only thing in the
   # run whose count is being read. Folded into a job that also runs the whole
@@ -1825,8 +1825,8 @@ jobs:
 
   # The CLI/headless pillar's own end-to-end check: `crcbl new` scaffolds a
   # project, the project *compiles*, it lints clean, and it runs its loop
-  # headless. Topic 11's rules (`docs/notes/tooling.md`) make the CLI the
-  # substrate every later suite is built on, and `docs/notes/process.md` calls a
+  # headless. Topic 11's rules (`docs/tooling.md`) make the CLI the
+  # substrate every later suite is built on, and `docs/process.md` calls a
   # silently-skipped e2e job a known trap — so this job is required like every
   # other one, and the harness fails when the suite reports zero tests run.
   #
@@ -1871,7 +1871,7 @@ jobs:
       # scaffold. The harness starts its own headless compositor through
       # `crcbl-shell`'s `sway-session.sh`; without sway installed it says so and
       # fails, because in CI a skipped pass is the trap
-      # `docs/notes/process.md` names.
+      # `docs/process.md` names.
       #
       # `vulkan-validationlayers` because the suite now sets
       # `CRCBL_VK_VALIDATION_FATAL=1` on the scaffolded run, and `crcbl-vk`
@@ -1904,7 +1904,7 @@ jobs:
           CRCBL_CLI_E2E_BACKEND: vk
         run: crates/crcbl-cli/tests/run-cli-e2e.sh
 
-  # The testing plan (topic 12; its rules are in `docs/notes/process.md`)
+  # The testing plan (topic 12; its rules are in `docs/process.md`)
   # scheduled "lavapipe render e2e + golden-image tooling" for P1 and the Vulkan plan's corrections make it "a hard P1 gate,
   # not 'if practical' — a gate cannot be optional". This is that job: the
   # `crcbl-vk` suite plus the sandbox's own frame, entirely headless, against
@@ -2245,7 +2245,7 @@ jobs:
       # The step above proves breakout runs on a real driver without a
       # validation error; it cannot tell a correct board from a black one, and
       # neither can `apps/breakout/tests/headless.rs`, which compares tick counts
-      # and a summary line. `docs/notes/process.md` asks each sample for a
+      # and a summary line. `docs/process.md` asks each sample for a
       # determinism check *and* a golden frame, and this is the second half:
       # `--screenshot` writes the frame the run presented and the suite compares
       # it, after asserting the frame holds a board at all.
@@ -2301,7 +2301,7 @@ jobs:
       # its sample reaches a real driver without a validation error; it cannot
       # tell a correct frame from a black one, and neither can the crates' own
       # unit tests, which compare simulation state and never a pixel.
-      # `docs/notes/process.md` asks each sample for a determinism check *and*
+      # `docs/process.md` asks each sample for a determinism check *and*
       # a golden frame, and these are the second half: `--screenshot` writes the
       # frame the run presented and each suite compares it, after asserting the
       # frame holds its own subject at all — asteroids' rocks, flappy's sky and
@@ -2408,7 +2408,7 @@ jobs:
           CRCBL_VK_SYNC_VALIDATION: '1'
           CRCBL_VK_VALIDATION_FATAL: '1'
         run: apps/hud/tests/run-hud-golden.sh
-      # `docs/notes/process.md`: "diffs uploaded as CI artifacts on failure".
+      # `docs/process.md`: "diffs uploaded as CI artifacts on failure".
       # The reference, what lavapipe actually rendered, and a red-marked diff of
       # the two — enough to tell "the tolerance is too tight" from "the triangle
       # moved" without reproducing the run. `if: failure()` because a passing run
@@ -2512,7 +2512,7 @@ jobs:
       # would notice a change in the renderer itself rather than a driver
       # disagreement — the same standing `vk-e2e`'s sprite step has.
       # `mesh_clusters.png` is the loosest reference in the tree and its measured
-      # headroom is in `docs/notes/rendering.md`.
+      # headroom is in `docs/rendering.md`.
       - name: Draw the lit mesh on lavapipe
         env:
           CRCBL_GPU: vk
@@ -2699,7 +2699,7 @@ jobs:
       # frame holds: on this lavapipe build and SDK, with validation and sync
       # validation on, both suites stayed green and the golden comparisons
       # printed identical statistics with and without it. The measurements are
-      # in `docs/notes/ci.md`. The Linux legs keep Mesa's shader cache and do
+      # in `docs/ci.md`. The Linux legs keep Mesa's shader cache and do
       # not need this.
       GALLIVM_PERF: nopt
     steps:
@@ -3057,7 +3057,7 @@ jobs:
     # macOS 26's hosted paravirtual driver reports false texture-usage faults
     # under shader validation, including in a standalone native Metal draw.
     # macOS 15 passes that control and all 59 strict renderer goldens.
-    # Keep shader validation enabled; see docs/notes/metal-local-baseline.md.
+    # Keep shader validation enabled; see docs/metal-local-baseline.md.
     runs-on: macos-15
     # macOS runners are roughly 2x slower than Linux; see `macos` — but
     # this job's clock is the debug layer's, not the runner's. With
@@ -3083,7 +3083,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       # **The MSL half of the fourth shader portability rule** (in
-      # `docs/notes/backends.md`) — "validate all four artifacts, not one".
+      # `docs/backends.md`) — "validate all four artifacts, not one".
       # `crates/crcbl-shaders/tools/compile-shaders.sh` runs `spirv-val` over the
       # SPIR-V and
       # `crates/crcbl-shaders/tests/wgsl_validation.rs` runs naga over the WGSL,
@@ -3095,7 +3095,7 @@ jobs:
       #
       # It is deliberately unconditional and deliberately counts. A glob that
       # matched nothing would compile nothing and exit 0, which is the
-      # silently-skipped gate `docs/notes/process.md` names as a known trap and
+      # silently-skipped gate `docs/process.md` names as a known trap and
       # every e2e script here already guards against.
       #
       # `-c -o /dev/null` compiles to AIR and discards it: what is asserted is
@@ -3160,7 +3160,7 @@ jobs:
       # with API errors/warnings set to assert and shader validation enabled.
       # The historical UI failure did not reproduce. Redundant state replay
       # and empty culling encoders were fixed before enabling the strict gate.
-      # docs/notes/metal-local-baseline.md records the local hardware evidence;
+      # docs/metal-local-baseline.md records the local hardware evidence;
       # this job independently checks the hosted runner's device.
       - name: Draw a frame through ForwardRenderer on Metal
         env:
@@ -3568,7 +3568,7 @@ jobs:
             crates/crcbl-net/fuzz/coverage/decoder/
           if-no-files-found: ignore
 
-  # **pikr's condition on the SVG renderer** (`docs/notes/tooling.md`): it must
+  # **pikr's condition on the SVG renderer** (`docs/tooling.md`): it must
   # draw real icon themes, judged icon by icon against resvg. The themes cannot
   # be committed (Papirus is GPL-3.0, Adwaita's icons CC-BY-SA), so they are
   # fetched here, and resvg is a tool on the runner, not a dependency of any
@@ -4178,7 +4178,7 @@ jobs:
     # The longest a hosted runner allows. crates.io rate-limits *new* crates
     # far harder than new versions, so the first release, which creates every
     # crate, can outlast it; the job is idempotent, and a re-run picks up where
-    # the last one stopped. `docs/notes/ci.md` has the numbers.
+    # the last one stopped. `docs/ci.md` has the numbers.
     timeout-minutes: 360
     environment: release
     permissions:

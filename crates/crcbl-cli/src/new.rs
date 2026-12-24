@@ -3,7 +3,7 @@
 //! # Decision: a standalone crate with a path dependency, not a workspace
 //!   member
 //!
-//! Topic 11 (`docs/notes/tooling.md`) allowed either ("workspace member or
+//! Topic 11 (`docs/tooling.md`) allowed either ("workspace member or
 //! standalone"). The deciding constraint is the one the slice states: **a
 //! template that does not compile is worse than none.** So the question is
 //! what, exactly, a generated `Cargo.toml` can name today.

@@ -329,8 +329,8 @@ with duplicates counted.
 - **E9:** `lib.rs` of `crcbl-client`.
 - **E10:** `debug_console.rs`.
 - **E11:** `web.rs`, checked for `wasm32` as well. The log test cited in
-  `docs/notes/tooling.md` stays in `web.rs`. Drop the `crates/crcbl/src/web/`
-  entry that `tools/check-doc-citations.sh` allows.
+  `docs/tooling.md` stays in `web.rs`. Drop the `crates/crcbl/src/web/` entry
+  that `tools/check-doc-citations.sh` allows.
 - **E12:** the tests of `crcbl-server`'s `lib.rs`.
 
 Every move slice then greps the docs and comments for its file name and for the
@@ -357,8 +357,8 @@ silently").
 
 - **E17:** first, `crcbl-cli` drops its own `MAX_TICK_RATE`, in a commit of its
   own. Then the tick rate names and the JSON keys, one commit. Then
-  `fov_degrees`, one commit, with `docs/notes/backends.md`. The tick rate commit
-  takes `docs/notes/samples.md`, which names `MAX_TICK_RATE`.
+  `fov_degrees`, one commit, with `docs/backends.md`. The tick rate commit takes
+  `docs/samples.md`, which names `MAX_TICK_RATE`.
 - **E18:** the `allow`s, then `READBACK_DEADLINE`, a commit each.
 
 ## What breaks silently
@@ -373,7 +373,7 @@ silently").
   error. The `Breaking` entry is all that tells it.
 - **Prose that names a file.** The split files stay, so
   `tools/check-doc-citations.sh` passes while "in `engine.rs`" becomes wrong.
-  Such mentions are in `docs/notes/` (`backends.md`, `samples.md`, `process.md`,
+  Such mentions are in `docs/` (`backends.md`, `samples.md`, `process.md`,
   `tooling.md`, `rendering.md`), `docs/plan/22-replay.md` and
   `docs/plan/sample/10-sparks.md` (both name `args.rs`),
   `web/tools/browser-e2e.mjs`, `tools/run-sample-golden.sh` (`start_device` of

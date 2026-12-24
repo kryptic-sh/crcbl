@@ -21,7 +21,7 @@
 //! test rather than after.** Rust's `libtest` runs a test body on a thread it
 //! spawns — measured on this workspace's toolchain, with and without
 //! `--test-threads=1`, and true in both — so a `#[test]` can never be on the
-//! main thread and can never drive a window. `docs/notes/process.md` carries
+//! main thread and can never drive a window. `docs/process.md` carries
 //! what that costs and the one-line manifest change that would buy it back.
 //!
 //! # Decision: `NSApplicationActivationPolicyRegular`, explicitly
@@ -527,7 +527,7 @@ static DELEGATE: OnceLock<Result<usize, String>> = OnceLock::new();
 /// There is no Objective-C compiler in this build. `objc_allocateClassPair` plus
 /// `class_addMethod` is what `@implementation` compiles *to*, and writing it out
 /// is the whole of the "hand-written Objective-C runtime FFI" that
-/// the windowing rules (`docs/notes/backends.md`) ask for on this platform. The Win32 backend does
+/// the windowing rules (`docs/backends.md`) ask for on this platform. The Win32 backend does
 /// the same thing with `RegisterClassExW` and a `WNDPROC`; the difference is
 /// only that Win32 has one entry point and this has one per message.
 ///

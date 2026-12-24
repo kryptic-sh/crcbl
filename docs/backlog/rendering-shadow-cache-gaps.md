@@ -19,4 +19,4 @@
   no texel), so a depth-path read of a colour-only field that does not affect
   the fixture passes.
 
-Declined options are in [the rendering notes](../notes/rendering.md).
+Declined options are in [the rendering notes](../rendering.md).

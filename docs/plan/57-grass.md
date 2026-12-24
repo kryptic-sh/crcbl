@@ -4,11 +4,10 @@ Written 2026-09-15, from a survey of the tree and a research brief on how
 shipped games and Acerola's grass and fur series draw vegetation. **Rungs G1
 (2026-09-16), G2 and G3 (2026-09-17) are built; nothing else in this document
 is.** Its place in the set is the index in
-[the rendering notes](../notes/rendering.md) (_What the deleted
-18-render-features plan left behind_); the wind every rung reads is
-[56-wind.md](56-wind.md)'s; the shell technique it shares with fur is
-[58-hair.md](58-hair.md)'s; the fixture that proves it is
-[sample/22-meadow.md](sample/22-meadow.md).
+[the rendering notes](../rendering.md) (_What the deleted 18-render-features
+plan left behind_); the wind every rung reads is [56-wind.md](56-wind.md)'s; the
+shell technique it shares with fur is [58-hair.md](58-hair.md)'s; the fixture
+that proves it is [sample/22-meadow.md](sample/22-meadow.md).
 
 **One grass system with three looks, not three grass systems.** Card grass, mesh
 blades and stylised shells differ in the geometry a blade is drawn with; they
@@ -27,8 +26,8 @@ system builds on and the constraints that decide its shape:
   exist and is not wanted.
 - **MSAA is in the seam and off by default.** `MultisampleState` in
   `crates/crcbl-hal/src/pipeline.rs` carries `samples` and `alpha_to_coverage`;
-  the antialiasing ladder ([rendering notes](../notes/rendering.md)) prices MSAA
-  and keeps it off because SSAO and SSR read single-sample depth. So
+  the antialiasing ladder ([rendering notes](../rendering.md)) prices MSAA and
+  keeps it off because SSAO and SSR read single-sample depth. So
   alpha-to-coverage — the antialiased cutout every card-grass reference relies
   on — is available only on a view that pays for MSAA.
 - **The instance pool is not a grass pool.** `ForwardRenderer`'s instances are
@@ -52,8 +51,8 @@ system builds on and the constraints that decide its shape:
 - **Lighting is `mesh.slang`'s, and there is no `#include`.** A grass shader
   that is lit by the clustered lights and the cascades copies that walk, and
   `volumetric.slang` already has such a copy guarded letter for letter against
-  its source (the rule is in the [rendering notes](../notes/rendering.md));
-  grass takes the same guard.
+  its source (the rule is in the [rendering notes](../rendering.md)); grass
+  takes the same guard.
 
 ## The decisions
 
@@ -222,10 +221,9 @@ decides where each rung's data lives.
 ## The rungs
 
 Each rung is priced on the desktop adapter, lavapipe and the browser before it
-counts as built, per the pricing rule in the
-[rendering notes](../notes/rendering.md) (_What the deleted 43-render-standards
-plan left behind_), and runs on the WebGPU backend in the fixture's browser
-demo.
+counts as built, per the pricing rule in the [rendering notes](../rendering.md)
+(_What the deleted 43-render-standards plan left behind_), and runs on the
+WebGPU backend in the fixture's browser demo.
 
 | Rung | What it buys                                                                                                                                                                                                                                                                                                                                                                                                            | What it costs                                     | Needs                          |
 | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- | ------------------------------ |

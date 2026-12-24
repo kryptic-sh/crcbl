@@ -89,7 +89,7 @@ impl<T> Landed<T> {
 /// `&mut dyn GameGpu` for [`apply`] to take; and a settings key reaches more
 /// than a renderer — the mixer and the loop's clock are seams no GPU bundle
 /// owns. So the bundle keeps the pair debug-console decision 3
-/// (`docs/notes/tooling.md`) puts on it, [`GpuStage`] is the one line that
+/// (`docs/tooling.md`) puts on it, [`GpuStage`] is the one line that
 /// forwards to it, and this is the vocabulary [`apply`] speaks.
 ///
 /// **Every method defaults to [`Unsupported`]**, so an implementor writes only
@@ -312,7 +312,7 @@ pub enum Applied {
 /// Write one catalogue key and apply it through `stage`.
 ///
 /// **The one place a settings key is written and applied together**, and the
-/// reason debug-console decision 3 (`docs/notes/tooling.md`) asked for it:
+/// reason debug-console decision 3 (`docs/tooling.md`) asked for it:
 /// until this existed the fan-out was `apps/options`', per key, so a console —
 /// or a second screen — would have had to copy it, and a copy is where the two
 /// drift.

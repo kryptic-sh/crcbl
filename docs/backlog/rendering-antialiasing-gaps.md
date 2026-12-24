@@ -3,8 +3,8 @@
 2026-09-24
 
 **MSAA 2×, 4× and 8×** are the rungs above CMAA2 on the one `Antialiasing`
-ladder (decisions in [the rendering notes](../notes/rendering.md)). Everything
-in `crcbl-render` is single-sample. It needs:
+ladder (decisions in [the rendering notes](../rendering.md)). Everything in
+`crcbl-render` is single-sample. It needs:
 
 - A multisampled depth prepass; the forward pass's colour, reflectivity and
   motion targets then go multisampled and need resolving.

@@ -3,11 +3,11 @@
 Written 2026-09-15, from a survey of the tree and a research brief on how
 shipped games and Acerola's fur work render and simulate hair. Nothing in this
 document is built. Its place in the set is the index in
-[the rendering notes](../notes/rendering.md) (_What the deleted
-18-render-features plan left behind_) for the drawing and topic 17's skeletal
-animation (rules in [the simulation notes](../notes/simulation.md)) for the
-motion; the wind it reads is [56-wind.md](56-wind.md)'s; the shell technique it
-shares with grass is [57-grass.md](57-grass.md)'s; the fixture that proves it is
+[the rendering notes](../rendering.md) (_What the deleted 18-render-features
+plan left behind_) for the drawing and topic 17's skeletal animation (rules in
+[the simulation notes](../simulation.md)) for the motion; the wind it reads is
+[56-wind.md](56-wind.md)'s; the shell technique it shares with grass is
+[57-grass.md](57-grass.md)'s; the fixture that proves it is
 [sample/23-mane.md](sample/23-mane.md).
 
 **Hair moves because what it is attached to moves.** A ponytail that sways only
@@ -31,13 +31,13 @@ Absent. What it builds on, and what constrains it:
   particles and constraints and needs an XPBD solver (decision 2), which does
   not exist.
 - **Alpha-to-coverage needs MSAA, which is off by default**
-  ([rendering notes](../notes/rendering.md)), and temporal accumulation is
-  refused. Every strand renderer in the research that is not opaque relies on
-  one or the other: Unreal's grooms on temporal AA, Horizon Zero Dawn's alpha on
-  its two-sample temporal resolve.
+  ([rendering notes](../rendering.md)), and temporal accumulation is refused.
+  Every strand renderer in the research that is not opaque relies on one or the
+  other: Unreal's grooms on temporal AA, Horizon Zero Dawn's alpha on its
+  two-sample temporal resolve.
 - **`mesh.slang` has one material model**, the GGX lobe (topic 44, in the
-  [rendering notes](../notes/rendering.md)); hair's anisotropic lobes are a
-  second model and belong to their own pass.
+  [rendering notes](../rendering.md)); hair's anisotropic lobes are a second
+  model and belong to their own pass.
 
 ## The decisions
 
@@ -161,9 +161,8 @@ elsewhere.
 ## The rungs
 
 Each rung is priced on the desktop adapter, lavapipe and the browser before it
-counts as built, per the pricing rule in the
-[rendering notes](../notes/rendering.md) (_What the deleted 43-render-standards
-plan left behind_).
+counts as built, per the pricing rule in the [rendering notes](../rendering.md)
+(_What the deleted 43-render-standards plan left behind_).
 
 | Rung | What it buys                                                                                                                                                | What it costs                                | Needs                                                         |
 | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------- |

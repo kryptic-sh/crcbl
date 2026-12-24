@@ -15,8 +15,7 @@
   `hemisphere`) has no settings key. The input is the two techniques' cost where
   the low tier runs, lavapipe and a browser (lantern, the `ssao*` rows). Only an
   RX 7900 XTX has priced both: `ssao` 0.209 ms shipped against 0.054 ms with
-  `hemisphere`, shard at 1080p, 2026-09-30
-  ([rendering notes](../notes/rendering.md)).
+  `hemisphere`, shard at 1080p, 2026-09-30 ([rendering notes](../rendering.md)).
 - **Alcove's seam, far side:** only the gather is split, so both blurs and the
   upsample take the console's depth tolerance on both sides
   (`SEAM_BLOCK_RESIDUE` bounds it). Splitting the filters costs two more

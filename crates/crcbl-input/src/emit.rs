@@ -1,6 +1,6 @@
 //! Patterns that emit a **named action**: a hold on `jump` that fires
 //! `jump_charge`, as the input plan's binding sketch spelled it
-//! (`Hold(400, "jump_charge")`, `docs/notes/simulation.md`).
+//! (`Hold(400, "jump_charge")`, `docs/simulation.md`).
 //!
 //! A pattern firing is an edge on the action it is attached to —
 //! [`ActionMap::hold_fired`] and the rest read it there. [`ActionMap::set_emits`]

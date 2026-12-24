@@ -29,7 +29,7 @@
 //! expands to carries the clip that was current when the command went in. The
 //! fragment stage discards outside it. No GPU scissor and no stencil: a scissor
 //! is per draw, so a list that clipped two panels differently would be two
-//! draws, and the UI's rendering rules (`docs/notes/tooling.md`) keep batching
+//! draws, and the UI's rendering rules (`docs/tooling.md`) keep batching
 //! as the reason.
 //!
 //! # Opacity groups composite as one layer

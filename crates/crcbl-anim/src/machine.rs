@@ -19,7 +19,7 @@
 //!
 //! # The split the design gives it
 //!
-//! `docs/notes/simulation.md` (_What the deleted 17-animation plan left
+//! `docs/simulation.md` (_What the deleted 17-animation plan left
 //! behind_): **the server runs animation logic and samples no pose curves.**
 //! Ticks, transition decisions, normalised clip time, root-motion extraction
 //! and events are the server's; turning curves into a pose is the client's.
@@ -108,7 +108,7 @@
 //! channel moved across the span a step advanced, crossfaded the way the pose
 //! is, and divides by `dt`. **The caller applies it to the character
 //! controller as a velocity, never to the transform** — the rule in
-//! `docs/notes/simulation.md`, decided before any code to avoid an animation
+//! `docs/simulation.md`, decided before any code to avoid an animation
 //! that moved a body the server did not. [`Sampler`] strips the same
 //! translation from the pose it draws, so the root stays where the controller
 //! puts it.

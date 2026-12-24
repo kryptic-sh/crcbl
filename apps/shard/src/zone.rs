@@ -406,7 +406,7 @@ const STONE_ROUGHNESS: f32 = 0.85;
 /// How rough the flagged floor is.
 ///
 /// **The one surface in the zone that is deliberately smooth enough to reflect
-/// something.** The screen-space reflections (`docs/notes/rendering.md`, _What
+/// something.** The screen-space reflections (`docs/rendering.md`, _What
 /// the deleted 47-reflections plan left behind_) need a surface whose roughness
 /// lets the march contribute at all, and a zone of uniformly matte stone would
 /// run the pass over a frame that could not show its result. The braziers stand

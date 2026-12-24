@@ -14,7 +14,7 @@
 //!
 //! # Architecture
 //!
-//! The windowing rules in `docs/notes/backends.md` choose a JS shim over `wasm-bindgen` /
+//! The windowing rules in `docs/backends.md` choose a JS shim over `wasm-bindgen` /
 //! `web-sys`. Everything the browser has to say arrives through one of the
 //! `__crcbl_web_*` functions, and there is exactly **one** queue behind them:
 //! the [`Bridge`], owned by the live [`WebShell`] through an [`Rc`] and reached
@@ -645,7 +645,7 @@ pub(crate) mod shim {
     /// * **A release commits nothing**, on every backend. Only `STATE_EDGE`
     ///   does.
     /// * **`Ctrl` or `Meta` held makes the press a shortcut**, not typing —
-    ///   debug-console decision 5 in `docs/notes/tooling.md`. `Ctrl+A` would
+    ///   debug-console decision 5 in `docs/tooling.md`. `Ctrl+A` would
     ///   otherwise type an `a` into whatever has the caret, because a browser
     ///   reports `key: "a"` for it all the same.
     ///

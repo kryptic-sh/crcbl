@@ -5386,7 +5386,7 @@ pub(crate) mod tests {
 
     /// Polls a readback to completion, with a deadline rather than a sleep.
     ///
-    /// `docs/notes/process.md`'s rule, and the reason the deadline is here
+    /// `docs/process.md`'s rule, and the reason the deadline is here
     /// rather than left to `slow-timeout`: a readback that never becomes ready
     /// fails as a named panic naming the stage it reached, where a bare loop
     /// would be a SIGKILL four minutes later with nothing in the log.
@@ -7074,7 +7074,7 @@ pub(crate) mod tests {
     ///
     /// # What it distinguishes
     ///
-    /// `docs/notes/backends.md` records a WARP that reports `MeshShaderTier =
+    /// `docs/backends.md` records a WARP that reports `MeshShaderTier =
     /// TIER_1`, passes every mesh test this crate has, and then loses the
     /// device inside `crcbl-render`'s frame — `DXGI_ERROR_DEVICE_REMOVED` out
     /// of `ID3D12Resource::Map`, no debug-layer error, no DRED breadcrumb. The
@@ -7780,7 +7780,7 @@ pub(crate) mod tests {
     /// 2026-09-22 on the OS WARP, the null pixel shader is the trigger. One
     /// colour target nothing writes beside `fragment: None` still removes the
     /// device; `mesh_shader.slang`'s `fragmentMain` with zero render targets
-    /// draws. `docs/notes/backends.md` has the rest.
+    /// draws. `docs/backends.md` has the rest.
     ///
     /// # What it asserts, and why the centre texel
     ///
@@ -8090,7 +8090,7 @@ pub(crate) mod tests {
     /// **It ran, and WARP removed the device** — `DXGI_ERROR_DEVICE_REMOVED`,
     /// zero debug-layer errors, DRED reporting `0 command list(s) with recorded
     /// work`: `crcbl-render`'s exact signature, out of a test with no renderer
-    /// in it. That is what `docs/notes/backends.md`'s "DEFERRED — dx12 mesh
+    /// in it. That is what `docs/backends.md`'s "DEFERRED — dx12 mesh
     /// shading: WARP needs a pixel shader, one AMD driver culls everything"
     /// record holds.
     ///

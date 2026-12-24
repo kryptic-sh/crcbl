@@ -1,7 +1,7 @@
 //! Contact manifolds: the analytic pairs of rung 1, the box pair of rung 2
 //! and a mesh's triangles of rung 5.
 //!
-//! Contact-solver decision 2 (`docs/notes/simulation.md`) makes sphere, capsule
+//! Contact-solver decision 2 (`docs/simulation.md`) makes sphere, capsule
 //! and their pairs analytic, and boxes and hulls a cached separating axis test
 //! with clipping:
 //!

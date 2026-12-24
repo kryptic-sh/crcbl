@@ -1,6 +1,6 @@
 //! A player's rebinds as a diff over the game's declared defaults.
 //!
-//! The rule this keeps (the input rules in `docs/notes/simulation.md`): a
+//! The rule this keeps (the input rules in `docs/simulation.md`): a
 //! player's rebinds are stored as **diffs over the defaults, never as a copy
 //! of the whole set**. [`ActionMap::overrides`] lists only the actions whose
 //! bindings differ from their declaration, so an action a game adds later, or

@@ -214,7 +214,7 @@ pub type QueueHandle = Handle<Queue>;
 /// `MTLCommandQueue` type and no families at all, and DX12 has *command list
 /// types* (`D3D12_COMMAND_LIST_TYPE_DIRECT` / `_COMPUTE` / `_COPY`), which is
 /// exactly this enum's three variants under a different name. Since the HAL
-/// rule in `docs/notes/backends.md` is "no obviously vk-only concept in the
+/// rule in `docs/backends.md` is "no obviously vk-only concept in the
 /// trait names", the noun that maps onto all three APIs is the
 /// one the seam uses, and `Kind` is already this crate's word for it
 /// ([`SemaphoreKind`](crate::SemaphoreKind), [`QueryKind`](crate::QueryKind),
@@ -839,7 +839,7 @@ pub trait Device: core::fmt::Debug + crate::threading::HalThreadSafe {
     /// — [`SamplerDesc::check_anisotropy_ceiling`] — on every backend **except
     /// `crcbl-webgpu`**, which reports that limit as `1.0` to mean "no ceiling
     /// this backend can guarantee" rather than "more than one is refused". See
-    /// that method's own docs, and `docs/notes/browser.md`, "Anisotropy: the
+    /// that method's own docs, and `docs/browser.md`, "Anisotropy: the
     /// limit says one, the replayer passes more through".
     fn create_sampler(&self, desc: &SamplerDesc<'_>) -> Result<SamplerHandle, HalError>;
 

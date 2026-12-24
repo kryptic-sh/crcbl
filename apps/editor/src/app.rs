@@ -16,7 +16,7 @@
 //! an [`EditCommand`], the command becomes [`Document::apply`]; a frame of the
 //! panels is [`Panels::frame`]. Nothing in this file writes a component field
 //! or lays out a widget, so a scene edit made here is one the CLI and a joined
-//! editor have the same command for (`docs/notes/editor.md`, _Shape_) — the
+//! editor have the same command for (`docs/editor.md`, _Shape_) — the
 //! headless tests in [`crate::document`] and [`crate::panel`] exercise the same
 //! calls with no device at all.
 //!
@@ -41,7 +41,7 @@
 //! barrier between the two. The window itself is cleared and then covered by
 //! the panels and the pane.
 //!
-//! **The primary camera, not a second view** (`docs/notes/editor.md`, _The
+//! **The primary camera, not a second view** (`docs/editor.md`, _The
 //! viewport, picking and gizmos_). [`ForwardRenderer::create_view`] can render
 //! a secondary view to a texture. A renderer always draws its primary camera,
 //! though, so a view of its own would leave the primary drawing a picture

@@ -11,13 +11,13 @@ rust-version.workspace = true
 
 # Everything here is **above the seam**: `crcbl-hal` and nothing below it. There
 # is no `ash`, no `crcbl-vk` and no `#[cfg(target_os = …)]` in this crate, which
-# is the HAL rule recorded in `docs/notes/backends.md` — the render graph is
+# is the HAL rule recorded in `docs/backends.md` — the render graph is
 # named there as living above the seam rather than in it.
 [dependencies]
 crcbl-core = { workspace = true }
 # The debug draw layer's `r_debug_draw`, declared beside the pass it switches on
 # and listed in this crate's `console_table()` — debug-console decision 2 in
-# `docs/notes/tooling.md`, whose worked example in the plan was a renderer
+# `docs/tooling.md`, whose worked example in the plan was a renderer
 # variable declared in this crate. No cycle: `crcbl-console` depends on nothing
 # at all.
 crcbl-console = { workspace = true }

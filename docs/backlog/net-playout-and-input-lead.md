@@ -3,8 +3,8 @@
 2026-10-01
 
 `crcbl_client::playout` and `input_lead` with `crcbl-server`'s `input_buffer`
-are built; decisions are in [the simulation notes](../notes/simulation.md) and
-the module docs.
+are built; decisions are in [the simulation notes](../simulation.md) and the
+module docs.
 
 - **No constant is measured on a real link**, the NetEq defaults were tuned for
   audio, and every test drives in-memory or simulated links.
@@ -22,8 +22,7 @@ the module docs.
   holds messages for it, so a host behind one raises no `Lost`. Not fixed.
 - **A launch press lost on the wire is never resent** (breakout; pinned by
   `a_launch_edge_the_link_drops_is_never_resent`): resend until acknowledged, or
-  latch the edge. The figures are in
-  [the simulation notes](../notes/simulation.md).
+  latch the edge. The figures are in [the simulation notes](../simulation.md).
 - `Server` and `Client` give no mutable transport, so a link cannot be degraded
   after the handshake. Duplication, one-way impairment and a game that reads
   snapshots were not measured.

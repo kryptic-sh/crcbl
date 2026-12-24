@@ -53,7 +53,7 @@ pub const KARIS_OFF: f32 = 0.0;
 ///
 /// There is deliberately **no setter** for it. A knob with no caller is surface
 /// this codebase rejects, and the per-camera render stack topic 48 describes
-/// (`docs/notes/rendering.md`) is where a real one belongs — so
+/// (`docs/rendering.md`) is where a real one belongs — so
 /// the number stays here until something asks for it.
 pub const DEFAULT_STRENGTH: f32 = 0.05;
 

@@ -2,23 +2,22 @@
 
 Written 2026-09-07, from a survey of what an Android build would actually hit.
 Its place in the set is the windowing backend table in the
-[backends notes](../notes/backends.md) (_What the deleted 15-windowing plan left
+[backends notes](../backends.md) (_What the deleted 15-windowing plan left
 behind_), which this adds a row to and nothing else; the precedent for how a
 platform port is shaped here is the wasm track, whose record in the
-[browser notes](../notes/browser.md) (_What the deleted 10-wasm-webgpu plan left
+[browser notes](../browser.md) (_What the deleted 10-wasm-webgpu plan left
 behind_) is the honest account of what such a track costs. The decision that
-this is a windowing topic at all is `docs/notes/backends.md`'s, under
-"Considered and declined: an OpenGL / GLES backend": _"The Android gap is a
-`crcbl-shell` surface backend, not a HAL backend — `crcbl-vk` already exists and
-is the best-tested path in the workspace."_ The same note ranks it "the largest
+this is a windowing topic at all is `docs/backends.md`'s, under "Considered and
+declined: an OpenGL / GLES backend": _"The Android gap is a `crcbl-shell`
+surface backend, not a HAL backend — `crcbl-vk` already exists and is the
+best-tested path in the workspace."_ The same note ranks it "the largest
 coverage win available", below finishing Metal.
 
 That framing is the whole reason this document is short where a new backend
-would be long. The [platform matrix](../notes/backends.md) already puts Vulkan
-on Android, and `crcbl::backend`'s registry already registers
-`GpuBackend::Vulkan` on every target that is not `wasm32` — so on an Android
-build the GPU half is present, auto-selectable and untouched. What is absent is
-a window to give it.
+would be long. The [platform matrix](../backends.md) already puts Vulkan on
+Android, and `crcbl::backend`'s registry already registers `GpuBackend::Vulkan`
+on every target that is not `wasm32` — so on an Android build the GPU half is
+present, auto-selectable and untouched. What is absent is a window to give it.
 
 ## Where this is
 
@@ -78,9 +77,8 @@ Nothing else is Android-shaped and broken. Read from the tree on 2026-09-07:
   on-screen controls; `HeadlessShell::touch` scripts it. Only the web backend
   sets the capability today. The windowing plan's "Explicitly out (post-MVP or
   never)" list ended with the word "touch", and that line was overtaken by the
-  browser backend; the windowing rules in the
-  [backends notes](../notes/backends.md) now say the seam has grown touch for
-  this document.
+  browser backend; the windowing rules in the [backends notes](../backends.md)
+  now say the seam has grown touch for this document.
 - **The lifecycle vocabulary is the real hole.** `ShellEvent`'s window-lifetime
   variants are `Resized`, `ScaleFactorChanged`, `CloseRequested`,
   `WindowDestroyed`, `Focus`, `PointerFocus` and `MonitorsChanged`, and none of
@@ -102,8 +100,8 @@ stack changes, and `crcbl_hal::BackendKind::Vulkan` is what an Android device
 reports, so the capability parity tables in `crcbl-hal` need no new column.
 
 **Refused: a lower renderer tier for older phones.** That is the GLES argument
-`docs/notes/backends.md` already answered — _"The blocker is above the seam, not
-at it… A Tier C is a renderer change with a third draw-emission path and a third
+`docs/backends.md` already answered — _"The blocker is above the seam, not at
+it… A Tier C is a renderer change with a third draw-emission path and a third
 set of golden images, which is far more expensive than the backend crate it
 would sit under."_ The same sentence applies whatever API the tier is spelled in
 — and it is not needed here anyway: decision 5 says where the real line is, and
@@ -118,7 +116,7 @@ workspace, the way `crates/crcbl-shell/src/win32/` and
 `crates/crcbl-shell/src/appkit/` already do for their platforms.
 
 **Refused: `winit` and `android-activity`.** By the rule the windowing rules in
-the [backends notes](../notes/backends.md) state and have held to on every other
+the [backends notes](../backends.md) state and have held to on every other
 platform: _"Rejected: frameworks that own policy — winit, SDL, GLFW"_, against
 _"Accepted: thin bindings to APIs the OS or driver requires by ABI"_. An
 activity glue crate owns the loop, the lifecycle state machine and the input
@@ -179,12 +177,12 @@ taken off it.
 
 Above that floor, a phone that lacks bindless or `drawIndirectCount` is **not
 refused**. It selects the reduced `GeometryPath` and `BindingModel` that the
-capability rules in the [backends notes](../notes/backends.md) define and that
-the browser-boundary table in the [browser notes](../notes/browser.md) already
-describes: `GeometryPath::IndirectPerBatch` draws and `BindingModel::ArrayPages`
-textures. That path is built, shipped, and gated in a real browser on every CI
-runner — so Android's weak-device story is a path this workspace already tests
-every push, not a new one.
+capability rules in the [backends notes](../backends.md) define and that the
+browser-boundary table in the [browser notes](../browser.md) already describes:
+`GeometryPath::IndirectPerBatch` draws and `BindingModel::ArrayPages` textures.
+That path is built, shipped, and gated in a real browser on every CI runner — so
+Android's weak-device story is a path this workspace already tests every push,
+not a new one.
 
 **Refused: raising the floor to `GPU_DRIVEN` so the Android path is the good
 one.** It would refuse mid-range hardware outright to avoid testing a path that
@@ -248,10 +246,10 @@ already consumes.
 **Refused: Gradle.** It is a second build system with its own dependency
 resolution, its own cache and its own opinions about where output goes, adopted
 to wrap a library cargo already built. The wasm track is the precedent for
-declining exactly this: the [browser notes](../notes/browser.md) record
-`wasm-bindgen` going from mandatory tool to no tool at all, leaving `cargo` and
-`node` as the whole list. If the APK assembly genuinely cannot be done without
-it, that is a finding for this document, not a silent adoption.
+declining exactly this: the [browser notes](../browser.md) record `wasm-bindgen`
+going from mandatory tool to no tool at all, leaving `cargo` and `node` as the
+whole list. If the APK assembly genuinely cannot be done without it, that is a
+finding for this document, not a silent adoption.
 
 ## What changes, crate by crate
 

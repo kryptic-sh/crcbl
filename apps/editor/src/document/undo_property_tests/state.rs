@@ -14,7 +14,7 @@ use super::super::Document;
 /// **Not [`crcbl::ecs::World::hash_state`] nor `crcbl_server`'s `hash_world`**:
 /// both fold in each [`Entity`]'s bits, and an undone delete files a new
 /// `Entity` under the old [`SceneEntityId`] — the same scene with a different
-/// handle (decided 2026-09-30, `docs/notes/editor.md`). Everything here is
+/// handle (decided 2026-09-30, `docs/editor.md`). Everything here is
 /// keyed by the id instead, and every float is printed through its shortest
 /// round trip, so two states differing in any bit of any field differ here.
 #[derive(Clone, Debug, PartialEq)]

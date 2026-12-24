@@ -71,6 +71,47 @@ allowed() {
         crates/crcbl-shaders/shaders/tonemap.slang) return 0 ;;
       esac
       ;;
+    # Shader comments that still name topic docs under the old notes directory
+    # after their move to `docs/`, until the next artifact rebuild:
+    # `docs/backlog/stale-source-comments.md` reports them.
+    'docs/notes/backends.md')
+      case "$2" in
+        docs/backlog/stale-source-comments.md) return 0 ;;
+        crates/crcbl-shaders/shaders/task_write_probe.slang) return 0 ;;
+        crates/crcbl-shaders/shaders/upscale.slang) return 0 ;;
+        crates/crcbl-shaders/shaders/zero_dispatch_probe.slang) return 0 ;;
+      esac
+      ;;
+    'docs/notes/rendering.md')
+      case "$2" in
+        docs/backlog/stale-source-comments.md) return 0 ;;
+        crates/crcbl-shaders/shaders/bloom_composite.slang) return 0 ;;
+        crates/crcbl-shaders/shaders/bloom_down.slang) return 0 ;;
+        crates/crcbl-shaders/shaders/bloom_up.slang) return 0 ;;
+        crates/crcbl-shaders/shaders/cmaa2_edges.slang) return 0 ;;
+        crates/crcbl-shaders/shaders/fxaa.slang) return 0 ;;
+        crates/crcbl-shaders/shaders/hiz.slang) return 0 ;;
+        crates/crcbl-shaders/shaders/light_cluster.slang) return 0 ;;
+        crates/crcbl-shaders/shaders/mesh.slang) return 0 ;;
+        crates/crcbl-shaders/shaders/mesh_cluster.slang) return 0 ;;
+        crates/crcbl-shaders/shaders/ssao.slang) return 0 ;;
+        crates/crcbl-shaders/shaders/ssr.slang) return 0 ;;
+        crates/crcbl-shaders/shaders/volumetric.slang) return 0 ;;
+        crates/crcbl-shaders/shaders/volumetric_composite.slang) return 0 ;;
+      esac
+      ;;
+    'docs/notes/simulation.md')
+      case "$2" in
+        docs/backlog/stale-source-comments.md) return 0 ;;
+        crates/crcbl-shaders/shaders/skinning.slang) return 0 ;;
+      esac
+      ;;
+    'docs/notes/tooling.md')
+      case "$2" in
+        docs/backlog/stale-source-comments.md) return 0 ;;
+        crates/crcbl-shaders/shaders/debug_draw.slang) return 0 ;;
+      esac
+      ;;
     # Names the `org-rules` block of `AGENTS.md` uses for files this repository
     # does not have: the old-layout plan index, the pattern for a plan file,
     # and two docs. The change that adds one of the docs takes it off here.

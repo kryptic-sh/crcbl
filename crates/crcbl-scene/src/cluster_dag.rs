@@ -1,7 +1,7 @@
 //! The cluster DAG: group, lock, simplify, re-split, repeat.
 //!
 //! Topic 25's "The cluster DAG" section (its rules are in
-//! `docs/notes/rendering.md`) replaced the chain with this, in the shape Nanite
+//! `docs/rendering.md`) replaced the chain with this, in the shape Nanite
 //! uses (Brian Karis, *Nanite: A Deep Dive*, SIGGRAPH 2021 Advances in
 //! Real-Time Rendering course). [`build_cluster_dag`] is that build:
 //!

@@ -3,7 +3,7 @@
 2026-09-06
 
 All decided 2026-09-06; the arguments are in
-[the backends notes](../notes/backends.md).
+[the backends notes](../backends.md).
 
 - **`ImageDesc::check`** (`crcbl-hal/src/resource.rs`) refuses a depth format
   with `ImageUsage::COLOR_ATTACHMENT`, and a colour format with
@@ -17,7 +17,7 @@ All decided 2026-09-06; the arguments are in
   every backend, as Metal and WebGPU cannot do otherwise. Say so in
   `RenderPassDesc` and `LoadOp::Clear`, narrow `crcbl-vk` and `crcbl-dx12`,
   which clear the render area only, and re-verify vk, dx12 and Metal
-  ([the options](../notes/backends.md)).
+  ([the options](../backends.md)).
 - **`Format` and `Format::ALL` from one `macro_rules!`**, the next time a
   variant is added: a variant appended to the enum and not the list goes unseen
   today. No proc-macro dependency.

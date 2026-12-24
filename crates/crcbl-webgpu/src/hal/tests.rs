@@ -1148,7 +1148,7 @@ fn image_and_swapchain_descriptors_are_checked_before_anything_is_encoded() {
 /// `1.0` is what pins that decision down: the day someone folds the floor and
 /// the ceiling into one call and wires it here, this is the assertion that goes
 /// red instead of anisotropic filtering going quietly unreachable. See
-/// `docs/notes/browser.md`, "Anisotropy: the limit says one, the replayer
+/// `docs/browser.md`, "Anisotropy: the limit says one, the replayer
 /// passes more through".
 #[test]
 fn a_samplers_anisotropy_is_held_to_the_floor_and_not_to_the_reported_ceiling() {

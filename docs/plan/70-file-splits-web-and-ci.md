@@ -240,7 +240,7 @@ This area has no Rust. In JavaScript and shell:
 - `harness/main.js` has its own `readUtf8` beside `web/engine/wasm.js`'s. The
   harness site copies engine files by name, so this follows 63's W15 (C16).
 - `check` and `group` are copies in `browser-e2e.mjs` and `probe-e2e.mjs`.
-  `docs/notes/browser.md` records that as deliberate. Left.
+  `docs/browser.md` records that as deliberate. Left.
 
 ## Slices, in build order
 
@@ -271,8 +271,8 @@ land alone, ahead of the rest of the plan.
      file, in the same commit. A second commit makes it say that the job holding
      them is disabled, in place of "run by both browser-gate jobs".
    - Text that places these jobs in `pages.yml` moves with them: grep
-     `docs/notes/browser.md`, `backends.md` and `rendering.md`, `web/README.md`,
-     the backlog, plan 69, `run-probe-e2e.sh`, `run-render-harness-e2e.sh`,
+     `docs/browser.md`, `backends.md` and `rendering.md`, `web/README.md`, the
+     backlog, plan 69, `run-probe-e2e.sh`, `run-render-harness-e2e.sh`,
      `probe-e2e.mjs`, the guard's header and the `shell` job's comment.
 
    Proof: the job bodies compare equal by script; the pull request shows
@@ -389,7 +389,7 @@ land alone, ahead of the rest of the plan.
   is `if: false` (backlog).
 - **Comments that name `EXPECTATIONS` or a function "in `browser-e2e.mjs`".**
   The path stays, so the citation check passes. C3 to C13 grep the apps, the
-  crates, `web/` and `docs/notes/`.
+  crates, `web/` and `docs/`.
 - **The `node --check` step** checks almost nothing until 63's W13, and its
   globs do not reach a subdirectory.
 - **A renamed variable left in a developer's shell** (see Names).

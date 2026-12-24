@@ -1,6 +1,6 @@
 //! The commands every registry carries.
 //!
-//! Six of debug-console decision 7's table (`docs/notes/tooling.md`), and the
+//! Six of debug-console decision 7's table (`docs/tooling.md`), and the
 //! six that need nothing but the registry itself: `help`, `find`, `echo`,
 //! `clear`, `toggle` and `reset`. The rest — `save`, `dump`, `log`,
 //! `debug_view`, `pause`, `quit`, `fps` — belong to the crates that own the

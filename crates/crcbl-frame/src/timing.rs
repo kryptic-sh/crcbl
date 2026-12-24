@@ -3,7 +3,7 @@
 //! Stage 2 §2.4's last bullet: "GPU timestamp per pass,
 //! exposed as a frame-timing report (feeds the stage 7 profiler HUD)". This is
 //! that, and it is wired into [`CompiledGraph::execute`](crate::graph::CompiledGraph::execute)
-//! rather than bolted on, which is the stated reason (`docs/notes/backends.md`)
+//! rather than bolted on, which is the stated reason (`docs/backends.md`)
 //! for putting timestamp queries in the seam at P0: "a profiler bolted on
 //! afterwards is one that never covers the passes written before it".
 //!
@@ -239,7 +239,7 @@ impl FrameTimings {
 
 /// The renderer's contribution to the debug overlay.
 ///
-/// The UI plan's first profiler surface (debug item 1 in `docs/notes/tooling.md`) was "stage 2/3 GPU pass
+/// The UI plan's first profiler surface (debug item 1 in `docs/tooling.md`) was "stage 2/3 GPU pass
 /// timestamps"; this is the adapter that puts them there. It lives here, not in
 /// `crcbl-ui`, because the overlay is not allowed to know that a render pass
 /// exists — the module is contributed by the system it reports on. `crcbl-render`

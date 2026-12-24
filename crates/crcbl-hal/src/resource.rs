@@ -848,7 +848,7 @@ impl SamplerDesc<'_> {
     /// backend reports `max_sampler_anisotropy: 1` to mean "no ceiling this
     /// backend can guarantee", and enforcing it there would refuse everything
     /// above one and make anisotropic filtering unreachable.
-    /// `docs/notes/browser.md`, "Anisotropy: the limit says one, the replayer
+    /// `docs/browser.md`, "Anisotropy: the limit says one, the replayer
     /// passes more through", records that as considered and declined.
     ///
     /// That is why the two rules are two calls. A single check doing both would

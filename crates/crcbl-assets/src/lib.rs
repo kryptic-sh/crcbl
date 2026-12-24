@@ -1,6 +1,6 @@
 //! Asset identity, load state, and the IO seam underneath both.
 //!
-//! This is step 2 of stage 6 (`docs/notes/tooling.md`): names for assets
+//! This is step 2 of stage 6 (`docs/tooling.md`): names for assets
 //! ([`AssetId`]), a place to put them while they load ([`AssetRegistry`]), and
 //! the one trait every byte an asset is made of arrives through
 //! ([`AssetSource`], with [`DirSource`] as the native implementation). Nothing
@@ -82,7 +82,7 @@ use crcbl_store::web::canonical_key;
 ///
 /// Today: [`AssetId::from_path`], the leading 16 bytes of the SHA-256 of the
 /// canonical key. That is the "path hashing" stage 6's corrections (recorded in
-/// `docs/notes/tooling.md`) keep as a lookup convenience — deliberately *not*
+/// `docs/tooling.md`) keep as a lookup convenience — deliberately *not*
 /// the long-term identity scheme, because renaming a file changes its id and
 /// silently orphans every reference to it.
 ///

@@ -1,4 +1,4 @@
-//! Topic 48's bloom (`docs/notes/rendering.md`): the threshold-free
+//! Topic 48's bloom (`docs/rendering.md`): the threshold-free
 //! down/upsample chain between the reflection composite and the tonemap.
 //!
 //! ```text

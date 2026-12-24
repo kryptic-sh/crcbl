@@ -1,4 +1,4 @@
-//! Boxes, run whole: contact-solver rung 2 (`docs/notes/simulation.md`),
+//! Boxes, run whole: contact-solver rung 2 (`docs/simulation.md`),
 //! measured on the scenes its row names — a column, a pyramid, dominoes — and
 //! on what a box's friction should do.
 //!

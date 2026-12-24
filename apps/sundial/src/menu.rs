@@ -19,7 +19,7 @@
 //! nothing, on purpose — one `ENTER` cannot say which of the two directions was
 //! meant.
 //!
-//! `docs/notes/samples.md` rule 4 is why there is a panel at all, and the debug
+//! `docs/samples.md` rule 4 is why there is a panel at all, and the debug
 //! overlay's `shadow filter` and `sun` sections carry the same readings for a
 //! run nobody has paused.
 

@@ -1,7 +1,7 @@
 //! `crcbl scene` and `crcbl edit` — a scene directory read and edited from a
 //! terminal, through the editor's own document.
 //!
-//! The editor's shape (`docs/notes/editor.md`) makes the CLI a peer of the GUI:
+//! The editor's shape (`docs/editor.md`) makes the CLI a peer of the GUI:
 //! nothing editor-side may be implemented GUI-only. So every verb here is a
 //! call on [`crcbl::scene_edit::Document`], the document the editor applies
 //! its keys and panels through — the same validation, the same refusals, the

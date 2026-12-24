@@ -39,7 +39,7 @@
 //! the step a *settled* rating takes, which under Glicko-2 is its deviation
 //! squared and under Elo was a fixed K. `sim`'s
 //! `the_ladder_keeps_its_scale_over_a_long_run` is where the ladder's scale is
-//! now held, and `docs/notes/simulation.md` has the measurements on both
+//! now held, and `docs/simulation.md` has the measurements on both
 //! systems.
 
 use crate::rating::Rating;

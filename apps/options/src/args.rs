@@ -17,7 +17,7 @@ use crcbl::args::{Common, Consumed};
 ///
 /// [`Common`] requires one because every other sample steps a simulation on it.
 /// This one steps nothing — the screen is the content, and
-/// `docs/notes/samples.md` exempts it from rules 2 and 10 for that reason — so this is
+/// `docs/samples.md` exempts it from rules 2 and 10 for that reason — so this is
 /// the engine's ordinary 60 and nothing reads it.
 pub const DEFAULT_TICK_HZ: u32 = 60;
 

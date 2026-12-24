@@ -6,7 +6,7 @@
   `glTF-Sample-Assets` loading without a crash, each failure naming the file,
   the feature and the reason. Owed: a script at a pinned commit loading every
   model through `model::load`, the figure and reasons recorded in
-  [the samples notes](../notes/samples.md).
+  [the samples notes](../samples.md).
 - **The hot-reload loop (Blender, re-export, live update) was never recorded**;
   milestone 3 asks for the recording.
 - **"Usable with zero instructions" was never tried:** one observed session,

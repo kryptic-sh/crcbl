@@ -19,7 +19,7 @@
 //! driven suite in this workspace uses, and that convention is worth more than
 //! this one pair reading precisely.
 //!
-//! `docs/notes/process.md` calls the CLI "the e2e substrate: if it can't be
+//! `docs/process.md` calls the CLI "the e2e substrate: if it can't be
 //! tested without a GUI, it's built wrong". These are the tests that make that
 //! claim checkable.
 
@@ -1640,7 +1640,7 @@ fn import_reports_what_a_document_holds() {
 
 /// What the importer skipped arrives as a warning on stderr, because `main`
 /// installs the engine logger — the "report what was imported/skipped" half of
-/// topic 11 (`docs/notes/tooling.md`). A skip is not a failure: the run exits 0
+/// topic 11 (`docs/tooling.md`). A skip is not a failure: the run exits 0
 /// and the image the file names is still counted.
 ///
 /// Three different counts in one object, so the report cannot be reading one
@@ -2110,7 +2110,7 @@ fn bench_phys_answers_more_per_query_in_a_denser_arena() {
 }
 
 /// **`--ticks` ages the crowd, and the tree it is queried through keeps the
-/// shape the build gave it** — `docs/notes/simulation.md`'s finding, end to
+/// shape the build gave it** — `docs/simulation.md`'s finding, end to
 /// end.
 ///
 /// Two runs of one invocation apart from the tick count. What the flag changes

@@ -2,9 +2,8 @@
 
 2026-10-26
 
-The tier table and the key names are in
-[the backend notes](../notes/backends.md); `presets.rs` covers the keys that
-have readers.
+The tier table and the key names are in [the backend notes](../backends.md);
+`presets.rs` covers the keys that have readers.
 
 - **Named in the catalogue with no reader:** `shadow_quality`,
   `shadow_distance`, `texture_quality` (first form: a `lod_min` clamp),

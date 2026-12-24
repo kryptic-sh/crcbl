@@ -134,12 +134,12 @@ bitflags::bitflags! {
         /// [`Antialiasing::Cmaa2`]. So this is the *cheap* tier rather than the
         /// absent one: a view's own stack, or a player writing
         /// `antialiasing = "fxaa"`, asks for the one pass instead of the three.
-        /// `docs/notes/rendering.md` is where the ladder's rules are written down.
+        /// `docs/rendering.md` is where the ladder's rules are written down.
         const ANTIALIASING = 1 << 4;
         /// Volumetric fog — the froxel scatter, the column scan that turns it
         /// into a prefix, and the fullscreen composite over the frame.
         ///
-        /// The froxel ladder in `docs/notes/rendering.md`. **The second bit not in
+        /// The froxel ladder in `docs/rendering.md`. **The second bit not in
         /// [`RenderEffects::DEFAULT_STACK`], and for a reason neither of the
         /// other two has**: this one does not add a term, it *moves* one. The
         /// medium it integrates is the same exponential height fog `mesh.slang`
@@ -367,7 +367,7 @@ pub const fn ray_tracing_note() -> &'static str {
 
 /// Which tier fills the frame's one antialiasing slot.
 ///
-/// The antialiasing ladder's eighth decision (`docs/notes/rendering.md`), taken 2026-08-30 with
+/// The antialiasing ladder's eighth decision (`docs/rendering.md`), taken 2026-08-30 with
 /// Counter-Strike 2's video panel in front of it: the slot holds **one** filter,
 /// so the settings seam holds one ladder rather than two independent bits a
 /// panel could switch on together. The renderer still reads

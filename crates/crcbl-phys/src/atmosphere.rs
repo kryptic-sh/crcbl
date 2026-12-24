@@ -1,7 +1,7 @@
 //! An exponential atmosphere, and the quadratic drag a body moving through it
 //! feels.
 //!
-//! The physics plan's L1 line, whose rules are in `docs/notes/simulation.md`:
+//! The physics plan's L1 line, whose rules are in `docs/simulation.md`:
 //! "atmospheric drag `F = ½ρv²·Cd·A` with
 //! exponential density-vs-altitude — terminal velocity **emerges**, not
 //! scripted". Both halves are here, and the emergence is the point: nothing in

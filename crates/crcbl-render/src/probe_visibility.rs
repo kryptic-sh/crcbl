@@ -11,7 +11,7 @@
 //! ```
 //!
 //! The irradiance-probe decision of 2026-08-30, recorded in
-//! `docs/notes/rendering.md`. The grid stays
+//! `docs/rendering.md`. The grid stays
 //! what it was — one L1 row per probe, added to the ambient term — and gains the
 //! one thing Majercik et al. 2019 identify as what makes a probe grid stop
 //! leaking: each probe records how far away the nearest surface is in every

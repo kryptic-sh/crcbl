@@ -5630,7 +5630,7 @@ async function main() {
   }
   {
     // **THE ENTRIES KEEP THE SLICE'S ORDER AND ARE NOT KEYED BY BINDING
-    // NUMBER.** `docs/notes/browser.md` requires it because a
+    // NUMBER.** `docs/browser.md` requires it because a
     // `VARIABLE_COUNT` entry must be *last in the slice* as well as
     // highest-numbered, and the fixture's storage-image layout is what makes it
     // checkable from this side: its two entries share binding 11 and differ in

@@ -1,7 +1,7 @@
 //! `crcbl-dx12` — the engine's Direct3D 12 backend, and Windows' second path to
 //! a GPU.
 //!
-//! DX12 came after Metal, and `docs/notes/backends.md` (_Confirmed: DX12 stays,
+//! DX12 came after Metal, and `docs/backends.md` (_Confirmed: DX12 stays,
 //! alongside Vulkan on Windows, and last_) says why: Windows already has
 //! `crcbl-vk`, which is the same code reaching a different loader, so this
 //! backend is never a replacement for it. What it is for is the Xbox door,
@@ -104,7 +104,7 @@
 //! trade for this slice.
 //!
 //! The question was whether WARP clears the bindless bar, and
-//! `docs/notes/backends.md` records the measured answer. Every
+//! `docs/backends.md` records the measured answer. Every
 //! software-rasteriser job in `.github/workflows/ci.yml` is
 //! `ubuntu-latest`/lavapipe; `windows-latest` has no GPU device at all, which is
 //! why Windows has no golden images and no render coverage. WARP is D3D12's

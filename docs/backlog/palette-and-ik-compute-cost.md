@@ -18,4 +18,4 @@ changed joints and descendants. Left:
 - A scratch palette shared across skeletons recomposes everything each switch;
   whether EW's rig does that is unchecked.
 
-Speed-ups tried or not taken: [simulation notes](../notes/simulation.md).
+Speed-ups tried or not taken: [simulation notes](../simulation.md).

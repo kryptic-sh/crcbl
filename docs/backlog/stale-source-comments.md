@@ -29,7 +29,7 @@ Comments that no longer hold:
   is in [grass gaps](grass-gaps.md) now. Fix with the next artifact rebuild.
 - `mesh.slang` points at `docs/backlog.md` five times for text that moved: the
   grazing diffuse weight (`dielectric_diffuse_weight`), now in
-  [the rendering notes](../notes/rendering.md); `f90` having no channel in the
+  [the rendering notes](../rendering.md); `f90` having no channel in the
   reflectivity attachment, now in [glTF import gaps](scene-gltf-import-gaps.md);
   the area-light half of specular antialiasing, now in
   [area lights](rendering-area-light-gaps.md); the `punctual_visibility` trial,
@@ -40,9 +40,9 @@ Comments that no longer hold:
 - Other shader comments point at `docs/backlog.md` too: `cmaa2_edges.slang` and
   `cmaa2_shapes.slang` ([antialiasing](rendering-antialiasing-gaps.md),
   [pass fusion](rendering-pass-fusion-and-exposure.md)), `probe_gather.slang`
-  (constraint C2, [rendering notes](../notes/rendering.md)), `ssao.slang` (a
-  depth pyramid, [GPU candidates](perf-candidates-gpu.md)), `ssr.slang`
-  ([rendering notes](../notes/rendering.md)), `ssr_blur.slang`
+  (constraint C2, [rendering notes](../rendering.md)), `ssao.slang` (a depth
+  pyramid, [GPU candidates](perf-candidates-gpu.md)), `ssr.slang`
+  ([rendering notes](../rendering.md)), `ssr_blur.slang`
   ([cone tracing](rendering-reflection-rungs.md)) and `volumetric.slang`
   ([area lights](rendering-area-light-gaps.md)). Fix with the next artifact
   rebuild.
@@ -68,8 +68,19 @@ Comments that no longer hold:
   gone. The first's reason (a sprite path beside a forward renderer that drew
   one instance) is in `sprite_pass.rs`' module docs; the second's (an
   `Rgba16Float` target from the first lit mesh) is the order contract in
-  [the rendering notes](../notes/rendering.md). Fix with the next artifact
-  rebuild, and drop their lines from `tools/check-doc-citations.sh`.
+  [the rendering notes](../rendering.md). Fix with the next artifact rebuild,
+  and drop their lines from `tools/check-doc-citations.sh`.
+- Shader comments still cite topic docs under the old notes directory after the
+  move into `docs/`: `task_write_probe.slang`, `upscale.slang` and
+  `zero_dispatch_probe.slang` (`docs/notes/backends.md`);
+  `bloom_composite.slang`, `bloom_down.slang`, `bloom_up.slang`,
+  `cmaa2_edges.slang`, `fxaa.slang`, `grass.slang` (wrapped across lines),
+  `hiz.slang`, `light_cluster.slang`, `mesh.slang`, `mesh_cluster.slang`,
+  `ssao.slang`, `ssr.slang`, `volumetric.slang` and `volumetric_composite.slang`
+  (`docs/notes/rendering.md`); `skinning.slang` (`docs/notes/simulation.md`);
+  and `debug_draw.slang` (`docs/notes/tooling.md`). Update to `docs/` with the
+  next artifact rebuild, and drop their `docs/notes/*.md` entries from
+  `tools/check-doc-citations.sh`.
 
 With that rebuild, also rename `FRAME_UNIFORMS_SIZE` to `FRAME_UNIFORMS_BYTES`:
 comments in `mesh.slang` and `grass.slang` name it.
@@ -82,7 +93,7 @@ comments in `mesh.slang` and `grass.slang` name it.
 - `crcbl-assets`' `source.rs` says the fetch adapter has no consumer;
   `apps/viewer`'s `shelf.rs` writes and uses it.
 - `null_pixel.slang` cites a D3D12 mesh-shading entry of `docs/backlog.md`; the
-  record is in [the backends notes](../notes/backends.md).
+  record is in [the backends notes](../backends.md).
 - Not comments: two `#[ignore]` reasons in `crates/crcbl-dx12/src/device.rs`
   name `docs/backlog.md` for the same record.
 - `crcbl-hal/src/query.rs` says a backend without `TIMESTAMP_QUERY` returns
@@ -94,7 +105,7 @@ comments in `mesh.slang` and `grass.slang` name it.
 - `crcbl-mtl/src/binding.rs` says a later write to a bindless table lands on the
   next bind, and also that it reaches a pending command buffer.
 - `web/tools/probe-groups.mjs` says the timestamp quantisation on CI's runners
-  is unmeasured; [the backends notes](../notes/backends.md) record the Windows
+  is unmeasured; [the backends notes](../backends.md) record the Windows
   runner's.
 - `crates/crcbl-phys/src/wind.rs`'s header says rigid-body rotation does not
   exist; bodies rotate. Per-body medium properties are still missing.

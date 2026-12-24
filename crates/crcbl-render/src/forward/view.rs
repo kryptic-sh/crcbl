@@ -3503,7 +3503,7 @@ impl View {
         // --- the debug draw layer ---
         //
         // **Before the tonemap, into the HDR image the tonemap is about to
-        // read**, which is the overlay rule of `docs/notes/rendering.md`: debug
+        // read**, which is the overlay rule of `docs/rendering.md`: debug
         // overlays render before the tonemap, in HDR, since they are in the
         // world, and UI-space panels do not. A segment is therefore exposed and
         // tonemapped like the geometry it annotates, which is the opposite of

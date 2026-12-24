@@ -1,7 +1,7 @@
 //! The declarative macros a crate declares its console entries with.
 //!
 //! Declarative and not a proc-macro, which the console plan declined
-//! (`docs/notes/tooling.md`) for the reason the workspace declined one before:
+//! (`docs/tooling.md`) for the reason the workspace declined one before:
 //! an attribute cannot register anything these cannot, and it would put `syn`
 //! and `quote` in the build of every crate that owns a knob.
 //!

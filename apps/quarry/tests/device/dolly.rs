@@ -202,7 +202,7 @@ fn the_uniform_cut_walks_down_without_skipping() {
 /// Making the split *interesting* means placing several faces so some fall
 /// outside the frustum — a change to what the sample depicts, and a design call
 /// rather than a test one. It was decided to keep one face:
-/// `docs/notes/samples.md`.
+/// `docs/samples.md`.
 #[test]
 fn all_of_the_reduction_is_cluster_culling() {
     if backend() == crcbl::backend::GpuBackend::Null {

@@ -12,7 +12,7 @@
 //! That code is wrong three ways and all three are invisible until someone
 //! files a bug: it is wrong on a Wayland compositor that does not implement
 //! `wp_viewporter`, wrong under XWayland, and wrong the day the shell grows a
-//! backend nobody thought about. The windowing rules in `docs/notes/backends.md`
+//! backend nobody thought about. The windowing rules in `docs/backends.md`
 //! are explicit — "the
 //! renderer picks blit-vs-viewport and windowed-aspect behavior from caps, never
 //! from *am I on Wayland*" — and this module is the mechanism. It mirrors

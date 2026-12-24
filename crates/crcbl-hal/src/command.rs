@@ -63,7 +63,7 @@ pub type CommandBufferHandle = Handle<CommandBuffer>;
 /// Reversed-Z depth constants.
 ///
 /// The engine's depth convention is **1.0 at the near plane, 0.0 at infinity,
-/// with an infinite far plane** (locked in stage 2; see `docs/notes/backends.md`). A
+/// with an infinite far plane** (locked in stage 2; see `docs/backends.md`). A
 /// sector-tiled world with 300 m+ sightlines z-fights immediately on a
 /// conventional `0..1` buffer, and retrofitting the convention after P1
 /// invalidates every blessed golden frame.
@@ -404,7 +404,7 @@ impl ResourceState {
     /// and the barrier between them is the one to skip.
     ///
     /// It answered `true` until the backends were checked one by one, which was
-    /// conservatism rather than description — see `docs/notes/backends.md`.
+    /// conservatism rather than description — see `docs/backends.md`.
     #[must_use]
     pub const fn is_write(self) -> bool {
         matches!(

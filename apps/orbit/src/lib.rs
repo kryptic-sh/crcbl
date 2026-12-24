@@ -6,7 +6,7 @@
 //!
 //! # What it proves
 //!
-//! Everything in the physics plan's L1 row (`docs/notes/simulation.md`) at
+//! Everything in the physics plan's L1 row (`docs/simulation.md`) at
 //! once, and none of it
 //! reimplemented here: point gravity and quadratic atmospheric drag under a
 //! symplectic integrator while the engine is running, analytic Kepler
@@ -16,7 +16,7 @@
 //!
 //! # It is a real client/server sample
 //!
-//! `docs/notes/samples.md` rule 2 has no exemption for a physics demo: the
+//! `docs/samples.md` rule 2 has no exemption for a physics demo: the
 //! flight is a [`crcbl::ecs::GameModule`] the authoritative server owns,
 //! stepped on the fixed timestep, with a client on the other end of an
 //! `InMemoryTransport`. Timewarp is a control the client sends like any other,

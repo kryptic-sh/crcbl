@@ -11,7 +11,7 @@
 //!
 //! A crate declares its variables beside the code that owns them and lists them
 //! once, in a `console_table()` of its own — debug-console decision 2 in
-//! `docs/notes/tooling.md`. Some of those modules are private, so a name is the
+//! `docs/tooling.md`. Some of those modules are private, so a name is the
 //! only handle a sample has; and where the module is public, the name is still
 //! **the seam a person typing `r_ssao_radius 1.5` goes through**, so a pause
 //! row and a typed line cannot hold two answers that disagree.

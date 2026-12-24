@@ -21,7 +21,7 @@
 //!
 //! [`SaveWriter`] and [`SaveReader`] own the magic, the format version, the
 //! SHA-256 over everything before it and the atomic write;
-//! the persistence rules in `docs/notes/simulation.md` own the shape — a
+//! the persistence rules in `docs/simulation.md` own the shape — a
 //! header, a sector set, and one snapshot per sector. Shard is a single-sector
 //! game, so it writes exactly one [`SectorSave`], at [`SectorId::ZERO`], and
 //! that is the shape those rules say every MVP sample produces. Nothing in

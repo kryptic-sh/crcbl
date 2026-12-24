@@ -12,7 +12,7 @@
 //! [`WAVES`] is written out row by row. A generated curve is what a game does
 //! once it has been played enough to know what the curve should be, and a table
 //! is the thing a reviewer can read and disagree with. Towers' scope
-//! (`docs/notes/samples.md`) asks for ten waves and these are the ten.
+//! (`docs/samples.md`) asks for ten waves and these are the ten.
 //!
 //! # A row says what it sends and how fast, and nothing else
 //!

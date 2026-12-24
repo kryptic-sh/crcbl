@@ -3,7 +3,7 @@
 2026-09-25
 
 `apps/tumble` has milestones 2, 3, 5, 6 and 7, and 4 but for the Galton board
-([samples notes](../notes/samples.md)).
+([samples notes](../samples.md)).
 
 - **Wind tunnel** (spheres under a drag provider) and **Galton board** (balls
   through pegs into bins, the histogram against the binomial curve).

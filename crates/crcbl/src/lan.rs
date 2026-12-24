@@ -70,7 +70,7 @@
 //! # Native only
 //!
 //! Web builds have no networking, by the LOCKED rule in
-//! `docs/notes/simulation.md`, and the transport is compiled out of them, so
+//! `docs/simulation.md`, and the transport is compiled out of them, so
 //! this module is too.
 
 use std::io;

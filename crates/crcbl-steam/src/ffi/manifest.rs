@@ -49,7 +49,7 @@
 //! here as returning the `repr(C, packed)` struct of the same size and
 //! alignment; whether rustc returns it as each target's C compiler does is
 //! reasoned, not tested, and only a real controller on each target confirms
-//! it (`docs/notes/backends.md`, R10).
+//! it (`docs/backends.md`, R10).
 
 use core::ffi::{c_char, c_void};
 

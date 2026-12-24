@@ -5,7 +5,7 @@
 //! needs the **type** its rows are of —
 //! [`chunk_of::<T>`](crcbl_scene::scn::chunk_of) is bounded on it. So a tool
 //! that opens a scene has to be told, per manifest entry, what that entry is
-//! made of. The editor's first slice (`docs/notes/editor.md`) told
+//! made of. The editor's first slice (`docs/editor.md`) told
 //! `apps/editor` by hand, in a module with one entry and a dependency on the
 //! game that owned it; this is that module generalised, and the arrow it
 //! replaces is gone.

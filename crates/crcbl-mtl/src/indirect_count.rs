@@ -13,7 +13,7 @@
 //! `MTLIndirectCommandBuffer`, whose commands a compute kernel has to encode
 //! first. That was written three times and hung the GPU in a frame every time,
 //! while the isolated probes passed on the same device;
-//! `docs/notes/backends.md` has the table and the evidence. **This module is
+//! `docs/backends.md` has the table and the evidence. **This module is
 //! not that**, and nothing here creates an ICB, an argument buffer or a
 //! `gpuResourceID`.
 //!

@@ -130,7 +130,7 @@ pub(crate) fn mesh_features(metal3: bool, os_major: i64) -> Features {
 ///   process rather than returning an error a caller can branch on.
 /// * **The device.** Mesh shading is a Metal 3 feature, gated on
 ///   `supportsFamily:MTLGPUFamilyMetal3` — Apple's own check.
-///   `docs/notes/backends.md` records the measurement that makes this more than
+///   `docs/backends.md` records the measurement that makes this more than
 ///   a formality: the `Apple Paravirtual device` every Mac CI job here runs on
 ///   answers `false` to `Metal3` and to every Apple family above `Apple5`, so
 ///   it is a device that cannot create one of these pipelines however new its
