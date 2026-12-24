@@ -537,6 +537,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
 
+use crcbl_core::Handle;
 use crcbl_hal::{
     AdapterId, Barriers, BindGroupDesc, BindGroupEntry, BindGroupHandle, BindGroupLayoutDesc,
     BindGroupLayoutEntry, BindGroupLayoutHandle, BindingFlags, BindingKind, BindingResource,
@@ -559,10 +560,9 @@ use crcbl_hal::{
 use crate::device::DeviceProbe;
 use crate::hal::instance::SurfaceTable;
 use crate::hal::{HandlePool, SharedChannel, WebGpuDevice};
-use crate::instance::AdapterProbe;
+use crate::instance::{AdapterProbe, SurfaceCapsProbe};
 use crate::reply::{Reply, SurfaceCapsFailure};
 use crate::web::{StreamChannel, install};
-use crate::writer::StreamWriter;
 
 /// [`AdapterProbe::Unasked`], or no channel to ask through.
 pub const PROBE_UNASKED: u32 = 0;
@@ -1383,28 +1383,31 @@ pub const PROBE_READBACK_CLEAR: [f32; 4] = [0.25, 0.5, 0.75, 1.0];
 /// checks every pixel against.
 pub const PROBE_READBACK_CLEAR_BYTES: [u8; 4] = [64, 128, 191, 255];
 
+/// Build a fixed probe handle from its packed `(generation << 32) | index`
+/// bits.
+///
+/// Generation `0` is invalid on [`Handle`]; every caller here packs a non-zero
+/// generation in the high half, so the `None` arm is a compile-time guard
+/// against a malformed constant.
+const fn probe_handle<T>(bits: u64) -> Handle<T> {
+    match Handle::from_bits(bits) {
+        Some(handle) => handle,
+        None => panic!("probe handle generation must not be zero"),
+    }
+}
+
 /// The queue [`shim::__crcbl_web_gpu_probe_readback`] names in its command
 /// encoder. The same bits as every other probe handle — a handle carries no
 /// kind — and carried, not used to pick a queue: WebGPU has one implicit queue.
-pub const PROBE_QUEUE: QueueHandle = match QueueHandle::from_bits(1 << 32) {
-    Some(queue) => queue,
-    None => panic!("generation 1 is not zero"),
-};
+pub const PROBE_QUEUE: QueueHandle = probe_handle(1 << 32);
 
 /// The command buffer [`shim::__crcbl_web_gpu_probe_readback`] finishes its
 /// encoder into. The same bits as every other probe handle.
-pub const PROBE_COMMAND_BUFFER: CommandBufferHandle = match CommandBufferHandle::from_bits(1 << 32)
-{
-    Some(command_buffer) => command_buffer,
-    None => panic!("generation 1 is not zero"),
-};
+pub const PROBE_COMMAND_BUFFER: CommandBufferHandle = probe_handle(1 << 32);
 
 /// The in-flight readback [`shim::__crcbl_web_gpu_probe_readback`] requests and
 /// [`shim::__crcbl_web_gpu_probe_readback_poll`] polls. The same bits again.
-pub const PROBE_READBACK: ReadbackHandle = match ReadbackHandle::from_bits(1 << 32) {
-    Some(readback) => readback,
-    None => panic!("generation 1 is not zero"),
-};
+pub const PROBE_READBACK: ReadbackHandle = probe_handle(1 << 32);
 
 /// The image the readback probe clears — a 64×64 [`Format::Rgba8Unorm`] colour
 /// target that is also a copy source.
@@ -1511,12 +1514,7 @@ pub const fn probe_device_desc(adapter: AdapterId) -> DeviceDesc<'static> {
 ///
 /// Asking twice therefore names this same surface twice, and the replayer's
 /// table takes the second context in the first's place rather than growing.
-pub const PROBE_SURFACE: SurfaceHandle = match SurfaceHandle::from_bits(1 << 32) {
-    Some(surface) => surface,
-    // Generation `1`, written into the high half above, so this arm is the
-    // expression being wrong rather than a case anything can reach.
-    None => panic!("generation 1 is not zero"),
-};
+pub const PROBE_SURFACE: SurfaceHandle = probe_handle(1 << 32);
 
 /// The buffer [`shim::__crcbl_web_gpu_probe_buffer`] creates, every time.
 ///
@@ -1527,12 +1525,7 @@ pub const PROBE_SURFACE: SurfaceHandle = match SurfaceHandle::from_bits(1 << 32)
 /// surface may hold the same eight bytes; the opcode is what says which table an
 /// id indexes, and a page that files both under the same key would be a replayer
 /// with one table where the crate docs require two.
-pub const PROBE_BUFFER: BufferHandle = match BufferHandle::from_bits(1 << 32) {
-    Some(buffer) => buffer,
-    // Generation `1`, written into the high half above, so this arm is the
-    // expression being wrong rather than a case anything can reach.
-    None => panic!("generation 1 is not zero"),
-};
+pub const PROBE_BUFFER: BufferHandle = probe_handle(1 << 32);
 
 /// The descriptor [`shim::__crcbl_web_gpu_probe_buffer`] asks with.
 ///
@@ -1565,12 +1558,7 @@ pub const fn probe_buffer_desc(size: u64) -> BufferDesc<'static> {
 /// kind, the opcode is what says which table an id indexes, and a page filing
 /// three kinds under one key would be a replayer with one table where the crate
 /// docs require three.
-pub const PROBE_IMAGE: ImageHandle = match ImageHandle::from_bits(1 << 32) {
-    Some(image) => image,
-    // Generation `1`, written into the high half above, so this arm is the
-    // expression being wrong rather than a case anything can reach.
-    None => panic!("generation 1 is not zero"),
-};
+pub const PROBE_IMAGE: ImageHandle = probe_handle(1 << 32);
 
 /// The view [`shim::__crcbl_web_gpu_probe_image_view`] creates, every time.
 ///
@@ -1578,11 +1566,7 @@ pub const PROBE_IMAGE: ImageHandle = match ImageHandle::from_bits(1 << 32) {
 /// economy: a view and the image it views are separate objects in separate
 /// tables, and these two carry identical eight bytes, so a replayer that filed
 /// them together would overwrite the image with its own view.
-pub const PROBE_IMAGE_VIEW: ImageViewHandle = match ImageViewHandle::from_bits(1 << 32) {
-    Some(view) => view,
-    // Generation `1`, as above.
-    None => panic!("generation 1 is not zero"),
-};
+pub const PROBE_IMAGE_VIEW: ImageViewHandle = probe_handle(1 << 32);
 
 /// The descriptor [`shim::__crcbl_web_gpu_probe_image`] asks with.
 ///
@@ -1648,11 +1632,7 @@ pub const PROBE_IMAGE_VIEW_DESC: ImageViewDesc<'static> = ImageViewDesc {
 /// The same bits a fourth time, on [`PROBE_IMAGE_VIEW`]'s terms: a handle
 /// carries no kind, so a page filing four kinds under one key would be a
 /// replayer with one table where the crate docs require four.
-pub const PROBE_SAMPLER: SamplerHandle = match SamplerHandle::from_bits(1 << 32) {
-    Some(sampler) => sampler,
-    // Generation `1`, as above.
-    None => panic!("generation 1 is not zero"),
-};
+pub const PROBE_SAMPLER: SamplerHandle = probe_handle(1 << 32);
 
 /// The descriptor [`shim::__crcbl_web_gpu_probe_sampler`] asks with.
 ///
@@ -1712,12 +1692,7 @@ pub const PROBE_SAMPLER_DESC: SamplerDesc<'static> = SamplerDesc {
 /// The same bits a fifth time, on [`PROBE_SAMPLER`]'s terms: a handle carries no
 /// kind, so a page filing five kinds under one key would be a replayer with one
 /// table where the crate docs require five.
-pub const PROBE_BIND_GROUP_LAYOUT: BindGroupLayoutHandle =
-    match BindGroupLayoutHandle::from_bits(1 << 32) {
-        Some(layout) => layout,
-        // Generation `1`, as above.
-        None => panic!("generation 1 is not zero"),
-    };
+pub const PROBE_BIND_GROUP_LAYOUT: BindGroupLayoutHandle = probe_handle(1 << 32);
 
 /// The binding slots [`PROBE_BIND_GROUP_LAYOUT_DESC`] declares.
 ///
@@ -1820,11 +1795,7 @@ pub const PROBE_BIND_GROUP_LAYOUT_DESC: BindGroupLayoutDesc<'static> = BindGroup
 /// with one table where the crate docs require six — and this is the kind whose
 /// entries make the point concrete, since each of them *also* names a handle that
 /// only its discriminant says the table for.
-pub const PROBE_BIND_GROUP: BindGroupHandle = match BindGroupHandle::from_bits(1 << 32) {
-    Some(group) => group,
-    // Generation `1`, as above.
-    None => panic!("generation 1 is not zero"),
-};
+pub const PROBE_BIND_GROUP: BindGroupHandle = probe_handle(1 << 32);
 
 /// The binding slots of the layout the probe's bind group is built against.
 ///
@@ -1941,11 +1912,7 @@ pub const PROBE_BIND_GROUP_DESC: BindGroupDesc<'static> = BindGroupDesc {
 /// The same bits a seventh time, on [`PROBE_BIND_GROUP`]'s terms: a handle
 /// carries no kind, so a page filing seven kinds under one key would be a
 /// replayer with one table where the crate docs require seven.
-pub const PROBE_SHADER_MODULE: ShaderModuleHandle = match ShaderModuleHandle::from_bits(1 << 32) {
-    Some(module) => module,
-    // Generation `1`, as above.
-    None => panic!("generation 1 is not zero"),
-};
+pub const PROBE_SHADER_MODULE: ShaderModuleHandle = probe_handle(1 << 32);
 
 /// A trivial vertex entry point — valid WGSL a software adapter compiles.
 ///
@@ -1989,12 +1956,7 @@ pub const PROBE_SHADER_MODULE_DESC: ShaderModuleDesc<'static> = ShaderModuleDesc
 /// alive at the same time and the pipeline layout **names** the bind-group
 /// layout, so a replayer with one table would resolve the pipeline layout's own
 /// id as the set it is built from.
-pub const PROBE_PIPELINE_LAYOUT: PipelineLayoutHandle =
-    match PipelineLayoutHandle::from_bits(1 << 32) {
-        Some(layout) => layout,
-        // Generation `1`, as above.
-        None => panic!("generation 1 is not zero"),
-    };
+pub const PROBE_PIPELINE_LAYOUT: PipelineLayoutHandle = probe_handle(1 << 32);
 
 /// The bind-group layouts [`PROBE_PIPELINE_LAYOUT_DESC`] is built from.
 ///
@@ -2038,12 +2000,7 @@ pub const PROBE_PIPELINE_LAYOUT_DESC: PipelineLayoutDesc<'static> = PipelineLayo
 /// sharing is the *point*: the pipeline resolves those two ids into two
 /// *different* tables in the same frame, so a replayer with one table would
 /// resolve the pipeline's own id as its layout or its module.
-pub const PROBE_COMPUTE_PIPELINE: ComputePipelineHandle =
-    match ComputePipelineHandle::from_bits(1 << 32) {
-        Some(pipeline) => pipeline,
-        // Generation `1`, as above.
-        None => panic!("generation 1 is not zero"),
-    };
+pub const PROBE_COMPUTE_PIPELINE: ComputePipelineHandle = probe_handle(1 << 32);
 
 /// A trivial compute entry point — valid WGSL a software adapter compiles into a
 /// real compute pipeline.
@@ -2129,12 +2086,7 @@ pub const PROBE_COMPUTE_PIPELINE_DESC: ComputePipelineDesc<'static> = ComputePip
 /// into two different tables in the same frame, and the module twice more (once
 /// for the vertex stage, once for the fragment), so a replayer with one table
 /// would resolve the pipeline's own id as its layout or one of its stages.
-pub const PROBE_GRAPHICS_PIPELINE: GraphicsPipelineHandle =
-    match GraphicsPipelineHandle::from_bits(1 << 32) {
-        Some(pipeline) => pipeline,
-        // Generation `1`, as above.
-        None => panic!("generation 1 is not zero"),
-    };
+pub const PROBE_GRAPHICS_PIPELINE: GraphicsPipelineHandle = probe_handle(1 << 32);
 
 /// A trivial vertex-plus-fragment WGSL module — valid WGSL a software adapter
 /// compiles into a real render pipeline.
@@ -2280,23 +2232,13 @@ pub const PROBE_DRAW_COLOR_BYTES: [u8; 4] = [255, 0, 0, 255];
 
 /// The queue the draw probe names in its command encoder. `2 << 32` — carried,
 /// not used to pick a queue: WebGPU has one implicit queue.
-pub const PROBE_DRAW_QUEUE: QueueHandle = match QueueHandle::from_bits(2 << 32) {
-    Some(queue) => queue,
-    None => panic!("generation 2 is not zero"),
-};
+pub const PROBE_DRAW_QUEUE: QueueHandle = probe_handle(2 << 32);
 
 /// The command buffer the draw probe finishes its encoder into. `2 << 32`.
-pub const PROBE_DRAW_COMMAND_BUFFER: CommandBufferHandle =
-    match CommandBufferHandle::from_bits(2 << 32) {
-        Some(command_buffer) => command_buffer,
-        None => panic!("generation 2 is not zero"),
-    };
+pub const PROBE_DRAW_COMMAND_BUFFER: CommandBufferHandle = probe_handle(2 << 32);
 
 /// The in-flight readback the draw probe requests and polls. `2 << 32`.
-pub const PROBE_DRAW_READBACK: ReadbackHandle = match ReadbackHandle::from_bits(2 << 32) {
-    Some(readback) => readback,
-    None => panic!("generation 2 is not zero"),
-};
+pub const PROBE_DRAW_READBACK: ReadbackHandle = probe_handle(2 << 32);
 
 /// The image the draw probe renders into and copies out of — a 64×64
 /// [`Format::Rgba8Unorm`] colour target and copy source, [`PROBE_DRAW_IMAGE`]'s
@@ -2315,16 +2257,10 @@ pub const fn probe_draw_image_desc() -> ImageDesc<'static> {
 }
 
 /// The image handle the draw probe renders into. `2 << 32`.
-pub const PROBE_DRAW_IMAGE: ImageHandle = match ImageHandle::from_bits(2 << 32) {
-    Some(image) => image,
-    None => panic!("generation 2 is not zero"),
-};
+pub const PROBE_DRAW_IMAGE: ImageHandle = probe_handle(2 << 32);
 
 /// The image-view handle the draw probe's pass clears and draws into. `2 << 32`.
-pub const PROBE_DRAW_IMAGE_VIEW: ImageViewHandle = match ImageViewHandle::from_bits(2 << 32) {
-    Some(view) => view,
-    None => panic!("generation 2 is not zero"),
-};
+pub const PROBE_DRAW_IMAGE_VIEW: ImageViewHandle = probe_handle(2 << 32);
 
 /// The view of [`probe_draw_image_desc`]'s image the draw pass renders into.
 pub const PROBE_DRAW_VIEW_DESC: ImageViewDesc<'static> = ImageViewDesc {
@@ -2337,10 +2273,7 @@ pub const PROBE_DRAW_VIEW_DESC: ImageViewDesc<'static> = ImageViewDesc {
 
 /// The buffer handle the drawn pixels are copied into and read back from.
 /// `2 << 32`.
-pub const PROBE_DRAW_BUFFER: BufferHandle = match BufferHandle::from_bits(2 << 32) {
-    Some(buffer) => buffer,
-    None => panic!("generation 2 is not zero"),
-};
+pub const PROBE_DRAW_BUFFER: BufferHandle = probe_handle(2 << 32);
 
 /// The buffer the drawn pixels are copied into and read back from — the readback
 /// buffer's shape (`64 * 64 * 4` bytes, [`MemoryLocation::HostReadback`],
@@ -2407,19 +2340,11 @@ pub const PROBE_DRAW_SHADER_MODULE_DESC: ShaderModuleDesc<'static> = ShaderModul
 };
 
 /// The shader-module handle the draw probe's pipeline names. `2 << 32`.
-pub const PROBE_DRAW_SHADER_MODULE: ShaderModuleHandle =
-    match ShaderModuleHandle::from_bits(2 << 32) {
-        Some(module) => module,
-        None => panic!("generation 2 is not zero"),
-    };
+pub const PROBE_DRAW_SHADER_MODULE: ShaderModuleHandle = probe_handle(2 << 32);
 
 /// The pipeline-layout handle the draw probe's pipeline is built against.
 /// `2 << 32`.
-pub const PROBE_DRAW_PIPELINE_LAYOUT: PipelineLayoutHandle =
-    match PipelineLayoutHandle::from_bits(2 << 32) {
-        Some(layout) => layout,
-        None => panic!("generation 2 is not zero"),
-    };
+pub const PROBE_DRAW_PIPELINE_LAYOUT: PipelineLayoutHandle = probe_handle(2 << 32);
 
 /// The pipeline layout the draw probe's frame creates. **Empty** — the shaders
 /// bind nothing, so there are no bind-group layouts and no push constants.
@@ -2430,11 +2355,7 @@ pub const PROBE_DRAW_PIPELINE_LAYOUT_DESC: PipelineLayoutDesc<'static> = Pipelin
 };
 
 /// The graphics-pipeline handle the draw probe binds and draws with. `2 << 32`.
-pub const PROBE_DRAW_PIPELINE: GraphicsPipelineHandle =
-    match GraphicsPipelineHandle::from_bits(2 << 32) {
-        Some(pipeline) => pipeline,
-        None => panic!("generation 2 is not zero"),
-    };
+pub const PROBE_DRAW_PIPELINE: GraphicsPipelineHandle = probe_handle(2 << 32);
 
 /// The one colour target [`PROBE_DRAW_PIPELINE_DESC`] writes.
 ///
@@ -2518,10 +2439,7 @@ pub const PROBE_DISPATCH_SLOTS: u32 = 64;
 
 /// The storage buffer the dispatch writes and the copy reads. `3 << 32`,
 /// index `0`.
-pub const PROBE_DISPATCH_STORAGE_BUFFER: BufferHandle = match BufferHandle::from_bits(3 << 32) {
-    Some(buffer) => buffer,
-    None => panic!("generation 3 is not zero"),
-};
+pub const PROBE_DISPATCH_STORAGE_BUFFER: BufferHandle = probe_handle(3 << 32);
 
 /// The storage buffer's descriptor: [`PROBE_DISPATCH_SLOTS`] `u32`s,
 /// [`BufferUsage::STORAGE`] (the dispatch's `read_write` binding) and
@@ -2540,10 +2458,7 @@ pub const fn probe_dispatch_storage_buffer_desc() -> BufferDesc<'static> {
 /// distinct handle from [`PROBE_DISPATCH_STORAGE_BUFFER`] — both are
 /// [`BufferHandle`]s, so they cannot share bits the way two different kinds can —
 /// at `3 << 32` with index `1`.
-pub const PROBE_DISPATCH_HOST_BUFFER: BufferHandle = match BufferHandle::from_bits((3 << 32) | 1) {
-    Some(buffer) => buffer,
-    None => panic!("generation 3 is not zero"),
-};
+pub const PROBE_DISPATCH_HOST_BUFFER: BufferHandle = probe_handle((3 << 32) | 1);
 
 /// The host buffer's descriptor — the readback buffer's shape
 /// ([`MemoryLocation::HostReadback`], [`BufferUsage::TRANSFER_DST`]) at
@@ -2572,11 +2487,7 @@ pub const PROBE_DISPATCH_WGSL: &str = concat!(
 );
 
 /// The shader-module handle the dispatch probe's pipeline names. `3 << 32`.
-pub const PROBE_DISPATCH_SHADER_MODULE: ShaderModuleHandle =
-    match ShaderModuleHandle::from_bits(3 << 32) {
-        Some(module) => module,
-        None => panic!("generation 3 is not zero"),
-    };
+pub const PROBE_DISPATCH_SHADER_MODULE: ShaderModuleHandle = probe_handle(3 << 32);
 
 /// The shader module the dispatch probe's frame creates. WGSL only, on
 /// [`PROBE_GRAPHICS_SHADER_MODULE_DESC`]'s terms, filed at
@@ -2590,11 +2501,7 @@ pub const PROBE_DISPATCH_SHADER_MODULE_DESC: ShaderModuleDesc<'static> = ShaderM
 };
 
 /// The bind-group-layout handle the dispatch pipeline is built against. `3 << 32`.
-pub const PROBE_DISPATCH_BIND_GROUP_LAYOUT: BindGroupLayoutHandle =
-    match BindGroupLayoutHandle::from_bits(3 << 32) {
-        Some(layout) => layout,
-        None => panic!("generation 3 is not zero"),
-    };
+pub const PROBE_DISPATCH_BIND_GROUP_LAYOUT: BindGroupLayoutHandle = probe_handle(3 << 32);
 
 /// The one binding the dispatch's shader declares: a `read_write` storage buffer
 /// at `@group(0) @binding(0)`, visible to compute. `read_only: false` is the
@@ -2620,10 +2527,7 @@ pub const PROBE_DISPATCH_BIND_GROUP_LAYOUT_DESC: BindGroupLayoutDesc<'static> =
     };
 
 /// The bind-group handle the dispatch binds at slot 0. `3 << 32`.
-pub const PROBE_DISPATCH_BIND_GROUP: BindGroupHandle = match BindGroupHandle::from_bits(3 << 32) {
-    Some(group) => group,
-    None => panic!("generation 3 is not zero"),
-};
+pub const PROBE_DISPATCH_BIND_GROUP: BindGroupHandle = probe_handle(3 << 32);
 
 /// The one assignment the dispatch's bind group carries: the whole of
 /// [`PROBE_DISPATCH_STORAGE_BUFFER`] at binding 0.
@@ -2643,11 +2547,7 @@ pub const PROBE_DISPATCH_BIND_GROUP_DESC: BindGroupDesc<'static> = BindGroupDesc
 };
 
 /// The pipeline-layout handle the dispatch pipeline is built against. `3 << 32`.
-pub const PROBE_DISPATCH_PIPELINE_LAYOUT: PipelineLayoutHandle =
-    match PipelineLayoutHandle::from_bits(3 << 32) {
-        Some(layout) => layout,
-        None => panic!("generation 3 is not zero"),
-    };
+pub const PROBE_DISPATCH_PIPELINE_LAYOUT: PipelineLayoutHandle = probe_handle(3 << 32);
 
 /// The one bind-group layout [`PROBE_DISPATCH_PIPELINE_LAYOUT_DESC`] names.
 pub const PROBE_DISPATCH_PIPELINE_LAYOUT_BIND_GROUP_LAYOUTS: [BindGroupLayoutHandle; 1] =
@@ -2662,11 +2562,7 @@ pub const PROBE_DISPATCH_PIPELINE_LAYOUT_DESC: PipelineLayoutDesc<'static> = Pip
 };
 
 /// The compute-pipeline handle the dispatch binds. `3 << 32`.
-pub const PROBE_DISPATCH_PIPELINE: ComputePipelineHandle =
-    match ComputePipelineHandle::from_bits(3 << 32) {
-        Some(pipeline) => pipeline,
-        None => panic!("generation 3 is not zero"),
-    };
+pub const PROBE_DISPATCH_PIPELINE: ComputePipelineHandle = probe_handle(3 << 32);
 
 /// The pipeline the dispatch binds and runs.
 ///
@@ -2688,23 +2584,13 @@ pub const PROBE_DISPATCH_PIPELINE_DESC: ComputePipelineDesc<'static> = ComputePi
 
 /// The queue the dispatch probe names in its command encoder. `3 << 32` —
 /// carried, not used to pick a queue: WebGPU has one implicit queue.
-pub const PROBE_DISPATCH_QUEUE: QueueHandle = match QueueHandle::from_bits(3 << 32) {
-    Some(queue) => queue,
-    None => panic!("generation 3 is not zero"),
-};
+pub const PROBE_DISPATCH_QUEUE: QueueHandle = probe_handle(3 << 32);
 
 /// The command buffer the dispatch probe finishes its encoder into. `3 << 32`.
-pub const PROBE_DISPATCH_COMMAND_BUFFER: CommandBufferHandle =
-    match CommandBufferHandle::from_bits(3 << 32) {
-        Some(command_buffer) => command_buffer,
-        None => panic!("generation 3 is not zero"),
-    };
+pub const PROBE_DISPATCH_COMMAND_BUFFER: CommandBufferHandle = probe_handle(3 << 32);
 
 /// The in-flight readback the dispatch probe requests and polls. `3 << 32`.
-pub const PROBE_DISPATCH_READBACK: ReadbackHandle = match ReadbackHandle::from_bits(3 << 32) {
-    Some(readback) => readback,
-    None => panic!("generation 3 is not zero"),
-};
+pub const PROBE_DISPATCH_READBACK: ReadbackHandle = probe_handle(3 << 32);
 
 /// The buffer→buffer copy that moves the dispatch's storage output into the host
 /// buffer — the whole 256 bytes from offset 0 to offset 0.
@@ -2752,10 +2638,7 @@ pub const PROBE_COPYCHAIN_SLOTS: u32 = PROBE_COPYCHAIN_SIZE * PROBE_COPYCHAIN_SI
 
 /// The storage buffer the dispatch writes and the buffer→image copy reads.
 /// `4 << 32`, index `0`.
-pub const PROBE_COPYCHAIN_STORAGE_BUFFER: BufferHandle = match BufferHandle::from_bits(4 << 32) {
-    Some(buffer) => buffer,
-    None => panic!("generation 4 is not zero"),
-};
+pub const PROBE_COPYCHAIN_STORAGE_BUFFER: BufferHandle = probe_handle(4 << 32);
 
 /// The storage buffer's descriptor: [`PROBE_COPYCHAIN_SLOTS`] `u32`s (16 KiB),
 /// [`BufferUsage::STORAGE`] (the dispatch's `read_write` binding) and
@@ -2773,10 +2656,7 @@ pub const fn probe_copychain_storage_buffer_desc() -> BufferDesc<'static> {
 /// The host buffer the second texture is copied into and read back from. A
 /// distinct [`BufferHandle`] from [`PROBE_COPYCHAIN_STORAGE_BUFFER`] at `4 << 32`
 /// with index `1`.
-pub const PROBE_COPYCHAIN_HOST_BUFFER: BufferHandle = match BufferHandle::from_bits((4 << 32) | 1) {
-    Some(buffer) => buffer,
-    None => panic!("generation 4 is not zero"),
-};
+pub const PROBE_COPYCHAIN_HOST_BUFFER: BufferHandle = probe_handle((4 << 32) | 1);
 
 /// The host buffer's descriptor — the readback buffer's shape
 /// ([`MemoryLocation::HostReadback`], [`BufferUsage::TRANSFER_DST`]) at
@@ -2793,18 +2673,12 @@ pub const fn probe_copychain_host_buffer_desc() -> BufferDesc<'static> {
 
 /// The first texture — the buffer→image copy's destination and the image→image
 /// copy's source. `4 << 32`, index `0`.
-pub const PROBE_COPYCHAIN_IMAGE_A: ImageHandle = match ImageHandle::from_bits(4 << 32) {
-    Some(image) => image,
-    None => panic!("generation 4 is not zero"),
-};
+pub const PROBE_COPYCHAIN_IMAGE_A: ImageHandle = probe_handle(4 << 32);
 
 /// The second texture — the image→image copy's destination and the image→buffer
 /// copy's source. A distinct [`ImageHandle`] from [`PROBE_COPYCHAIN_IMAGE_A`] at
 /// `4 << 32` with index `1`.
-pub const PROBE_COPYCHAIN_IMAGE_B: ImageHandle = match ImageHandle::from_bits((4 << 32) | 1) {
-    Some(image) => image,
-    None => panic!("generation 4 is not zero"),
-};
+pub const PROBE_COPYCHAIN_IMAGE_B: ImageHandle = probe_handle((4 << 32) | 1);
 
 /// The two textures' shared descriptor: [`PROBE_COPYCHAIN_SIZE`]² `Rgba8Unorm`,
 /// both [`ImageUsage::TRANSFER_DST`] (each is copied into) and
@@ -2836,11 +2710,7 @@ pub const PROBE_COPYCHAIN_WGSL: &str = concat!(
 
 /// The shader-module handle the copy chain's pipeline names. `4 << 32`, index
 /// `0`.
-pub const PROBE_COPYCHAIN_SHADER_MODULE: ShaderModuleHandle =
-    match ShaderModuleHandle::from_bits(4 << 32) {
-        Some(module) => module,
-        None => panic!("generation 4 is not zero"),
-    };
+pub const PROBE_COPYCHAIN_SHADER_MODULE: ShaderModuleHandle = probe_handle(4 << 32);
 
 /// The shader module the copy chain's frame creates. WGSL only, filed at
 /// [`PROBE_COPYCHAIN_SHADER_MODULE`].
@@ -2854,11 +2724,7 @@ pub const PROBE_COPYCHAIN_SHADER_MODULE_DESC: ShaderModuleDesc<'static> = Shader
 
 /// The bind-group-layout handle the copy chain's pipeline is built against.
 /// `4 << 32`, index `0`.
-pub const PROBE_COPYCHAIN_BIND_GROUP_LAYOUT: BindGroupLayoutHandle =
-    match BindGroupLayoutHandle::from_bits(4 << 32) {
-        Some(layout) => layout,
-        None => panic!("generation 4 is not zero"),
-    };
+pub const PROBE_COPYCHAIN_BIND_GROUP_LAYOUT: BindGroupLayoutHandle = probe_handle(4 << 32);
 
 /// The one binding the copy chain's shader declares: a `read_write` storage
 /// buffer at `@group(0) @binding(0)`, visible to compute.
@@ -2883,10 +2749,7 @@ pub const PROBE_COPYCHAIN_BIND_GROUP_LAYOUT_DESC: BindGroupLayoutDesc<'static> =
     };
 
 /// The bind-group handle the copy chain binds at slot 0. `4 << 32`, index `0`.
-pub const PROBE_COPYCHAIN_BIND_GROUP: BindGroupHandle = match BindGroupHandle::from_bits(4 << 32) {
-    Some(group) => group,
-    None => panic!("generation 4 is not zero"),
-};
+pub const PROBE_COPYCHAIN_BIND_GROUP: BindGroupHandle = probe_handle(4 << 32);
 
 /// The one assignment the copy chain's bind group carries: the whole of
 /// [`PROBE_COPYCHAIN_STORAGE_BUFFER`] at binding 0.
@@ -2906,11 +2769,7 @@ pub const PROBE_COPYCHAIN_BIND_GROUP_DESC: BindGroupDesc<'static> = BindGroupDes
 
 /// The pipeline-layout handle the copy chain's pipeline is built against.
 /// `4 << 32`, index `0`.
-pub const PROBE_COPYCHAIN_PIPELINE_LAYOUT: PipelineLayoutHandle =
-    match PipelineLayoutHandle::from_bits(4 << 32) {
-        Some(layout) => layout,
-        None => panic!("generation 4 is not zero"),
-    };
+pub const PROBE_COPYCHAIN_PIPELINE_LAYOUT: PipelineLayoutHandle = probe_handle(4 << 32);
 
 /// The one bind-group layout [`PROBE_COPYCHAIN_PIPELINE_LAYOUT_DESC`] names.
 pub const PROBE_COPYCHAIN_PIPELINE_LAYOUT_BIND_GROUP_LAYOUTS: [BindGroupLayoutHandle; 1] =
@@ -2925,11 +2784,7 @@ pub const PROBE_COPYCHAIN_PIPELINE_LAYOUT_DESC: PipelineLayoutDesc<'static> = Pi
 };
 
 /// The compute-pipeline handle the copy chain binds. `4 << 32`, index `0`.
-pub const PROBE_COPYCHAIN_PIPELINE: ComputePipelineHandle =
-    match ComputePipelineHandle::from_bits(4 << 32) {
-        Some(pipeline) => pipeline,
-        None => panic!("generation 4 is not zero"),
-    };
+pub const PROBE_COPYCHAIN_PIPELINE: ComputePipelineHandle = probe_handle(4 << 32);
 
 /// The pipeline the copy chain binds and runs — `workgroup_size` `[64, 1, 1]`
 /// matching the module's `@workgroup_size(64)`.
@@ -2944,25 +2799,15 @@ pub const PROBE_COPYCHAIN_PIPELINE_DESC: ComputePipelineDesc<'static> = ComputeP
 };
 
 /// The queue the copy chain names in its command encoder. `4 << 32`, index `0`.
-pub const PROBE_COPYCHAIN_QUEUE: QueueHandle = match QueueHandle::from_bits(4 << 32) {
-    Some(queue) => queue,
-    None => panic!("generation 4 is not zero"),
-};
+pub const PROBE_COPYCHAIN_QUEUE: QueueHandle = probe_handle(4 << 32);
 
 /// The command buffer the copy chain finishes its encoder into. `4 << 32`, index
 /// `0`.
-pub const PROBE_COPYCHAIN_COMMAND_BUFFER: CommandBufferHandle =
-    match CommandBufferHandle::from_bits(4 << 32) {
-        Some(command_buffer) => command_buffer,
-        None => panic!("generation 4 is not zero"),
-    };
+pub const PROBE_COPYCHAIN_COMMAND_BUFFER: CommandBufferHandle = probe_handle(4 << 32);
 
 /// The in-flight readback the copy chain requests and polls. `4 << 32`, index
 /// `0`.
-pub const PROBE_COPYCHAIN_READBACK: ReadbackHandle = match ReadbackHandle::from_bits(4 << 32) {
-    Some(readback) => readback,
-    None => panic!("generation 4 is not zero"),
-};
+pub const PROBE_COPYCHAIN_READBACK: ReadbackHandle = probe_handle(4 << 32);
 
 /// The buffer→image copy that uploads the dispatch's red storage buffer into the
 /// first texture — tightly packed (`0` row length and image height), the whole
@@ -3059,10 +2904,7 @@ pub const PROBE_FILL_ZEROED_BYTES: u64 = 128;
 
 /// The storage buffer the dispatch writes, the fill zeroes half of, and the copy
 /// reads. `4 << 32`, index `2` — distinct from the copy chain's two buffers.
-pub const PROBE_FILL_STORAGE_BUFFER: BufferHandle = match BufferHandle::from_bits((4 << 32) | 2) {
-    Some(buffer) => buffer,
-    None => panic!("generation 4 is not zero"),
-};
+pub const PROBE_FILL_STORAGE_BUFFER: BufferHandle = probe_handle((4 << 32) | 2);
 
 /// The storage buffer's descriptor: [`PROBE_FILL_SLOTS`] `u32`s (256 bytes),
 /// [`BufferUsage::STORAGE`] (the dispatch's binding), [`BufferUsage::TRANSFER_DST`]
@@ -3082,10 +2924,7 @@ pub const fn probe_fill_storage_buffer_desc() -> BufferDesc<'static> {
 
 /// The host buffer the storage buffer is copied into and read back from. A
 /// distinct [`BufferHandle`] at `4 << 32` with index `3`.
-pub const PROBE_FILL_HOST_BUFFER: BufferHandle = match BufferHandle::from_bits((4 << 32) | 3) {
-    Some(buffer) => buffer,
-    None => panic!("generation 4 is not zero"),
-};
+pub const PROBE_FILL_HOST_BUFFER: BufferHandle = probe_handle((4 << 32) | 3);
 
 /// The host buffer's descriptor — the readback buffer's shape at
 /// [`PROBE_FILL_SLOTS`] `u32`s.
@@ -3110,11 +2949,7 @@ pub const PROBE_FILL_WGSL: &str = concat!(
 
 /// The shader-module handle the fill probe's pipeline names. `4 << 32`, index
 /// `1`.
-pub const PROBE_FILL_SHADER_MODULE: ShaderModuleHandle =
-    match ShaderModuleHandle::from_bits((4 << 32) | 1) {
-        Some(module) => module,
-        None => panic!("generation 4 is not zero"),
-    };
+pub const PROBE_FILL_SHADER_MODULE: ShaderModuleHandle = probe_handle((4 << 32) | 1);
 
 /// The shader module the fill probe's frame creates. WGSL only, filed at
 /// [`PROBE_FILL_SHADER_MODULE`].
@@ -3128,11 +2963,7 @@ pub const PROBE_FILL_SHADER_MODULE_DESC: ShaderModuleDesc<'static> = ShaderModul
 
 /// The bind-group-layout handle the fill probe's pipeline is built against.
 /// `4 << 32`, index `1`.
-pub const PROBE_FILL_BIND_GROUP_LAYOUT: BindGroupLayoutHandle =
-    match BindGroupLayoutHandle::from_bits((4 << 32) | 1) {
-        Some(layout) => layout,
-        None => panic!("generation 4 is not zero"),
-    };
+pub const PROBE_FILL_BIND_GROUP_LAYOUT: BindGroupLayoutHandle = probe_handle((4 << 32) | 1);
 
 /// The one binding the fill probe's shader declares: a `read_write` storage
 /// buffer at `@group(0) @binding(0)`, visible to compute.
@@ -3156,10 +2987,7 @@ pub const PROBE_FILL_BIND_GROUP_LAYOUT_DESC: BindGroupLayoutDesc<'static> = Bind
 };
 
 /// The bind-group handle the fill probe binds at slot 0. `4 << 32`, index `1`.
-pub const PROBE_FILL_BIND_GROUP: BindGroupHandle = match BindGroupHandle::from_bits((4 << 32) | 1) {
-    Some(group) => group,
-    None => panic!("generation 4 is not zero"),
-};
+pub const PROBE_FILL_BIND_GROUP: BindGroupHandle = probe_handle((4 << 32) | 1);
 
 /// The one assignment the fill probe's bind group carries: the whole of
 /// [`PROBE_FILL_STORAGE_BUFFER`] at binding 0.
@@ -3179,11 +3007,7 @@ pub const PROBE_FILL_BIND_GROUP_DESC: BindGroupDesc<'static> = BindGroupDesc {
 
 /// The pipeline-layout handle the fill probe's pipeline is built against.
 /// `4 << 32`, index `1`.
-pub const PROBE_FILL_PIPELINE_LAYOUT: PipelineLayoutHandle =
-    match PipelineLayoutHandle::from_bits((4 << 32) | 1) {
-        Some(layout) => layout,
-        None => panic!("generation 4 is not zero"),
-    };
+pub const PROBE_FILL_PIPELINE_LAYOUT: PipelineLayoutHandle = probe_handle((4 << 32) | 1);
 
 /// The one bind-group layout [`PROBE_FILL_PIPELINE_LAYOUT_DESC`] names.
 pub const PROBE_FILL_PIPELINE_LAYOUT_BIND_GROUP_LAYOUTS: [BindGroupLayoutHandle; 1] =
@@ -3198,11 +3022,7 @@ pub const PROBE_FILL_PIPELINE_LAYOUT_DESC: PipelineLayoutDesc<'static> = Pipelin
 };
 
 /// The compute-pipeline handle the fill probe binds. `4 << 32`, index `1`.
-pub const PROBE_FILL_PIPELINE: ComputePipelineHandle =
-    match ComputePipelineHandle::from_bits((4 << 32) | 1) {
-        Some(pipeline) => pipeline,
-        None => panic!("generation 4 is not zero"),
-    };
+pub const PROBE_FILL_PIPELINE: ComputePipelineHandle = probe_handle((4 << 32) | 1);
 
 /// The pipeline the fill probe binds and runs — `workgroup_size` `[64, 1, 1]`
 /// matching the module's `@workgroup_size(64)`.
@@ -3217,25 +3037,15 @@ pub const PROBE_FILL_PIPELINE_DESC: ComputePipelineDesc<'static> = ComputePipeli
 };
 
 /// The queue the fill probe names in its command encoder. `4 << 32`, index `1`.
-pub const PROBE_FILL_QUEUE: QueueHandle = match QueueHandle::from_bits((4 << 32) | 1) {
-    Some(queue) => queue,
-    None => panic!("generation 4 is not zero"),
-};
+pub const PROBE_FILL_QUEUE: QueueHandle = probe_handle((4 << 32) | 1);
 
 /// The command buffer the fill probe finishes its encoder into. `4 << 32`, index
 /// `1`.
-pub const PROBE_FILL_COMMAND_BUFFER: CommandBufferHandle =
-    match CommandBufferHandle::from_bits((4 << 32) | 1) {
-        Some(command_buffer) => command_buffer,
-        None => panic!("generation 4 is not zero"),
-    };
+pub const PROBE_FILL_COMMAND_BUFFER: CommandBufferHandle = probe_handle((4 << 32) | 1);
 
 /// The in-flight readback the fill probe requests and polls. `4 << 32`, index
 /// `1`.
-pub const PROBE_FILL_READBACK: ReadbackHandle = match ReadbackHandle::from_bits((4 << 32) | 1) {
-    Some(readback) => readback,
-    None => panic!("generation 4 is not zero"),
-};
+pub const PROBE_FILL_READBACK: ReadbackHandle = probe_handle((4 << 32) | 1);
 
 /// The buffer→buffer copy that moves the filled storage buffer into the host
 /// buffer — the whole 256 bytes from offset 0 to offset 0.
@@ -3306,16 +3116,10 @@ pub const PROBE_PRESENT_COLOR_TOLERANCE: u8 = 2;
 pub const PROBE_PRESENT_UNENCODED_BYTES: [u8; 4] = [64, 191, 32, 255];
 
 /// The surface the present probe creates on the page's canvas. `5 << 32`.
-pub const PROBE_PRESENT_SURFACE: SurfaceHandle = match SurfaceHandle::from_bits(5 << 32) {
-    Some(surface) => surface,
-    None => panic!("generation 5 is not zero"),
-};
+pub const PROBE_PRESENT_SURFACE: SurfaceHandle = probe_handle(5 << 32);
 
 /// The swapchain the present probe configures on its surface. `5 << 32`.
-pub const PROBE_PRESENT_SWAPCHAIN: SwapchainHandle = match SwapchainHandle::from_bits(5 << 32) {
-    Some(swapchain) => swapchain,
-    None => panic!("generation 5 is not zero"),
-};
+pub const PROBE_PRESENT_SWAPCHAIN: SwapchainHandle = probe_handle(5 << 32);
 
 /// The descriptor the present probe configures its swapchain with — a 64×64
 /// [`Format::Rgba8UnormSrgb`] surface, `Fifo` and `Opaque` (the two a browser
@@ -3344,24 +3148,15 @@ pub const fn probe_present_swapchain_desc() -> SwapchainDesc<'static> {
 }
 
 /// The image handle the acquired frame is filed under. `5 << 32`.
-pub const PROBE_PRESENT_IMAGE: ImageHandle = match ImageHandle::from_bits(5 << 32) {
-    Some(image) => image,
-    None => panic!("generation 5 is not zero"),
-};
+pub const PROBE_PRESENT_IMAGE: ImageHandle = probe_handle(5 << 32);
 
 /// The image-view handle the acquired frame's view is filed under, and the pass
 /// clears. `5 << 32`.
-pub const PROBE_PRESENT_VIEW: ImageViewHandle = match ImageViewHandle::from_bits(5 << 32) {
-    Some(view) => view,
-    None => panic!("generation 5 is not zero"),
-};
+pub const PROBE_PRESENT_VIEW: ImageViewHandle = probe_handle(5 << 32);
 
 /// The buffer handle the presented pixels are copied into and read back from.
 /// `5 << 32`.
-pub const PROBE_PRESENT_BUFFER: BufferHandle = match BufferHandle::from_bits(5 << 32) {
-    Some(buffer) => buffer,
-    None => panic!("generation 5 is not zero"),
-};
+pub const PROBE_PRESENT_BUFFER: BufferHandle = probe_handle(5 << 32);
 
 /// The buffer the presented pixels are copied into and read back from — the
 /// readback buffer's shape (`64 * 64 * 4` bytes, [`MemoryLocation::HostReadback`],
@@ -3377,23 +3172,13 @@ pub const fn probe_present_buffer_desc() -> BufferDesc<'static> {
 }
 
 /// The queue the present probe names in its command encoder. `5 << 32`.
-pub const PROBE_PRESENT_QUEUE: QueueHandle = match QueueHandle::from_bits(5 << 32) {
-    Some(queue) => queue,
-    None => panic!("generation 5 is not zero"),
-};
+pub const PROBE_PRESENT_QUEUE: QueueHandle = probe_handle(5 << 32);
 
 /// The command buffer the present probe finishes its encoder into. `5 << 32`.
-pub const PROBE_PRESENT_COMMAND_BUFFER: CommandBufferHandle =
-    match CommandBufferHandle::from_bits(5 << 32) {
-        Some(command_buffer) => command_buffer,
-        None => panic!("generation 5 is not zero"),
-    };
+pub const PROBE_PRESENT_COMMAND_BUFFER: CommandBufferHandle = probe_handle(5 << 32);
 
 /// The in-flight readback the present probe requests and polls. `5 << 32`.
-pub const PROBE_PRESENT_READBACK: ReadbackHandle = match ReadbackHandle::from_bits(5 << 32) {
-    Some(readback) => readback,
-    None => panic!("generation 5 is not zero"),
-};
+pub const PROBE_PRESENT_READBACK: ReadbackHandle = probe_handle(5 << 32);
 
 /// The image→buffer copy that moves the acquired-and-cleared pixels into the
 /// readback buffer — tightly packed (`64 × 4 = 256` bytes per row), the whole
@@ -3466,16 +3251,10 @@ pub const PROBE_RECONFIG_COLOR: [f32; 4] = [0.2, 0.4, 0.6, 1.0];
 pub const PROBE_RECONFIG_COLOR_BYTES: [u8; 4] = [153, 102, 51, 255];
 
 /// The surface the reconfigure probe creates on the page's canvas. `6 << 32`.
-pub const PROBE_RECONFIG_SURFACE: SurfaceHandle = match SurfaceHandle::from_bits(6 << 32) {
-    Some(surface) => surface,
-    None => panic!("generation 6 is not zero"),
-};
+pub const PROBE_RECONFIG_SURFACE: SurfaceHandle = probe_handle(6 << 32);
 
 /// The swapchain the reconfigure probe configures, then reconfigures. `6 << 32`.
-pub const PROBE_RECONFIG_SWAPCHAIN: SwapchainHandle = match SwapchainHandle::from_bits(6 << 32) {
-    Some(swapchain) => swapchain,
-    None => panic!("generation 6 is not zero"),
-};
+pub const PROBE_RECONFIG_SWAPCHAIN: SwapchainHandle = probe_handle(6 << 32);
 
 /// The descriptor the reconfigure probe first *creates* its swapchain with — a
 /// 64×64 [`Format::Rgba8Unorm`] surface, `Fifo` and `Opaque`, on
@@ -3507,24 +3286,15 @@ pub const fn probe_reconfigure_swapchain_desc() -> SwapchainDesc<'static> {
 }
 
 /// The image handle the acquired frame is filed under. `6 << 32`.
-pub const PROBE_RECONFIG_IMAGE: ImageHandle = match ImageHandle::from_bits(6 << 32) {
-    Some(image) => image,
-    None => panic!("generation 6 is not zero"),
-};
+pub const PROBE_RECONFIG_IMAGE: ImageHandle = probe_handle(6 << 32);
 
 /// The image-view handle the acquired frame's view is filed under, and the pass
 /// clears. `6 << 32`.
-pub const PROBE_RECONFIG_VIEW: ImageViewHandle = match ImageViewHandle::from_bits(6 << 32) {
-    Some(view) => view,
-    None => panic!("generation 6 is not zero"),
-};
+pub const PROBE_RECONFIG_VIEW: ImageViewHandle = probe_handle(6 << 32);
 
 /// The buffer handle the presented pixels are copied into and read back from.
 /// `6 << 32`.
-pub const PROBE_RECONFIG_BUFFER: BufferHandle = match BufferHandle::from_bits(6 << 32) {
-    Some(buffer) => buffer,
-    None => panic!("generation 6 is not zero"),
-};
+pub const PROBE_RECONFIG_BUFFER: BufferHandle = probe_handle(6 << 32);
 
 /// The buffer the presented pixels are copied into and read back from — the
 /// readback buffer's shape (`64 * 64 * 4` bytes, [`MemoryLocation::HostReadback`],
@@ -3540,23 +3310,13 @@ pub const fn probe_reconfigure_buffer_desc() -> BufferDesc<'static> {
 }
 
 /// The queue the reconfigure probe names in its command encoder. `6 << 32`.
-pub const PROBE_RECONFIG_QUEUE: QueueHandle = match QueueHandle::from_bits(6 << 32) {
-    Some(queue) => queue,
-    None => panic!("generation 6 is not zero"),
-};
+pub const PROBE_RECONFIG_QUEUE: QueueHandle = probe_handle(6 << 32);
 
 /// The command buffer the reconfigure probe finishes its encoder into. `6 << 32`.
-pub const PROBE_RECONFIG_COMMAND_BUFFER: CommandBufferHandle =
-    match CommandBufferHandle::from_bits(6 << 32) {
-        Some(command_buffer) => command_buffer,
-        None => panic!("generation 6 is not zero"),
-    };
+pub const PROBE_RECONFIG_COMMAND_BUFFER: CommandBufferHandle = probe_handle(6 << 32);
 
 /// The in-flight readback the reconfigure probe requests and polls. `6 << 32`.
-pub const PROBE_RECONFIG_READBACK: ReadbackHandle = match ReadbackHandle::from_bits(6 << 32) {
-    Some(readback) => readback,
-    None => panic!("generation 6 is not zero"),
-};
+pub const PROBE_RECONFIG_READBACK: ReadbackHandle = probe_handle(6 << 32);
 
 /// The image→buffer copy that moves the acquired-and-cleared pixels into the
 /// readback buffer — tightly packed (`64 × 4 = 256` bytes per row), the whole
@@ -3682,23 +3442,13 @@ pub const PROBE_INDIRECT_ARGS_BYTES: [u8; 60] = [
 pub const PROBE_INDIRECT_INDEX_BYTES: [u8; 8] = [0, 0, 1, 0, 2, 0, 0, 0];
 
 /// The queue the indirect probe names in its command encoder. `7 << 32`.
-pub const PROBE_INDIRECT_QUEUE: QueueHandle = match QueueHandle::from_bits(7 << 32) {
-    Some(queue) => queue,
-    None => panic!("generation 7 is not zero"),
-};
+pub const PROBE_INDIRECT_QUEUE: QueueHandle = probe_handle(7 << 32);
 
 /// The command buffer the indirect probe finishes its encoder into. `7 << 32`.
-pub const PROBE_INDIRECT_COMMAND_BUFFER: CommandBufferHandle =
-    match CommandBufferHandle::from_bits(7 << 32) {
-        Some(command_buffer) => command_buffer,
-        None => panic!("generation 7 is not zero"),
-    };
+pub const PROBE_INDIRECT_COMMAND_BUFFER: CommandBufferHandle = probe_handle(7 << 32);
 
 /// The in-flight readback the indirect probe requests and polls. `7 << 32`.
-pub const PROBE_INDIRECT_READBACK: ReadbackHandle = match ReadbackHandle::from_bits(7 << 32) {
-    Some(readback) => readback,
-    None => panic!("generation 7 is not zero"),
-};
+pub const PROBE_INDIRECT_READBACK: ReadbackHandle = probe_handle(7 << 32);
 
 /// The image the indirect probe renders into and copies out of — the draw probe's
 /// 64×64 [`Format::Rgba8Unorm`] colour target and copy source, under its own
@@ -3717,17 +3467,11 @@ pub const fn probe_indirect_image_desc() -> ImageDesc<'static> {
 }
 
 /// The image handle the indirect probe renders into. `7 << 32`.
-pub const PROBE_INDIRECT_IMAGE: ImageHandle = match ImageHandle::from_bits(7 << 32) {
-    Some(image) => image,
-    None => panic!("generation 7 is not zero"),
-};
+pub const PROBE_INDIRECT_IMAGE: ImageHandle = probe_handle(7 << 32);
 
 /// The image-view handle the indirect probe's pass clears and draws into.
 /// `7 << 32`.
-pub const PROBE_INDIRECT_IMAGE_VIEW: ImageViewHandle = match ImageViewHandle::from_bits(7 << 32) {
-    Some(view) => view,
-    None => panic!("generation 7 is not zero"),
-};
+pub const PROBE_INDIRECT_IMAGE_VIEW: ImageViewHandle = probe_handle(7 << 32);
 
 /// The view of [`probe_indirect_image_desc`]'s image the indirect pass renders
 /// into.
@@ -3741,10 +3485,7 @@ pub const PROBE_INDIRECT_VIEW_DESC: ImageViewDesc<'static> = ImageViewDesc {
 
 /// The buffer handle the drawn pixels are copied into and read back from.
 /// `7 << 32`, index `0`.
-pub const PROBE_INDIRECT_BUFFER: BufferHandle = match BufferHandle::from_bits(7 << 32) {
-    Some(buffer) => buffer,
-    None => panic!("generation 7 is not zero"),
-};
+pub const PROBE_INDIRECT_BUFFER: BufferHandle = probe_handle(7 << 32);
 
 /// The buffer the drawn pixels are copied into and read back from — the readback
 /// buffer's shape (`64 * 64 * 4` bytes, [`MemoryLocation::HostReadback`],
@@ -3761,10 +3502,7 @@ pub const fn probe_indirect_buffer_desc() -> BufferDesc<'static> {
 
 /// The indirect-args buffer handle `write_buffer` fills and
 /// `draw_indexed_indirect` reads. `7 << 32`, index `1`.
-pub const PROBE_INDIRECT_ARGS_BUFFER: BufferHandle = match BufferHandle::from_bits((7 << 32) | 1) {
-    Some(buffer) => buffer,
-    None => panic!("generation 7 is not zero"),
-};
+pub const PROBE_INDIRECT_ARGS_BUFFER: BufferHandle = probe_handle((7 << 32) | 1);
 
 /// The indirect-args buffer — [`PROBE_INDIRECT_ARGS_BYTES`] on the device,
 /// [`BufferUsage::INDIRECT`] so it can back the draw and
@@ -3787,10 +3525,7 @@ pub const fn probe_indirect_args_buffer_desc() -> BufferDesc<'static> {
 
 /// The index buffer handle `write_buffer` fills and `bind_index_buffer` binds.
 /// `7 << 32`, index `2`.
-pub const PROBE_INDIRECT_INDEX_BUFFER: BufferHandle = match BufferHandle::from_bits((7 << 32) | 2) {
-    Some(buffer) => buffer,
-    None => panic!("generation 7 is not zero"),
-};
+pub const PROBE_INDIRECT_INDEX_BUFFER: BufferHandle = probe_handle((7 << 32) | 2);
 
 /// The index buffer — [`PROBE_INDIRECT_INDEX_BYTES`]'s 8 bytes on the device,
 /// [`BufferUsage::INDEX`] so the pass can bind it and
@@ -3838,19 +3573,11 @@ pub const PROBE_INDIRECT_SHADER_MODULE_DESC: ShaderModuleDesc<'static> = ShaderM
 };
 
 /// The shader-module handle the indirect probe's pipeline names. `7 << 32`.
-pub const PROBE_INDIRECT_SHADER_MODULE: ShaderModuleHandle =
-    match ShaderModuleHandle::from_bits(7 << 32) {
-        Some(module) => module,
-        None => panic!("generation 7 is not zero"),
-    };
+pub const PROBE_INDIRECT_SHADER_MODULE: ShaderModuleHandle = probe_handle(7 << 32);
 
 /// The pipeline-layout handle the indirect probe's pipeline is built against.
 /// `7 << 32`.
-pub const PROBE_INDIRECT_PIPELINE_LAYOUT: PipelineLayoutHandle =
-    match PipelineLayoutHandle::from_bits(7 << 32) {
-        Some(layout) => layout,
-        None => panic!("generation 7 is not zero"),
-    };
+pub const PROBE_INDIRECT_PIPELINE_LAYOUT: PipelineLayoutHandle = probe_handle(7 << 32);
 
 /// The pipeline layout the indirect probe's frame creates. **Empty** — the shaders
 /// bind nothing, [`PROBE_DRAW_PIPELINE_LAYOUT_DESC`]'s shape.
@@ -3862,11 +3589,7 @@ pub const PROBE_INDIRECT_PIPELINE_LAYOUT_DESC: PipelineLayoutDesc<'static> = Pip
 
 /// The graphics-pipeline handle the indirect probe binds and draws with.
 /// `7 << 32`.
-pub const PROBE_INDIRECT_PIPELINE: GraphicsPipelineHandle =
-    match GraphicsPipelineHandle::from_bits(7 << 32) {
-        Some(pipeline) => pipeline,
-        None => panic!("generation 7 is not zero"),
-    };
+pub const PROBE_INDIRECT_PIPELINE: GraphicsPipelineHandle = probe_handle(7 << 32);
 
 /// The one colour target [`PROBE_INDIRECT_PIPELINE_DESC`] writes —
 /// [`PROBE_DRAW_COLOR_TARGETS`]'s opaque `Rgba8Unorm` target.
@@ -3937,29 +3660,16 @@ pub const PROBE_DEPTH_CLEAR: f32 = 0.4275;
 pub const PROBE_DEPTH_SIZE: u32 = PROBE_READBACK_SIZE;
 
 /// The queue the depth probe names in its command encoder. `8 << 32`.
-pub const PROBE_DEPTH_QUEUE: QueueHandle = match QueueHandle::from_bits(8 << 32) {
-    Some(queue) => queue,
-    None => panic!("generation 8 is not zero"),
-};
+pub const PROBE_DEPTH_QUEUE: QueueHandle = probe_handle(8 << 32);
 
 /// The command buffer the depth probe finishes its encoder into. `8 << 32`.
-pub const PROBE_DEPTH_COMMAND_BUFFER: CommandBufferHandle =
-    match CommandBufferHandle::from_bits(8 << 32) {
-        Some(command_buffer) => command_buffer,
-        None => panic!("generation 8 is not zero"),
-    };
+pub const PROBE_DEPTH_COMMAND_BUFFER: CommandBufferHandle = probe_handle(8 << 32);
 
 /// The in-flight readback the depth probe requests and polls. `8 << 32`.
-pub const PROBE_DEPTH_READBACK: ReadbackHandle = match ReadbackHandle::from_bits(8 << 32) {
-    Some(readback) => readback,
-    None => panic!("generation 8 is not zero"),
-};
+pub const PROBE_DEPTH_READBACK: ReadbackHandle = probe_handle(8 << 32);
 
 /// The image handle the depth probe clears and copies out of. `8 << 32`.
-pub const PROBE_DEPTH_IMAGE: ImageHandle = match ImageHandle::from_bits(8 << 32) {
-    Some(image) => image,
-    None => panic!("generation 8 is not zero"),
-};
+pub const PROBE_DEPTH_IMAGE: ImageHandle = probe_handle(8 << 32);
 
 /// The depth atlas the probe clears — a 64×64 [`Format::D32Float`] target that
 /// is both a depth-stencil attachment and a copy source, which is the shadow
@@ -3978,10 +3688,7 @@ pub const fn probe_depth_image_desc() -> ImageDesc<'static> {
 }
 
 /// The image-view handle the depth probe's pass writes through. `8 << 32`.
-pub const PROBE_DEPTH_IMAGE_VIEW: ImageViewHandle = match ImageViewHandle::from_bits(8 << 32) {
-    Some(view) => view,
-    None => panic!("generation 8 is not zero"),
-};
+pub const PROBE_DEPTH_IMAGE_VIEW: ImageViewHandle = probe_handle(8 << 32);
 
 /// The view of [`probe_depth_image_desc`]'s image the pass clears.
 ///
@@ -4000,10 +3707,7 @@ pub const PROBE_DEPTH_VIEW_DESC: ImageViewDesc<'static> = ImageViewDesc {
 
 /// The buffer handle the depth plane is copied into and read back from.
 /// `8 << 32`.
-pub const PROBE_DEPTH_BUFFER: BufferHandle = match BufferHandle::from_bits(8 << 32) {
-    Some(buffer) => buffer,
-    None => panic!("generation 8 is not zero"),
-};
+pub const PROBE_DEPTH_BUFFER: BufferHandle = probe_handle(8 << 32);
 
 /// The buffer the depth plane is copied into and read back from — `64 * 64 * 4`
 /// bytes, one `f32` a texel.
@@ -4148,30 +3852,17 @@ pub const PROBE_STENCIL_FIRST_BYTES: [u8; 4] = [60, 130, 200, 255];
 pub const PROBE_STENCIL_SECOND_BYTES: [u8; 4] = [200, 70, 110, 255];
 
 /// The queue the stencil probe names in its command encoder. `9 << 32`.
-pub const PROBE_STENCIL_QUEUE: QueueHandle = match QueueHandle::from_bits(9 << 32) {
-    Some(queue) => queue,
-    None => panic!("generation 9 is not zero"),
-};
+pub const PROBE_STENCIL_QUEUE: QueueHandle = probe_handle(9 << 32);
 
 /// The command buffer the stencil probe finishes its encoder into. `9 << 32`.
-pub const PROBE_STENCIL_COMMAND_BUFFER: CommandBufferHandle =
-    match CommandBufferHandle::from_bits(9 << 32) {
-        Some(command_buffer) => command_buffer,
-        None => panic!("generation 9 is not zero"),
-    };
+pub const PROBE_STENCIL_COMMAND_BUFFER: CommandBufferHandle = probe_handle(9 << 32);
 
 /// The in-flight readback the stencil probe requests and polls. `9 << 32`.
-pub const PROBE_STENCIL_READBACK: ReadbackHandle = match ReadbackHandle::from_bits(9 << 32) {
-    Some(readback) => readback,
-    None => panic!("generation 9 is not zero"),
-};
+pub const PROBE_STENCIL_READBACK: ReadbackHandle = probe_handle(9 << 32);
 
 /// The colour target the stencil probe draws into and copies out of. `9 << 32`,
 /// index `0`.
-pub const PROBE_STENCIL_IMAGE: ImageHandle = match ImageHandle::from_bits(9 << 32) {
-    Some(image) => image,
-    None => panic!("generation 9 is not zero"),
-};
+pub const PROBE_STENCIL_IMAGE: ImageHandle = probe_handle(9 << 32);
 
 /// The colour target's descriptor — the draw probe's image at this generation.
 #[must_use]
@@ -4188,10 +3879,7 @@ pub const fn probe_stencil_image_desc() -> ImageDesc<'static> {
 }
 
 /// The colour target's view. `9 << 32`, index `0`.
-pub const PROBE_STENCIL_IMAGE_VIEW: ImageViewHandle = match ImageViewHandle::from_bits(9 << 32) {
-    Some(view) => view,
-    None => panic!("generation 9 is not zero"),
-};
+pub const PROBE_STENCIL_IMAGE_VIEW: ImageViewHandle = probe_handle(9 << 32);
 
 /// The view of [`probe_stencil_image_desc`]'s image the pass renders into.
 pub const PROBE_STENCIL_VIEW_DESC: ImageViewDesc<'static> = ImageViewDesc {
@@ -4204,10 +3892,7 @@ pub const PROBE_STENCIL_VIEW_DESC: ImageViewDesc<'static> = ImageViewDesc {
 
 /// The depth-stencil target whose stencil plane the draws are tested against.
 /// `9 << 32`, index `1`.
-pub const PROBE_STENCIL_PLANE_IMAGE: ImageHandle = match ImageHandle::from_bits((9 << 32) | 1) {
-    Some(image) => image,
-    None => panic!("generation 9 is not zero"),
-};
+pub const PROBE_STENCIL_PLANE_IMAGE: ImageHandle = probe_handle((9 << 32) | 1);
 
 /// The depth-stencil target's descriptor.
 ///
@@ -4235,11 +3920,7 @@ pub const fn probe_stencil_plane_image_desc() -> ImageDesc<'static> {
 }
 
 /// The depth-stencil target's view. `9 << 32`, index `1`.
-pub const PROBE_STENCIL_PLANE_VIEW: ImageViewHandle =
-    match ImageViewHandle::from_bits((9 << 32) | 1) {
-        Some(view) => view,
-        None => panic!("generation 9 is not zero"),
-    };
+pub const PROBE_STENCIL_PLANE_VIEW: ImageViewHandle = probe_handle((9 << 32) | 1);
 
 /// The view of [`probe_stencil_plane_image_desc`]'s image the pass attaches.
 ///
@@ -4257,10 +3938,7 @@ pub const PROBE_STENCIL_PLANE_VIEW_DESC: ImageViewDesc<'static> = ImageViewDesc 
 };
 
 /// The buffer the drawn pixels are copied into and read back from. `9 << 32`.
-pub const PROBE_STENCIL_BUFFER: BufferHandle = match BufferHandle::from_bits(9 << 32) {
-    Some(buffer) => buffer,
-    None => panic!("generation 9 is not zero"),
-};
+pub const PROBE_STENCIL_BUFFER: BufferHandle = probe_handle(9 << 32);
 
 /// The readback buffer's descriptor — `64 * 64 * 4` bytes, one `Rgba8Unorm`
 /// texel per four.
@@ -4389,19 +4067,11 @@ pub const PROBE_STENCIL_SHADER_MODULE_DESC: ShaderModuleDesc<'static> = ShaderMo
 };
 
 /// The shader-module handle the stencil probe's pipeline names. `9 << 32`.
-pub const PROBE_STENCIL_SHADER_MODULE: ShaderModuleHandle =
-    match ShaderModuleHandle::from_bits(9 << 32) {
-        Some(module) => module,
-        None => panic!("generation 9 is not zero"),
-    };
+pub const PROBE_STENCIL_SHADER_MODULE: ShaderModuleHandle = probe_handle(9 << 32);
 
 /// The pipeline-layout handle the stencil probe's pipeline is built against.
 /// `9 << 32`.
-pub const PROBE_STENCIL_PIPELINE_LAYOUT: PipelineLayoutHandle =
-    match PipelineLayoutHandle::from_bits(9 << 32) {
-        Some(layout) => layout,
-        None => panic!("generation 9 is not zero"),
-    };
+pub const PROBE_STENCIL_PIPELINE_LAYOUT: PipelineLayoutHandle = probe_handle(9 << 32);
 
 /// The pipeline layout the stencil probe's frame creates. **Empty** — the shaders
 /// bind nothing.
@@ -4413,11 +4083,7 @@ pub const PROBE_STENCIL_PIPELINE_LAYOUT_DESC: PipelineLayoutDesc<'static> = Pipe
 
 /// The graphics-pipeline handle the stencil probe binds and draws with.
 /// `9 << 32`.
-pub const PROBE_STENCIL_PIPELINE: GraphicsPipelineHandle =
-    match GraphicsPipelineHandle::from_bits(9 << 32) {
-        Some(pipeline) => pipeline,
-        None => panic!("generation 9 is not zero"),
-    };
+pub const PROBE_STENCIL_PIPELINE: GraphicsPipelineHandle = probe_handle(9 << 32);
 
 /// The one colour target the stencil pipeline writes — opaque, so a surviving
 /// fragment's colour reaches the texel exactly rather than blended with the
@@ -4615,30 +4281,17 @@ pub const fn probe_msaa_prime_bytes() -> [u8; PROBE_MSAA_BYTES as usize] {
 }
 
 /// The queue the MSAA probe names in its command encoder. `10 << 32`.
-pub const PROBE_MSAA_QUEUE: QueueHandle = match QueueHandle::from_bits(10 << 32) {
-    Some(queue) => queue,
-    None => panic!("generation 10 is not zero"),
-};
+pub const PROBE_MSAA_QUEUE: QueueHandle = probe_handle(10 << 32);
 
 /// The command buffer the MSAA probe finishes its encoder into. `10 << 32`.
-pub const PROBE_MSAA_COMMAND_BUFFER: CommandBufferHandle =
-    match CommandBufferHandle::from_bits(10 << 32) {
-        Some(command_buffer) => command_buffer,
-        None => panic!("generation 10 is not zero"),
-    };
+pub const PROBE_MSAA_COMMAND_BUFFER: CommandBufferHandle = probe_handle(10 << 32);
 
 /// The in-flight readback the MSAA probe requests and polls. `10 << 32`.
-pub const PROBE_MSAA_READBACK: ReadbackHandle = match ReadbackHandle::from_bits(10 << 32) {
-    Some(readback) => readback,
-    None => panic!("generation 10 is not zero"),
-};
+pub const PROBE_MSAA_READBACK: ReadbackHandle = probe_handle(10 << 32);
 
 /// The multisampled colour target the pass clears and resolves **from**.
 /// `10 << 32`, index `0`.
-pub const PROBE_MSAA_IMAGE: ImageHandle = match ImageHandle::from_bits(10 << 32) {
-    Some(image) => image,
-    None => panic!("generation 10 is not zero"),
-};
+pub const PROBE_MSAA_IMAGE: ImageHandle = probe_handle(10 << 32);
 
 /// The multisampled target's descriptor.
 ///
@@ -4660,10 +4313,7 @@ pub const fn probe_msaa_image_desc() -> ImageDesc<'static> {
 }
 
 /// The single-sampled target the pass resolves **into**. `10 << 32`, index `1`.
-pub const PROBE_MSAA_RESOLVE_IMAGE: ImageHandle = match ImageHandle::from_bits((10 << 32) | 1) {
-    Some(image) => image,
-    None => panic!("generation 10 is not zero"),
-};
+pub const PROBE_MSAA_RESOLVE_IMAGE: ImageHandle = probe_handle((10 << 32) | 1);
 
 /// The resolve target's descriptor.
 ///
@@ -4688,10 +4338,7 @@ pub const fn probe_msaa_resolve_image_desc() -> ImageDesc<'static> {
 
 /// The view of the multisampled target the pass renders through. `10 << 32`,
 /// index `0`.
-pub const PROBE_MSAA_IMAGE_VIEW: ImageViewHandle = match ImageViewHandle::from_bits(10 << 32) {
-    Some(view) => view,
-    None => panic!("generation 10 is not zero"),
-};
+pub const PROBE_MSAA_IMAGE_VIEW: ImageViewHandle = probe_handle(10 << 32);
 
 /// The view of [`probe_msaa_image_desc`]'s image the pass attaches.
 ///
@@ -4709,11 +4356,7 @@ pub const PROBE_MSAA_VIEW_DESC: ImageViewDesc<'static> = ImageViewDesc {
 };
 
 /// The view the pass names in [`ColorAttachment::resolve`]. `10 << 32`, index `1`.
-pub const PROBE_MSAA_RESOLVE_VIEW: ImageViewHandle =
-    match ImageViewHandle::from_bits((10 << 32) | 1) {
-        Some(view) => view,
-        None => panic!("generation 10 is not zero"),
-    };
+pub const PROBE_MSAA_RESOLVE_VIEW: ImageViewHandle = probe_handle((10 << 32) | 1);
 
 /// The view of [`probe_msaa_resolve_image_desc`]'s image the resolve writes.
 pub const PROBE_MSAA_RESOLVE_VIEW_DESC: ImageViewDesc<'static> = ImageViewDesc {
@@ -4726,10 +4369,7 @@ pub const PROBE_MSAA_RESOLVE_VIEW_DESC: ImageViewDesc<'static> = ImageViewDesc {
 
 /// The buffer `write_buffer` fills with the poison and the prime copies out of.
 /// `10 << 32`, index `0`.
-pub const PROBE_MSAA_PRIME_BUFFER: BufferHandle = match BufferHandle::from_bits(10 << 32) {
-    Some(buffer) => buffer,
-    None => panic!("generation 10 is not zero"),
-};
+pub const PROBE_MSAA_PRIME_BUFFER: BufferHandle = probe_handle(10 << 32);
 
 /// The prime buffer — [`BufferUsage::TRANSFER_DST`] so `queue.writeBuffer` can
 /// fill it and [`BufferUsage::TRANSFER_SRC`] so the copy can read it, on the
@@ -4746,10 +4386,7 @@ pub const fn probe_msaa_prime_buffer_desc() -> BufferDesc<'static> {
 
 /// The buffer the resolved texels are copied into and read back from.
 /// `10 << 32`, index `1`.
-pub const PROBE_MSAA_BUFFER: BufferHandle = match BufferHandle::from_bits((10 << 32) | 1) {
-    Some(buffer) => buffer,
-    None => panic!("generation 10 is not zero"),
-};
+pub const PROBE_MSAA_BUFFER: BufferHandle = probe_handle((10 << 32) | 1);
 
 /// The readback buffer — the shape every readback probe here uses, at this
 /// probe's size.
@@ -4922,10 +4559,7 @@ pub const PROBE_OCCLUSION_BYTES: u64 = PROBE_OCCLUSION_QUERIES as u64 * 8;
 pub const PROBE_OCCLUSION_SENTINEL: u8 = 0xA7;
 
 /// The occlusion set the probe creates, records against and reads. `11 << 32`.
-pub const PROBE_OCCLUSION_SET: QuerySetHandle = match QuerySetHandle::from_bits(11 << 32) {
-    Some(set) => set,
-    None => panic!("generation 11 is not zero"),
-};
+pub const PROBE_OCCLUSION_SET: QuerySetHandle = probe_handle(11 << 32);
 
 /// The set's descriptor: [`QueryKind::Occlusion`] at
 /// [`PROBE_OCCLUSION_QUERIES`] queries — the kind the *browser* serves without a
@@ -4941,10 +4575,7 @@ pub const fn probe_occlusion_set_desc() -> QuerySetDesc<'static> {
 }
 
 /// The buffer the queries resolve into. `11 << 32`, index `0`.
-pub const PROBE_OCCLUSION_RESOLVE_BUFFER: BufferHandle = match BufferHandle::from_bits(11 << 32) {
-    Some(buffer) => buffer,
-    None => panic!("generation 11 is not zero"),
-};
+pub const PROBE_OCCLUSION_RESOLVE_BUFFER: BufferHandle = probe_handle(11 << 32);
 
 /// The resolve destination's descriptor.
 ///
@@ -4968,10 +4599,7 @@ pub const fn probe_occlusion_resolve_buffer_desc() -> BufferDesc<'static> {
 
 /// The buffer the resolved values are copied into and read back from.
 /// `11 << 32`, index `1`.
-pub const PROBE_OCCLUSION_BUFFER: BufferHandle = match BufferHandle::from_bits((11 << 32) | 1) {
-    Some(buffer) => buffer,
-    None => panic!("generation 11 is not zero"),
-};
+pub const PROBE_OCCLUSION_BUFFER: BufferHandle = probe_handle((11 << 32) | 1);
 
 /// The readback buffer — the shape every readback probe here uses, at this
 /// probe's size.
@@ -5005,17 +4633,10 @@ pub const fn probe_occlusion_copy() -> BufferCopy {
 }
 
 /// The queue the occlusion probe names in its command encoder. `11 << 32`.
-pub const PROBE_OCCLUSION_QUEUE: QueueHandle = match QueueHandle::from_bits(11 << 32) {
-    Some(queue) => queue,
-    None => panic!("generation 11 is not zero"),
-};
+pub const PROBE_OCCLUSION_QUEUE: QueueHandle = probe_handle(11 << 32);
 
 /// The command buffer the occlusion probe finishes its encoder into. `11 << 32`.
-pub const PROBE_OCCLUSION_COMMAND_BUFFER: CommandBufferHandle =
-    match CommandBufferHandle::from_bits(11 << 32) {
-        Some(command_buffer) => command_buffer,
-        None => panic!("generation 11 is not zero"),
-    };
+pub const PROBE_OCCLUSION_COMMAND_BUFFER: CommandBufferHandle = probe_handle(11 << 32);
 
 /// Queries the timestamp probe's set holds: one for each boundary of one pass.
 ///
@@ -5027,10 +4648,7 @@ pub const PROBE_OCCLUSION_COMMAND_BUFFER: CommandBufferHandle =
 pub const PROBE_TIMESTAMP_QUERIES: u32 = 2;
 
 /// The timestamp set the probe creates, times a pass with, and reads. `12 << 32`.
-pub const PROBE_TIMESTAMP_SET: QuerySetHandle = match QuerySetHandle::from_bits(12 << 32) {
-    Some(set) => set,
-    None => panic!("generation 12 is not zero"),
-};
+pub const PROBE_TIMESTAMP_SET: QuerySetHandle = probe_handle(12 << 32);
 
 /// The set's descriptor: [`QueryKind::Timestamp`], the kind that needs the
 /// browser's `timestamp-query` feature, at [`PROBE_TIMESTAMP_QUERIES`] queries.
@@ -5075,23 +4693,13 @@ pub const fn probe_timestamp_pass_desc() -> ComputePassDesc<'static> {
 }
 
 /// The queue the timestamp probe names in its command encoder. `12 << 32`.
-pub const PROBE_TIMESTAMP_QUEUE: QueueHandle = match QueueHandle::from_bits(12 << 32) {
-    Some(queue) => queue,
-    None => panic!("generation 12 is not zero"),
-};
+pub const PROBE_TIMESTAMP_QUEUE: QueueHandle = probe_handle(12 << 32);
 
 /// The command buffer the timestamp probe finishes its encoder into. `12 << 32`.
-pub const PROBE_TIMESTAMP_COMMAND_BUFFER: CommandBufferHandle =
-    match CommandBufferHandle::from_bits(12 << 32) {
-        Some(buffer) => buffer,
-        None => panic!("generation 12 is not zero"),
-    };
+pub const PROBE_TIMESTAMP_COMMAND_BUFFER: CommandBufferHandle = probe_handle(12 << 32);
 
 /// The in-flight readback the occlusion probe requests and polls. `11 << 32`.
-pub const PROBE_OCCLUSION_READBACK: ReadbackHandle = match ReadbackHandle::from_bits(11 << 32) {
-    Some(readback) => readback,
-    None => panic!("generation 11 is not zero"),
-};
+pub const PROBE_OCCLUSION_READBACK: ReadbackHandle = probe_handle(11 << 32);
 
 // The indirect-dispatch probe (group AG): the dispatch probe's frame with the
 // workgroup counts moved OFF the command and INTO a buffer. Instead of
@@ -5217,11 +4825,7 @@ pub const PROBE_DISPATCH_INDIRECT_WGSL: &str = concat!(
 
 /// The storage buffer the dispatched workgroups tally into and the copy reads.
 /// `13 << 32`, index `0`.
-pub const PROBE_DISPATCH_INDIRECT_STORAGE_BUFFER: BufferHandle =
-    match BufferHandle::from_bits(13 << 32) {
-        Some(buffer) => buffer,
-        None => panic!("generation 13 is not zero"),
-    };
+pub const PROBE_DISPATCH_INDIRECT_STORAGE_BUFFER: BufferHandle = probe_handle(13 << 32);
 
 /// The storage buffer's descriptor: [`PROBE_DISPATCH_INDIRECT_SLOTS`] `u32`s,
 /// [`BufferUsage::STORAGE`] (the shader's `read_write` binding) and
@@ -5238,11 +4842,7 @@ pub const fn probe_dispatch_indirect_storage_buffer_desc() -> BufferDesc<'static
 
 /// The host buffer the tally is copied into and read back from. `13 << 32`,
 /// index `1`.
-pub const PROBE_DISPATCH_INDIRECT_HOST_BUFFER: BufferHandle =
-    match BufferHandle::from_bits((13 << 32) | 1) {
-        Some(buffer) => buffer,
-        None => panic!("generation 13 is not zero"),
-    };
+pub const PROBE_DISPATCH_INDIRECT_HOST_BUFFER: BufferHandle = probe_handle((13 << 32) | 1);
 
 /// The host buffer's descriptor — the readback buffer's shape
 /// ([`MemoryLocation::HostReadback`], [`BufferUsage::TRANSFER_DST`]) at
@@ -5260,11 +4860,7 @@ pub const fn probe_dispatch_indirect_host_buffer_desc() -> BufferDesc<'static> {
 
 /// The indirect-args buffer `write_buffer` fills and `dispatch_indirect` reads.
 /// `13 << 32`, index `2`.
-pub const PROBE_DISPATCH_INDIRECT_ARGS_BUFFER: BufferHandle =
-    match BufferHandle::from_bits((13 << 32) | 2) {
-        Some(buffer) => buffer,
-        None => panic!("generation 13 is not zero"),
-    };
+pub const PROBE_DISPATCH_INDIRECT_ARGS_BUFFER: BufferHandle = probe_handle((13 << 32) | 2);
 
 /// The args buffer — [`PROBE_DISPATCH_INDIRECT_ARGS_BYTES`] on the device,
 /// [`BufferUsage::INDIRECT`] so it can back the dispatch and
@@ -5280,11 +4876,7 @@ pub const fn probe_dispatch_indirect_args_buffer_desc() -> BufferDesc<'static> {
 }
 
 /// The shader-module handle the indirect dispatch's pipeline names. `13 << 32`.
-pub const PROBE_DISPATCH_INDIRECT_SHADER_MODULE: ShaderModuleHandle =
-    match ShaderModuleHandle::from_bits(13 << 32) {
-        Some(module) => module,
-        None => panic!("generation 13 is not zero"),
-    };
+pub const PROBE_DISPATCH_INDIRECT_SHADER_MODULE: ShaderModuleHandle = probe_handle(13 << 32);
 
 /// The shader module the indirect dispatch's frame creates. WGSL only, on
 /// [`PROBE_DISPATCH_SHADER_MODULE_DESC`]'s terms.
@@ -5299,11 +4891,7 @@ pub const PROBE_DISPATCH_INDIRECT_SHADER_MODULE_DESC: ShaderModuleDesc<'static> 
 
 /// The bind-group-layout handle the indirect dispatch's pipeline is built
 /// against. `13 << 32`.
-pub const PROBE_DISPATCH_INDIRECT_BIND_GROUP_LAYOUT: BindGroupLayoutHandle =
-    match BindGroupLayoutHandle::from_bits(13 << 32) {
-        Some(layout) => layout,
-        None => panic!("generation 13 is not zero"),
-    };
+pub const PROBE_DISPATCH_INDIRECT_BIND_GROUP_LAYOUT: BindGroupLayoutHandle = probe_handle(13 << 32);
 
 /// The one binding the shader declares: a `read_write` storage buffer at
 /// `@group(0) @binding(0)`, visible to compute —
@@ -5321,11 +4909,7 @@ pub const PROBE_DISPATCH_INDIRECT_BIND_GROUP_LAYOUT_DESC: BindGroupLayoutDesc<'s
     };
 
 /// The bind-group handle the indirect dispatch binds at slot 0. `13 << 32`.
-pub const PROBE_DISPATCH_INDIRECT_BIND_GROUP: BindGroupHandle =
-    match BindGroupHandle::from_bits(13 << 32) {
-        Some(group) => group,
-        None => panic!("generation 13 is not zero"),
-    };
+pub const PROBE_DISPATCH_INDIRECT_BIND_GROUP: BindGroupHandle = probe_handle(13 << 32);
 
 /// The one assignment the bind group carries: the whole of
 /// [`PROBE_DISPATCH_INDIRECT_STORAGE_BUFFER`] at binding 0.
@@ -5345,11 +4929,7 @@ pub const PROBE_DISPATCH_INDIRECT_BIND_GROUP_DESC: BindGroupDesc<'static> = Bind
 
 /// The pipeline-layout handle the indirect dispatch's pipeline is built against.
 /// `13 << 32`.
-pub const PROBE_DISPATCH_INDIRECT_PIPELINE_LAYOUT: PipelineLayoutHandle =
-    match PipelineLayoutHandle::from_bits(13 << 32) {
-        Some(layout) => layout,
-        None => panic!("generation 13 is not zero"),
-    };
+pub const PROBE_DISPATCH_INDIRECT_PIPELINE_LAYOUT: PipelineLayoutHandle = probe_handle(13 << 32);
 
 /// The one bind-group layout
 /// [`PROBE_DISPATCH_INDIRECT_PIPELINE_LAYOUT_DESC`] names.
@@ -5366,11 +4946,7 @@ pub const PROBE_DISPATCH_INDIRECT_PIPELINE_LAYOUT_DESC: PipelineLayoutDesc<'stat
     };
 
 /// The compute-pipeline handle the indirect dispatch binds. `13 << 32`.
-pub const PROBE_DISPATCH_INDIRECT_PIPELINE: ComputePipelineHandle =
-    match ComputePipelineHandle::from_bits(13 << 32) {
-        Some(pipeline) => pipeline,
-        None => panic!("generation 13 is not zero"),
-    };
+pub const PROBE_DISPATCH_INDIRECT_PIPELINE: ComputePipelineHandle = probe_handle(13 << 32);
 
 /// The pipeline the indirect dispatch binds and runs.
 ///
@@ -5390,25 +4966,14 @@ pub const PROBE_DISPATCH_INDIRECT_PIPELINE_DESC: ComputePipelineDesc<'static> =
     };
 
 /// The queue the indirect dispatch names in its command encoder. `13 << 32`.
-pub const PROBE_DISPATCH_INDIRECT_QUEUE: QueueHandle = match QueueHandle::from_bits(13 << 32) {
-    Some(queue) => queue,
-    None => panic!("generation 13 is not zero"),
-};
+pub const PROBE_DISPATCH_INDIRECT_QUEUE: QueueHandle = probe_handle(13 << 32);
 
 /// The command buffer the indirect dispatch finishes its encoder into.
 /// `13 << 32`.
-pub const PROBE_DISPATCH_INDIRECT_COMMAND_BUFFER: CommandBufferHandle =
-    match CommandBufferHandle::from_bits(13 << 32) {
-        Some(command_buffer) => command_buffer,
-        None => panic!("generation 13 is not zero"),
-    };
+pub const PROBE_DISPATCH_INDIRECT_COMMAND_BUFFER: CommandBufferHandle = probe_handle(13 << 32);
 
 /// The in-flight readback the indirect dispatch requests and polls. `13 << 32`.
-pub const PROBE_DISPATCH_INDIRECT_READBACK: ReadbackHandle =
-    match ReadbackHandle::from_bits(13 << 32) {
-        Some(readback) => readback,
-        None => panic!("generation 13 is not zero"),
-    };
+pub const PROBE_DISPATCH_INDIRECT_READBACK: ReadbackHandle = probe_handle(13 << 32);
 
 /// The buffer→buffer copy that moves the tally into the host buffer — the whole
 /// of it, from offset 0 to offset 0.
@@ -5480,36 +5045,20 @@ pub const PROBE_CLAMP_CLEAR_BYTES: [u8; 4] = [45, 125, 85, 255];
 pub const PROBE_CLAMP_DRAW_BYTES: [u8; 4] = [215, 95, 35, 240];
 
 /// The queue the depth-clamp probe names in its command encoder. `14 << 32`.
-pub const PROBE_CLAMP_QUEUE: QueueHandle = match QueueHandle::from_bits(14 << 32) {
-    Some(queue) => queue,
-    None => panic!("generation 14 is not zero"),
-};
+pub const PROBE_CLAMP_QUEUE: QueueHandle = probe_handle(14 << 32);
 
 /// The command buffer the depth-clamp probe finishes its encoder into.
 /// `14 << 32`.
-pub const PROBE_CLAMP_COMMAND_BUFFER: CommandBufferHandle =
-    match CommandBufferHandle::from_bits(14 << 32) {
-        Some(command_buffer) => command_buffer,
-        None => panic!("generation 14 is not zero"),
-    };
+pub const PROBE_CLAMP_COMMAND_BUFFER: CommandBufferHandle = probe_handle(14 << 32);
 
 /// The in-flight readback the depth-clamp probe requests and polls. `14 << 32`.
-pub const PROBE_CLAMP_READBACK: ReadbackHandle = match ReadbackHandle::from_bits(14 << 32) {
-    Some(readback) => readback,
-    None => panic!("generation 14 is not zero"),
-};
+pub const PROBE_CLAMP_READBACK: ReadbackHandle = probe_handle(14 << 32);
 
 /// The target the **clamped** pipeline draws into. `14 << 32`, index `0`.
-pub const PROBE_CLAMP_CLAMPED_IMAGE: ImageHandle = match ImageHandle::from_bits(14 << 32) {
-    Some(image) => image,
-    None => panic!("generation 14 is not zero"),
-};
+pub const PROBE_CLAMP_CLAMPED_IMAGE: ImageHandle = probe_handle(14 << 32);
 
 /// The target the **clipped** pipeline draws into. `14 << 32`, index `1`.
-pub const PROBE_CLAMP_CLIPPED_IMAGE: ImageHandle = match ImageHandle::from_bits((14 << 32) | 1) {
-    Some(image) => image,
-    None => panic!("generation 14 is not zero"),
-};
+pub const PROBE_CLAMP_CLIPPED_IMAGE: ImageHandle = probe_handle((14 << 32) | 1);
 
 /// Either target's descriptor — they are the same size, the same format and the
 /// same usage, because the *only* difference the probe permits between the two
@@ -5528,17 +5077,10 @@ pub const fn probe_clamp_image_desc(label: &'static str) -> ImageDesc<'static> {
 }
 
 /// The clamped target's view. `14 << 32`, index `0`.
-pub const PROBE_CLAMP_CLAMPED_VIEW: ImageViewHandle = match ImageViewHandle::from_bits(14 << 32) {
-    Some(view) => view,
-    None => panic!("generation 14 is not zero"),
-};
+pub const PROBE_CLAMP_CLAMPED_VIEW: ImageViewHandle = probe_handle(14 << 32);
 
 /// The clipped target's view. `14 << 32`, index `1`.
-pub const PROBE_CLAMP_CLIPPED_VIEW: ImageViewHandle =
-    match ImageViewHandle::from_bits((14 << 32) | 1) {
-        Some(view) => view,
-        None => panic!("generation 14 is not zero"),
-    };
+pub const PROBE_CLAMP_CLIPPED_VIEW: ImageViewHandle = probe_handle((14 << 32) | 1);
 
 /// The view of the clamped target the first pass renders into.
 pub const PROBE_CLAMP_CLAMPED_VIEW_DESC: ImageViewDesc<'static> = ImageViewDesc {
@@ -5559,10 +5101,7 @@ pub const PROBE_CLAMP_CLIPPED_VIEW_DESC: ImageViewDesc<'static> = ImageViewDesc 
 };
 
 /// The buffer both targets are copied into and read back from. `14 << 32`.
-pub const PROBE_CLAMP_BUFFER: BufferHandle = match BufferHandle::from_bits(14 << 32) {
-    Some(buffer) => buffer,
-    None => panic!("generation 14 is not zero"),
-};
+pub const PROBE_CLAMP_BUFFER: BufferHandle = probe_handle(14 << 32);
 
 /// How many bytes one target occupies in [`probe_clamp_buffer_desc`]'s buffer —
 /// and the offset the clipped target's copy lands at, since the clamped one
@@ -5681,19 +5220,11 @@ pub const PROBE_CLAMP_SHADER_MODULE_DESC: ShaderModuleDesc<'static> = ShaderModu
 };
 
 /// The shader-module handle both depth-clamp pipelines name. `14 << 32`.
-pub const PROBE_CLAMP_SHADER_MODULE: ShaderModuleHandle =
-    match ShaderModuleHandle::from_bits(14 << 32) {
-        Some(module) => module,
-        None => panic!("generation 14 is not zero"),
-    };
+pub const PROBE_CLAMP_SHADER_MODULE: ShaderModuleHandle = probe_handle(14 << 32);
 
 /// The pipeline-layout handle both depth-clamp pipelines are built against.
 /// `14 << 32`.
-pub const PROBE_CLAMP_PIPELINE_LAYOUT: PipelineLayoutHandle =
-    match PipelineLayoutHandle::from_bits(14 << 32) {
-        Some(layout) => layout,
-        None => panic!("generation 14 is not zero"),
-    };
+pub const PROBE_CLAMP_PIPELINE_LAYOUT: PipelineLayoutHandle = probe_handle(14 << 32);
 
 /// The pipeline layout the depth-clamp probe's frame creates. **Empty** — the
 /// shaders bind nothing.
@@ -5704,18 +5235,10 @@ pub const PROBE_CLAMP_PIPELINE_LAYOUT_DESC: PipelineLayoutDesc<'static> = Pipeli
 };
 
 /// The pipeline whose `depth_clamp` is `true`. `14 << 32`, index `0`.
-pub const PROBE_CLAMP_CLAMPED_PIPELINE: GraphicsPipelineHandle =
-    match GraphicsPipelineHandle::from_bits(14 << 32) {
-        Some(pipeline) => pipeline,
-        None => panic!("generation 14 is not zero"),
-    };
+pub const PROBE_CLAMP_CLAMPED_PIPELINE: GraphicsPipelineHandle = probe_handle(14 << 32);
 
 /// The pipeline whose `depth_clamp` is `false`. `14 << 32`, index `1`.
-pub const PROBE_CLAMP_CLIPPED_PIPELINE: GraphicsPipelineHandle =
-    match GraphicsPipelineHandle::from_bits((14 << 32) | 1) {
-        Some(pipeline) => pipeline,
-        None => panic!("generation 14 is not zero"),
-    };
+pub const PROBE_CLAMP_CLIPPED_PIPELINE: GraphicsPipelineHandle = probe_handle((14 << 32) | 1);
 
 /// The one colour target either depth-clamp pipeline writes — opaque, so a
 /// surviving fragment's colour reaches the texel exactly rather than blended
@@ -5935,41 +5458,23 @@ pub const PROBE_FIRST_INSTANCE_ARGS_BYTES: [u8; 60] = [
 pub const PROBE_FIRST_INSTANCE_INDEX_BYTES: [u8; 12] = [0, 0, 1, 0, 2, 0, 3, 0, 4, 0, 5, 0];
 
 /// The queue the first-instance probe names in its command encoder. `15 << 32`.
-pub const PROBE_FIRST_INSTANCE_QUEUE: QueueHandle = match QueueHandle::from_bits(15 << 32) {
-    Some(queue) => queue,
-    None => panic!("generation 15 is not zero"),
-};
+pub const PROBE_FIRST_INSTANCE_QUEUE: QueueHandle = probe_handle(15 << 32);
 
 /// The command buffer the first-instance probe finishes its encoder into.
 /// `15 << 32`.
-pub const PROBE_FIRST_INSTANCE_COMMAND_BUFFER: CommandBufferHandle =
-    match CommandBufferHandle::from_bits(15 << 32) {
-        Some(command_buffer) => command_buffer,
-        None => panic!("generation 15 is not zero"),
-    };
+pub const PROBE_FIRST_INSTANCE_COMMAND_BUFFER: CommandBufferHandle = probe_handle(15 << 32);
 
 /// The in-flight readback the first-instance probe requests and polls.
 /// `15 << 32`.
-pub const PROBE_FIRST_INSTANCE_READBACK: ReadbackHandle = match ReadbackHandle::from_bits(15 << 32)
-{
-    Some(readback) => readback,
-    None => panic!("generation 15 is not zero"),
-};
+pub const PROBE_FIRST_INSTANCE_READBACK: ReadbackHandle = probe_handle(15 << 32);
 
 /// The target the draw whose `firstInstance` is **zero** paints. `15 << 32`,
 /// index `0`.
-pub const PROBE_FIRST_INSTANCE_ZERO_IMAGE: ImageHandle = match ImageHandle::from_bits(15 << 32) {
-    Some(image) => image,
-    None => panic!("generation 15 is not zero"),
-};
+pub const PROBE_FIRST_INSTANCE_ZERO_IMAGE: ImageHandle = probe_handle(15 << 32);
 
 /// The target the draw whose `firstInstance` is **one** paints. `15 << 32`,
 /// index `1`.
-pub const PROBE_FIRST_INSTANCE_ONE_IMAGE: ImageHandle = match ImageHandle::from_bits((15 << 32) | 1)
-{
-    Some(image) => image,
-    None => panic!("generation 15 is not zero"),
-};
+pub const PROBE_FIRST_INSTANCE_ONE_IMAGE: ImageHandle = probe_handle((15 << 32) | 1);
 
 /// Either target's descriptor — they are the same size, the same format and the
 /// same usage, because the *only* difference the probe permits between the two
@@ -5988,18 +5493,10 @@ pub const fn probe_first_instance_image_desc(label: &'static str) -> ImageDesc<'
 }
 
 /// The zero draw's target view. `15 << 32`, index `0`.
-pub const PROBE_FIRST_INSTANCE_ZERO_VIEW: ImageViewHandle =
-    match ImageViewHandle::from_bits(15 << 32) {
-        Some(view) => view,
-        None => panic!("generation 15 is not zero"),
-    };
+pub const PROBE_FIRST_INSTANCE_ZERO_VIEW: ImageViewHandle = probe_handle(15 << 32);
 
 /// The one draw's target view. `15 << 32`, index `1`.
-pub const PROBE_FIRST_INSTANCE_ONE_VIEW: ImageViewHandle =
-    match ImageViewHandle::from_bits((15 << 32) | 1) {
-        Some(view) => view,
-        None => panic!("generation 15 is not zero"),
-    };
+pub const PROBE_FIRST_INSTANCE_ONE_VIEW: ImageViewHandle = probe_handle((15 << 32) | 1);
 
 /// The view of the zero draw's target its pass renders into.
 pub const PROBE_FIRST_INSTANCE_ZERO_VIEW_DESC: ImageViewDesc<'static> = ImageViewDesc {
@@ -6021,10 +5518,7 @@ pub const PROBE_FIRST_INSTANCE_ONE_VIEW_DESC: ImageViewDesc<'static> = ImageView
 
 /// The buffer both targets are copied into and read back from. `15 << 32`,
 /// index `0`.
-pub const PROBE_FIRST_INSTANCE_BUFFER: BufferHandle = match BufferHandle::from_bits(15 << 32) {
-    Some(buffer) => buffer,
-    None => panic!("generation 15 is not zero"),
-};
+pub const PROBE_FIRST_INSTANCE_BUFFER: BufferHandle = probe_handle(15 << 32);
 
 /// How many bytes one target occupies in [`probe_first_instance_buffer_desc`]'s
 /// buffer — and the offset the second target's copy lands at, since the first
@@ -6054,11 +5548,7 @@ pub const fn probe_first_instance_buffer_desc() -> BufferDesc<'static> {
 
 /// The indirect-args buffer handle `write_buffer` fills and both
 /// `draw_indexed_indirect`s read. `15 << 32`, index `1`.
-pub const PROBE_FIRST_INSTANCE_ARGS_BUFFER: BufferHandle =
-    match BufferHandle::from_bits((15 << 32) | 1) {
-        Some(buffer) => buffer,
-        None => panic!("generation 15 is not zero"),
-    };
+pub const PROBE_FIRST_INSTANCE_ARGS_BUFFER: BufferHandle = probe_handle((15 << 32) | 1);
 
 /// The indirect-args buffer — [`PROBE_FIRST_INSTANCE_ARGS_BYTES`] on the device,
 /// [`BufferUsage::INDIRECT`] so it can back both draws and
@@ -6080,11 +5570,7 @@ pub const fn probe_first_instance_args_buffer_desc() -> BufferDesc<'static> {
 
 /// The index buffer handle `write_buffer` fills and both passes bind.
 /// `15 << 32`, index `2`.
-pub const PROBE_FIRST_INSTANCE_INDEX_BUFFER: BufferHandle =
-    match BufferHandle::from_bits((15 << 32) | 2) {
-        Some(buffer) => buffer,
-        None => panic!("generation 15 is not zero"),
-    };
+pub const PROBE_FIRST_INSTANCE_INDEX_BUFFER: BufferHandle = probe_handle((15 << 32) | 2);
 
 /// The index buffer — [`PROBE_FIRST_INSTANCE_INDEX_BYTES`] on the device,
 /// [`BufferUsage::INDEX`] so the passes can bind it and
@@ -6196,19 +5682,11 @@ pub const PROBE_FIRST_INSTANCE_SHADER_MODULE_DESC: ShaderModuleDesc<'static> = S
 };
 
 /// The shader-module handle the first-instance pipeline names. `15 << 32`.
-pub const PROBE_FIRST_INSTANCE_SHADER_MODULE: ShaderModuleHandle =
-    match ShaderModuleHandle::from_bits(15 << 32) {
-        Some(module) => module,
-        None => panic!("generation 15 is not zero"),
-    };
+pub const PROBE_FIRST_INSTANCE_SHADER_MODULE: ShaderModuleHandle = probe_handle(15 << 32);
 
 /// The pipeline-layout handle the first-instance pipeline is built against.
 /// `15 << 32`.
-pub const PROBE_FIRST_INSTANCE_PIPELINE_LAYOUT: PipelineLayoutHandle =
-    match PipelineLayoutHandle::from_bits(15 << 32) {
-        Some(layout) => layout,
-        None => panic!("generation 15 is not zero"),
-    };
+pub const PROBE_FIRST_INSTANCE_PIPELINE_LAYOUT: PipelineLayoutHandle = probe_handle(15 << 32);
 
 /// The pipeline layout the first-instance probe's frame creates. **Empty** — the
 /// shaders bind nothing.
@@ -6225,11 +5703,7 @@ pub const PROBE_FIRST_INSTANCE_PIPELINE_LAYOUT_DESC: PipelineLayoutDesc<'static>
 /// flag it is testing lives in the pipeline; `firstInstance` lives in the
 /// argument structure, so a second pipeline would be a second thing that could
 /// differ and nothing that could be tested.
-pub const PROBE_FIRST_INSTANCE_PIPELINE: GraphicsPipelineHandle =
-    match GraphicsPipelineHandle::from_bits(15 << 32) {
-        Some(pipeline) => pipeline,
-        None => panic!("generation 15 is not zero"),
-    };
+pub const PROBE_FIRST_INSTANCE_PIPELINE: GraphicsPipelineHandle = probe_handle(15 << 32);
 
 /// The one colour target [`probe_first_instance_pipeline_desc`] writes — opaque,
 /// so a surviving fragment's colour reaches the texel exactly rather than
@@ -6438,40 +5912,22 @@ pub const PROBE_TEXTURE_SAMPLE_UPLOAD_BYTES: [u8; PROBE_TEXTURE_SAMPLE_UPLOAD_RO
 
 /// The queue the texture-sampling probe names in its command encoder.
 /// `16 << 32`.
-pub const PROBE_TEXTURE_SAMPLE_QUEUE: QueueHandle = match QueueHandle::from_bits(16 << 32) {
-    Some(queue) => queue,
-    None => panic!("generation 16 is not zero"),
-};
+pub const PROBE_TEXTURE_SAMPLE_QUEUE: QueueHandle = probe_handle(16 << 32);
 
 /// The command buffer the texture-sampling probe finishes its encoder into.
 /// `16 << 32`.
-pub const PROBE_TEXTURE_SAMPLE_COMMAND_BUFFER: CommandBufferHandle =
-    match CommandBufferHandle::from_bits(16 << 32) {
-        Some(command_buffer) => command_buffer,
-        None => panic!("generation 16 is not zero"),
-    };
+pub const PROBE_TEXTURE_SAMPLE_COMMAND_BUFFER: CommandBufferHandle = probe_handle(16 << 32);
 
 /// The in-flight readback the texture-sampling probe requests and polls.
 /// `16 << 32`.
-pub const PROBE_TEXTURE_SAMPLE_READBACK: ReadbackHandle = match ReadbackHandle::from_bits(16 << 32)
-{
-    Some(readback) => readback,
-    None => panic!("generation 16 is not zero"),
-};
+pub const PROBE_TEXTURE_SAMPLE_READBACK: ReadbackHandle = probe_handle(16 << 32);
 
 /// The image the four colours are uploaded into and the shader samples.
 /// `16 << 32`, index `0`.
-pub const PROBE_TEXTURE_SAMPLE_SOURCE_IMAGE: ImageHandle = match ImageHandle::from_bits(16 << 32) {
-    Some(image) => image,
-    None => panic!("generation 16 is not zero"),
-};
+pub const PROBE_TEXTURE_SAMPLE_SOURCE_IMAGE: ImageHandle = probe_handle(16 << 32);
 
 /// The image the pass draws into and the copy reads back. `16 << 32`, index `1`.
-pub const PROBE_TEXTURE_SAMPLE_TARGET_IMAGE: ImageHandle =
-    match ImageHandle::from_bits((16 << 32) | 1) {
-        Some(image) => image,
-        None => panic!("generation 16 is not zero"),
-    };
+pub const PROBE_TEXTURE_SAMPLE_TARGET_IMAGE: ImageHandle = probe_handle((16 << 32) | 1);
 
 /// The source image's descriptor — [`ImageUsage::SAMPLED`] so a bind group can
 /// name a view of it, and [`ImageUsage::TRANSFER_DST`] so the upload copy can
@@ -6497,18 +5953,10 @@ pub const PROBE_TEXTURE_SAMPLE_TARGET_IMAGE_DESC: ImageDesc<'static> =
     probe_sampled_quad_target_image_desc("crcbl-webgpu texture-sample target image");
 
 /// The view of the source the bind group binds. `16 << 32`, index `0`.
-pub const PROBE_TEXTURE_SAMPLE_SOURCE_VIEW: ImageViewHandle =
-    match ImageViewHandle::from_bits(16 << 32) {
-        Some(view) => view,
-        None => panic!("generation 16 is not zero"),
-    };
+pub const PROBE_TEXTURE_SAMPLE_SOURCE_VIEW: ImageViewHandle = probe_handle(16 << 32);
 
 /// The view of the target the pass renders into. `16 << 32`, index `1`.
-pub const PROBE_TEXTURE_SAMPLE_TARGET_VIEW: ImageViewHandle =
-    match ImageViewHandle::from_bits((16 << 32) | 1) {
-        Some(view) => view,
-        None => panic!("generation 16 is not zero"),
-    };
+pub const PROBE_TEXTURE_SAMPLE_TARGET_VIEW: ImageViewHandle = probe_handle((16 << 32) | 1);
 
 /// The source view's descriptor — the whole image, in the image's own format.
 pub const PROBE_TEXTURE_SAMPLE_SOURCE_VIEW_DESC: ImageViewDesc<'static> = ImageViewDesc {
@@ -6528,11 +5976,7 @@ pub const PROBE_TEXTURE_SAMPLE_TARGET_VIEW_DESC: ImageViewDesc<'static> =
 
 /// The buffer `write_buffer` fills with [`PROBE_TEXTURE_SAMPLE_UPLOAD_BYTES`]
 /// and the upload copy reads out of. `16 << 32`, index `0`.
-pub const PROBE_TEXTURE_SAMPLE_UPLOAD_BUFFER: BufferHandle = match BufferHandle::from_bits(16 << 32)
-{
-    Some(buffer) => buffer,
-    None => panic!("generation 16 is not zero"),
-};
+pub const PROBE_TEXTURE_SAMPLE_UPLOAD_BUFFER: BufferHandle = probe_handle(16 << 32);
 
 /// The upload buffer — [`BufferUsage::TRANSFER_DST`] so `queue.writeBuffer` can
 /// fill it and [`BufferUsage::TRANSFER_SRC`] so the copy into the image can read
@@ -6549,11 +5993,7 @@ pub const fn probe_texture_sample_upload_buffer_desc() -> BufferDesc<'static> {
 
 /// The buffer the target is copied into and read back from. `16 << 32`,
 /// index `1`.
-pub const PROBE_TEXTURE_SAMPLE_BUFFER: BufferHandle = match BufferHandle::from_bits((16 << 32) | 1)
-{
-    Some(buffer) => buffer,
-    None => panic!("generation 16 is not zero"),
-};
+pub const PROBE_TEXTURE_SAMPLE_BUFFER: BufferHandle = probe_handle((16 << 32) | 1);
 
 /// How many bytes the target occupies in the readback buffer, which is the whole
 /// of it: one target, one block, unlike the two the depth-clamp and
@@ -6573,10 +6013,7 @@ pub const fn probe_texture_sample_buffer_desc() -> BufferDesc<'static> {
 }
 
 /// The sampler the bind group binds. `16 << 32`.
-pub const PROBE_TEXTURE_SAMPLE_SAMPLER: SamplerHandle = match SamplerHandle::from_bits(16 << 32) {
-    Some(sampler) => sampler,
-    None => panic!("generation 16 is not zero"),
-};
+pub const PROBE_TEXTURE_SAMPLE_SAMPLER: SamplerHandle = probe_handle(16 << 32);
 
 /// The sampler the fragment shader samples through.
 ///
@@ -6616,11 +6053,7 @@ pub const PROBE_TEXTURE_SAMPLE_SAMPLER_DESC: SamplerDesc<'static> = SamplerDesc 
 };
 
 /// The bind-group layout handle the pipeline layout is built from. `16 << 32`.
-pub const PROBE_TEXTURE_SAMPLE_BIND_GROUP_LAYOUT: BindGroupLayoutHandle =
-    match BindGroupLayoutHandle::from_bits(16 << 32) {
-        Some(layout) => layout,
-        None => panic!("generation 16 is not zero"),
-    };
+pub const PROBE_TEXTURE_SAMPLE_BIND_GROUP_LAYOUT: BindGroupLayoutHandle = probe_handle(16 << 32);
 
 /// The two slots [`PROBE_TEXTURE_SAMPLE_WGSL`] declares, in the order it
 /// declares them.
@@ -6661,11 +6094,7 @@ pub const PROBE_TEXTURE_SAMPLE_BIND_GROUP_LAYOUT_DESC: BindGroupLayoutDesc<'stat
     };
 
 /// The bind group the pass binds. `16 << 32`.
-pub const PROBE_TEXTURE_SAMPLE_BIND_GROUP: BindGroupHandle =
-    match BindGroupHandle::from_bits(16 << 32) {
-        Some(group) => group,
-        None => panic!("generation 16 is not zero"),
-    };
+pub const PROBE_TEXTURE_SAMPLE_BIND_GROUP: BindGroupHandle = probe_handle(16 << 32);
 
 /// What the bind group binds: the source's view, then the sampler.
 ///
@@ -6807,19 +6236,11 @@ pub const PROBE_TEXTURE_SAMPLE_SHADER_MODULE_DESC: ShaderModuleDesc<'static> = S
 };
 
 /// The shader-module handle the sampling pipeline names. `16 << 32`.
-pub const PROBE_TEXTURE_SAMPLE_SHADER_MODULE: ShaderModuleHandle =
-    match ShaderModuleHandle::from_bits(16 << 32) {
-        Some(module) => module,
-        None => panic!("generation 16 is not zero"),
-    };
+pub const PROBE_TEXTURE_SAMPLE_SHADER_MODULE: ShaderModuleHandle = probe_handle(16 << 32);
 
 /// The pipeline-layout handle the sampling pipeline is built against.
 /// `16 << 32`.
-pub const PROBE_TEXTURE_SAMPLE_PIPELINE_LAYOUT: PipelineLayoutHandle =
-    match PipelineLayoutHandle::from_bits(16 << 32) {
-        Some(layout) => layout,
-        None => panic!("generation 16 is not zero"),
-    };
+pub const PROBE_TEXTURE_SAMPLE_PIPELINE_LAYOUT: PipelineLayoutHandle = probe_handle(16 << 32);
 
 /// The one set the sampling pipeline layout names — the layout the texture and
 /// the sampler are declared in. **Not empty**, unlike every other pipeline
@@ -6837,11 +6258,7 @@ pub const PROBE_TEXTURE_SAMPLE_PIPELINE_LAYOUT_DESC: PipelineLayoutDesc<'static>
     };
 
 /// The pipeline handle the pass binds. `16 << 32`.
-pub const PROBE_TEXTURE_SAMPLE_PIPELINE: GraphicsPipelineHandle =
-    match GraphicsPipelineHandle::from_bits(16 << 32) {
-        Some(pipeline) => pipeline,
-        None => panic!("generation 16 is not zero"),
-    };
+pub const PROBE_TEXTURE_SAMPLE_PIPELINE: GraphicsPipelineHandle = probe_handle(16 << 32);
 
 /// The one colour target [`probe_texture_sample_pipeline_desc`] writes.
 ///
@@ -7315,36 +6732,20 @@ pub const PROBE_BC_SAMPLE_UPLOAD_BYTES: [u8; BC_SAMPLE_UPLOAD_ROW_BYTES * 2] = {
 };
 
 /// The queue the BC probe names in its command encoder. `17 << 32`.
-pub const PROBE_BC_SAMPLE_QUEUE: QueueHandle = match QueueHandle::from_bits(17 << 32) {
-    Some(queue) => queue,
-    None => panic!("generation 17 is not zero"),
-};
+pub const PROBE_BC_SAMPLE_QUEUE: QueueHandle = probe_handle(17 << 32);
 
 /// The command buffer the BC probe finishes its encoder into. `17 << 32`.
-pub const PROBE_BC_SAMPLE_COMMAND_BUFFER: CommandBufferHandle =
-    match CommandBufferHandle::from_bits(17 << 32) {
-        Some(command_buffer) => command_buffer,
-        None => panic!("generation 17 is not zero"),
-    };
+pub const PROBE_BC_SAMPLE_COMMAND_BUFFER: CommandBufferHandle = probe_handle(17 << 32);
 
 /// The in-flight readback the BC probe requests and polls. `17 << 32`.
-pub const PROBE_BC_SAMPLE_READBACK: ReadbackHandle = match ReadbackHandle::from_bits(17 << 32) {
-    Some(readback) => readback,
-    None => panic!("generation 17 is not zero"),
-};
+pub const PROBE_BC_SAMPLE_READBACK: ReadbackHandle = probe_handle(17 << 32);
 
 /// The compressed image the blocks are uploaded into and the shader samples.
 /// `17 << 32`, index `0`.
-pub const PROBE_BC_SAMPLE_SOURCE_IMAGE: ImageHandle = match ImageHandle::from_bits(17 << 32) {
-    Some(image) => image,
-    None => panic!("generation 17 is not zero"),
-};
+pub const PROBE_BC_SAMPLE_SOURCE_IMAGE: ImageHandle = probe_handle(17 << 32);
 
 /// The image the pass draws into and the copy reads back. `17 << 32`, index `1`.
-pub const PROBE_BC_SAMPLE_TARGET_IMAGE: ImageHandle = match ImageHandle::from_bits((17 << 32) | 1) {
-    Some(image) => image,
-    None => panic!("generation 17 is not zero"),
-};
+pub const PROBE_BC_SAMPLE_TARGET_IMAGE: ImageHandle = probe_handle((17 << 32) | 1);
 
 /// The source image's descriptor — [`Format::Bc1RgbaUnorm`], with
 /// [`ImageUsage::SAMPLED`] so a bind group can name a view of it and
@@ -7373,18 +6774,10 @@ pub const PROBE_BC_SAMPLE_TARGET_IMAGE_DESC: ImageDesc<'static> =
 
 /// The view of the compressed source the bind group binds. `17 << 32`, index
 /// `0`.
-pub const PROBE_BC_SAMPLE_SOURCE_VIEW: ImageViewHandle = match ImageViewHandle::from_bits(17 << 32)
-{
-    Some(view) => view,
-    None => panic!("generation 17 is not zero"),
-};
+pub const PROBE_BC_SAMPLE_SOURCE_VIEW: ImageViewHandle = probe_handle(17 << 32);
 
 /// The view of the target the pass renders into. `17 << 32`, index `1`.
-pub const PROBE_BC_SAMPLE_TARGET_VIEW: ImageViewHandle =
-    match ImageViewHandle::from_bits((17 << 32) | 1) {
-        Some(view) => view,
-        None => panic!("generation 17 is not zero"),
-    };
+pub const PROBE_BC_SAMPLE_TARGET_VIEW: ImageViewHandle = probe_handle((17 << 32) | 1);
 
 /// The source view's descriptor — the whole image, in the image's own
 /// compressed format. A view that reinterpreted it as an uncompressed one would
@@ -7406,10 +6799,7 @@ pub const PROBE_BC_SAMPLE_TARGET_VIEW_DESC: ImageViewDesc<'static> =
 
 /// The buffer `write_buffer` fills with [`PROBE_BC_SAMPLE_UPLOAD_BYTES`] and the
 /// upload copy reads out of. `17 << 32`, index `0`.
-pub const PROBE_BC_SAMPLE_UPLOAD_BUFFER: BufferHandle = match BufferHandle::from_bits(17 << 32) {
-    Some(buffer) => buffer,
-    None => panic!("generation 17 is not zero"),
-};
+pub const PROBE_BC_SAMPLE_UPLOAD_BUFFER: BufferHandle = probe_handle(17 << 32);
 
 /// The upload buffer — [`probe_texture_sample_upload_buffer_desc`]'s shape, at
 /// this probe's own size.
@@ -7425,10 +6815,7 @@ pub const fn probe_bc_sample_upload_buffer_desc() -> BufferDesc<'static> {
 
 /// The buffer the target is copied into and read back from. `17 << 32`, index
 /// `1`.
-pub const PROBE_BC_SAMPLE_BUFFER: BufferHandle = match BufferHandle::from_bits((17 << 32) | 1) {
-    Some(buffer) => buffer,
-    None => panic!("generation 17 is not zero"),
-};
+pub const PROBE_BC_SAMPLE_BUFFER: BufferHandle = probe_handle((17 << 32) | 1);
 
 /// The readback buffer's descriptor — one block of
 /// [`PROBE_TEXTURE_SAMPLE_BLOCK_BYTES`], because the target it reads is group
@@ -7449,17 +6836,10 @@ pub const fn probe_bc_sample_buffer_desc() -> BufferDesc<'static> {
 /// clamped, non-comparison sampler group AJ samples through, and for exactly
 /// that documentation's reasons. A linear filter here would blend across the
 /// block boundary and hand back gradients no byte comparison could name.
-pub const PROBE_BC_SAMPLE_SAMPLER: SamplerHandle = match SamplerHandle::from_bits(17 << 32) {
-    Some(sampler) => sampler,
-    None => panic!("generation 17 is not zero"),
-};
+pub const PROBE_BC_SAMPLE_SAMPLER: SamplerHandle = probe_handle(17 << 32);
 
 /// The bind-group layout handle the pipeline layout is built from. `17 << 32`.
-pub const PROBE_BC_SAMPLE_BIND_GROUP_LAYOUT: BindGroupLayoutHandle =
-    match BindGroupLayoutHandle::from_bits(17 << 32) {
-        Some(layout) => layout,
-        None => panic!("generation 17 is not zero"),
-    };
+pub const PROBE_BC_SAMPLE_BIND_GROUP_LAYOUT: BindGroupLayoutHandle = probe_handle(17 << 32);
 
 /// The layout the BC bind group conforms to —
 /// [`PROBE_TEXTURE_SAMPLE_LAYOUT_ENTRIES`], because the shader is group AJ's
@@ -7475,10 +6855,7 @@ pub const PROBE_BC_SAMPLE_BIND_GROUP_LAYOUT_DESC: BindGroupLayoutDesc<'static> =
     };
 
 /// The bind group the pass binds. `17 << 32`.
-pub const PROBE_BC_SAMPLE_BIND_GROUP: BindGroupHandle = match BindGroupHandle::from_bits(17 << 32) {
-    Some(group) => group,
-    None => panic!("generation 17 is not zero"),
-};
+pub const PROBE_BC_SAMPLE_BIND_GROUP: BindGroupHandle = probe_handle(17 << 32);
 
 /// What the bind group binds: the compressed source's view, then the sampler.
 pub const PROBE_BC_SAMPLE_BIND_GROUP_ENTRIES: [BindGroupEntry; 2] = [
@@ -7537,18 +6914,10 @@ pub const fn probe_bc_sample_upload_copy() -> BufferImageCopy {
 /// WGSL**, because a compressed texture is sampled through a `texture_2d<f32>`
 /// exactly as an uncompressed one is. A second copy of the shader would be a
 /// second place for the V flip to be wrong in.
-pub const PROBE_BC_SAMPLE_SHADER_MODULE: ShaderModuleHandle =
-    match ShaderModuleHandle::from_bits(17 << 32) {
-        Some(module) => module,
-        None => panic!("generation 17 is not zero"),
-    };
+pub const PROBE_BC_SAMPLE_SHADER_MODULE: ShaderModuleHandle = probe_handle(17 << 32);
 
 /// The pipeline-layout handle the BC pipeline is built against. `17 << 32`.
-pub const PROBE_BC_SAMPLE_PIPELINE_LAYOUT: PipelineLayoutHandle =
-    match PipelineLayoutHandle::from_bits(17 << 32) {
-        Some(layout) => layout,
-        None => panic!("generation 17 is not zero"),
-    };
+pub const PROBE_BC_SAMPLE_PIPELINE_LAYOUT: PipelineLayoutHandle = probe_handle(17 << 32);
 
 /// The one set the BC pipeline layout names.
 pub const PROBE_BC_SAMPLE_SET_LAYOUTS: [BindGroupLayoutHandle; 1] =
@@ -7562,11 +6931,7 @@ pub const PROBE_BC_SAMPLE_PIPELINE_LAYOUT_DESC: PipelineLayoutDesc<'static> = Pi
 };
 
 /// The pipeline handle the pass binds. `17 << 32`.
-pub const PROBE_BC_SAMPLE_PIPELINE: GraphicsPipelineHandle =
-    match GraphicsPipelineHandle::from_bits(17 << 32) {
-        Some(pipeline) => pipeline,
-        None => panic!("generation 17 is not zero"),
-    };
+pub const PROBE_BC_SAMPLE_PIPELINE: GraphicsPipelineHandle = probe_handle(17 << 32);
 
 /// The pipeline the BC pass draws its quad through — group AJ's rasteriser
 /// state, on this probe's layout and module.
@@ -7656,10 +7021,7 @@ pub const fn probe_pass_span_query(submit: u32, busy: bool, pass: u32) -> u32 {
 }
 
 /// The set the probe creates, times every pass with, and reads. `18 << 32`.
-pub const PROBE_PASS_SPAN_SET: QuerySetHandle = match QuerySetHandle::from_bits(18 << 32) {
-    Some(set) => set,
-    None => panic!("generation 18 is not zero"),
-};
+pub const PROBE_PASS_SPAN_SET: QuerySetHandle = probe_handle(18 << 32);
 
 /// The set's descriptor: [`QueryKind::Timestamp`] again, at
 /// [`PROBE_PASS_SPAN_QUERIES`] queries.
@@ -7702,10 +7064,7 @@ pub const PROBE_PASS_SPAN_MULTIPLIER: u32 = 1_664_525;
 pub const PROBE_PASS_SPAN_INCREMENT: u32 = 1_013_904_223;
 
 /// The storage buffer the busy pass's dispatch writes. `18 << 32`.
-pub const PROBE_PASS_SPAN_STORAGE_BUFFER: BufferHandle = match BufferHandle::from_bits(18 << 32) {
-    Some(buffer) => buffer,
-    None => panic!("generation 18 is not zero"),
-};
+pub const PROBE_PASS_SPAN_STORAGE_BUFFER: BufferHandle = probe_handle(18 << 32);
 
 /// The storage buffer's descriptor: [`PROBE_PASS_SPAN_SLOTS`] `u32`s the
 /// dispatch writes and nothing reads back, so [`BufferUsage::STORAGE`] alone.
@@ -7738,11 +7097,7 @@ pub const PROBE_PASS_SPAN_WGSL: &str = concat!(
 );
 
 /// The shader-module handle the busy pass's pipeline names. `18 << 32`.
-pub const PROBE_PASS_SPAN_SHADER_MODULE: ShaderModuleHandle =
-    match ShaderModuleHandle::from_bits(18 << 32) {
-        Some(module) => module,
-        None => panic!("generation 18 is not zero"),
-    };
+pub const PROBE_PASS_SPAN_SHADER_MODULE: ShaderModuleHandle = probe_handle(18 << 32);
 
 /// The shader module the measuring frame creates, holding
 /// [`PROBE_PASS_SPAN_WGSL`].
@@ -7755,11 +7110,7 @@ pub const PROBE_PASS_SPAN_SHADER_MODULE_DESC: ShaderModuleDesc<'static> = Shader
 };
 
 /// The bind-group-layout handle the busy pipeline is built against. `18 << 32`.
-pub const PROBE_PASS_SPAN_BIND_GROUP_LAYOUT: BindGroupLayoutHandle =
-    match BindGroupLayoutHandle::from_bits(18 << 32) {
-        Some(layout) => layout,
-        None => panic!("generation 18 is not zero"),
-    };
+pub const PROBE_PASS_SPAN_BIND_GROUP_LAYOUT: BindGroupLayoutHandle = probe_handle(18 << 32);
 
 /// The one binding the shader declares — [`PROBE_DISPATCH_BIND_GROUP_LAYOUT_ENTRIES`]'
 /// entry, because it is the same `read_write` storage buffer at
@@ -7775,10 +7126,7 @@ pub const PROBE_PASS_SPAN_BIND_GROUP_LAYOUT_DESC: BindGroupLayoutDesc<'static> =
     };
 
 /// The bind-group handle the busy pass binds at slot 0. `18 << 32`.
-pub const PROBE_PASS_SPAN_BIND_GROUP: BindGroupHandle = match BindGroupHandle::from_bits(18 << 32) {
-    Some(group) => group,
-    None => panic!("generation 18 is not zero"),
-};
+pub const PROBE_PASS_SPAN_BIND_GROUP: BindGroupHandle = probe_handle(18 << 32);
 
 /// The one assignment that bind group carries: the whole of
 /// [`PROBE_PASS_SPAN_STORAGE_BUFFER`] at binding 0.
@@ -7797,11 +7145,7 @@ pub const PROBE_PASS_SPAN_BIND_GROUP_DESC: BindGroupDesc<'static> = BindGroupDes
 };
 
 /// The pipeline-layout handle the busy pipeline is built against. `18 << 32`.
-pub const PROBE_PASS_SPAN_PIPELINE_LAYOUT: PipelineLayoutHandle =
-    match PipelineLayoutHandle::from_bits(18 << 32) {
-        Some(layout) => layout,
-        None => panic!("generation 18 is not zero"),
-    };
+pub const PROBE_PASS_SPAN_PIPELINE_LAYOUT: PipelineLayoutHandle = probe_handle(18 << 32);
 
 /// The one bind-group layout [`PROBE_PASS_SPAN_PIPELINE_LAYOUT_DESC`] names.
 pub const PROBE_PASS_SPAN_PIPELINE_LAYOUT_BIND_GROUP_LAYOUTS: [BindGroupLayoutHandle; 1] =
@@ -7816,11 +7160,7 @@ pub const PROBE_PASS_SPAN_PIPELINE_LAYOUT_DESC: PipelineLayoutDesc<'static> = Pi
 };
 
 /// The compute-pipeline handle the busy pass binds. `18 << 32`.
-pub const PROBE_PASS_SPAN_PIPELINE: ComputePipelineHandle =
-    match ComputePipelineHandle::from_bits(18 << 32) {
-        Some(pipeline) => pipeline,
-        None => panic!("generation 18 is not zero"),
-    };
+pub const PROBE_PASS_SPAN_PIPELINE: ComputePipelineHandle = probe_handle(18 << 32);
 
 /// The pipeline the busy pass binds and runs, on
 /// [`PROBE_DISPATCH_PIPELINE_DESC`]'s terms and with a `workgroup_size` chosen
@@ -7844,28 +7184,17 @@ pub const PROBE_PASS_SPAN_PIPELINE_DESC: ComputePipelineDesc<'static> = ComputeP
 pub const PROBE_PASS_SPAN_PASS_LABEL: &str = "crcbl-webgpu pass-span pass";
 
 /// The queue the measuring frame names in its command encoders. `18 << 32`.
-pub const PROBE_PASS_SPAN_QUEUE: QueueHandle = match QueueHandle::from_bits(18 << 32) {
-    Some(queue) => queue,
-    None => panic!("generation 18 is not zero"),
-};
+pub const PROBE_PASS_SPAN_QUEUE: QueueHandle = probe_handle(18 << 32);
 
 /// The command buffer the first submission's encoder is finished into.
 /// `18 << 32`, index `0`.
-pub const PROBE_PASS_SPAN_COMMAND_BUFFER: CommandBufferHandle =
-    match CommandBufferHandle::from_bits(18 << 32) {
-        Some(buffer) => buffer,
-        None => panic!("generation 18 is not zero"),
-    };
+pub const PROBE_PASS_SPAN_COMMAND_BUFFER: CommandBufferHandle = probe_handle(18 << 32);
 
 /// The command buffer the second submission's encoder is finished into.
 /// `18 << 32`, index `1` — a distinct handle because both are live at once, in
 /// the way [`PROBE_DISPATCH_HOST_BUFFER`] is distinct from
 /// [`PROBE_DISPATCH_STORAGE_BUFFER`].
-pub const PROBE_PASS_SPAN_COMMAND_BUFFER_SECOND: CommandBufferHandle =
-    match CommandBufferHandle::from_bits((18 << 32) | 1) {
-        Some(buffer) => buffer,
-        None => panic!("generation 18 is not zero"),
-    };
+pub const PROBE_PASS_SPAN_COMMAND_BUFFER_SECOND: CommandBufferHandle = probe_handle((18 << 32) | 1);
 
 /// Which command buffer submission `submit` is finished into.
 #[must_use]
@@ -7874,103 +7203,6 @@ pub const fn probe_pass_span_command_buffer(submit: u32) -> CommandBufferHandle 
         PROBE_PASS_SPAN_COMMAND_BUFFER
     } else {
         PROBE_PASS_SPAN_COMMAND_BUFFER_SECOND
-    }
-}
-
-/// One surface-capability query, from the frame that asked to the frame that
-/// was answered.
-///
-/// [`AdapterProbe`] and [`DeviceProbe`] for the third answered command, and
-/// private for the difference between them and it: those two are the seam's own
-/// state machines and live beside the trait methods they will implement, while
-/// nothing outside this module holds one of these. The `impl Instance` that
-/// eventually needs one is where [`AdapterProbe`] is — this module is an
-/// observation point and goes when that arrives.
-///
-/// **Not [`Eq`]**, because [`Answered`](Self::Answered) holds a
-/// [`SurfaceCaps`] and that is not.
-#[derive(Clone, Debug, Default, PartialEq)]
-enum SurfaceCapsProbe {
-    /// Nothing has been asked, or the channel had no room for it.
-    #[default]
-    Unasked,
-    /// The command is on the stream and its answer has not arrived.
-    Waiting {
-        /// Sequence of the [`SurfaceCaps`](crate::Command::SurfaceCaps)
-        /// command, which is what the reply will name.
-        sequence: u64,
-    },
-    /// The surface said what it will accept.
-    Answered {
-        /// The whole record, as it crossed.
-        caps: SurfaceCaps,
-    },
-    /// The query answered nothing, which on this seam is an answer.
-    Refused {
-        /// What the browser said, or what the replayer refused to ask. For a
-        /// log or a banner; never a code to branch on.
-        reason: String,
-        /// Which failure, and the half of this that *is* for branching on.
-        cause: SurfaceCapsFailure,
-    },
-}
-
-impl SurfaceCapsProbe {
-    /// Ask what a canvas surface will accept, on this frame's stream.
-    ///
-    /// `None` when the channel would not take the query — a full waiting set, or
-    /// a buffer already borrowed — and nothing is encoded then, for
-    /// [`AdapterProbe::request`]'s reason: a command whose sequence nothing
-    /// waits on turns the frame's *entire* reply buffer into a
-    /// [`DecodeError::UnexpectedSequence`](crate::DecodeError::UnexpectedSequence).
-    fn request(channel: &StreamChannel) -> Option<Self> {
-        let sequence = channel.encode_awaited(StreamWriter::surface_caps)?;
-        Some(Self::Waiting { sequence })
-    }
-
-    /// The sequence this is waiting on, or `None` if it is not waiting.
-    const fn sequence(&self) -> Option<u64> {
-        match self {
-            Self::Waiting { sequence } => Some(*sequence),
-            _ => None,
-        }
-    }
-
-    /// Take this probe's answer out of a drained frame's replies, if it is
-    /// there.
-    ///
-    /// `true` when this call settled the probe. Everything not naming this
-    /// probe's sequence is left alone rather than consumed —
-    /// [`AdapterProbe::absorb`]'s rule, and what lets all three probes read the
-    /// same drained buffer.
-    fn absorb(&mut self, replies: &[(u64, Reply)]) -> bool {
-        let Some(waiting) = self.sequence() else {
-            return false;
-        };
-        let Some((_, reply)) = replies.iter().find(|(sequence, _)| *sequence == waiting) else {
-            return false;
-        };
-        *self = match reply {
-            Reply::SurfaceCaps { caps } => Self::Answered { caps: caps.clone() },
-            Reply::SurfaceCapsFailed { reason, cause } => Self::Refused {
-                reason: reason.clone(),
-                cause: *cause,
-            },
-            // A reply of another shape naming this sequence is a bug in the
-            // replayer, and it settles rather than waits: the sequence has been
-            // answered and a second answer to it is refused, so nothing else is
-            // coming. `Backend` is the cause that promises nothing, which is the
-            // only honest thing to say about a failure nobody wrote a branch
-            // for — the same judgement `gpu-replay.js` makes at the same seam.
-            other => Self::Refused {
-                reason: format!(
-                    "the replayer answered the capability query with {}",
-                    other.name()
-                ),
-                cause: SurfaceCapsFailure::Backend,
-            },
-        };
-        true
     }
 }
 
@@ -10272,10 +9504,7 @@ impl Probe {
 
     /// What the surface said it will accept, or `None` if it has not.
     const fn accepted(&self) -> Option<&SurfaceCaps> {
-        match &self.caps {
-            SurfaceCapsProbe::Answered { caps } => Some(caps),
-            _ => None,
-        }
+        self.caps.caps()
     }
 
     /// Which failure refused the capability query, or `None` if none did.
@@ -12597,7 +11826,8 @@ impl Probe {
     ///
     /// Every `supports` answer this backend gives is a declaration nothing holds
     /// it to. The native seam suite is a native binary and this backend runs in a
-    /// browser; the browser gate's other groups drive [`StreamWriter`] and the
+    /// browser; the browser gate's other groups drive
+    /// [`StreamWriter`](crate::StreamWriter) and the
     /// replayer and never construct a [`Device`]. This is what
     /// constructs one and reads its whole matrix.
     ///
