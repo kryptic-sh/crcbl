@@ -7206,17 +7206,18 @@ pub const fn probe_pass_span_command_buffer(submit: u32) -> CommandBufferHandle 
     }
 }
 
-/// One readback, from the frame that cleared and copied to the bytes read back.
+/// State of a readback-shaped probe, from the setup frame through the poll
+/// protocol to the bytes or the reason it stopped.
 ///
-/// The first probe whose answer is *data* rather than a handle or a
-/// capability — the decisive proof that the WebGPU backend puts the right pixels
-/// in memory. Unlike [`SurfaceCapsProbe`], whose one query has one answer, a
-/// readback is polled across frames: the setup frame requests, and each frame
-/// after it polls until the browser's `mapAsync` has resolved.
+/// Shared by every probe whose setup frame ends in `request_readback` and is
+/// answered by [`Reply::ReadbackReady`], [`Reply::ReadbackPending`], or
+/// [`Reply::ReadbackFailed`]. Unlike [`SurfaceCapsProbe`], whose one query has
+/// one answer, a readback is polled across frames: the setup frame requests,
+/// and each frame after it polls until the browser's `mapAsync` has resolved.
 ///
 /// **Not [`Eq`]**, because [`Ready`](Self::Ready) holds the bytes.
 #[derive(Clone, Debug, Default, PartialEq)]
-enum ReadbackProbe {
+enum ReadbackState {
     /// Nothing has been asked, or the channel had no room.
     #[default]
     Unasked,
@@ -7233,21 +7234,26 @@ enum ReadbackProbe {
     Pending,
     /// The bytes are in.
     Ready {
-        /// The bytes read back — one `Rgba8Unorm` texel per four.
+        /// The bytes read back.
         bytes: Vec<u8>,
     },
     /// The browser refused the readback, and said why.
     ///
-    /// A settled state rather than a step: a readback is answered exactly
-    /// once, so there is nothing left for a later frame to poll for.
+    /// A settled state rather than a step: a readback is answered exactly once,
+    /// so there is nothing left for a later frame to poll for.
     Failed {
         /// What the browser or the replayer said, as
         /// [`Reply::ReadbackFailed`] carried it.
         reason: String,
     },
+    /// The reply buffer did not decode on the last drain, and said why.
+    Undecodable {
+        /// The [`DecodeError`](crate::DecodeError) formatted as a string.
+        reason: String,
+    },
 }
 
-impl ReadbackProbe {
+impl ReadbackState {
     /// The sequence this is waiting on, or `None` if it is not waiting.
     const fn sequence(&self) -> Option<u64> {
         match self {
@@ -7260,11 +7266,11 @@ impl ReadbackProbe {
     /// there.
     ///
     /// `true` when this call settled or advanced the probe. A
-    /// [`Reply::ReadbackReady`] makes it
-    /// [`Ready`](Self::Ready); a [`Reply::ReadbackPending`]
-    /// drops it back to [`Pending`](Self::Pending) so the next frame re-polls.
-    /// Everything not naming this probe's sequence is left alone, exactly as
-    /// [`SurfaceCapsProbe::absorb`] leaves the other probes' answers.
+    /// [`Reply::ReadbackReady`] makes it [`Ready`](Self::Ready); a
+    /// [`Reply::ReadbackPending`] drops it back to [`Pending`](Self::Pending)
+    /// so the next frame re-polls. Everything not naming this probe's sequence
+    /// is left alone, exactly as [`SurfaceCapsProbe::absorb`] leaves the other
+    /// probes' answers.
     fn absorb(&mut self, replies: &[(u64, Reply)]) -> bool {
         let Some(waiting) = self.sequence() else {
             return false;
@@ -7290,924 +7296,84 @@ impl ReadbackProbe {
         };
         true
     }
-}
 
-/// One draw-and-read-back, from the frame that drew to the bytes read back.
-///
-/// [`ReadbackProbe`]'s state machine over again, and deliberately its own rather
-/// than a share of it: the two probes are drawing distinct frames and settling on
-/// their own schedules, so each holds its own place in the poll protocol. A draw
-/// probe *is* a readback at heart — its setup frame ends in the same
-/// `request_readback`, and it is answered by the same
-/// [`Reply::ReadbackReady`] /
-/// [`Reply::ReadbackPending`] — so the transitions
-/// mirror the readback's exactly.
-///
-/// **Not [`Eq`]**, because [`Ready`](Self::Ready) holds the bytes.
-#[derive(Clone, Debug, Default, PartialEq)]
-enum DrawProbe {
-    /// Nothing has been asked, or the channel had no room.
-    #[default]
-    Unasked,
-    /// The setup frame is on the stream; no poll is out yet.
-    Requested,
-    /// A poll is on the stream and its answer has not arrived.
-    Waiting {
-        /// Sequence of the [`PollReadback`](crate::Command::PollReadback), which
-        /// the reply will name.
-        sequence: u64,
-    },
-    /// The last poll answered pending; the map has not resolved, so the next
-    /// frame polls again.
-    Pending,
-    /// The bytes are in.
-    Ready {
-        /// The bytes read back — one `Rgba8Unorm` texel per four, every one the
-        /// drawn colour if the draw ran.
-        bytes: Vec<u8>,
-    },
-    /// The browser refused the readback, and said why.
-    ///
-    /// A settled state rather than a step: a readback is answered exactly
-    /// once, so there is nothing left for a later frame to poll for.
-    Failed {
-        /// What the browser or the replayer said, as
-        /// [`Reply::ReadbackFailed`] carried it.
-        reason: String,
-    },
-}
+    /// Whether a poll can be encoded from this state.
+    const fn can_poll(&self) -> bool {
+        matches!(self, Self::Requested | Self::Pending)
+    }
 
-impl DrawProbe {
-    /// The sequence this is waiting on, or `None` if it is not waiting.
-    const fn sequence(&self) -> Option<u64> {
+    /// The bytes the readback came back with, or an empty slice if it has not.
+    fn bytes(&self) -> &[u8] {
         match self {
-            Self::Waiting { sequence } => Some(*sequence),
-            _ => None,
+            Self::Ready { bytes } => bytes,
+            _ => &[],
         }
     }
 
-    /// Take this probe's answer out of a drained frame's replies, if it is
-    /// there — [`ReadbackProbe::absorb`]'s logic, on this probe's sequence.
-    fn absorb(&mut self, replies: &[(u64, Reply)]) -> bool {
-        let Some(waiting) = self.sequence() else {
-            return false;
-        };
-        let Some((_, reply)) = replies.iter().find(|(sequence, _)| *sequence == waiting) else {
-            return false;
-        };
-        *self = match reply {
-            Reply::ReadbackReady { data, .. } => Self::Ready {
-                bytes: data.clone(),
-            },
-            Reply::ReadbackPending { .. } => Self::Pending,
-            Reply::ReadbackFailed { reason, .. } => Self::Failed {
-                reason: reason.clone(),
-            },
-            // A reply of another shape naming this sequence settles rather than
-            // waits, exactly as [`ReadbackProbe::absorb`] argues: leave it
-            // `Pending` for the gate's deadline to catch.
-            _ => Self::Pending,
-        };
-        true
-    }
-}
-
-/// One dispatch-and-read-back, from the frame that dispatched to the bytes read
-/// back — [`DrawProbe`]'s state machine again, on the compute path.
-///
-/// The two probes differ only in the frame they encode: a draw rasterises a
-/// triangle, a dispatch runs a compute shader that writes a storage buffer. Both
-/// end in the same `request_readback` and are answered by the same
-/// [`Reply::ReadbackReady`] /
-/// [`Reply::ReadbackPending`], so the transitions
-/// mirror [`DrawProbe`]'s exactly.
-///
-/// **Not [`Eq`]**, because [`Ready`](Self::Ready) holds the bytes.
-#[derive(Clone, Debug, Default, PartialEq)]
-enum ComputeProbe {
-    /// Nothing has been asked, or the channel had no room.
-    #[default]
-    Unasked,
-    /// The setup frame is on the stream; no poll is out yet.
-    Requested,
-    /// A poll is on the stream and its answer has not arrived.
-    Waiting {
-        /// Sequence of the [`PollReadback`](crate::Command::PollReadback), which
-        /// the reply will name.
-        sequence: u64,
-    },
-    /// The last poll answered pending; the map has not resolved, so the next
-    /// frame polls again.
-    Pending,
-    /// The bytes are in.
-    Ready {
-        /// The bytes read back — 64 `u32`s, every one [`PROBE_DISPATCH_PATTERN`]
-        /// if the dispatch ran.
-        bytes: Vec<u8>,
-    },
-    /// The browser refused the readback, and said why.
-    ///
-    /// A settled state rather than a step: a readback is answered exactly
-    /// once, so there is nothing left for a later frame to poll for.
-    Failed {
-        /// What the browser or the replayer said, as
-        /// [`Reply::ReadbackFailed`] carried it.
-        reason: String,
-    },
-}
-
-impl ComputeProbe {
-    /// The sequence this is waiting on, or `None` if it is not waiting.
-    const fn sequence(&self) -> Option<u64> {
+    /// Why the probe stopped, or an empty string if it has not failed or hit a
+    /// decode error.
+    fn reason(&self) -> &str {
         match self {
-            Self::Waiting { sequence } => Some(*sequence),
-            _ => None,
+            Self::Failed { reason } | Self::Undecodable { reason } => reason,
+            _ => "",
         }
     }
-
-    /// Take this probe's answer out of a drained frame's replies, if it is
-    /// there — [`DrawProbe::absorb`]'s logic, on this probe's sequence.
-    fn absorb(&mut self, replies: &[(u64, Reply)]) -> bool {
-        let Some(waiting) = self.sequence() else {
-            return false;
-        };
-        let Some((_, reply)) = replies.iter().find(|(sequence, _)| *sequence == waiting) else {
-            return false;
-        };
-        *self = match reply {
-            Reply::ReadbackReady { data, .. } => Self::Ready {
-                bytes: data.clone(),
-            },
-            Reply::ReadbackPending { .. } => Self::Pending,
-            Reply::ReadbackFailed { reason, .. } => Self::Failed {
-                reason: reason.clone(),
-            },
-            // A reply of another shape naming this sequence settles rather than
-            // waits, exactly as [`DrawProbe::absorb`] argues.
-            _ => Self::Pending,
-        };
-        true
-    }
 }
 
-/// One indirect-dispatch-and-read-back, from the frame that dispatched off a
-/// buffer to the bytes read back — [`ComputeProbe`]'s state machine again, on
-/// the indirect path.
+/// State of a feature-gated readback probe: either a [`ReadbackState`] or
+/// [`Unsupported`](Self::Unsupported) when the opened device withheld the
+/// feature or limit the fixture needs.
 ///
-/// The frame it encodes differs only in where the workgroup counts come from: an
-/// args buffer filled by [`write_buffer`](crate::StreamWriter::write_buffer) and
-/// read by [`dispatch_indirect`](crate::StreamWriter::dispatch_indirect), rather
-/// than three numbers on the command. Both end in the same `request_readback`
-/// and are answered by the same replies, so the transitions mirror
-/// [`ComputeProbe`]'s exactly.
-///
-/// **Not [`Eq`]**, because [`Ready`](Self::Ready) holds the bytes.
-#[derive(Clone, Debug, Default, PartialEq)]
-enum DispatchIndirectProbe {
-    /// Nothing has been asked, or the channel had no room.
-    #[default]
-    Unasked,
-    /// The setup frame is on the stream; no poll is out yet.
-    Requested,
-    /// A poll is on the stream and its answer has not arrived.
-    Waiting {
-        /// Sequence of the [`PollReadback`](crate::Command::PollReadback), which
-        /// the reply will name.
-        sequence: u64,
-    },
-    /// The last poll answered pending; the map has not resolved, so the next
-    /// frame polls again.
-    Pending,
-    /// The bytes are in.
-    Ready {
-        /// The bytes read back — [`PROBE_DISPATCH_INDIRECT_SLOTS`] `u32`s
-        /// holding the tally [`PROBE_DISPATCH_INDIRECT_WGSL`] describes.
-        bytes: Vec<u8>,
-    },
-    /// The browser refused the readback, and said why.
-    ///
-    /// A settled state rather than a step: a readback is answered exactly
-    /// once, so there is nothing left for a later frame to poll for.
-    Failed {
-        /// What the browser or the replayer said, as
-        /// [`Reply::ReadbackFailed`] carried it.
-        reason: String,
-    },
-}
-
-impl DispatchIndirectProbe {
-    /// The sequence this is waiting on, or `None` if it is not waiting.
-    const fn sequence(&self) -> Option<u64> {
-        match self {
-            Self::Waiting { sequence } => Some(*sequence),
-            _ => None,
-        }
-    }
-
-    /// Take this probe's answer out of a drained frame's replies, if it is
-    /// there — [`ComputeProbe::absorb`]'s logic, on this probe's sequence.
-    fn absorb(&mut self, replies: &[(u64, Reply)]) -> bool {
-        let Some(waiting) = self.sequence() else {
-            return false;
-        };
-        let Some((_, reply)) = replies.iter().find(|(sequence, _)| *sequence == waiting) else {
-            return false;
-        };
-        *self = match reply {
-            Reply::ReadbackReady { data, .. } => Self::Ready {
-                bytes: data.clone(),
-            },
-            Reply::ReadbackPending { .. } => Self::Pending,
-            Reply::ReadbackFailed { reason, .. } => Self::Failed {
-                reason: reason.clone(),
-            },
-            // A reply of another shape naming this sequence settles rather than
-            // waits, exactly as [`ComputeProbe::absorb`] argues.
-            _ => Self::Pending,
-        };
-        true
-    }
-}
-
-/// One copy-chain-and-read-back, from the frame that dispatched-and-copied to the
-/// bytes read back — [`ComputeProbe`]'s state machine again, on the copy path.
-///
-/// The frame it encodes differs only in what it records between the dispatch and
-/// the readback: a buffer→image, an image→image and an image→buffer copy rather
-/// than one buffer→buffer. Both end in the same `request_readback` and are
-/// answered by the same replies, so the transitions mirror [`ComputeProbe`]'s
-/// exactly.
-///
-/// **Not [`Eq`]**, because [`Ready`](Self::Ready) holds the bytes.
-#[derive(Clone, Debug, Default, PartialEq)]
-enum CopyChainProbe {
-    /// Nothing has been asked, or the channel had no room.
-    #[default]
-    Unasked,
-    /// The setup frame is on the stream; no poll is out yet.
-    Requested,
-    /// A poll is on the stream and its answer has not arrived.
-    Waiting {
-        /// Sequence of the [`PollReadback`](crate::Command::PollReadback), which
-        /// the reply will name.
-        sequence: u64,
-    },
-    /// The last poll answered pending; the map has not resolved, so the next
-    /// frame polls again.
-    Pending,
-    /// The bytes are in.
-    Ready {
-        /// The bytes read back — 64×64 `Rgba8Unorm` texels, every one
-        /// [`PROBE_COPYCHAIN_PATTERN`] if both copies ran.
-        bytes: Vec<u8>,
-    },
-    /// The browser refused the readback, and said why.
-    ///
-    /// A settled state rather than a step: a readback is answered exactly
-    /// once, so there is nothing left for a later frame to poll for.
-    Failed {
-        /// What the browser or the replayer said, as
-        /// [`Reply::ReadbackFailed`] carried it.
-        reason: String,
-    },
-}
-
-impl CopyChainProbe {
-    /// The sequence this is waiting on, or `None` if it is not waiting.
-    const fn sequence(&self) -> Option<u64> {
-        match self {
-            Self::Waiting { sequence } => Some(*sequence),
-            _ => None,
-        }
-    }
-
-    /// Take this probe's answer out of a drained frame's replies, if it is
-    /// there — [`ComputeProbe::absorb`]'s logic, on this probe's sequence.
-    fn absorb(&mut self, replies: &[(u64, Reply)]) -> bool {
-        let Some(waiting) = self.sequence() else {
-            return false;
-        };
-        let Some((_, reply)) = replies.iter().find(|(sequence, _)| *sequence == waiting) else {
-            return false;
-        };
-        *self = match reply {
-            Reply::ReadbackReady { data, .. } => Self::Ready {
-                bytes: data.clone(),
-            },
-            Reply::ReadbackPending { .. } => Self::Pending,
-            Reply::ReadbackFailed { reason, .. } => Self::Failed {
-                reason: reason.clone(),
-            },
-            _ => Self::Pending,
-        };
-        true
-    }
-}
-
-/// One fill-and-read-back, from the frame that dispatched-filled-and-copied to
-/// the bytes read back — [`ComputeProbe`]'s state machine again, on the fill
-/// path.
-///
-/// The frame it encodes fills a storage buffer by dispatch, zeroes its first
-/// half with a [`clear_buffer`](crate::StreamWriter::clear_buffer), and copies the
-/// whole thing to a host buffer. Both end in the same `request_readback`, so the
-/// transitions mirror [`ComputeProbe`]'s exactly.
-///
-/// **Not [`Eq`]**, because [`Ready`](Self::Ready) holds the bytes.
-#[derive(Clone, Debug, Default, PartialEq)]
-enum FillProbe {
-    /// Nothing has been asked, or the channel had no room.
-    #[default]
-    Unasked,
-    /// The setup frame is on the stream; no poll is out yet.
-    Requested,
-    /// A poll is on the stream and its answer has not arrived.
-    Waiting {
-        /// Sequence of the [`PollReadback`](crate::Command::PollReadback), which
-        /// the reply will name.
-        sequence: u64,
-    },
-    /// The last poll answered pending; the map has not resolved, so the next
-    /// frame polls again.
-    Pending,
-    /// The bytes are in.
-    Ready {
-        /// The bytes read back — 64 `u32`s, the first half zeroed by the fill and
-        /// the second half still [`PROBE_FILL_PATTERN`].
-        bytes: Vec<u8>,
-    },
-    /// The browser refused the readback, and said why.
-    ///
-    /// A settled state rather than a step: a readback is answered exactly
-    /// once, so there is nothing left for a later frame to poll for.
-    Failed {
-        /// What the browser or the replayer said, as
-        /// [`Reply::ReadbackFailed`] carried it.
-        reason: String,
-    },
-}
-
-impl FillProbe {
-    /// The sequence this is waiting on, or `None` if it is not waiting.
-    const fn sequence(&self) -> Option<u64> {
-        match self {
-            Self::Waiting { sequence } => Some(*sequence),
-            _ => None,
-        }
-    }
-
-    /// Take this probe's answer out of a drained frame's replies, if it is
-    /// there — [`ComputeProbe::absorb`]'s logic, on this probe's sequence.
-    fn absorb(&mut self, replies: &[(u64, Reply)]) -> bool {
-        let Some(waiting) = self.sequence() else {
-            return false;
-        };
-        let Some((_, reply)) = replies.iter().find(|(sequence, _)| *sequence == waiting) else {
-            return false;
-        };
-        *self = match reply {
-            Reply::ReadbackReady { data, .. } => Self::Ready {
-                bytes: data.clone(),
-            },
-            Reply::ReadbackPending { .. } => Self::Pending,
-            Reply::ReadbackFailed { reason, .. } => Self::Failed {
-                reason: reason.clone(),
-            },
-            _ => Self::Pending,
-        };
-        true
-    }
-}
-
-/// One present-and-read-back, from the frame that acquired-cleared-and-copied to
-/// the bytes read back — [`DrawProbe`]'s state machine again, on the present
-/// path.
-///
-/// The frame it encodes differs in what it records before the readback: a
-/// surface, a configured swapchain, an acquire, a clear of the *acquired* view,
-/// the copy, a submit and a no-op present rather than a create-image-and-clear.
-/// It ends in the same `request_readback` and is answered by the same
-/// [`Reply::ReadbackReady`] /
-/// [`Reply::ReadbackPending`], so the transitions
-/// mirror [`DrawProbe`]'s exactly.
-///
-/// **Not [`Eq`]**, because [`Ready`](Self::Ready) holds the bytes.
-#[derive(Clone, Debug, Default, PartialEq)]
-enum PresentProbe {
-    /// Nothing has been asked, or the channel had no room.
-    #[default]
-    Unasked,
-    /// The setup frame is on the stream; no poll is out yet.
-    Requested,
-    /// A poll is on the stream and its answer has not arrived.
-    Waiting {
-        /// Sequence of the [`PollReadback`](crate::Command::PollReadback), which
-        /// the reply will name.
-        sequence: u64,
-    },
-    /// The last poll answered pending; the map has not resolved, so the next
-    /// frame polls again.
-    Pending,
-    /// The bytes are in.
-    Ready {
-        /// The bytes read back — 64×64 texels, every one
-        /// [`PROBE_PRESENT_COLOR_BYTES`] to within
-        /// [`PROBE_PRESENT_COLOR_TOLERANCE`] if the canvas-context path ran and
-        /// encoded the frame.
-        bytes: Vec<u8>,
-    },
-    /// The browser refused the readback, and said why.
-    ///
-    /// A settled state rather than a step: a readback is answered exactly
-    /// once, so there is nothing left for a later frame to poll for.
-    Failed {
-        /// What the browser or the replayer said, as
-        /// [`Reply::ReadbackFailed`] carried it.
-        reason: String,
-    },
-}
-
-impl PresentProbe {
-    /// The sequence this is waiting on, or `None` if it is not waiting.
-    const fn sequence(&self) -> Option<u64> {
-        match self {
-            Self::Waiting { sequence } => Some(*sequence),
-            _ => None,
-        }
-    }
-
-    /// Take this probe's answer out of a drained frame's replies, if it is
-    /// there — [`DrawProbe::absorb`]'s logic, on this probe's sequence.
-    fn absorb(&mut self, replies: &[(u64, Reply)]) -> bool {
-        let Some(waiting) = self.sequence() else {
-            return false;
-        };
-        let Some((_, reply)) = replies.iter().find(|(sequence, _)| *sequence == waiting) else {
-            return false;
-        };
-        *self = match reply {
-            Reply::ReadbackReady { data, .. } => Self::Ready {
-                bytes: data.clone(),
-            },
-            Reply::ReadbackPending { .. } => Self::Pending,
-            Reply::ReadbackFailed { reason, .. } => Self::Failed {
-                reason: reason.clone(),
-            },
-            _ => Self::Pending,
-        };
-        true
-    }
-}
-
-/// One reconfigure-and-read-back — [`PresentProbe`]'s state machine again, on the
-/// reconfigure path.
-///
-/// The frame it encodes is the present frame with one command more: the swapchain
-/// is created `Rgba8Unorm` and then RECONFIGURED `Bgra8Unorm` before the acquire.
-/// It ends in the same `request_readback` and is answered by the same replies, so
-/// the transitions mirror [`PresentProbe`]'s exactly — only the bytes it expects
-/// differ, being BGRA rather than RGBA red.
-///
-/// **Not [`Eq`]**, because [`Ready`](Self::Ready) holds the bytes.
-#[derive(Clone, Debug, Default, PartialEq)]
-enum ReconfigProbe {
-    /// Nothing has been asked, or the channel had no room.
-    #[default]
-    Unasked,
-    /// The setup frame is on the stream; no poll is out yet.
-    Requested,
-    /// A poll is on the stream and its answer has not arrived.
-    Waiting {
-        /// Sequence of the [`PollReadback`](crate::Command::PollReadback), which
-        /// the reply will name.
-        sequence: u64,
-    },
-    /// The last poll answered pending; the map has not resolved, so the next
-    /// frame polls again.
-    Pending,
-    /// The bytes are in.
-    Ready {
-        /// The bytes read back — 64×64 `Bgra8Unorm` texels, every one
-        /// [`PROBE_RECONFIG_COLOR_BYTES`] if the reconfigure re-ran `configure`.
-        bytes: Vec<u8>,
-    },
-    /// The browser refused the readback, and said why.
-    ///
-    /// A settled state rather than a step: a readback is answered exactly
-    /// once, so there is nothing left for a later frame to poll for.
-    Failed {
-        /// What the browser or the replayer said, as
-        /// [`Reply::ReadbackFailed`] carried it.
-        reason: String,
-    },
-}
-
-impl ReconfigProbe {
-    /// The sequence this is waiting on, or `None` if it is not waiting.
-    const fn sequence(&self) -> Option<u64> {
-        match self {
-            Self::Waiting { sequence } => Some(*sequence),
-            _ => None,
-        }
-    }
-
-    /// Take this probe's answer out of a drained frame's replies, if it is
-    /// there — [`PresentProbe::absorb`]'s logic, on this probe's sequence.
-    fn absorb(&mut self, replies: &[(u64, Reply)]) -> bool {
-        let Some(waiting) = self.sequence() else {
-            return false;
-        };
-        let Some((_, reply)) = replies.iter().find(|(sequence, _)| *sequence == waiting) else {
-            return false;
-        };
-        *self = match reply {
-            Reply::ReadbackReady { data, .. } => Self::Ready {
-                bytes: data.clone(),
-            },
-            Reply::ReadbackPending { .. } => Self::Pending,
-            Reply::ReadbackFailed { reason, .. } => Self::Failed {
-                reason: reason.clone(),
-            },
-            _ => Self::Pending,
-        };
-        true
-    }
-}
-
-/// One indirect-draw-and-read-back, from the frame that drew to the bytes read
-/// back — [`DrawProbe`]'s state machine again, on the indirect path.
-///
-/// The two probes differ only in the frame they encode: a draw rasterises a
-/// triangle with `draw`, this one fills an args buffer and records a
-/// `draw_indexed_indirect`. Both end in the same `request_readback` and are
-/// answered by the same [`Reply::ReadbackReady`] /
-/// [`Reply::ReadbackPending`], so the transitions
-/// mirror [`DrawProbe`]'s exactly.
-///
-/// **Not [`Eq`]**, because [`Ready`](Self::Ready) holds the bytes.
-#[derive(Clone, Debug, Default, PartialEq)]
-enum IndirectProbe {
-    /// Nothing has been asked, or the channel had no room.
-    #[default]
-    Unasked,
-    /// The setup frame is on the stream; no poll is out yet.
-    Requested,
-    /// A poll is on the stream and its answer has not arrived.
-    Waiting {
-        /// Sequence of the [`PollReadback`](crate::Command::PollReadback), which
-        /// the reply will name.
-        sequence: u64,
-    },
-    /// The last poll answered pending; the map has not resolved, so the next
-    /// frame polls again.
-    Pending,
-    /// The bytes are in.
-    Ready {
-        /// The bytes read back — one `Rgba8Unorm` texel per four, every one the
-        /// drawn colour if the indirect draw ran.
-        bytes: Vec<u8>,
-    },
-    /// The browser refused the readback, and said why.
-    ///
-    /// A settled state rather than a step: a readback is answered exactly
-    /// once, so there is nothing left for a later frame to poll for.
-    Failed {
-        /// What the browser or the replayer said, as
-        /// [`Reply::ReadbackFailed`] carried it.
-        reason: String,
-    },
-}
-
-impl IndirectProbe {
-    /// The sequence this is waiting on, or `None` if it is not waiting.
-    const fn sequence(&self) -> Option<u64> {
-        match self {
-            Self::Waiting { sequence } => Some(*sequence),
-            _ => None,
-        }
-    }
-
-    /// Take this probe's answer out of a drained frame's replies, if it is
-    /// there — [`DrawProbe::absorb`]'s logic, on this probe's sequence.
-    fn absorb(&mut self, replies: &[(u64, Reply)]) -> bool {
-        let Some(waiting) = self.sequence() else {
-            return false;
-        };
-        let Some((_, reply)) = replies.iter().find(|(sequence, _)| *sequence == waiting) else {
-            return false;
-        };
-        *self = match reply {
-            Reply::ReadbackReady { data, .. } => Self::Ready {
-                bytes: data.clone(),
-            },
-            Reply::ReadbackPending { .. } => Self::Pending,
-            Reply::ReadbackFailed { reason, .. } => Self::Failed {
-                reason: reason.clone(),
-            },
-            _ => Self::Pending,
-        };
-        true
-    }
-}
-
-/// One depth-plane readback, from the frame that cleared the atlas to the bytes
-/// read back — [`DrawProbe`]'s state machine on the depth path.
-///
-/// The two probes differ only in the frame they encode: a draw rasterises a
-/// triangle into a colour attachment, this one clears a `depth32float`
-/// attachment and copies its depth plane out. Both end in the same
-/// `request_readback` and are answered by the same
-/// [`Reply::ReadbackReady`] /
-/// [`Reply::ReadbackPending`], so the transitions
-/// mirror [`DrawProbe`]'s exactly.
-///
-/// **Not [`Eq`]**, because [`Ready`](Self::Ready) holds the bytes.
-#[derive(Clone, Debug, Default, PartialEq)]
-enum DepthProbe {
-    /// Nothing has been asked, or the channel had no room.
-    #[default]
-    Unasked,
-    /// The setup frame is on the stream; no poll is out yet.
-    Requested,
-    /// A poll is on the stream and its answer has not arrived.
-    Waiting {
-        /// Sequence of the [`PollReadback`](crate::Command::PollReadback), which
-        /// the reply will name.
-        sequence: u64,
-    },
-    /// The last poll answered pending; the map has not resolved, so the next
-    /// frame polls again.
-    Pending,
-    /// The bytes are in.
-    Ready {
-        /// The bytes read back — one `depth32float` texel per four, every one
-        /// [`PROBE_DEPTH_CLEAR`] if the depth copy ran.
-        bytes: Vec<u8>,
-    },
-    /// The browser refused the readback, and said why.
-    ///
-    /// A settled state rather than a step: a readback is answered exactly
-    /// once, so there is nothing left for a later frame to poll for.
-    Failed {
-        /// What the browser or the replayer said, as
-        /// [`Reply::ReadbackFailed`] carried it.
-        reason: String,
-    },
-}
-
-impl DepthProbe {
-    /// The sequence this is waiting on, or `None` if it is not waiting.
-    const fn sequence(&self) -> Option<u64> {
-        match self {
-            Self::Waiting { sequence } => Some(*sequence),
-            _ => None,
-        }
-    }
-
-    /// Take this probe's answer out of a drained frame's replies, if it is
-    /// there — [`DrawProbe::absorb`]'s logic, on this probe's sequence.
-    fn absorb(&mut self, replies: &[(u64, Reply)]) -> bool {
-        let Some(waiting) = self.sequence() else {
-            return false;
-        };
-        let Some((_, reply)) = replies.iter().find(|(sequence, _)| *sequence == waiting) else {
-            return false;
-        };
-        *self = match reply {
-            Reply::ReadbackReady { data, .. } => Self::Ready {
-                bytes: data.clone(),
-            },
-            Reply::ReadbackPending { .. } => Self::Pending,
-            Reply::ReadbackFailed { reason, .. } => Self::Failed {
-                reason: reason.clone(),
-            },
-            _ => Self::Pending,
-        };
-        true
-    }
-}
-
-/// One stencil-reference exercise, from the frame that set it up to the bytes
-/// that came back.
-///
-/// [`DrawProbe`]'s state machine on the stencil probe's handle: the setup frame
-/// ends in the same `request_readback` and is answered by the same
-/// [`Reply::ReadbackReady`] /
-/// [`Reply::ReadbackPending`].
-///
-/// **Not [`Eq`]**, because [`Ready`](Self::Ready) holds the bytes.
-#[derive(Clone, Debug, Default, PartialEq)]
-enum StencilProbe {
-    /// Nothing has been asked, or the channel had no room.
-    #[default]
-    Unasked,
-    /// The setup frame is on the stream; no poll is out yet.
-    Requested,
-    /// A poll is on the stream and its answer has not arrived.
-    Waiting {
-        /// Sequence of the [`PollReadback`](crate::Command::PollReadback), which
-        /// the reply will name.
-        sequence: u64,
-    },
-    /// The last poll answered pending; the map has not resolved, so the next
-    /// frame polls again.
-    Pending,
-    /// The bytes are in.
-    Ready {
-        /// The bytes read back — one `Rgba8Unorm` texel per four, every one
-        /// [`PROBE_STENCIL_FIRST_BYTES`] if both references were applied.
-        bytes: Vec<u8>,
-    },
-    /// The browser refused the readback, and said why.
-    ///
-    /// A settled state rather than a step: a readback is answered exactly
-    /// once, so there is nothing left for a later frame to poll for.
-    Failed {
-        /// What the browser or the replayer said, as
-        /// [`Reply::ReadbackFailed`] carried it.
-        reason: String,
-    },
-}
-
-impl StencilProbe {
-    /// The sequence this is waiting on, or `None` if it is not waiting.
-    const fn sequence(&self) -> Option<u64> {
-        match self {
-            Self::Waiting { sequence } => Some(*sequence),
-            _ => None,
-        }
-    }
-
-    /// Take this probe's answer out of a drained frame's replies, if it is
-    /// there — [`DrawProbe::absorb`]'s logic, on this probe's sequence.
-    fn absorb(&mut self, replies: &[(u64, Reply)]) -> bool {
-        let Some(waiting) = self.sequence() else {
-            return false;
-        };
-        let Some((_, reply)) = replies.iter().find(|(sequence, _)| *sequence == waiting) else {
-            return false;
-        };
-        *self = match reply {
-            Reply::ReadbackReady { data, .. } => Self::Ready {
-                bytes: data.clone(),
-            },
-            Reply::ReadbackPending { .. } => Self::Pending,
-            Reply::ReadbackFailed { reason, .. } => Self::Failed {
-                reason: reason.clone(),
-            },
-            _ => Self::Pending,
-        };
-        true
-    }
-}
-
-/// One MSAA-resolve exercise, from the frame that set it up to the bytes that
-/// came back.
-///
-/// [`DrawProbe`]'s state machine on the MSAA probe's handle, with one variant the
-/// others have no use for: [`Unsupported`](Self::Unsupported), which is the device
-/// declining to supply the fixture rather than the exercise failing.
-///
-/// **Not [`Eq`]**, because [`Ready`](Self::Ready) holds the bytes.
-#[derive(Clone, Debug, Default, PartialEq)]
-enum MsaaProbe {
-    /// Nothing has been asked, or the channel had no room.
-    #[default]
-    Unasked,
-    /// The setup frame is on the stream; no poll is out yet.
-    Requested,
-    /// A poll is on the stream and its answer has not arrived.
-    Waiting {
-        /// Sequence of the [`PollReadback`](crate::Command::PollReadback), which
-        /// the reply will name.
-        sequence: u64,
-    },
-    /// The last poll answered pending; the map has not resolved, so the next
-    /// frame polls again.
-    Pending,
-    /// The bytes are in.
-    Ready {
-        /// The bytes read back — one `Rgba8Unorm` texel per four, every one
-        /// [`PROBE_MSAA_CLEAR_BYTES`] if the resolve reached the target.
-        bytes: Vec<u8>,
-    },
-    /// The device reported a
-    /// [`max_sample_count`](crcbl_hal::Limits::max_sample_count) below
-    /// [`PROBE_MSAA_SAMPLES`], so nothing was encoded and nothing will be.
+/// **Not [`Eq`]**, because [`Active`](Self::Active) may hold the bytes.
+#[derive(Clone, Debug, PartialEq)]
+enum GatedReadbackState {
+    /// The probe is running (or unasked) through the shared readback state
+    /// machine.
+    Active(ReadbackState),
+    /// The opened device withheld the feature or limit this fixture needs, so
+    /// nothing was encoded and nothing will be.
     Unsupported,
-    /// The browser refused the readback, and said why.
-    ///
-    /// A settled state rather than a step: a readback is answered exactly
-    /// once, so there is nothing left for a later frame to poll for.
-    Failed {
-        /// What the browser or the replayer said, as
-        /// [`Reply::ReadbackFailed`] carried it.
-        reason: String,
-    },
 }
 
-impl MsaaProbe {
-    /// The sequence this is waiting on, or `None` if it is not waiting.
-    const fn sequence(&self) -> Option<u64> {
+impl Default for GatedReadbackState {
+    fn default() -> Self {
+        Self::Active(ReadbackState::Unasked)
+    }
+}
+
+impl GatedReadbackState {
+    /// Take this probe's answer out of a drained frame's replies, if it is
+    /// active and waiting on one.
+    fn absorb(&mut self, replies: &[(u64, Reply)]) -> bool {
         match self {
-            Self::Waiting { sequence } => Some(*sequence),
-            _ => None,
+            Self::Active(state) => state.absorb(replies),
+            Self::Unsupported => false,
         }
     }
 
-    /// Take this probe's answer out of a drained frame's replies, if it is
-    /// there — [`DrawProbe::absorb`]'s logic, on this probe's sequence.
-    fn absorb(&mut self, replies: &[(u64, Reply)]) -> bool {
-        let Some(waiting) = self.sequence() else {
-            return false;
-        };
-        let Some((_, reply)) = replies.iter().find(|(sequence, _)| *sequence == waiting) else {
-            return false;
-        };
-        *self = match reply {
-            Reply::ReadbackReady { data, .. } => Self::Ready {
-                bytes: data.clone(),
-            },
-            Reply::ReadbackPending { .. } => Self::Pending,
-            Reply::ReadbackFailed { reason, .. } => Self::Failed {
-                reason: reason.clone(),
-            },
-            _ => Self::Pending,
-        };
-        true
-    }
-}
-
-/// One occlusion-query exercise's **readback** half, from the frame that set it
-/// up to the bytes that came back.
-///
-/// [`StencilProbe`]'s state machine on the occlusion probe's handle: the setup
-/// frame ends in the same `request_readback` and is answered by the same
-/// [`Reply::ReadbackReady`] / [`Reply::ReadbackPending`].
-///
-/// **Not [`Eq`]**, because [`Ready`](Self::Ready) holds the bytes.
-#[derive(Clone, Debug, Default, PartialEq)]
-enum OcclusionProbe {
-    /// Nothing has been asked, or the channel had no room.
-    #[default]
-    Unasked,
-    /// The setup frame is on the stream; no poll is out yet.
-    Requested,
-    /// A poll is on the stream and its answer has not arrived.
-    Waiting {
-        /// Sequence of the [`PollReadback`](crate::Command::PollReadback), which
-        /// the reply will name.
-        sequence: u64,
-    },
-    /// The last poll answered pending; the map has not resolved, so the next
-    /// frame polls again.
-    Pending,
-    /// The bytes are in.
-    Ready {
-        /// The bytes read back — one little-endian `u64` per eight, every one
-        /// zero if the resolve overwrote [`PROBE_OCCLUSION_SENTINEL`].
-        bytes: Vec<u8>,
-    },
-    /// The browser refused the readback, and said why.
-    ///
-    /// A settled state rather than a step: a readback is answered exactly
-    /// once, so there is nothing left for a later frame to poll for.
-    Failed {
-        /// What the browser or the replayer said, as
-        /// [`Reply::ReadbackFailed`] carried it.
-        reason: String,
-    },
-}
-
-impl OcclusionProbe {
-    /// The sequence this is waiting on, or `None` if it is not waiting.
-    const fn sequence(&self) -> Option<u64> {
+    /// Whether a poll can be encoded from this state.
+    const fn can_poll(&self) -> bool {
         match self {
-            Self::Waiting { sequence } => Some(*sequence),
-            _ => None,
+            Self::Active(state) => state.can_poll(),
+            Self::Unsupported => false,
         }
     }
 
-    /// Take this probe's answer out of a drained frame's replies, if it is
-    /// there — [`DrawProbe::absorb`]'s logic, on this probe's sequence.
-    fn absorb(&mut self, replies: &[(u64, Reply)]) -> bool {
-        let Some(waiting) = self.sequence() else {
-            return false;
-        };
-        let Some((_, reply)) = replies.iter().find(|(sequence, _)| *sequence == waiting) else {
-            return false;
-        };
-        *self = match reply {
-            Reply::ReadbackReady { data, .. } => Self::Ready {
-                bytes: data.clone(),
-            },
-            Reply::ReadbackPending { .. } => Self::Pending,
-            Reply::ReadbackFailed { reason, .. } => Self::Failed {
-                reason: reason.clone(),
-            },
-            _ => Self::Pending,
-        };
-        true
+    /// The bytes the readback came back with, or an empty slice if it has not.
+    fn bytes(&self) -> &[u8] {
+        match self {
+            Self::Active(state) => state.bytes(),
+            Self::Unsupported => &[],
+        }
+    }
+
+    /// Why the probe stopped, or an empty string if it has not failed or hit a
+    /// decode error.
+    fn reason(&self) -> &str {
+        match self {
+            Self::Active(state) => state.reason(),
+            Self::Unsupported => "",
+        }
     }
 }
 
@@ -8347,328 +7513,6 @@ impl TimestampProbe {
             return true;
         }
         false
-    }
-}
-
-/// One depth-clamp exercise's **readback** half, from the frame that set it up
-/// to the bytes that came back.
-///
-/// [`MsaaProbe`]'s state machine on the depth-clamp probe's handle, down to the
-/// [`Unsupported`](Self::Unsupported) arm: the setup frame ends in the same
-/// `request_readback` and is answered by the same [`Reply::ReadbackReady`] /
-/// [`Reply::ReadbackPending`], and the one thing that can stop it before it
-/// starts is a device that withheld the feature its fixture needs.
-///
-/// **Not [`Eq`]**, because [`Ready`](Self::Ready) holds the bytes.
-#[derive(Clone, Debug, Default, PartialEq)]
-enum ClampProbe {
-    /// Nothing has been asked, or the channel had no room.
-    #[default]
-    Unasked,
-    /// The setup frame is on the stream; no poll is out yet.
-    Requested,
-    /// A poll is on the stream and its answer has not arrived.
-    Waiting {
-        /// Sequence of the [`PollReadback`](crate::Command::PollReadback), which
-        /// the reply will name.
-        sequence: u64,
-    },
-    /// The last poll answered pending; the map has not resolved, so the next
-    /// frame polls again.
-    Pending,
-    /// The bytes are in.
-    Ready {
-        /// The bytes read back — the clamped target's `Rgba8Unorm` texels
-        /// followed by the clipped target's, each
-        /// [`PROBE_CLAMP_BLOCK_BYTES`] long.
-        bytes: Vec<u8>,
-    },
-    /// The device opened without [`Features::DEPTH_CLAMP`], so nothing was
-    /// encoded and nothing will be: the clamped pipeline would be refused, and
-    /// two unclamped ones would agree with each other while proving nothing.
-    Unsupported,
-    /// The browser refused the readback, and said why.
-    ///
-    /// A settled state rather than a step: a readback is answered exactly once,
-    /// so there is nothing left for a later frame to poll for.
-    Failed {
-        /// What the browser or the replayer said, as
-        /// [`Reply::ReadbackFailed`] carried it.
-        reason: String,
-    },
-}
-
-impl ClampProbe {
-    /// The sequence this is waiting on, or `None` if it is not waiting.
-    const fn sequence(&self) -> Option<u64> {
-        match self {
-            Self::Waiting { sequence } => Some(*sequence),
-            _ => None,
-        }
-    }
-
-    /// Take this probe's answer out of a drained frame's replies, if it is
-    /// there — [`MsaaProbe::absorb`]'s logic, on this probe's sequence.
-    fn absorb(&mut self, replies: &[(u64, Reply)]) -> bool {
-        let Some(waiting) = self.sequence() else {
-            return false;
-        };
-        let Some((_, reply)) = replies.iter().find(|(sequence, _)| *sequence == waiting) else {
-            return false;
-        };
-        *self = match reply {
-            Reply::ReadbackReady { data, .. } => Self::Ready {
-                bytes: data.clone(),
-            },
-            Reply::ReadbackPending { .. } => Self::Pending,
-            Reply::ReadbackFailed { reason, .. } => Self::Failed {
-                reason: reason.clone(),
-            },
-            _ => Self::Pending,
-        };
-        true
-    }
-}
-
-/// One first-instance exercise's **readback** half, from the frame that set it
-/// up to the bytes that came back.
-///
-/// [`ClampProbe`]'s state machine on the first-instance probe's handle, down to
-/// the [`Unsupported`](Self::Unsupported) arm: the setup frame ends in the same
-/// `request_readback` and is answered by the same [`Reply::ReadbackReady`] /
-/// [`Reply::ReadbackPending`], and the one thing that can stop it before it
-/// starts is a device that withheld the feature its fixture needs.
-///
-/// **Not [`Eq`]**, because [`Ready`](Self::Ready) holds the bytes.
-#[derive(Clone, Debug, Default, PartialEq)]
-enum FirstInstanceProbe {
-    /// Nothing has been asked, or the channel had no room.
-    #[default]
-    Unasked,
-    /// The setup frame is on the stream; no poll is out yet.
-    Requested,
-    /// A poll is on the stream and its answer has not arrived.
-    Waiting {
-        /// Sequence of the [`PollReadback`](crate::Command::PollReadback), which
-        /// the reply will name.
-        sequence: u64,
-    },
-    /// The last poll answered pending; the map has not resolved, so the next
-    /// frame polls again.
-    Pending,
-    /// The bytes are in.
-    Ready {
-        /// The bytes read back — the zero draw's target's `Rgba8Unorm` texels
-        /// followed by the one draw's, each
-        /// [`PROBE_FIRST_INSTANCE_BLOCK_BYTES`] long.
-        bytes: Vec<u8>,
-    },
-    /// The device opened without [`Features::INDIRECT_FIRST_INSTANCE`], so
-    /// nothing was encoded and nothing will be: core WebGPU accepts only a zero
-    /// `firstInstance` in an indirect draw, and two zeroed structures would
-    /// agree with each other while proving nothing.
-    Unsupported,
-    /// The browser refused the readback, and said why.
-    ///
-    /// A settled state rather than a step, [`ClampProbe::Failed`]'s reasoning: a
-    /// readback is answered exactly once, so there is nothing left for a later
-    /// frame to poll for.
-    Failed {
-        /// What the browser or the replayer said, as
-        /// [`Reply::ReadbackFailed`] carried it.
-        reason: String,
-    },
-}
-
-impl FirstInstanceProbe {
-    /// The sequence this is waiting on, or `None` if it is not waiting.
-    const fn sequence(&self) -> Option<u64> {
-        match self {
-            Self::Waiting { sequence } => Some(*sequence),
-            _ => None,
-        }
-    }
-
-    /// Take this probe's answer out of a drained frame's replies, if it is
-    /// there — [`ClampProbe::absorb`]'s logic, on this probe's sequence.
-    fn absorb(&mut self, replies: &[(u64, Reply)]) -> bool {
-        let Some(waiting) = self.sequence() else {
-            return false;
-        };
-        let Some((_, reply)) = replies.iter().find(|(sequence, _)| *sequence == waiting) else {
-            return false;
-        };
-        *self = match reply {
-            Reply::ReadbackReady { data, .. } => Self::Ready {
-                bytes: data.clone(),
-            },
-            Reply::ReadbackPending { .. } => Self::Pending,
-            Reply::ReadbackFailed { reason, .. } => Self::Failed {
-                reason: reason.clone(),
-            },
-            _ => Self::Pending,
-        };
-        true
-    }
-}
-
-/// One texture-sampling probe, from the frame that asked for it up to the bytes
-/// that came back.
-///
-/// [`FirstInstanceProbe`]'s state machine on the texture-sampling probe's
-/// handle, **without its `Unsupported` arm**: the setup frame ends in the same
-/// `request_readback` and is answered by the same [`Reply::ReadbackReady`] /
-/// [`Reply::ReadbackPending`], but nothing can stop this one before it starts.
-/// Sampling a `rgba8unorm` texture is core WebGPU, so there is no feature for a
-/// device to withhold and no state for a runner to settle in that would read as
-/// covered while proving nothing.
-///
-/// **Not [`Eq`]**, because [`Ready`](Self::Ready) holds the bytes.
-#[derive(Clone, Debug, Default, PartialEq)]
-enum TextureSampleProbe {
-    /// Nothing has been asked, or the channel had no room.
-    #[default]
-    Unasked,
-    /// The setup frame is on the stream; no poll is out yet.
-    Requested,
-    /// A poll is on the stream and its answer has not arrived.
-    Waiting {
-        /// Sequence of the [`PollReadback`](crate::Command::PollReadback), which
-        /// the reply will name.
-        sequence: u64,
-    },
-    /// The last poll answered pending; the map has not resolved, so the next
-    /// frame polls again.
-    Pending,
-    /// The bytes are in.
-    Ready {
-        /// The bytes read back — the target's `Rgba8Unorm` texels, one block of
-        /// [`PROBE_TEXTURE_SAMPLE_BLOCK_BYTES`].
-        bytes: Vec<u8>,
-    },
-    /// The browser refused the readback, and said why.
-    ///
-    /// A settled state rather than a step, [`ClampProbe::Failed`]'s reasoning: a
-    /// readback is answered exactly once, so there is nothing left for a later
-    /// frame to poll for.
-    Failed {
-        /// What the browser or the replayer said, as
-        /// [`Reply::ReadbackFailed`] carried it.
-        reason: String,
-    },
-}
-
-impl TextureSampleProbe {
-    /// The sequence this is waiting on, or `None` if it is not waiting.
-    const fn sequence(&self) -> Option<u64> {
-        match self {
-            Self::Waiting { sequence } => Some(*sequence),
-            _ => None,
-        }
-    }
-
-    /// Take this probe's answer out of a drained frame's replies, if it is
-    /// there — [`FirstInstanceProbe::absorb`]'s logic, on this probe's sequence.
-    fn absorb(&mut self, replies: &[(u64, Reply)]) -> bool {
-        let Some(waiting) = self.sequence() else {
-            return false;
-        };
-        let Some((_, reply)) = replies.iter().find(|(sequence, _)| *sequence == waiting) else {
-            return false;
-        };
-        *self = match reply {
-            Reply::ReadbackReady { data, .. } => Self::Ready {
-                bytes: data.clone(),
-            },
-            Reply::ReadbackPending { .. } => Self::Pending,
-            Reply::ReadbackFailed { reason, .. } => Self::Failed {
-                reason: reason.clone(),
-            },
-            _ => Self::Pending,
-        };
-        true
-    }
-}
-
-/// One BC-decoding exercise's **readback** half, from the frame that set it up
-/// to the bytes that came back.
-///
-/// [`FirstInstanceProbe`]'s state machine on this probe's handle, down to the
-/// [`Unsupported`](Self::Unsupported) arm: the setup frame ends in the same
-/// `request_readback` and is answered by the same [`Reply::ReadbackReady`] /
-/// [`Reply::ReadbackPending`], and the one thing that can stop it before it
-/// starts is a device that withheld the feature its fixture needs.
-///
-/// **Not [`Eq`]**, because [`Ready`](Self::Ready) holds the bytes.
-#[derive(Clone, Debug, Default, PartialEq)]
-enum BcSampleProbe {
-    /// Nothing has been asked, or the channel had no room.
-    #[default]
-    Unasked,
-    /// The setup frame is on the stream; no poll is out yet.
-    Requested,
-    /// A poll is on the stream and its answer has not arrived.
-    Waiting {
-        /// Sequence of the [`PollReadback`](crate::Command::PollReadback), which
-        /// the reply will name.
-        sequence: u64,
-    },
-    /// The last poll answered pending; the map has not resolved, so the next
-    /// frame polls again.
-    Pending,
-    /// The bytes are in.
-    Ready {
-        /// The bytes read back — the target's `Rgba8Unorm` texels, one block of
-        /// [`PROBE_TEXTURE_SAMPLE_BLOCK_BYTES`].
-        bytes: Vec<u8>,
-    },
-    /// The device opened without [`Features::TEXTURE_COMPRESSION_BC`], so
-    /// nothing was encoded and nothing will be: WebGPU refuses a
-    /// `bc1-rgba-unorm` texture outright on such a device, and a frame that
-    /// quietly fell back to an uncompressed source would read back four correct
-    /// quadrants while proving only what group AJ already proves.
-    Unsupported,
-    /// The browser refused the readback, and said why.
-    ///
-    /// A settled state rather than a step, [`ClampProbe::Failed`]'s reasoning: a
-    /// readback is answered exactly once, so there is nothing left for a later
-    /// frame to poll for.
-    Failed {
-        /// What the browser or the replayer said, as
-        /// [`Reply::ReadbackFailed`] carried it.
-        reason: String,
-    },
-}
-
-impl BcSampleProbe {
-    /// The sequence this is waiting on, or `None` if it is not waiting.
-    const fn sequence(&self) -> Option<u64> {
-        match self {
-            Self::Waiting { sequence } => Some(*sequence),
-            _ => None,
-        }
-    }
-
-    /// Take this probe's answer out of a drained frame's replies, if it is
-    /// there — [`FirstInstanceProbe::absorb`]'s logic, on this probe's sequence.
-    fn absorb(&mut self, replies: &[(u64, Reply)]) -> bool {
-        let Some(waiting) = self.sequence() else {
-            return false;
-        };
-        let Some((_, reply)) = replies.iter().find(|(sequence, _)| *sequence == waiting) else {
-            return false;
-        };
-        *self = match reply {
-            Reply::ReadbackReady { data, .. } => Self::Ready {
-                bytes: data.clone(),
-            },
-            Reply::ReadbackPending { .. } => Self::Pending,
-            Reply::ReadbackFailed { reason, .. } => Self::Failed {
-                reason: reason.clone(),
-            },
-            _ => Self::Pending,
-        };
-        true
     }
 }
 
@@ -8816,115 +7660,30 @@ struct Probe {
     /// Why the capability query answered nothing, or a decode error. Its own
     /// string for [`reason`](Self::reason)'s reason.
     caps_reason: String,
-    readback: ReadbackProbe,
-    /// Why the readback probe stopped: the browser's own words under
-    /// [`READBACK_FAILED`], or the [`DecodeError`](crate::DecodeError) the drain
-    /// hit under [`READBACK_UNDECODABLE`]. Its own string for
-    /// [`reason`](Self::reason)'s reason.
-    readback_reason: String,
-    draw: DrawProbe,
-    /// Why the draw probe stopped: the browser's own words under
-    /// [`DRAW_FAILED`], or the [`DecodeError`](crate::DecodeError) the drain
-    /// hit under [`DRAW_UNDECODABLE`]. Its own string for
-    /// [`reason`](Self::reason)'s reason.
-    draw_reason: String,
-    compute: ComputeProbe,
-    /// Why the dispatch probe stopped: the browser's own words under
-    /// [`COMPUTE_FAILED`], or the [`DecodeError`](crate::DecodeError) the drain
-    /// hit under [`COMPUTE_UNDECODABLE`]. Its own string for
-    /// [`reason`](Self::reason)'s reason.
-    compute_reason: String,
-    dispatch_indirect: DispatchIndirectProbe,
-    /// Why the indirect dispatch probe stopped: the browser's own words under
-    /// [`DISPATCH_INDIRECT_FAILED`], or the [`DecodeError`](crate::DecodeError)
-    /// the drain hit under [`DISPATCH_INDIRECT_UNDECODABLE`]. Its own string for
-    /// [`reason`](Self::reason)'s reason.
-    dispatch_indirect_reason: String,
-    copychain: CopyChainProbe,
-    /// Why the copy chain probe stopped: the browser's own words under
-    /// [`COPYCHAIN_FAILED`], or the [`DecodeError`](crate::DecodeError) the drain
-    /// hit under [`COPYCHAIN_UNDECODABLE`]. Its own string for
-    /// [`reason`](Self::reason)'s reason.
-    copychain_reason: String,
-    fill: FillProbe,
-    /// Why the fill probe stopped: the browser's own words under
-    /// [`FILL_FAILED`], or the [`DecodeError`](crate::DecodeError) the drain
-    /// hit under [`FILL_UNDECODABLE`]. Its own string for
-    /// [`reason`](Self::reason)'s reason.
-    fill_reason: String,
-    present: PresentProbe,
-    /// Why the present probe stopped: the browser's own words under
-    /// [`PRESENT_FAILED`], or the [`DecodeError`](crate::DecodeError) the drain
-    /// hit under [`PRESENT_UNDECODABLE`]. Its own string for
-    /// [`reason`](Self::reason)'s reason.
-    present_reason: String,
-    reconfig: ReconfigProbe,
-    /// Why the reconfigure probe stopped: the browser's own words under
-    /// [`RECONFIG_FAILED`], or the [`DecodeError`](crate::DecodeError) the drain
-    /// hit under [`RECONFIG_UNDECODABLE`]. Its own string for
-    /// [`reason`](Self::reason)'s reason.
-    reconfig_reason: String,
-    indirect: IndirectProbe,
-    /// Why the indirect draw probe stopped: the browser's own words under
-    /// [`INDIRECT_FAILED`], or the [`DecodeError`](crate::DecodeError) the drain
-    /// hit under [`INDIRECT_UNDECODABLE`]. Its own string for
-    /// [`reason`](Self::reason)'s reason.
-    indirect_reason: String,
-    depth: DepthProbe,
-    /// Why the depth probe stopped: the browser's own words under
-    /// [`DEPTH_FAILED`], or the [`DecodeError`](crate::DecodeError) the drain
-    /// hit under [`DEPTH_UNDECODABLE`]. Its own string for
-    /// [`reason`](Self::reason)'s reason.
-    depth_reason: String,
-    stencil: StencilProbe,
-    /// Why the stencil probe stopped: the browser's own words under
-    /// [`STENCIL_FAILED`], or the [`DecodeError`](crate::DecodeError) the drain
-    /// hit under [`STENCIL_UNDECODABLE`]. Its own string for
-    /// [`reason`](Self::reason)'s reason.
-    stencil_reason: String,
-    msaa: MsaaProbe,
-    /// Why the MSAA probe stopped: the browser's own words under
-    /// [`MSAA_FAILED`], or the [`DecodeError`](crate::DecodeError) the drain
-    /// hit under [`MSAA_UNDECODABLE`]. Its own string for
-    /// [`reason`](Self::reason)'s reason.
-    msaa_reason: String,
-    occlusion: OcclusionProbe,
-    /// Why the occlusion probe stopped: the browser's own words under
-    /// [`OCCLUSION_FAILED`], or the [`DecodeError`](crate::DecodeError) the drain
-    /// hit under [`OCCLUSION_UNDECODABLE`]. Its own string for
-    /// [`reason`](Self::reason)'s reason.
-    occlusion_reason: String,
+    readback: ReadbackState,
+    draw: ReadbackState,
+    compute: ReadbackState,
+    dispatch_indirect: ReadbackState,
+    copychain: ReadbackState,
+    fill: ReadbackState,
+    present: ReadbackState,
+    reconfig: ReadbackState,
+    indirect: ReadbackState,
+    depth: ReadbackState,
+    stencil: ReadbackState,
+    msaa: GatedReadbackState,
+    occlusion: ReadbackState,
     /// The direct-read half of the same exercise — see [`OcclusionValuesProbe`].
     /// It has no reason of its own: a decode error is one channel's, and
-    /// [`occlusion_reason`](Self::occlusion_reason) is where it is reported.
+    /// [`occlusion`](Self::occlusion) is where it is reported.
     occlusion_values: OcclusionValuesProbe,
     /// A pass's two timestamps — see [`TimestampProbe`]. No reason of its own,
     /// for [`occlusion_values`](Self::occlusion_values)'s reason.
     timestamp: TimestampProbe,
-    clamp: ClampProbe,
-    /// Why the depth-clamp probe stopped: the browser's own words under
-    /// [`CLAMP_FAILED`], or the [`DecodeError`](crate::DecodeError) the drain
-    /// hit under [`CLAMP_UNDECODABLE`]. Its own string for
-    /// [`reason`](Self::reason)'s reason.
-    clamp_reason: String,
-    first_instance: FirstInstanceProbe,
-    /// Why the first-instance probe stopped: the browser's own words under
-    /// [`FIRST_INSTANCE_FAILED`], or the [`DecodeError`](crate::DecodeError) the
-    /// drain hit under [`FIRST_INSTANCE_UNDECODABLE`]. Its own string for
-    /// [`reason`](Self::reason)'s reason.
-    first_instance_reason: String,
-    texture_sample: TextureSampleProbe,
-    /// Why the texture-sampling probe stopped: the browser's own words under
-    /// [`TEXTURE_SAMPLE_FAILED`], or the [`DecodeError`](crate::DecodeError) the
-    /// drain hit under [`TEXTURE_SAMPLE_UNDECODABLE`]. Its own string for
-    /// [`reason`](Self::reason)'s reason.
-    texture_sample_reason: String,
-    bc_sample: BcSampleProbe,
-    /// Why the BC probe stopped: the browser's own words under
-    /// [`BC_SAMPLE_FAILED`], or the [`DecodeError`](crate::DecodeError) the
-    /// drain hit under [`BC_SAMPLE_UNDECODABLE`]. Its own string for
-    /// [`reason`](Self::reason)'s reason.
-    bc_sample_reason: String,
+    clamp: GatedReadbackState,
+    first_instance: GatedReadbackState,
+    texture_sample: ReadbackState,
+    bc_sample: GatedReadbackState,
     /// A run of timed passes — see [`PassSpanProbe`]. No reason of its own, for
     /// [`occlusion_values`](Self::occlusion_values)'s reason.
     pass_span: PassSpanProbe,
@@ -8943,42 +7702,25 @@ impl Probe {
             reason: String::new(),
             caps: SurfaceCapsProbe::Unasked,
             caps_reason: String::new(),
-            readback: ReadbackProbe::Unasked,
-            readback_reason: String::new(),
-            draw: DrawProbe::Unasked,
-            draw_reason: String::new(),
-            compute: ComputeProbe::Unasked,
-            compute_reason: String::new(),
-            dispatch_indirect: DispatchIndirectProbe::Unasked,
-            dispatch_indirect_reason: String::new(),
-            copychain: CopyChainProbe::Unasked,
-            copychain_reason: String::new(),
-            fill: FillProbe::Unasked,
-            fill_reason: String::new(),
-            present: PresentProbe::Unasked,
-            present_reason: String::new(),
-            reconfig: ReconfigProbe::Unasked,
-            reconfig_reason: String::new(),
-            indirect: IndirectProbe::Unasked,
-            indirect_reason: String::new(),
-            depth: DepthProbe::Unasked,
-            depth_reason: String::new(),
-            stencil: StencilProbe::Unasked,
-            stencil_reason: String::new(),
-            msaa: MsaaProbe::Unasked,
-            msaa_reason: String::new(),
-            occlusion: OcclusionProbe::Unasked,
-            occlusion_reason: String::new(),
+            readback: ReadbackState::Unasked,
+            draw: ReadbackState::Unasked,
+            compute: ReadbackState::Unasked,
+            dispatch_indirect: ReadbackState::Unasked,
+            copychain: ReadbackState::Unasked,
+            fill: ReadbackState::Unasked,
+            present: ReadbackState::Unasked,
+            reconfig: ReadbackState::Unasked,
+            indirect: ReadbackState::Unasked,
+            depth: ReadbackState::Unasked,
+            stencil: ReadbackState::Unasked,
+            msaa: GatedReadbackState::Active(ReadbackState::Unasked),
+            occlusion: ReadbackState::Unasked,
             occlusion_values: OcclusionValuesProbe::Unasked,
             timestamp: TimestampProbe::Unasked,
-            clamp: ClampProbe::Unasked,
-            clamp_reason: String::new(),
-            first_instance: FirstInstanceProbe::Unasked,
-            first_instance_reason: String::new(),
-            texture_sample: TextureSampleProbe::Unasked,
-            texture_sample_reason: String::new(),
-            bc_sample: BcSampleProbe::Unasked,
-            bc_sample_reason: String::new(),
+            clamp: GatedReadbackState::Active(ReadbackState::Unasked),
+            first_instance: GatedReadbackState::Active(ReadbackState::Unasked),
+            texture_sample: ReadbackState::Unasked,
+            bc_sample: GatedReadbackState::Active(ReadbackState::Unasked),
             pass_span: PassSpanProbe::Unasked,
             parity: ParityReport::new(),
         }
@@ -9578,8 +8320,7 @@ impl Probe {
             })
             .is_some();
         if encoded {
-            self.readback = ReadbackProbe::Requested;
-            self.readback_reason.clear();
+            self.readback = ReadbackState::Requested;
         }
         encoded
     }
@@ -9592,19 +8333,16 @@ impl Probe {
     /// register a second sequence, and the first reply — naming a sequence
     /// nothing waits on any more — would turn the whole frame's reply buffer into
     /// a [`DecodeError::UnexpectedSequence`](crate::DecodeError::UnexpectedSequence).
-    /// So it encodes only from [`Requested`](ReadbackProbe::Requested) or
-    /// [`Pending`](ReadbackProbe::Pending), and is a no-op while
-    /// [`Waiting`](ReadbackProbe::Waiting) or [`Ready`](ReadbackProbe::Ready).
+    /// So it encodes only from [`Requested`](ReadbackState::Requested) or
+    /// [`Pending`](ReadbackState::Pending), and is a no-op while
+    /// [`Waiting`](ReadbackState::Waiting) or [`Ready`](ReadbackState::Ready).
     ///
     /// Answered by a [`Reply::ReadbackReady`] or
     /// [`Reply::ReadbackPending`], so it goes
     /// through [`encode_awaited`](StreamChannel::encode_awaited) — the reply
     /// names the sequence it returns.
     fn poll_readback(&mut self) -> bool {
-        if !matches!(
-            self.readback,
-            ReadbackProbe::Requested | ReadbackProbe::Pending
-        ) {
+        if !self.readback.can_poll() {
             return false;
         }
         let Some(channel) = self.channel() else {
@@ -9614,35 +8352,32 @@ impl Probe {
         else {
             return false;
         };
-        self.readback = ReadbackProbe::Waiting { sequence };
+        self.readback = ReadbackState::Waiting { sequence };
         true
     }
 
     /// Drain, absorb, and report where the readback has got to.
     fn readback_state(&mut self) -> u32 {
         if let Some(error) = self.drain() {
-            self.readback_reason = error.to_string();
+            self.readback = ReadbackState::Undecodable {
+                reason: error.to_string(),
+            };
             return READBACK_UNDECODABLE;
         }
         match &self.readback {
-            ReadbackProbe::Unasked => READBACK_UNASKED,
-            ReadbackProbe::Requested => READBACK_REQUESTED,
-            ReadbackProbe::Waiting { .. } => READBACK_WAITING,
-            ReadbackProbe::Pending => READBACK_PENDING,
-            ReadbackProbe::Ready { .. } => READBACK_READY,
-            ReadbackProbe::Failed { reason } => {
-                self.readback_reason.clone_from(reason);
-                READBACK_FAILED
-            }
+            ReadbackState::Unasked => READBACK_UNASKED,
+            ReadbackState::Requested => READBACK_REQUESTED,
+            ReadbackState::Waiting { .. } => READBACK_WAITING,
+            ReadbackState::Pending => READBACK_PENDING,
+            ReadbackState::Ready { .. } => READBACK_READY,
+            ReadbackState::Failed { .. } => READBACK_FAILED,
+            ReadbackState::Undecodable { .. } => READBACK_UNDECODABLE,
         }
     }
 
     /// The bytes the readback came back with, or an empty slice if it has not.
     fn readback_bytes(&self) -> &[u8] {
-        match &self.readback {
-            ReadbackProbe::Ready { bytes } => bytes,
-            _ => &[],
-        }
+        self.readback.bytes()
     }
 
     /// Encode the draw setup frame: a red-triangle pipeline, a pass that clears
@@ -9718,8 +8453,7 @@ impl Probe {
             })
             .is_some();
         if encoded {
-            self.draw = DrawProbe::Requested;
-            self.draw_reason.clear();
+            self.draw = ReadbackState::Requested;
         }
         encoded
     }
@@ -9729,7 +8463,7 @@ impl Probe {
     /// ready — [`poll_readback`](Self::poll_readback)'s protocol on the draw's
     /// handle.
     fn poll_draw(&mut self) -> bool {
-        if !matches!(self.draw, DrawProbe::Requested | DrawProbe::Pending) {
+        if !self.draw.can_poll() {
             return false;
         }
         let Some(channel) = self.channel() else {
@@ -9740,36 +8474,33 @@ impl Probe {
         else {
             return false;
         };
-        self.draw = DrawProbe::Waiting { sequence };
+        self.draw = ReadbackState::Waiting { sequence };
         true
     }
 
     /// Drain, absorb, and report where the draw readback has got to.
     fn draw_state(&mut self) -> u32 {
         if let Some(error) = self.drain() {
-            self.draw_reason = error.to_string();
+            self.draw = ReadbackState::Undecodable {
+                reason: error.to_string(),
+            };
             return DRAW_UNDECODABLE;
         }
         match &self.draw {
-            DrawProbe::Unasked => DRAW_UNASKED,
-            DrawProbe::Requested => DRAW_REQUESTED,
-            DrawProbe::Waiting { .. } => DRAW_WAITING,
-            DrawProbe::Pending => DRAW_PENDING,
-            DrawProbe::Ready { .. } => DRAW_READY,
-            DrawProbe::Failed { reason } => {
-                self.draw_reason.clone_from(reason);
-                DRAW_FAILED
-            }
+            ReadbackState::Unasked => DRAW_UNASKED,
+            ReadbackState::Requested => DRAW_REQUESTED,
+            ReadbackState::Waiting { .. } => DRAW_WAITING,
+            ReadbackState::Pending => DRAW_PENDING,
+            ReadbackState::Ready { .. } => DRAW_READY,
+            ReadbackState::Failed { .. } => DRAW_FAILED,
+            ReadbackState::Undecodable { .. } => DRAW_UNDECODABLE,
         }
     }
 
     /// The bytes the draw readback came back with, or an empty slice if it has
     /// not.
     fn draw_bytes(&self) -> &[u8] {
-        match &self.draw {
-            DrawProbe::Ready { bytes } => bytes,
-            _ => &[],
-        }
+        self.draw.bytes()
     }
 
     /// Encode the present setup frame: a surface on the page's canvas, a
@@ -9857,8 +8588,7 @@ impl Probe {
             })
             .is_some();
         if encoded {
-            self.present = PresentProbe::Requested;
-            self.present_reason.clear();
+            self.present = ReadbackState::Requested;
         }
         encoded
     }
@@ -9868,10 +8598,7 @@ impl Probe {
     /// ready — [`poll_readback`](Self::poll_readback)'s protocol on the present's
     /// handle.
     fn poll_present(&mut self) -> bool {
-        if !matches!(
-            self.present,
-            PresentProbe::Requested | PresentProbe::Pending
-        ) {
+        if !self.present.can_poll() {
             return false;
         }
         let Some(channel) = self.channel() else {
@@ -9882,36 +8609,33 @@ impl Probe {
         else {
             return false;
         };
-        self.present = PresentProbe::Waiting { sequence };
+        self.present = ReadbackState::Waiting { sequence };
         true
     }
 
     /// Drain, absorb, and report where the present readback has got to.
     fn present_state(&mut self) -> u32 {
         if let Some(error) = self.drain() {
-            self.present_reason = error.to_string();
+            self.present = ReadbackState::Undecodable {
+                reason: error.to_string(),
+            };
             return PRESENT_UNDECODABLE;
         }
         match &self.present {
-            PresentProbe::Unasked => PRESENT_UNASKED,
-            PresentProbe::Requested => PRESENT_REQUESTED,
-            PresentProbe::Waiting { .. } => PRESENT_WAITING,
-            PresentProbe::Pending => PRESENT_PENDING,
-            PresentProbe::Ready { .. } => PRESENT_READY,
-            PresentProbe::Failed { reason } => {
-                self.present_reason.clone_from(reason);
-                PRESENT_FAILED
-            }
+            ReadbackState::Unasked => PRESENT_UNASKED,
+            ReadbackState::Requested => PRESENT_REQUESTED,
+            ReadbackState::Waiting { .. } => PRESENT_WAITING,
+            ReadbackState::Pending => PRESENT_PENDING,
+            ReadbackState::Ready { .. } => PRESENT_READY,
+            ReadbackState::Failed { .. } => PRESENT_FAILED,
+            ReadbackState::Undecodable { .. } => PRESENT_UNDECODABLE,
         }
     }
 
     /// The bytes the present readback came back with, or an empty slice if it has
     /// not.
     fn present_bytes(&self) -> &[u8] {
-        match &self.present {
-            PresentProbe::Ready { bytes } => bytes,
-            _ => &[],
-        }
+        self.present.bytes()
     }
 
     /// Encode the reconfigure setup frame: [`request_present`](Self::request_present)'s
@@ -9999,8 +8723,7 @@ impl Probe {
             })
             .is_some();
         if encoded {
-            self.reconfig = ReconfigProbe::Requested;
-            self.reconfig_reason.clear();
+            self.reconfig = ReadbackState::Requested;
         }
         encoded
     }
@@ -10010,10 +8733,7 @@ impl Probe {
     /// or ready — [`poll_present`](Self::poll_present)'s protocol on the
     /// reconfigure's handle.
     fn poll_reconfigure(&mut self) -> bool {
-        if !matches!(
-            self.reconfig,
-            ReconfigProbe::Requested | ReconfigProbe::Pending
-        ) {
+        if !self.reconfig.can_poll() {
             return false;
         }
         let Some(channel) = self.channel() else {
@@ -10024,36 +8744,33 @@ impl Probe {
         else {
             return false;
         };
-        self.reconfig = ReconfigProbe::Waiting { sequence };
+        self.reconfig = ReadbackState::Waiting { sequence };
         true
     }
 
     /// Drain, absorb, and report where the reconfigure readback has got to.
     fn reconfigure_state(&mut self) -> u32 {
         if let Some(error) = self.drain() {
-            self.reconfig_reason = error.to_string();
+            self.reconfig = ReadbackState::Undecodable {
+                reason: error.to_string(),
+            };
             return RECONFIG_UNDECODABLE;
         }
         match &self.reconfig {
-            ReconfigProbe::Unasked => RECONFIG_UNASKED,
-            ReconfigProbe::Requested => RECONFIG_REQUESTED,
-            ReconfigProbe::Waiting { .. } => RECONFIG_WAITING,
-            ReconfigProbe::Pending => RECONFIG_PENDING,
-            ReconfigProbe::Ready { .. } => RECONFIG_READY,
-            ReconfigProbe::Failed { reason } => {
-                self.reconfig_reason.clone_from(reason);
-                RECONFIG_FAILED
-            }
+            ReadbackState::Unasked => RECONFIG_UNASKED,
+            ReadbackState::Requested => RECONFIG_REQUESTED,
+            ReadbackState::Waiting { .. } => RECONFIG_WAITING,
+            ReadbackState::Pending => RECONFIG_PENDING,
+            ReadbackState::Ready { .. } => RECONFIG_READY,
+            ReadbackState::Failed { .. } => RECONFIG_FAILED,
+            ReadbackState::Undecodable { .. } => RECONFIG_UNDECODABLE,
         }
     }
 
     /// The bytes the reconfigure readback came back with, or an empty slice if it
     /// has not.
     fn reconfigure_bytes(&self) -> &[u8] {
-        match &self.reconfig {
-            ReconfigProbe::Ready { bytes } => bytes,
-            _ => &[],
-        }
+        self.reconfig.bytes()
     }
 
     /// Encode the indirect-draw setup frame: [`request_draw`](Self::request_draw)'s
@@ -10169,8 +8886,7 @@ impl Probe {
             })
             .is_some();
         if encoded {
-            self.indirect = IndirectProbe::Requested;
-            self.indirect_reason.clear();
+            self.indirect = ReadbackState::Requested;
         }
         encoded
     }
@@ -10179,10 +8895,7 @@ impl Probe {
     /// indirect draw's readback and register its wait, unless it is already waiting
     /// or ready — [`poll_draw`](Self::poll_draw)'s protocol on the indirect handle.
     fn poll_indirect(&mut self) -> bool {
-        if !matches!(
-            self.indirect,
-            IndirectProbe::Requested | IndirectProbe::Pending
-        ) {
+        if !self.indirect.can_poll() {
             return false;
         }
         let Some(channel) = self.channel() else {
@@ -10193,36 +8906,33 @@ impl Probe {
         else {
             return false;
         };
-        self.indirect = IndirectProbe::Waiting { sequence };
+        self.indirect = ReadbackState::Waiting { sequence };
         true
     }
 
     /// Drain, absorb, and report where the indirect-draw readback has got to.
     fn indirect_state(&mut self) -> u32 {
         if let Some(error) = self.drain() {
-            self.indirect_reason = error.to_string();
+            self.indirect = ReadbackState::Undecodable {
+                reason: error.to_string(),
+            };
             return INDIRECT_UNDECODABLE;
         }
         match &self.indirect {
-            IndirectProbe::Unasked => INDIRECT_UNASKED,
-            IndirectProbe::Requested => INDIRECT_REQUESTED,
-            IndirectProbe::Waiting { .. } => INDIRECT_WAITING,
-            IndirectProbe::Pending => INDIRECT_PENDING,
-            IndirectProbe::Ready { .. } => INDIRECT_READY,
-            IndirectProbe::Failed { reason } => {
-                self.indirect_reason.clone_from(reason);
-                INDIRECT_FAILED
-            }
+            ReadbackState::Unasked => INDIRECT_UNASKED,
+            ReadbackState::Requested => INDIRECT_REQUESTED,
+            ReadbackState::Waiting { .. } => INDIRECT_WAITING,
+            ReadbackState::Pending => INDIRECT_PENDING,
+            ReadbackState::Ready { .. } => INDIRECT_READY,
+            ReadbackState::Failed { .. } => INDIRECT_FAILED,
+            ReadbackState::Undecodable { .. } => INDIRECT_UNDECODABLE,
         }
     }
 
     /// The bytes the indirect-draw readback came back with, or an empty slice if it
     /// has not.
     fn indirect_bytes(&self) -> &[u8] {
-        match &self.indirect {
-            IndirectProbe::Ready { bytes } => bytes,
-            _ => &[],
-        }
+        self.indirect.bytes()
     }
 
     /// Encode the depth setup frame: a `depth32float` atlas and a view of it, a
@@ -10278,8 +8988,7 @@ impl Probe {
             })
             .is_some();
         if encoded {
-            self.depth = DepthProbe::Requested;
-            self.depth_reason.clear();
+            self.depth = ReadbackState::Requested;
         }
         encoded
     }
@@ -10288,7 +8997,7 @@ impl Probe {
     /// depth readback and register its wait, unless it is already waiting or
     /// ready — [`poll_draw`](Self::poll_draw)'s protocol on the depth handle.
     fn poll_depth(&mut self) -> bool {
-        if !matches!(self.depth, DepthProbe::Requested | DepthProbe::Pending) {
+        if !self.depth.can_poll() {
             return false;
         }
         let Some(channel) = self.channel() else {
@@ -10299,36 +9008,33 @@ impl Probe {
         else {
             return false;
         };
-        self.depth = DepthProbe::Waiting { sequence };
+        self.depth = ReadbackState::Waiting { sequence };
         true
     }
 
     /// Drain, absorb, and report where the depth readback has got to.
     fn depth_state(&mut self) -> u32 {
         if let Some(error) = self.drain() {
-            self.depth_reason = error.to_string();
+            self.depth = ReadbackState::Undecodable {
+                reason: error.to_string(),
+            };
             return DEPTH_UNDECODABLE;
         }
         match &self.depth {
-            DepthProbe::Unasked => DEPTH_UNASKED,
-            DepthProbe::Requested => DEPTH_REQUESTED,
-            DepthProbe::Waiting { .. } => DEPTH_WAITING,
-            DepthProbe::Pending => DEPTH_PENDING,
-            DepthProbe::Ready { .. } => DEPTH_READY,
-            DepthProbe::Failed { reason } => {
-                self.depth_reason.clone_from(reason);
-                DEPTH_FAILED
-            }
+            ReadbackState::Unasked => DEPTH_UNASKED,
+            ReadbackState::Requested => DEPTH_REQUESTED,
+            ReadbackState::Waiting { .. } => DEPTH_WAITING,
+            ReadbackState::Pending => DEPTH_PENDING,
+            ReadbackState::Ready { .. } => DEPTH_READY,
+            ReadbackState::Failed { .. } => DEPTH_FAILED,
+            ReadbackState::Undecodable { .. } => DEPTH_UNDECODABLE,
         }
     }
 
     /// The bytes the depth readback came back with, or an empty slice if it has
     /// not.
     fn depth_bytes(&self) -> &[u8] {
-        match &self.depth {
-            DepthProbe::Ready { bytes } => bytes,
-            _ => &[],
-        }
+        self.depth.bytes()
     }
 
     /// Encode the stencil setup frame: a colour target and a
@@ -10411,8 +9117,7 @@ impl Probe {
             })
             .is_some();
         if encoded {
-            self.stencil = StencilProbe::Requested;
-            self.stencil_reason.clear();
+            self.stencil = ReadbackState::Requested;
         }
         encoded
     }
@@ -10421,10 +9126,7 @@ impl Probe {
     /// stencil readback and register its wait, unless it is already waiting or
     /// ready — [`poll_draw`](Self::poll_draw)'s protocol on the stencil handle.
     fn poll_stencil(&mut self) -> bool {
-        if !matches!(
-            self.stencil,
-            StencilProbe::Requested | StencilProbe::Pending
-        ) {
+        if !self.stencil.can_poll() {
             return false;
         }
         let Some(channel) = self.channel() else {
@@ -10435,36 +9137,33 @@ impl Probe {
         else {
             return false;
         };
-        self.stencil = StencilProbe::Waiting { sequence };
+        self.stencil = ReadbackState::Waiting { sequence };
         true
     }
 
     /// Drain, absorb, and report where the stencil readback has got to.
     fn stencil_state(&mut self) -> u32 {
         if let Some(error) = self.drain() {
-            self.stencil_reason = error.to_string();
+            self.stencil = ReadbackState::Undecodable {
+                reason: error.to_string(),
+            };
             return STENCIL_UNDECODABLE;
         }
         match &self.stencil {
-            StencilProbe::Unasked => STENCIL_UNASKED,
-            StencilProbe::Requested => STENCIL_REQUESTED,
-            StencilProbe::Waiting { .. } => STENCIL_WAITING,
-            StencilProbe::Pending => STENCIL_PENDING,
-            StencilProbe::Ready { .. } => STENCIL_READY,
-            StencilProbe::Failed { reason } => {
-                self.stencil_reason.clone_from(reason);
-                STENCIL_FAILED
-            }
+            ReadbackState::Unasked => STENCIL_UNASKED,
+            ReadbackState::Requested => STENCIL_REQUESTED,
+            ReadbackState::Waiting { .. } => STENCIL_WAITING,
+            ReadbackState::Pending => STENCIL_PENDING,
+            ReadbackState::Ready { .. } => STENCIL_READY,
+            ReadbackState::Failed { .. } => STENCIL_FAILED,
+            ReadbackState::Undecodable { .. } => STENCIL_UNDECODABLE,
         }
     }
 
     /// The bytes the stencil readback came back with, or an empty slice if it
     /// has not.
     fn stencil_bytes(&self) -> &[u8] {
-        match &self.stencil {
-            StencilProbe::Ready { bytes } => bytes,
-            _ => &[],
-        }
+        self.stencil.bytes()
     }
 
     /// What the opened device reported as its
@@ -10505,8 +9204,7 @@ impl Probe {
             return false;
         };
         if caps.limits.max_sample_count < PROBE_MSAA_SAMPLES {
-            self.msaa = MsaaProbe::Unsupported;
-            self.msaa_reason.clear();
+            self.msaa = GatedReadbackState::Unsupported;
             return false;
         }
         let Some(channel) = self.channel() else {
@@ -10557,8 +9255,7 @@ impl Probe {
             })
             .is_some();
         if encoded {
-            self.msaa = MsaaProbe::Requested;
-            self.msaa_reason.clear();
+            self.msaa = GatedReadbackState::Active(ReadbackState::Requested);
         }
         encoded
     }
@@ -10568,7 +9265,7 @@ impl Probe {
     /// or unsupported — [`poll_draw`](Self::poll_draw)'s protocol on the MSAA
     /// handle.
     fn poll_msaa(&mut self) -> bool {
-        if !matches!(self.msaa, MsaaProbe::Requested | MsaaProbe::Pending) {
+        if !self.msaa.can_poll() {
             return false;
         }
         let Some(channel) = self.channel() else {
@@ -10579,37 +9276,34 @@ impl Probe {
         else {
             return false;
         };
-        self.msaa = MsaaProbe::Waiting { sequence };
+        self.msaa = GatedReadbackState::Active(ReadbackState::Waiting { sequence });
         true
     }
 
     /// Drain, absorb, and report where the MSAA readback has got to.
     fn msaa_state(&mut self) -> u32 {
         if let Some(error) = self.drain() {
-            self.msaa_reason = error.to_string();
+            self.msaa = GatedReadbackState::Active(ReadbackState::Undecodable {
+                reason: error.to_string(),
+            });
             return MSAA_UNDECODABLE;
         }
         match &self.msaa {
-            MsaaProbe::Unasked => MSAA_UNASKED,
-            MsaaProbe::Requested => MSAA_REQUESTED,
-            MsaaProbe::Waiting { .. } => MSAA_WAITING,
-            MsaaProbe::Pending => MSAA_PENDING,
-            MsaaProbe::Ready { .. } => MSAA_READY,
-            MsaaProbe::Failed { reason } => {
-                self.msaa_reason.clone_from(reason);
-                MSAA_FAILED
-            }
-            MsaaProbe::Unsupported => MSAA_UNSUPPORTED,
+            GatedReadbackState::Active(ReadbackState::Unasked) => MSAA_UNASKED,
+            GatedReadbackState::Active(ReadbackState::Requested) => MSAA_REQUESTED,
+            GatedReadbackState::Active(ReadbackState::Waiting { .. }) => MSAA_WAITING,
+            GatedReadbackState::Active(ReadbackState::Pending) => MSAA_PENDING,
+            GatedReadbackState::Active(ReadbackState::Ready { .. }) => MSAA_READY,
+            GatedReadbackState::Active(ReadbackState::Failed { .. }) => MSAA_FAILED,
+            GatedReadbackState::Active(ReadbackState::Undecodable { .. }) => MSAA_UNDECODABLE,
+            GatedReadbackState::Unsupported => MSAA_UNSUPPORTED,
         }
     }
 
     /// The bytes the MSAA readback came back with, or an empty slice if it has
     /// not.
     fn msaa_bytes(&self) -> &[u8] {
-        match &self.msaa {
-            MsaaProbe::Ready { bytes } => bytes,
-            _ => &[],
-        }
+        self.msaa.bytes()
     }
 
     /// Encode the occlusion setup frame: an occlusion query set, a resolve
@@ -10683,8 +9377,7 @@ impl Probe {
         if !encoded {
             return false;
         }
-        self.occlusion = OcclusionProbe::Requested;
-        self.occlusion_reason.clear();
+        self.occlusion = ReadbackState::Requested;
         // The direct read is *awaited* where everything above is fire-and-forget,
         // so it goes through `encode_awaited`: a `Reply::QueryResults` naming a
         // sequence nobody registered is refused for the whole buffer.
@@ -10706,10 +9399,7 @@ impl Probe {
     /// The direct read is not polled: the replayer answers it when its own map
     /// settles, so there is nothing to ask again. See [`OcclusionValuesProbe`].
     fn poll_occlusion(&mut self) -> bool {
-        if !matches!(
-            self.occlusion,
-            OcclusionProbe::Requested | OcclusionProbe::Pending
-        ) {
+        if !self.occlusion.can_poll() {
             return false;
         }
         let Some(channel) = self.channel() else {
@@ -10720,36 +9410,33 @@ impl Probe {
         else {
             return false;
         };
-        self.occlusion = OcclusionProbe::Waiting { sequence };
+        self.occlusion = ReadbackState::Waiting { sequence };
         true
     }
 
     /// Drain, absorb, and report where the occlusion readback has got to.
     fn occlusion_state(&mut self) -> u32 {
         if let Some(error) = self.drain() {
-            self.occlusion_reason = error.to_string();
+            self.occlusion = ReadbackState::Undecodable {
+                reason: error.to_string(),
+            };
             return OCCLUSION_UNDECODABLE;
         }
         match &self.occlusion {
-            OcclusionProbe::Unasked => OCCLUSION_UNASKED,
-            OcclusionProbe::Requested => OCCLUSION_REQUESTED,
-            OcclusionProbe::Waiting { .. } => OCCLUSION_WAITING,
-            OcclusionProbe::Pending => OCCLUSION_PENDING,
-            OcclusionProbe::Ready { .. } => OCCLUSION_READY,
-            OcclusionProbe::Failed { reason } => {
-                self.occlusion_reason.clone_from(reason);
-                OCCLUSION_FAILED
-            }
+            ReadbackState::Unasked => OCCLUSION_UNASKED,
+            ReadbackState::Requested => OCCLUSION_REQUESTED,
+            ReadbackState::Waiting { .. } => OCCLUSION_WAITING,
+            ReadbackState::Pending => OCCLUSION_PENDING,
+            ReadbackState::Ready { .. } => OCCLUSION_READY,
+            ReadbackState::Failed { .. } => OCCLUSION_FAILED,
+            ReadbackState::Undecodable { .. } => OCCLUSION_UNDECODABLE,
         }
     }
 
     /// The bytes the occlusion readback came back with, or an empty slice if it
     /// has not.
     fn occlusion_bytes(&self) -> &[u8] {
-        match &self.occlusion {
-            OcclusionProbe::Ready { bytes } => bytes,
-            _ => &[],
-        }
+        self.occlusion.bytes()
     }
 
     /// Drain, absorb, and report where the direct read has got to.
@@ -10900,8 +9587,7 @@ impl Probe {
             return false;
         }
         if !self.clamp_supported() {
-            self.clamp = ClampProbe::Unsupported;
-            self.clamp_reason.clear();
+            self.clamp = GatedReadbackState::Unsupported;
             return false;
         }
         let Some(channel) = self.channel() else {
@@ -10986,8 +9672,7 @@ impl Probe {
             })
             .is_some();
         if encoded {
-            self.clamp = ClampProbe::Requested;
-            self.clamp_reason.clear();
+            self.clamp = GatedReadbackState::Active(ReadbackState::Requested);
         }
         encoded
     }
@@ -10997,7 +9682,7 @@ impl Probe {
     /// ready or unsupported — [`poll_msaa`](Self::poll_msaa)'s protocol on the
     /// clamp handle.
     fn poll_clamp(&mut self) -> bool {
-        if !matches!(self.clamp, ClampProbe::Requested | ClampProbe::Pending) {
+        if !self.clamp.can_poll() {
             return false;
         }
         let Some(channel) = self.channel() else {
@@ -11008,37 +9693,34 @@ impl Probe {
         else {
             return false;
         };
-        self.clamp = ClampProbe::Waiting { sequence };
+        self.clamp = GatedReadbackState::Active(ReadbackState::Waiting { sequence });
         true
     }
 
     /// Drain, absorb, and report where the depth-clamp readback has got to.
     fn clamp_state(&mut self) -> u32 {
         if let Some(error) = self.drain() {
-            self.clamp_reason = error.to_string();
+            self.clamp = GatedReadbackState::Active(ReadbackState::Undecodable {
+                reason: error.to_string(),
+            });
             return CLAMP_UNDECODABLE;
         }
         match &self.clamp {
-            ClampProbe::Unasked => CLAMP_UNASKED,
-            ClampProbe::Requested => CLAMP_REQUESTED,
-            ClampProbe::Waiting { .. } => CLAMP_WAITING,
-            ClampProbe::Pending => CLAMP_PENDING,
-            ClampProbe::Ready { .. } => CLAMP_READY,
-            ClampProbe::Unsupported => CLAMP_UNSUPPORTED,
-            ClampProbe::Failed { reason } => {
-                self.clamp_reason.clone_from(reason);
-                CLAMP_FAILED
-            }
+            GatedReadbackState::Active(ReadbackState::Unasked) => CLAMP_UNASKED,
+            GatedReadbackState::Active(ReadbackState::Requested) => CLAMP_REQUESTED,
+            GatedReadbackState::Active(ReadbackState::Waiting { .. }) => CLAMP_WAITING,
+            GatedReadbackState::Active(ReadbackState::Pending) => CLAMP_PENDING,
+            GatedReadbackState::Active(ReadbackState::Ready { .. }) => CLAMP_READY,
+            GatedReadbackState::Active(ReadbackState::Failed { .. }) => CLAMP_FAILED,
+            GatedReadbackState::Active(ReadbackState::Undecodable { .. }) => CLAMP_UNDECODABLE,
+            GatedReadbackState::Unsupported => CLAMP_UNSUPPORTED,
         }
     }
 
     /// The bytes the depth-clamp readback came back with, or an empty slice if
     /// it has not.
     fn clamp_bytes(&self) -> &[u8] {
-        match &self.clamp {
-            ClampProbe::Ready { bytes } => bytes,
-            _ => &[],
-        }
+        self.clamp.bytes()
     }
 
     /// Whether the device this page opened has the browser's
@@ -11085,8 +9767,7 @@ impl Probe {
             return false;
         }
         if !self.first_instance_supported() {
-            self.first_instance = FirstInstanceProbe::Unsupported;
-            self.first_instance_reason.clear();
+            self.first_instance = GatedReadbackState::Unsupported;
             return false;
         }
         let Some(channel) = self.channel() else {
@@ -11219,8 +9900,7 @@ impl Probe {
             })
             .is_some();
         if encoded {
-            self.first_instance = FirstInstanceProbe::Requested;
-            self.first_instance_reason.clear();
+            self.first_instance = GatedReadbackState::Active(ReadbackState::Requested);
         }
         encoded
     }
@@ -11230,10 +9910,7 @@ impl Probe {
     /// waiting, ready or unsupported — [`poll_clamp`](Self::poll_clamp)'s
     /// protocol on the first-instance handle.
     fn poll_first_instance(&mut self) -> bool {
-        if !matches!(
-            self.first_instance,
-            FirstInstanceProbe::Requested | FirstInstanceProbe::Pending
-        ) {
+        if !self.first_instance.can_poll() {
             return false;
         }
         let Some(channel) = self.channel() else {
@@ -11244,37 +9921,36 @@ impl Probe {
         else {
             return false;
         };
-        self.first_instance = FirstInstanceProbe::Waiting { sequence };
+        self.first_instance = GatedReadbackState::Active(ReadbackState::Waiting { sequence });
         true
     }
 
     /// Drain, absorb, and report where the first-instance readback has got to.
     fn first_instance_state(&mut self) -> u32 {
         if let Some(error) = self.drain() {
-            self.first_instance_reason = error.to_string();
+            self.first_instance = GatedReadbackState::Active(ReadbackState::Undecodable {
+                reason: error.to_string(),
+            });
             return FIRST_INSTANCE_UNDECODABLE;
         }
         match &self.first_instance {
-            FirstInstanceProbe::Unasked => FIRST_INSTANCE_UNASKED,
-            FirstInstanceProbe::Requested => FIRST_INSTANCE_REQUESTED,
-            FirstInstanceProbe::Waiting { .. } => FIRST_INSTANCE_WAITING,
-            FirstInstanceProbe::Pending => FIRST_INSTANCE_PENDING,
-            FirstInstanceProbe::Ready { .. } => FIRST_INSTANCE_READY,
-            FirstInstanceProbe::Unsupported => FIRST_INSTANCE_UNSUPPORTED,
-            FirstInstanceProbe::Failed { reason } => {
-                self.first_instance_reason.clone_from(reason);
-                FIRST_INSTANCE_FAILED
+            GatedReadbackState::Active(ReadbackState::Unasked) => FIRST_INSTANCE_UNASKED,
+            GatedReadbackState::Active(ReadbackState::Requested) => FIRST_INSTANCE_REQUESTED,
+            GatedReadbackState::Active(ReadbackState::Waiting { .. }) => FIRST_INSTANCE_WAITING,
+            GatedReadbackState::Active(ReadbackState::Pending) => FIRST_INSTANCE_PENDING,
+            GatedReadbackState::Active(ReadbackState::Ready { .. }) => FIRST_INSTANCE_READY,
+            GatedReadbackState::Active(ReadbackState::Failed { .. }) => FIRST_INSTANCE_FAILED,
+            GatedReadbackState::Active(ReadbackState::Undecodable { .. }) => {
+                FIRST_INSTANCE_UNDECODABLE
             }
+            GatedReadbackState::Unsupported => FIRST_INSTANCE_UNSUPPORTED,
         }
     }
 
     /// The bytes the first-instance readback came back with, or an empty slice
     /// if it has not.
     fn first_instance_bytes(&self) -> &[u8] {
-        match &self.first_instance {
-            FirstInstanceProbe::Ready { bytes } => bytes,
-            _ => &[],
-        }
+        self.first_instance.bytes()
     }
 
     /// Encode the texture-sampling setup frame and register its readback.
@@ -11399,8 +10075,7 @@ impl Probe {
             })
             .is_some();
         if encoded {
-            self.texture_sample = TextureSampleProbe::Requested;
-            self.texture_sample_reason.clear();
+            self.texture_sample = ReadbackState::Requested;
         }
         encoded
     }
@@ -11410,10 +10085,7 @@ impl Probe {
     /// waiting or ready — [`poll_first_instance`](Self::poll_first_instance)'s
     /// protocol on the texture-sampling handle.
     fn poll_texture_sample(&mut self) -> bool {
-        if !matches!(
-            self.texture_sample,
-            TextureSampleProbe::Requested | TextureSampleProbe::Pending
-        ) {
+        if !self.texture_sample.can_poll() {
             return false;
         }
         let Some(channel) = self.channel() else {
@@ -11424,36 +10096,33 @@ impl Probe {
         else {
             return false;
         };
-        self.texture_sample = TextureSampleProbe::Waiting { sequence };
+        self.texture_sample = ReadbackState::Waiting { sequence };
         true
     }
 
     /// Drain, absorb, and report where the texture-sampling readback has got to.
     fn texture_sample_state(&mut self) -> u32 {
         if let Some(error) = self.drain() {
-            self.texture_sample_reason = error.to_string();
+            self.texture_sample = ReadbackState::Undecodable {
+                reason: error.to_string(),
+            };
             return TEXTURE_SAMPLE_UNDECODABLE;
         }
         match &self.texture_sample {
-            TextureSampleProbe::Unasked => TEXTURE_SAMPLE_UNASKED,
-            TextureSampleProbe::Requested => TEXTURE_SAMPLE_REQUESTED,
-            TextureSampleProbe::Waiting { .. } => TEXTURE_SAMPLE_WAITING,
-            TextureSampleProbe::Pending => TEXTURE_SAMPLE_PENDING,
-            TextureSampleProbe::Ready { .. } => TEXTURE_SAMPLE_READY,
-            TextureSampleProbe::Failed { reason } => {
-                self.texture_sample_reason.clone_from(reason);
-                TEXTURE_SAMPLE_FAILED
-            }
+            ReadbackState::Unasked => TEXTURE_SAMPLE_UNASKED,
+            ReadbackState::Requested => TEXTURE_SAMPLE_REQUESTED,
+            ReadbackState::Waiting { .. } => TEXTURE_SAMPLE_WAITING,
+            ReadbackState::Pending => TEXTURE_SAMPLE_PENDING,
+            ReadbackState::Ready { .. } => TEXTURE_SAMPLE_READY,
+            ReadbackState::Failed { .. } => TEXTURE_SAMPLE_FAILED,
+            ReadbackState::Undecodable { .. } => TEXTURE_SAMPLE_UNDECODABLE,
         }
     }
 
     /// The bytes the texture-sampling readback came back with, or an empty slice
     /// if it has not.
     fn texture_sample_bytes(&self) -> &[u8] {
-        match &self.texture_sample {
-            TextureSampleProbe::Ready { bytes } => bytes,
-            _ => &[],
-        }
+        self.texture_sample.bytes()
     }
 
     /// Whether the device this page opened has the browser's
@@ -11493,8 +10162,7 @@ impl Probe {
             return false;
         }
         if !self.bc_sample_supported() {
-            self.bc_sample = BcSampleProbe::Unsupported;
-            self.bc_sample_reason.clear();
+            self.bc_sample = GatedReadbackState::Unsupported;
             return false;
         }
         let Some(channel) = self.channel() else {
@@ -11603,8 +10271,7 @@ impl Probe {
             })
             .is_some();
         if encoded {
-            self.bc_sample = BcSampleProbe::Requested;
-            self.bc_sample_reason.clear();
+            self.bc_sample = GatedReadbackState::Active(ReadbackState::Requested);
         }
         encoded
     }
@@ -11614,10 +10281,7 @@ impl Probe {
     /// — [`poll_texture_sample`](Self::poll_texture_sample)'s protocol on the BC
     /// handle.
     fn poll_bc_sample(&mut self) -> bool {
-        if !matches!(
-            self.bc_sample,
-            BcSampleProbe::Requested | BcSampleProbe::Pending
-        ) {
+        if !self.bc_sample.can_poll() {
             return false;
         }
         let Some(channel) = self.channel() else {
@@ -11628,37 +10292,34 @@ impl Probe {
         else {
             return false;
         };
-        self.bc_sample = BcSampleProbe::Waiting { sequence };
+        self.bc_sample = GatedReadbackState::Active(ReadbackState::Waiting { sequence });
         true
     }
 
     /// Drain, absorb, and report where the BC readback has got to.
     fn bc_sample_state(&mut self) -> u32 {
         if let Some(error) = self.drain() {
-            self.bc_sample_reason = error.to_string();
+            self.bc_sample = GatedReadbackState::Active(ReadbackState::Undecodable {
+                reason: error.to_string(),
+            });
             return BC_SAMPLE_UNDECODABLE;
         }
         match &self.bc_sample {
-            BcSampleProbe::Unasked => BC_SAMPLE_UNASKED,
-            BcSampleProbe::Requested => BC_SAMPLE_REQUESTED,
-            BcSampleProbe::Waiting { .. } => BC_SAMPLE_WAITING,
-            BcSampleProbe::Pending => BC_SAMPLE_PENDING,
-            BcSampleProbe::Ready { .. } => BC_SAMPLE_READY,
-            BcSampleProbe::Unsupported => BC_SAMPLE_UNSUPPORTED,
-            BcSampleProbe::Failed { reason } => {
-                self.bc_sample_reason.clone_from(reason);
-                BC_SAMPLE_FAILED
-            }
+            GatedReadbackState::Active(ReadbackState::Unasked) => BC_SAMPLE_UNASKED,
+            GatedReadbackState::Active(ReadbackState::Requested) => BC_SAMPLE_REQUESTED,
+            GatedReadbackState::Active(ReadbackState::Waiting { .. }) => BC_SAMPLE_WAITING,
+            GatedReadbackState::Active(ReadbackState::Pending) => BC_SAMPLE_PENDING,
+            GatedReadbackState::Active(ReadbackState::Ready { .. }) => BC_SAMPLE_READY,
+            GatedReadbackState::Active(ReadbackState::Failed { .. }) => BC_SAMPLE_FAILED,
+            GatedReadbackState::Active(ReadbackState::Undecodable { .. }) => BC_SAMPLE_UNDECODABLE,
+            GatedReadbackState::Unsupported => BC_SAMPLE_UNSUPPORTED,
         }
     }
 
     /// The bytes the BC readback came back with, or an empty slice if it has
     /// not.
     fn bc_sample_bytes(&self) -> &[u8] {
-        match &self.bc_sample {
-            BcSampleProbe::Ready { bytes } => bytes,
-            _ => &[],
-        }
+        self.bc_sample.bytes()
     }
 
     /// Whether the device this page opened has the browser's `timestamp-query`.
@@ -12042,8 +10703,7 @@ impl Probe {
             })
             .is_some();
         if encoded {
-            self.compute = ComputeProbe::Requested;
-            self.compute_reason.clear();
+            self.compute = ReadbackState::Requested;
         }
         encoded
     }
@@ -12052,10 +10712,7 @@ impl Probe {
     /// dispatch's readback and register its wait, unless it is already waiting or
     /// ready — [`poll_draw`](Self::poll_draw)'s protocol on the dispatch's handle.
     fn poll_compute(&mut self) -> bool {
-        if !matches!(
-            self.compute,
-            ComputeProbe::Requested | ComputeProbe::Pending
-        ) {
+        if !self.compute.can_poll() {
             return false;
         }
         let Some(channel) = self.channel() else {
@@ -12066,36 +10723,33 @@ impl Probe {
         else {
             return false;
         };
-        self.compute = ComputeProbe::Waiting { sequence };
+        self.compute = ReadbackState::Waiting { sequence };
         true
     }
 
     /// Drain, absorb, and report where the dispatch readback has got to.
     fn compute_state(&mut self) -> u32 {
         if let Some(error) = self.drain() {
-            self.compute_reason = error.to_string();
+            self.compute = ReadbackState::Undecodable {
+                reason: error.to_string(),
+            };
             return COMPUTE_UNDECODABLE;
         }
         match &self.compute {
-            ComputeProbe::Unasked => COMPUTE_UNASKED,
-            ComputeProbe::Requested => COMPUTE_REQUESTED,
-            ComputeProbe::Waiting { .. } => COMPUTE_WAITING,
-            ComputeProbe::Pending => COMPUTE_PENDING,
-            ComputeProbe::Ready { .. } => COMPUTE_READY,
-            ComputeProbe::Failed { reason } => {
-                self.compute_reason.clone_from(reason);
-                COMPUTE_FAILED
-            }
+            ReadbackState::Unasked => COMPUTE_UNASKED,
+            ReadbackState::Requested => COMPUTE_REQUESTED,
+            ReadbackState::Waiting { .. } => COMPUTE_WAITING,
+            ReadbackState::Pending => COMPUTE_PENDING,
+            ReadbackState::Ready { .. } => COMPUTE_READY,
+            ReadbackState::Failed { .. } => COMPUTE_FAILED,
+            ReadbackState::Undecodable { .. } => COMPUTE_UNDECODABLE,
         }
     }
 
     /// The bytes the dispatch readback came back with, or an empty slice if it
     /// has not.
     fn compute_bytes(&self) -> &[u8] {
-        match &self.compute {
-            ComputeProbe::Ready { bytes } => bytes,
-            _ => &[],
-        }
+        self.compute.bytes()
     }
 
     /// Encode the indirect-dispatch setup frame:
@@ -12206,8 +10860,7 @@ impl Probe {
             })
             .is_some();
         if encoded {
-            self.dispatch_indirect = DispatchIndirectProbe::Requested;
-            self.dispatch_indirect_reason.clear();
+            self.dispatch_indirect = ReadbackState::Requested;
         }
         encoded
     }
@@ -12217,10 +10870,7 @@ impl Probe {
     /// waiting or ready — [`poll_compute`](Self::poll_compute)'s protocol on this
     /// probe's handle.
     fn poll_dispatch_indirect(&mut self) -> bool {
-        if !matches!(
-            self.dispatch_indirect,
-            DispatchIndirectProbe::Requested | DispatchIndirectProbe::Pending
-        ) {
+        if !self.dispatch_indirect.can_poll() {
             return false;
         }
         let Some(channel) = self.channel() else {
@@ -12231,7 +10881,7 @@ impl Probe {
         else {
             return false;
         };
-        self.dispatch_indirect = DispatchIndirectProbe::Waiting { sequence };
+        self.dispatch_indirect = ReadbackState::Waiting { sequence };
         true
     }
 
@@ -12239,29 +10889,26 @@ impl Probe {
     /// to.
     fn dispatch_indirect_state(&mut self) -> u32 {
         if let Some(error) = self.drain() {
-            self.dispatch_indirect_reason = error.to_string();
+            self.dispatch_indirect = ReadbackState::Undecodable {
+                reason: error.to_string(),
+            };
             return DISPATCH_INDIRECT_UNDECODABLE;
         }
         match &self.dispatch_indirect {
-            DispatchIndirectProbe::Unasked => DISPATCH_INDIRECT_UNASKED,
-            DispatchIndirectProbe::Requested => DISPATCH_INDIRECT_REQUESTED,
-            DispatchIndirectProbe::Waiting { .. } => DISPATCH_INDIRECT_WAITING,
-            DispatchIndirectProbe::Pending => DISPATCH_INDIRECT_PENDING,
-            DispatchIndirectProbe::Ready { .. } => DISPATCH_INDIRECT_READY,
-            DispatchIndirectProbe::Failed { reason } => {
-                self.dispatch_indirect_reason.clone_from(reason);
-                DISPATCH_INDIRECT_FAILED
-            }
+            ReadbackState::Unasked => DISPATCH_INDIRECT_UNASKED,
+            ReadbackState::Requested => DISPATCH_INDIRECT_REQUESTED,
+            ReadbackState::Waiting { .. } => DISPATCH_INDIRECT_WAITING,
+            ReadbackState::Pending => DISPATCH_INDIRECT_PENDING,
+            ReadbackState::Ready { .. } => DISPATCH_INDIRECT_READY,
+            ReadbackState::Failed { .. } => DISPATCH_INDIRECT_FAILED,
+            ReadbackState::Undecodable { .. } => DISPATCH_INDIRECT_UNDECODABLE,
         }
     }
 
     /// The bytes the indirect dispatch's readback came back with, or an empty
     /// slice if it has not.
     fn dispatch_indirect_bytes(&self) -> &[u8] {
-        match &self.dispatch_indirect {
-            DispatchIndirectProbe::Ready { bytes } => bytes,
-            _ => &[],
-        }
+        self.dispatch_indirect.bytes()
     }
 
     /// Encode the copy-chain setup frame: a dispatch that fills a storage buffer
@@ -12370,8 +11017,7 @@ impl Probe {
             })
             .is_some();
         if encoded {
-            self.copychain = CopyChainProbe::Requested;
-            self.copychain_reason.clear();
+            self.copychain = ReadbackState::Requested;
         }
         encoded
     }
@@ -12381,10 +11027,7 @@ impl Probe {
     /// or ready — [`poll_compute`](Self::poll_compute)'s protocol on the copy
     /// chain's handle.
     fn poll_copychain(&mut self) -> bool {
-        if !matches!(
-            self.copychain,
-            CopyChainProbe::Requested | CopyChainProbe::Pending
-        ) {
+        if !self.copychain.can_poll() {
             return false;
         }
         let Some(channel) = self.channel() else {
@@ -12395,36 +11038,33 @@ impl Probe {
         else {
             return false;
         };
-        self.copychain = CopyChainProbe::Waiting { sequence };
+        self.copychain = ReadbackState::Waiting { sequence };
         true
     }
 
     /// Drain, absorb, and report where the copy chain's readback has got to.
     fn copychain_state(&mut self) -> u32 {
         if let Some(error) = self.drain() {
-            self.copychain_reason = error.to_string();
+            self.copychain = ReadbackState::Undecodable {
+                reason: error.to_string(),
+            };
             return COPYCHAIN_UNDECODABLE;
         }
         match &self.copychain {
-            CopyChainProbe::Unasked => COPYCHAIN_UNASKED,
-            CopyChainProbe::Requested => COPYCHAIN_REQUESTED,
-            CopyChainProbe::Waiting { .. } => COPYCHAIN_WAITING,
-            CopyChainProbe::Pending => COPYCHAIN_PENDING,
-            CopyChainProbe::Ready { .. } => COPYCHAIN_READY,
-            CopyChainProbe::Failed { reason } => {
-                self.copychain_reason.clone_from(reason);
-                COPYCHAIN_FAILED
-            }
+            ReadbackState::Unasked => COPYCHAIN_UNASKED,
+            ReadbackState::Requested => COPYCHAIN_REQUESTED,
+            ReadbackState::Waiting { .. } => COPYCHAIN_WAITING,
+            ReadbackState::Pending => COPYCHAIN_PENDING,
+            ReadbackState::Ready { .. } => COPYCHAIN_READY,
+            ReadbackState::Failed { .. } => COPYCHAIN_FAILED,
+            ReadbackState::Undecodable { .. } => COPYCHAIN_UNDECODABLE,
         }
     }
 
     /// The bytes the copy chain's readback came back with, or an empty slice if
     /// it has not.
     fn copychain_bytes(&self) -> &[u8] {
-        match &self.copychain {
-            CopyChainProbe::Ready { bytes } => bytes,
-            _ => &[],
-        }
+        self.copychain.bytes()
     }
 
     /// Encode the fill setup frame: a dispatch that fills a storage buffer with
@@ -12488,8 +11128,7 @@ impl Probe {
             })
             .is_some();
         if encoded {
-            self.fill = FillProbe::Requested;
-            self.fill_reason.clear();
+            self.fill = ReadbackState::Requested;
         }
         encoded
     }
@@ -12499,7 +11138,7 @@ impl Probe {
     /// or ready — [`poll_compute`](Self::poll_compute)'s protocol on the fill
     /// probe's handle.
     fn poll_fill(&mut self) -> bool {
-        if !matches!(self.fill, FillProbe::Requested | FillProbe::Pending) {
+        if !self.fill.can_poll() {
             return false;
         }
         let Some(channel) = self.channel() else {
@@ -12510,36 +11149,33 @@ impl Probe {
         else {
             return false;
         };
-        self.fill = FillProbe::Waiting { sequence };
+        self.fill = ReadbackState::Waiting { sequence };
         true
     }
 
     /// Drain, absorb, and report where the fill probe's readback has got to.
     fn fill_state(&mut self) -> u32 {
         if let Some(error) = self.drain() {
-            self.fill_reason = error.to_string();
+            self.fill = ReadbackState::Undecodable {
+                reason: error.to_string(),
+            };
             return FILL_UNDECODABLE;
         }
         match &self.fill {
-            FillProbe::Unasked => FILL_UNASKED,
-            FillProbe::Requested => FILL_REQUESTED,
-            FillProbe::Waiting { .. } => FILL_WAITING,
-            FillProbe::Pending => FILL_PENDING,
-            FillProbe::Ready { .. } => FILL_READY,
-            FillProbe::Failed { reason } => {
-                self.fill_reason.clone_from(reason);
-                FILL_FAILED
-            }
+            ReadbackState::Unasked => FILL_UNASKED,
+            ReadbackState::Requested => FILL_REQUESTED,
+            ReadbackState::Waiting { .. } => FILL_WAITING,
+            ReadbackState::Pending => FILL_PENDING,
+            ReadbackState::Ready { .. } => FILL_READY,
+            ReadbackState::Failed { .. } => FILL_FAILED,
+            ReadbackState::Undecodable { .. } => FILL_UNDECODABLE,
         }
     }
 
     /// The bytes the fill probe's readback came back with, or an empty slice if
     /// it has not.
     fn fill_bytes(&self) -> &[u8] {
-        match &self.fill {
-            FillProbe::Ready { bytes } => bytes,
-            _ => &[],
-        }
+        self.fill.bytes()
     }
 }
 
@@ -13396,7 +12032,7 @@ pub mod shim {
     #[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
     pub extern "C" fn __crcbl_web_gpu_probe_readback_reason_ptr() -> *const u8 {
         PROBE.with(|probe| match probe.try_borrow() {
-            Ok(probe) => probe.readback_reason.as_ptr(),
+            Ok(probe) => probe.readback.reason().as_ptr(),
             Err(_) => core::ptr::null(),
         })
     }
@@ -13405,7 +12041,7 @@ pub mod shim {
     #[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
     pub extern "C" fn __crcbl_web_gpu_probe_readback_reason_len() -> u32 {
         PROBE.with(|probe| match probe.try_borrow() {
-            Ok(probe) => u32::try_from(probe.readback_reason.len()).unwrap_or(u32::MAX),
+            Ok(probe) => u32::try_from(probe.readback.reason().len()).unwrap_or(u32::MAX),
             Err(_) => 0,
         })
     }
@@ -13490,7 +12126,7 @@ pub mod shim {
     #[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
     pub extern "C" fn __crcbl_web_gpu_probe_draw_reason_ptr() -> *const u8 {
         PROBE.with(|probe| match probe.try_borrow() {
-            Ok(probe) => probe.draw_reason.as_ptr(),
+            Ok(probe) => probe.draw.reason().as_ptr(),
             Err(_) => core::ptr::null(),
         })
     }
@@ -13499,7 +12135,7 @@ pub mod shim {
     #[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
     pub extern "C" fn __crcbl_web_gpu_probe_draw_reason_len() -> u32 {
         PROBE.with(|probe| match probe.try_borrow() {
-            Ok(probe) => u32::try_from(probe.draw_reason.len()).unwrap_or(u32::MAX),
+            Ok(probe) => u32::try_from(probe.draw.reason().len()).unwrap_or(u32::MAX),
             Err(_) => 0,
         })
     }
@@ -13582,7 +12218,7 @@ pub mod shim {
     #[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
     pub extern "C" fn __crcbl_web_gpu_probe_compute_reason_ptr() -> *const u8 {
         PROBE.with(|probe| match probe.try_borrow() {
-            Ok(probe) => probe.compute_reason.as_ptr(),
+            Ok(probe) => probe.compute.reason().as_ptr(),
             Err(_) => core::ptr::null(),
         })
     }
@@ -13591,7 +12227,7 @@ pub mod shim {
     #[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
     pub extern "C" fn __crcbl_web_gpu_probe_compute_reason_len() -> u32 {
         PROBE.with(|probe| match probe.try_borrow() {
-            Ok(probe) => u32::try_from(probe.compute_reason.len()).unwrap_or(u32::MAX),
+            Ok(probe) => u32::try_from(probe.compute.reason().len()).unwrap_or(u32::MAX),
             Err(_) => 0,
         })
     }
@@ -13681,7 +12317,7 @@ pub mod shim {
     #[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
     pub extern "C" fn __crcbl_web_gpu_probe_dispatch_indirect_reason_ptr() -> *const u8 {
         PROBE.with(|probe| match probe.try_borrow() {
-            Ok(probe) => probe.dispatch_indirect_reason.as_ptr(),
+            Ok(probe) => probe.dispatch_indirect.reason().as_ptr(),
             Err(_) => core::ptr::null(),
         })
     }
@@ -13690,7 +12326,7 @@ pub mod shim {
     #[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
     pub extern "C" fn __crcbl_web_gpu_probe_dispatch_indirect_reason_len() -> u32 {
         PROBE.with(|probe| match probe.try_borrow() {
-            Ok(probe) => u32::try_from(probe.dispatch_indirect_reason.len()).unwrap_or(u32::MAX),
+            Ok(probe) => u32::try_from(probe.dispatch_indirect.reason().len()).unwrap_or(u32::MAX),
             Err(_) => 0,
         })
     }
@@ -13773,7 +12409,7 @@ pub mod shim {
     #[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
     pub extern "C" fn __crcbl_web_gpu_probe_copychain_reason_ptr() -> *const u8 {
         PROBE.with(|probe| match probe.try_borrow() {
-            Ok(probe) => probe.copychain_reason.as_ptr(),
+            Ok(probe) => probe.copychain.reason().as_ptr(),
             Err(_) => core::ptr::null(),
         })
     }
@@ -13782,7 +12418,7 @@ pub mod shim {
     #[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
     pub extern "C" fn __crcbl_web_gpu_probe_copychain_reason_len() -> u32 {
         PROBE.with(|probe| match probe.try_borrow() {
-            Ok(probe) => u32::try_from(probe.copychain_reason.len()).unwrap_or(u32::MAX),
+            Ok(probe) => u32::try_from(probe.copychain.reason().len()).unwrap_or(u32::MAX),
             Err(_) => 0,
         })
     }
@@ -13863,7 +12499,7 @@ pub mod shim {
     #[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
     pub extern "C" fn __crcbl_web_gpu_probe_fill_reason_ptr() -> *const u8 {
         PROBE.with(|probe| match probe.try_borrow() {
-            Ok(probe) => probe.fill_reason.as_ptr(),
+            Ok(probe) => probe.fill.reason().as_ptr(),
             Err(_) => core::ptr::null(),
         })
     }
@@ -13872,7 +12508,7 @@ pub mod shim {
     #[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
     pub extern "C" fn __crcbl_web_gpu_probe_fill_reason_len() -> u32 {
         PROBE.with(|probe| match probe.try_borrow() {
-            Ok(probe) => u32::try_from(probe.fill_reason.len()).unwrap_or(u32::MAX),
+            Ok(probe) => u32::try_from(probe.fill.reason().len()).unwrap_or(u32::MAX),
             Err(_) => 0,
         })
     }
@@ -13962,7 +12598,7 @@ pub mod shim {
     #[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
     pub extern "C" fn __crcbl_web_gpu_probe_present_reason_ptr() -> *const u8 {
         PROBE.with(|probe| match probe.try_borrow() {
-            Ok(probe) => probe.present_reason.as_ptr(),
+            Ok(probe) => probe.present.reason().as_ptr(),
             Err(_) => core::ptr::null(),
         })
     }
@@ -13971,7 +12607,7 @@ pub mod shim {
     #[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
     pub extern "C" fn __crcbl_web_gpu_probe_present_reason_len() -> u32 {
         PROBE.with(|probe| match probe.try_borrow() {
-            Ok(probe) => u32::try_from(probe.present_reason.len()).unwrap_or(u32::MAX),
+            Ok(probe) => u32::try_from(probe.present.reason().len()).unwrap_or(u32::MAX),
             Err(_) => 0,
         })
     }
@@ -14056,7 +12692,7 @@ pub mod shim {
     #[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
     pub extern "C" fn __crcbl_web_gpu_probe_reconfigure_reason_ptr() -> *const u8 {
         PROBE.with(|probe| match probe.try_borrow() {
-            Ok(probe) => probe.reconfig_reason.as_ptr(),
+            Ok(probe) => probe.reconfig.reason().as_ptr(),
             Err(_) => core::ptr::null(),
         })
     }
@@ -14065,7 +12701,7 @@ pub mod shim {
     #[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
     pub extern "C" fn __crcbl_web_gpu_probe_reconfigure_reason_len() -> u32 {
         PROBE.with(|probe| match probe.try_borrow() {
-            Ok(probe) => u32::try_from(probe.reconfig_reason.len()).unwrap_or(u32::MAX),
+            Ok(probe) => u32::try_from(probe.reconfig.reason().len()).unwrap_or(u32::MAX),
             Err(_) => 0,
         })
     }
@@ -14151,7 +12787,7 @@ pub mod shim {
     #[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
     pub extern "C" fn __crcbl_web_gpu_probe_indirect_reason_ptr() -> *const u8 {
         PROBE.with(|probe| match probe.try_borrow() {
-            Ok(probe) => probe.indirect_reason.as_ptr(),
+            Ok(probe) => probe.indirect.reason().as_ptr(),
             Err(_) => core::ptr::null(),
         })
     }
@@ -14160,7 +12796,7 @@ pub mod shim {
     #[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
     pub extern "C" fn __crcbl_web_gpu_probe_indirect_reason_len() -> u32 {
         PROBE.with(|probe| match probe.try_borrow() {
-            Ok(probe) => u32::try_from(probe.indirect_reason.len()).unwrap_or(u32::MAX),
+            Ok(probe) => u32::try_from(probe.indirect.reason().len()).unwrap_or(u32::MAX),
             Err(_) => 0,
         })
     }
@@ -14231,7 +12867,7 @@ pub mod shim {
     #[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
     pub extern "C" fn __crcbl_web_gpu_probe_depth_reason_ptr() -> *const u8 {
         PROBE.with(|probe| match probe.try_borrow() {
-            Ok(probe) => probe.depth_reason.as_ptr(),
+            Ok(probe) => probe.depth.reason().as_ptr(),
             Err(_) => core::ptr::null(),
         })
     }
@@ -14240,7 +12876,7 @@ pub mod shim {
     #[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
     pub extern "C" fn __crcbl_web_gpu_probe_depth_reason_len() -> u32 {
         PROBE.with(|probe| match probe.try_borrow() {
-            Ok(probe) => u32::try_from(probe.depth_reason.len()).unwrap_or(u32::MAX),
+            Ok(probe) => u32::try_from(probe.depth.reason().len()).unwrap_or(u32::MAX),
             Err(_) => 0,
         })
     }
@@ -14307,7 +12943,7 @@ pub mod shim {
     #[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
     pub extern "C" fn __crcbl_web_gpu_probe_stencil_reason_ptr() -> *const u8 {
         PROBE.with(|probe| match probe.try_borrow() {
-            Ok(probe) => probe.stencil_reason.as_ptr(),
+            Ok(probe) => probe.stencil.reason().as_ptr(),
             Err(_) => core::ptr::null(),
         })
     }
@@ -14316,7 +12952,7 @@ pub mod shim {
     #[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
     pub extern "C" fn __crcbl_web_gpu_probe_stencil_reason_len() -> u32 {
         PROBE.with(|probe| match probe.try_borrow() {
-            Ok(probe) => u32::try_from(probe.stencil_reason.len()).unwrap_or(u32::MAX),
+            Ok(probe) => u32::try_from(probe.stencil.reason().len()).unwrap_or(u32::MAX),
             Err(_) => 0,
         })
     }
@@ -14401,7 +13037,7 @@ pub mod shim {
     #[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
     pub extern "C" fn __crcbl_web_gpu_probe_msaa_reason_ptr() -> *const u8 {
         PROBE.with(|probe| match probe.try_borrow() {
-            Ok(probe) => probe.msaa_reason.as_ptr(),
+            Ok(probe) => probe.msaa.reason().as_ptr(),
             Err(_) => core::ptr::null(),
         })
     }
@@ -14410,7 +13046,7 @@ pub mod shim {
     #[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
     pub extern "C" fn __crcbl_web_gpu_probe_msaa_reason_len() -> u32 {
         PROBE.with(|probe| match probe.try_borrow() {
-            Ok(probe) => u32::try_from(probe.msaa_reason.len()).unwrap_or(u32::MAX),
+            Ok(probe) => u32::try_from(probe.msaa.reason().len()).unwrap_or(u32::MAX),
             Err(_) => 0,
         })
     }
@@ -14478,7 +13114,7 @@ pub mod shim {
     #[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
     pub extern "C" fn __crcbl_web_gpu_probe_occlusion_reason_ptr() -> *const u8 {
         PROBE.with(|probe| match probe.try_borrow() {
-            Ok(probe) => probe.occlusion_reason.as_ptr(),
+            Ok(probe) => probe.occlusion.reason().as_ptr(),
             Err(_) => core::ptr::null(),
         })
     }
@@ -14487,7 +13123,7 @@ pub mod shim {
     #[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
     pub extern "C" fn __crcbl_web_gpu_probe_occlusion_reason_len() -> u32 {
         PROBE.with(|probe| match probe.try_borrow() {
-            Ok(probe) => u32::try_from(probe.occlusion_reason.len()).unwrap_or(u32::MAX),
+            Ok(probe) => u32::try_from(probe.occlusion.reason().len()).unwrap_or(u32::MAX),
             Err(_) => 0,
         })
     }
@@ -14671,7 +13307,7 @@ pub mod shim {
     #[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
     pub extern "C" fn __crcbl_web_gpu_probe_clamp_reason_ptr() -> *const u8 {
         PROBE.with(|probe| match probe.try_borrow() {
-            Ok(probe) => probe.clamp_reason.as_ptr(),
+            Ok(probe) => probe.clamp.reason().as_ptr(),
             Err(_) => core::ptr::null(),
         })
     }
@@ -14680,7 +13316,7 @@ pub mod shim {
     #[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
     pub extern "C" fn __crcbl_web_gpu_probe_clamp_reason_len() -> u32 {
         PROBE.with(|probe| match probe.try_borrow() {
-            Ok(probe) => u32::try_from(probe.clamp_reason.len()).unwrap_or(u32::MAX),
+            Ok(probe) => u32::try_from(probe.clamp.reason().len()).unwrap_or(u32::MAX),
             Err(_) => 0,
         })
     }
@@ -14766,7 +13402,7 @@ pub mod shim {
     #[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
     pub extern "C" fn __crcbl_web_gpu_probe_first_instance_reason_ptr() -> *const u8 {
         PROBE.with(|probe| match probe.try_borrow() {
-            Ok(probe) => probe.first_instance_reason.as_ptr(),
+            Ok(probe) => probe.first_instance.reason().as_ptr(),
             Err(_) => core::ptr::null(),
         })
     }
@@ -14775,7 +13411,7 @@ pub mod shim {
     #[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
     pub extern "C" fn __crcbl_web_gpu_probe_first_instance_reason_len() -> u32 {
         PROBE.with(|probe| match probe.try_borrow() {
-            Ok(probe) => u32::try_from(probe.first_instance_reason.len()).unwrap_or(u32::MAX),
+            Ok(probe) => u32::try_from(probe.first_instance.reason().len()).unwrap_or(u32::MAX),
             Err(_) => 0,
         })
     }
@@ -14850,7 +13486,7 @@ pub mod shim {
     #[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
     pub extern "C" fn __crcbl_web_gpu_probe_texture_sample_reason_ptr() -> *const u8 {
         PROBE.with(|probe| match probe.try_borrow() {
-            Ok(probe) => probe.texture_sample_reason.as_ptr(),
+            Ok(probe) => probe.texture_sample.reason().as_ptr(),
             Err(_) => core::ptr::null(),
         })
     }
@@ -14859,7 +13495,7 @@ pub mod shim {
     #[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
     pub extern "C" fn __crcbl_web_gpu_probe_texture_sample_reason_len() -> u32 {
         PROBE.with(|probe| match probe.try_borrow() {
-            Ok(probe) => u32::try_from(probe.texture_sample_reason.len()).unwrap_or(u32::MAX),
+            Ok(probe) => u32::try_from(probe.texture_sample.reason().len()).unwrap_or(u32::MAX),
             Err(_) => 0,
         })
     }
@@ -14944,7 +13580,7 @@ pub mod shim {
     #[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
     pub extern "C" fn __crcbl_web_gpu_probe_bc_sample_reason_ptr() -> *const u8 {
         PROBE.with(|probe| match probe.try_borrow() {
-            Ok(probe) => probe.bc_sample_reason.as_ptr(),
+            Ok(probe) => probe.bc_sample.reason().as_ptr(),
             Err(_) => core::ptr::null(),
         })
     }
@@ -14953,7 +13589,7 @@ pub mod shim {
     #[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
     pub extern "C" fn __crcbl_web_gpu_probe_bc_sample_reason_len() -> u32 {
         PROBE.with(|probe| match probe.try_borrow() {
-            Ok(probe) => u32::try_from(probe.bc_sample_reason.len()).unwrap_or(u32::MAX),
+            Ok(probe) => u32::try_from(probe.bc_sample.reason().len()).unwrap_or(u32::MAX),
             Err(_) => 0,
         })
     }
@@ -16423,11 +15059,11 @@ mod tests {
     }
 
     /// A `ReadbackPending` for the poll's sequence drops the draw back to
-    /// `Pending`, so the next frame polls again — [`DrawProbe::absorb`]'s pending
+    /// `Pending`, so the next frame polls again — [`ReadbackState::absorb`]'s pending
     /// arm, tested at the enum because the sequence is known there.
     #[test]
     fn a_readback_pending_reply_drops_the_draw_back_to_pending() {
-        let mut draw = DrawProbe::Waiting { sequence: 7 };
+        let mut draw = ReadbackState::Waiting { sequence: 7 };
         let advanced = draw.absorb(&[(
             7,
             Reply::ReadbackPending {
@@ -16435,13 +15071,13 @@ mod tests {
             },
         )]);
         assert!(advanced);
-        assert_eq!(draw, DrawProbe::Pending);
+        assert_eq!(draw, ReadbackState::Pending);
     }
 
     /// A `ReadbackReady` for the poll's sequence carries the bytes into `Ready`.
     #[test]
     fn a_readback_ready_reply_carries_the_draw_bytes_into_ready() {
-        let mut draw = DrawProbe::Waiting { sequence: 7 };
+        let mut draw = ReadbackState::Waiting { sequence: 7 };
         let bytes = vec![255, 0, 0, 255];
         let advanced = draw.absorb(&[(
             7,
@@ -16451,7 +15087,7 @@ mod tests {
             },
         )]);
         assert!(advanced);
-        assert_eq!(draw, DrawProbe::Ready { bytes });
+        assert_eq!(draw, ReadbackState::Ready { bytes });
     }
 
     /// A reply for another sequence leaves the draw waiting, exactly as it leaves
@@ -16459,7 +15095,7 @@ mod tests {
     /// takes only its own.
     #[test]
     fn a_draw_probe_ignores_a_reply_for_another_sequence() {
-        let mut draw = DrawProbe::Waiting { sequence: 7 };
+        let mut draw = ReadbackState::Waiting { sequence: 7 };
         let advanced = draw.absorb(&[(
             8,
             Reply::ReadbackReady {
@@ -16468,7 +15104,7 @@ mod tests {
             },
         )]);
         assert!(!advanced);
-        assert_eq!(draw, DrawProbe::Waiting { sequence: 7 });
+        assert_eq!(draw, ReadbackState::Waiting { sequence: 7 });
     }
 
     /// The indirect probe's bytes, read the way JS reads them —
@@ -16702,11 +15338,11 @@ mod tests {
     }
 
     /// A `ReadbackPending` for the poll's sequence drops the indirect probe back
-    /// to `Pending`, so the next frame polls again — [`IndirectProbe::absorb`]'s
+    /// to `Pending`, so the next frame polls again — [`ReadbackState::absorb`]'s
     /// pending arm.
     #[test]
     fn a_readback_pending_reply_drops_the_indirect_probe_back_to_pending() {
-        let mut indirect = IndirectProbe::Waiting { sequence: 7 };
+        let mut indirect = ReadbackState::Waiting { sequence: 7 };
         let advanced = indirect.absorb(&[(
             7,
             Reply::ReadbackPending {
@@ -16714,13 +15350,13 @@ mod tests {
             },
         )]);
         assert!(advanced);
-        assert_eq!(indirect, IndirectProbe::Pending);
+        assert_eq!(indirect, ReadbackState::Pending);
     }
 
     /// A `ReadbackReady` for the poll's sequence carries the bytes into `Ready`.
     #[test]
     fn a_readback_ready_reply_carries_the_indirect_bytes_into_ready() {
-        let mut indirect = IndirectProbe::Waiting { sequence: 7 };
+        let mut indirect = ReadbackState::Waiting { sequence: 7 };
         let bytes = vec![255, 0, 0, 255];
         let advanced = indirect.absorb(&[(
             7,
@@ -16730,7 +15366,7 @@ mod tests {
             },
         )]);
         assert!(advanced);
-        assert_eq!(indirect, IndirectProbe::Ready { bytes });
+        assert_eq!(indirect, ReadbackState::Ready { bytes });
     }
 
     /// The present probe's bytes, read the way JS reads them.
@@ -16947,11 +15583,11 @@ mod tests {
     }
 
     /// A `ReadbackPending` for the poll's sequence drops the present back to
-    /// `Pending`, so the next frame polls again — [`PresentProbe::absorb`]'s
+    /// `Pending`, so the next frame polls again — [`ReadbackState::absorb`]'s
     /// pending arm, tested at the enum because the sequence is known there.
     #[test]
     fn a_readback_pending_reply_drops_the_present_back_to_pending() {
-        let mut present = PresentProbe::Waiting { sequence: 7 };
+        let mut present = ReadbackState::Waiting { sequence: 7 };
         let advanced = present.absorb(&[(
             7,
             Reply::ReadbackPending {
@@ -16959,13 +15595,13 @@ mod tests {
             },
         )]);
         assert!(advanced);
-        assert_eq!(present, PresentProbe::Pending);
+        assert_eq!(present, ReadbackState::Pending);
     }
 
     /// A `ReadbackReady` for the poll's sequence carries the bytes into `Ready`.
     #[test]
     fn a_readback_ready_reply_carries_the_present_bytes_into_ready() {
-        let mut present = PresentProbe::Waiting { sequence: 7 };
+        let mut present = ReadbackState::Waiting { sequence: 7 };
         let bytes = vec![255, 0, 0, 255];
         let advanced = present.absorb(&[(
             7,
@@ -16975,7 +15611,7 @@ mod tests {
             },
         )]);
         assert!(advanced);
-        assert_eq!(present, PresentProbe::Ready { bytes });
+        assert_eq!(present, ReadbackState::Ready { bytes });
     }
 
     /// A reply for another sequence leaves the present waiting, exactly as it
@@ -16983,7 +15619,7 @@ mod tests {
     /// each takes only its own.
     #[test]
     fn a_present_probe_ignores_a_reply_for_another_sequence() {
-        let mut present = PresentProbe::Waiting { sequence: 7 };
+        let mut present = ReadbackState::Waiting { sequence: 7 };
         let advanced = present.absorb(&[(
             8,
             Reply::ReadbackReady {
@@ -16992,7 +15628,7 @@ mod tests {
             },
         )]);
         assert!(!advanced);
-        assert_eq!(present, PresentProbe::Waiting { sequence: 7 });
+        assert_eq!(present, ReadbackState::Waiting { sequence: 7 });
     }
 
     /// The reconfigure probe's bytes, read the way JS reads them.
@@ -17154,11 +15790,11 @@ mod tests {
     }
 
     /// A `ReadbackPending` for the poll's sequence drops the reconfigure back to
-    /// `Pending`, so the next frame polls again — [`ReconfigProbe::absorb`]'s
+    /// `Pending`, so the next frame polls again — [`ReadbackState::absorb`]'s
     /// pending arm, tested at the enum because the sequence is known there.
     #[test]
     fn a_readback_pending_reply_drops_the_reconfigure_back_to_pending() {
-        let mut reconfig = ReconfigProbe::Waiting { sequence: 7 };
+        let mut reconfig = ReadbackState::Waiting { sequence: 7 };
         let advanced = reconfig.absorb(&[(
             7,
             Reply::ReadbackPending {
@@ -17166,13 +15802,13 @@ mod tests {
             },
         )]);
         assert!(advanced);
-        assert_eq!(reconfig, ReconfigProbe::Pending);
+        assert_eq!(reconfig, ReadbackState::Pending);
     }
 
     /// A `ReadbackReady` for the poll's sequence carries the bytes into `Ready`.
     #[test]
     fn a_readback_ready_reply_carries_the_reconfigure_bytes_into_ready() {
-        let mut reconfig = ReconfigProbe::Waiting { sequence: 7 };
+        let mut reconfig = ReadbackState::Waiting { sequence: 7 };
         let bytes = vec![0, 0, 255, 255];
         let advanced = reconfig.absorb(&[(
             7,
@@ -17182,14 +15818,14 @@ mod tests {
             },
         )]);
         assert!(advanced);
-        assert_eq!(reconfig, ReconfigProbe::Ready { bytes });
+        assert_eq!(reconfig, ReadbackState::Ready { bytes });
     }
 
     /// A reply for another sequence leaves the reconfigure waiting, exactly as it
     /// leaves every other probe.
     #[test]
     fn a_reconfigure_probe_ignores_a_reply_for_another_sequence() {
-        let mut reconfig = ReconfigProbe::Waiting { sequence: 7 };
+        let mut reconfig = ReadbackState::Waiting { sequence: 7 };
         let advanced = reconfig.absorb(&[(
             8,
             Reply::ReadbackReady {
@@ -17198,7 +15834,7 @@ mod tests {
             },
         )]);
         assert!(!advanced);
-        assert_eq!(reconfig, ReconfigProbe::Waiting { sequence: 7 });
+        assert_eq!(reconfig, ReadbackState::Waiting { sequence: 7 });
     }
 
     /// The dispatch probe's bytes, read the way JS reads them.
@@ -17383,11 +16019,11 @@ mod tests {
     }
 
     /// A `ReadbackPending` for the poll's sequence drops the dispatch back to
-    /// `Pending`, so the next frame polls again — [`ComputeProbe::absorb`]'s
+    /// `Pending`, so the next frame polls again — [`ReadbackState::absorb`]'s
     /// pending arm.
     #[test]
     fn a_readback_pending_reply_drops_the_dispatch_back_to_pending() {
-        let mut compute = ComputeProbe::Waiting { sequence: 7 };
+        let mut compute = ReadbackState::Waiting { sequence: 7 };
         let advanced = compute.absorb(&[(
             7,
             Reply::ReadbackPending {
@@ -17395,13 +16031,13 @@ mod tests {
             },
         )]);
         assert!(advanced);
-        assert_eq!(compute, ComputeProbe::Pending);
+        assert_eq!(compute, ReadbackState::Pending);
     }
 
     /// A `ReadbackReady` for the poll's sequence carries the bytes into `Ready`.
     #[test]
     fn a_readback_ready_reply_carries_the_dispatch_bytes_into_ready() {
-        let mut compute = ComputeProbe::Waiting { sequence: 7 };
+        let mut compute = ReadbackState::Waiting { sequence: 7 };
         let bytes = vec![0xEF, 0xBE, 0xAD, 0xDE];
         let advanced = compute.absorb(&[(
             7,
@@ -17411,14 +16047,14 @@ mod tests {
             },
         )]);
         assert!(advanced);
-        assert_eq!(compute, ComputeProbe::Ready { bytes });
+        assert_eq!(compute, ReadbackState::Ready { bytes });
     }
 
     /// A reply for another sequence leaves the dispatch waiting, exactly as it
     /// leaves every other probe.
     #[test]
     fn a_compute_probe_ignores_a_reply_for_another_sequence() {
-        let mut compute = ComputeProbe::Waiting { sequence: 7 };
+        let mut compute = ReadbackState::Waiting { sequence: 7 };
         let advanced = compute.absorb(&[(
             8,
             Reply::ReadbackReady {
@@ -17427,7 +16063,7 @@ mod tests {
             },
         )]);
         assert!(!advanced);
-        assert_eq!(compute, ComputeProbe::Waiting { sequence: 7 });
+        assert_eq!(compute, ReadbackState::Waiting { sequence: 7 });
     }
 
     /// The indirect dispatch probe's bytes, read the way JS reads them.
@@ -17791,10 +16427,10 @@ mod tests {
 
     /// A `ReadbackPending` for the poll's sequence drops the indirect dispatch
     /// back to `Pending`, so the next frame polls again —
-    /// [`DispatchIndirectProbe::absorb`]'s pending arm.
+    /// [`ReadbackState::absorb`]'s pending arm.
     #[test]
     fn a_readback_pending_reply_drops_the_indirect_dispatch_back_to_pending() {
-        let mut probe = DispatchIndirectProbe::Waiting { sequence: 7 };
+        let mut probe = ReadbackState::Waiting { sequence: 7 };
         let advanced = probe.absorb(&[(
             7,
             Reply::ReadbackPending {
@@ -17802,13 +16438,13 @@ mod tests {
             },
         )]);
         assert!(advanced);
-        assert_eq!(probe, DispatchIndirectProbe::Pending);
+        assert_eq!(probe, ReadbackState::Pending);
     }
 
     /// A `ReadbackReady` for the poll's sequence carries the bytes into `Ready`.
     #[test]
     fn a_readback_ready_reply_carries_the_indirect_dispatch_bytes_into_ready() {
-        let mut probe = DispatchIndirectProbe::Waiting { sequence: 7 };
+        let mut probe = ReadbackState::Waiting { sequence: 7 };
         let bytes = PROBE_DISPATCH_INDIRECT_MARK_BYTES.to_vec();
         let advanced = probe.absorb(&[(
             7,
@@ -17818,14 +16454,14 @@ mod tests {
             },
         )]);
         assert!(advanced);
-        assert_eq!(probe, DispatchIndirectProbe::Ready { bytes });
+        assert_eq!(probe, ReadbackState::Ready { bytes });
     }
 
     /// A reply for another sequence leaves the indirect dispatch waiting, exactly
     /// as it leaves every other probe.
     #[test]
     fn an_indirect_dispatch_probe_ignores_a_reply_for_another_sequence() {
-        let mut probe = DispatchIndirectProbe::Waiting { sequence: 7 };
+        let mut probe = ReadbackState::Waiting { sequence: 7 };
         let advanced = probe.absorb(&[(
             8,
             Reply::ReadbackReady {
@@ -17834,7 +16470,7 @@ mod tests {
             },
         )]);
         assert!(!advanced);
-        assert_eq!(probe, DispatchIndirectProbe::Waiting { sequence: 7 });
+        assert_eq!(probe, ReadbackState::Waiting { sequence: 7 });
     }
 
     /// The copy-chain probe's bytes, read the way JS reads them.
@@ -19921,7 +18557,7 @@ mod tests {
     /// `Pending` for the gate's deadline to diagnose as a timeout.
     #[test]
     fn a_readback_failure_for_the_readback_poll_carries_its_reason_into_failed() {
-        let mut probe = ReadbackProbe::Waiting { sequence: 7 };
+        let mut probe = ReadbackState::Waiting { sequence: 7 };
         let advanced = probe.absorb(&[(
             7,
             Reply::ReadbackFailed {
@@ -19933,7 +18569,7 @@ mod tests {
         assert!(advanced);
         assert_eq!(
             probe,
-            ReadbackProbe::Failed {
+            ReadbackState::Failed {
                 reason: "AbortError: Failed to execute 'mapAsync': the buffer was destroyed"
                     .to_owned(),
             }
@@ -19945,7 +18581,7 @@ mod tests {
     /// failure that is not its own would report the wrong probe as broken.
     #[test]
     fn a_readback_probe_ignores_a_readback_failure_for_another_sequence() {
-        let mut probe = ReadbackProbe::Waiting { sequence: 7 };
+        let mut probe = ReadbackState::Waiting { sequence: 7 };
         let advanced = probe.absorb(&[(
             8,
             Reply::ReadbackFailed {
@@ -19955,7 +18591,7 @@ mod tests {
             },
         )]);
         assert!(!advanced);
-        assert_eq!(probe, ReadbackProbe::Waiting { sequence: 7 });
+        assert_eq!(probe, ReadbackState::Waiting { sequence: 7 });
     }
 
     /// A `ReadbackPending` for the poll's sequence still drops the readback probe
@@ -19963,7 +18599,7 @@ mod tests {
     /// arm was added above.
     #[test]
     fn a_readback_pending_reply_drops_the_readback_back_to_pending() {
-        let mut probe = ReadbackProbe::Waiting { sequence: 7 };
+        let mut probe = ReadbackState::Waiting { sequence: 7 };
         let advanced = probe.absorb(&[(
             7,
             Reply::ReadbackPending {
@@ -19971,7 +18607,7 @@ mod tests {
             },
         )]);
         assert!(advanced);
-        assert_eq!(probe, ReadbackProbe::Pending);
+        assert_eq!(probe, ReadbackState::Pending);
     }
 
     /// A `ReadbackFailed` naming the poll's sequence ends the draw probe in
@@ -19979,7 +18615,7 @@ mod tests {
     /// `Pending` for the gate's deadline to diagnose as a timeout.
     #[test]
     fn a_readback_failure_for_the_draw_poll_carries_its_reason_into_failed() {
-        let mut probe = DrawProbe::Waiting { sequence: 7 };
+        let mut probe = ReadbackState::Waiting { sequence: 7 };
         let advanced = probe.absorb(&[(
             7,
             Reply::ReadbackFailed {
@@ -19991,7 +18627,7 @@ mod tests {
         assert!(advanced);
         assert_eq!(
             probe,
-            DrawProbe::Failed {
+            ReadbackState::Failed {
                 reason: "AbortError: Failed to execute 'mapAsync': the buffer was destroyed"
                     .to_owned(),
             }
@@ -20003,7 +18639,7 @@ mod tests {
     /// failure that is not its own would report the wrong probe as broken.
     #[test]
     fn a_draw_probe_ignores_a_readback_failure_for_another_sequence() {
-        let mut probe = DrawProbe::Waiting { sequence: 7 };
+        let mut probe = ReadbackState::Waiting { sequence: 7 };
         let advanced = probe.absorb(&[(
             8,
             Reply::ReadbackFailed {
@@ -20013,7 +18649,7 @@ mod tests {
             },
         )]);
         assert!(!advanced);
-        assert_eq!(probe, DrawProbe::Waiting { sequence: 7 });
+        assert_eq!(probe, ReadbackState::Waiting { sequence: 7 });
     }
 
     /// A `ReadbackFailed` naming the poll's sequence ends the dispatch probe in
@@ -20021,7 +18657,7 @@ mod tests {
     /// `Pending` for the gate's deadline to diagnose as a timeout.
     #[test]
     fn a_readback_failure_for_the_dispatch_poll_carries_its_reason_into_failed() {
-        let mut probe = ComputeProbe::Waiting { sequence: 7 };
+        let mut probe = ReadbackState::Waiting { sequence: 7 };
         let advanced = probe.absorb(&[(
             7,
             Reply::ReadbackFailed {
@@ -20033,7 +18669,7 @@ mod tests {
         assert!(advanced);
         assert_eq!(
             probe,
-            ComputeProbe::Failed {
+            ReadbackState::Failed {
                 reason: "AbortError: Failed to execute 'mapAsync': the buffer was destroyed"
                     .to_owned(),
             }
@@ -20045,7 +18681,7 @@ mod tests {
     /// failure that is not its own would report the wrong probe as broken.
     #[test]
     fn a_dispatch_probe_ignores_a_readback_failure_for_another_sequence() {
-        let mut probe = ComputeProbe::Waiting { sequence: 7 };
+        let mut probe = ReadbackState::Waiting { sequence: 7 };
         let advanced = probe.absorb(&[(
             8,
             Reply::ReadbackFailed {
@@ -20055,7 +18691,7 @@ mod tests {
             },
         )]);
         assert!(!advanced);
-        assert_eq!(probe, ComputeProbe::Waiting { sequence: 7 });
+        assert_eq!(probe, ReadbackState::Waiting { sequence: 7 });
     }
 
     /// A `ReadbackFailed` naming the poll's sequence ends the indirect dispatch
@@ -20063,7 +18699,7 @@ mod tests {
     /// back to `Pending` for the gate's deadline to diagnose as a timeout.
     #[test]
     fn a_readback_failure_for_the_indirect_dispatch_poll_carries_its_reason_into_failed() {
-        let mut probe = DispatchIndirectProbe::Waiting { sequence: 7 };
+        let mut probe = ReadbackState::Waiting { sequence: 7 };
         let advanced = probe.absorb(&[(
             7,
             Reply::ReadbackFailed {
@@ -20075,7 +18711,7 @@ mod tests {
         assert!(advanced);
         assert_eq!(
             probe,
-            DispatchIndirectProbe::Failed {
+            ReadbackState::Failed {
                 reason: "AbortError: Failed to execute 'mapAsync': the buffer was destroyed"
                     .to_owned(),
             }
@@ -20088,7 +18724,7 @@ mod tests {
     /// broken.
     #[test]
     fn an_indirect_dispatch_probe_ignores_a_readback_failure_for_another_sequence() {
-        let mut probe = DispatchIndirectProbe::Waiting { sequence: 7 };
+        let mut probe = ReadbackState::Waiting { sequence: 7 };
         let advanced = probe.absorb(&[(
             8,
             Reply::ReadbackFailed {
@@ -20098,7 +18734,7 @@ mod tests {
             },
         )]);
         assert!(!advanced);
-        assert_eq!(probe, DispatchIndirectProbe::Waiting { sequence: 7 });
+        assert_eq!(probe, ReadbackState::Waiting { sequence: 7 });
     }
 
     /// A `ReadbackFailed` naming the poll's sequence ends the copy chain probe in
@@ -20106,7 +18742,7 @@ mod tests {
     /// `Pending` for the gate's deadline to diagnose as a timeout.
     #[test]
     fn a_readback_failure_for_the_copychain_poll_carries_its_reason_into_failed() {
-        let mut probe = CopyChainProbe::Waiting { sequence: 7 };
+        let mut probe = ReadbackState::Waiting { sequence: 7 };
         let advanced = probe.absorb(&[(
             7,
             Reply::ReadbackFailed {
@@ -20118,7 +18754,7 @@ mod tests {
         assert!(advanced);
         assert_eq!(
             probe,
-            CopyChainProbe::Failed {
+            ReadbackState::Failed {
                 reason: "AbortError: Failed to execute 'mapAsync': the buffer was destroyed"
                     .to_owned(),
             }
@@ -20130,7 +18766,7 @@ mod tests {
     /// failure that is not its own would report the wrong probe as broken.
     #[test]
     fn a_copychain_probe_ignores_a_readback_failure_for_another_sequence() {
-        let mut probe = CopyChainProbe::Waiting { sequence: 7 };
+        let mut probe = ReadbackState::Waiting { sequence: 7 };
         let advanced = probe.absorb(&[(
             8,
             Reply::ReadbackFailed {
@@ -20140,7 +18776,7 @@ mod tests {
             },
         )]);
         assert!(!advanced);
-        assert_eq!(probe, CopyChainProbe::Waiting { sequence: 7 });
+        assert_eq!(probe, ReadbackState::Waiting { sequence: 7 });
     }
 
     /// A `ReadbackPending` for the poll's sequence still drops the copy chain probe
@@ -20148,7 +18784,7 @@ mod tests {
     /// arm was added above.
     #[test]
     fn a_readback_pending_reply_drops_the_copychain_back_to_pending() {
-        let mut probe = CopyChainProbe::Waiting { sequence: 7 };
+        let mut probe = ReadbackState::Waiting { sequence: 7 };
         let advanced = probe.absorb(&[(
             7,
             Reply::ReadbackPending {
@@ -20156,7 +18792,7 @@ mod tests {
             },
         )]);
         assert!(advanced);
-        assert_eq!(probe, CopyChainProbe::Pending);
+        assert_eq!(probe, ReadbackState::Pending);
     }
 
     /// A `ReadbackFailed` naming the poll's sequence ends the fill probe in
@@ -20164,7 +18800,7 @@ mod tests {
     /// `Pending` for the gate's deadline to diagnose as a timeout.
     #[test]
     fn a_readback_failure_for_the_fill_poll_carries_its_reason_into_failed() {
-        let mut probe = FillProbe::Waiting { sequence: 7 };
+        let mut probe = ReadbackState::Waiting { sequence: 7 };
         let advanced = probe.absorb(&[(
             7,
             Reply::ReadbackFailed {
@@ -20176,7 +18812,7 @@ mod tests {
         assert!(advanced);
         assert_eq!(
             probe,
-            FillProbe::Failed {
+            ReadbackState::Failed {
                 reason: "AbortError: Failed to execute 'mapAsync': the buffer was destroyed"
                     .to_owned(),
             }
@@ -20188,7 +18824,7 @@ mod tests {
     /// failure that is not its own would report the wrong probe as broken.
     #[test]
     fn a_fill_probe_ignores_a_readback_failure_for_another_sequence() {
-        let mut probe = FillProbe::Waiting { sequence: 7 };
+        let mut probe = ReadbackState::Waiting { sequence: 7 };
         let advanced = probe.absorb(&[(
             8,
             Reply::ReadbackFailed {
@@ -20198,7 +18834,7 @@ mod tests {
             },
         )]);
         assert!(!advanced);
-        assert_eq!(probe, FillProbe::Waiting { sequence: 7 });
+        assert_eq!(probe, ReadbackState::Waiting { sequence: 7 });
     }
 
     /// A `ReadbackPending` for the poll's sequence still drops the fill probe
@@ -20206,7 +18842,7 @@ mod tests {
     /// arm was added above.
     #[test]
     fn a_readback_pending_reply_drops_the_fill_back_to_pending() {
-        let mut probe = FillProbe::Waiting { sequence: 7 };
+        let mut probe = ReadbackState::Waiting { sequence: 7 };
         let advanced = probe.absorb(&[(
             7,
             Reply::ReadbackPending {
@@ -20214,7 +18850,7 @@ mod tests {
             },
         )]);
         assert!(advanced);
-        assert_eq!(probe, FillProbe::Pending);
+        assert_eq!(probe, ReadbackState::Pending);
     }
 
     /// A `ReadbackFailed` naming the poll's sequence ends the present probe in
@@ -20222,7 +18858,7 @@ mod tests {
     /// `Pending` for the gate's deadline to diagnose as a timeout.
     #[test]
     fn a_readback_failure_for_the_present_poll_carries_its_reason_into_failed() {
-        let mut probe = PresentProbe::Waiting { sequence: 7 };
+        let mut probe = ReadbackState::Waiting { sequence: 7 };
         let advanced = probe.absorb(&[(
             7,
             Reply::ReadbackFailed {
@@ -20234,7 +18870,7 @@ mod tests {
         assert!(advanced);
         assert_eq!(
             probe,
-            PresentProbe::Failed {
+            ReadbackState::Failed {
                 reason: "AbortError: Failed to execute 'mapAsync': the buffer was destroyed"
                     .to_owned(),
             }
@@ -20246,7 +18882,7 @@ mod tests {
     /// failure that is not its own would report the wrong probe as broken.
     #[test]
     fn a_present_probe_ignores_a_readback_failure_for_another_sequence() {
-        let mut probe = PresentProbe::Waiting { sequence: 7 };
+        let mut probe = ReadbackState::Waiting { sequence: 7 };
         let advanced = probe.absorb(&[(
             8,
             Reply::ReadbackFailed {
@@ -20256,7 +18892,7 @@ mod tests {
             },
         )]);
         assert!(!advanced);
-        assert_eq!(probe, PresentProbe::Waiting { sequence: 7 });
+        assert_eq!(probe, ReadbackState::Waiting { sequence: 7 });
     }
 
     /// A `ReadbackFailed` naming the poll's sequence ends the reconfigure probe in
@@ -20264,7 +18900,7 @@ mod tests {
     /// `Pending` for the gate's deadline to diagnose as a timeout.
     #[test]
     fn a_readback_failure_for_the_reconfigure_poll_carries_its_reason_into_failed() {
-        let mut probe = ReconfigProbe::Waiting { sequence: 7 };
+        let mut probe = ReadbackState::Waiting { sequence: 7 };
         let advanced = probe.absorb(&[(
             7,
             Reply::ReadbackFailed {
@@ -20276,7 +18912,7 @@ mod tests {
         assert!(advanced);
         assert_eq!(
             probe,
-            ReconfigProbe::Failed {
+            ReadbackState::Failed {
                 reason: "AbortError: Failed to execute 'mapAsync': the buffer was destroyed"
                     .to_owned(),
             }
@@ -20288,7 +18924,7 @@ mod tests {
     /// failure that is not its own would report the wrong probe as broken.
     #[test]
     fn a_reconfigure_probe_ignores_a_readback_failure_for_another_sequence() {
-        let mut probe = ReconfigProbe::Waiting { sequence: 7 };
+        let mut probe = ReadbackState::Waiting { sequence: 7 };
         let advanced = probe.absorb(&[(
             8,
             Reply::ReadbackFailed {
@@ -20298,7 +18934,7 @@ mod tests {
             },
         )]);
         assert!(!advanced);
-        assert_eq!(probe, ReconfigProbe::Waiting { sequence: 7 });
+        assert_eq!(probe, ReadbackState::Waiting { sequence: 7 });
     }
 
     /// A `ReadbackFailed` naming the poll's sequence ends the indirect draw probe in
@@ -20306,7 +18942,7 @@ mod tests {
     /// `Pending` for the gate's deadline to diagnose as a timeout.
     #[test]
     fn a_readback_failure_for_the_indirect_poll_carries_its_reason_into_failed() {
-        let mut probe = IndirectProbe::Waiting { sequence: 7 };
+        let mut probe = ReadbackState::Waiting { sequence: 7 };
         let advanced = probe.absorb(&[(
             7,
             Reply::ReadbackFailed {
@@ -20318,7 +18954,7 @@ mod tests {
         assert!(advanced);
         assert_eq!(
             probe,
-            IndirectProbe::Failed {
+            ReadbackState::Failed {
                 reason: "AbortError: Failed to execute 'mapAsync': the buffer was destroyed"
                     .to_owned(),
             }
@@ -20330,7 +18966,7 @@ mod tests {
     /// failure that is not its own would report the wrong probe as broken.
     #[test]
     fn a_indirect_probe_ignores_a_readback_failure_for_another_sequence() {
-        let mut probe = IndirectProbe::Waiting { sequence: 7 };
+        let mut probe = ReadbackState::Waiting { sequence: 7 };
         let advanced = probe.absorb(&[(
             8,
             Reply::ReadbackFailed {
@@ -20340,7 +18976,7 @@ mod tests {
             },
         )]);
         assert!(!advanced);
-        assert_eq!(probe, IndirectProbe::Waiting { sequence: 7 });
+        assert_eq!(probe, ReadbackState::Waiting { sequence: 7 });
     }
 
     /// A `ReadbackFailed` naming the poll's sequence ends the depth probe in
@@ -20348,7 +18984,7 @@ mod tests {
     /// `Pending` for the gate's deadline to diagnose as a timeout.
     #[test]
     fn a_readback_failure_for_the_depth_poll_carries_its_reason_into_failed() {
-        let mut probe = DepthProbe::Waiting { sequence: 7 };
+        let mut probe = ReadbackState::Waiting { sequence: 7 };
         let advanced = probe.absorb(&[(
             7,
             Reply::ReadbackFailed {
@@ -20360,7 +18996,7 @@ mod tests {
         assert!(advanced);
         assert_eq!(
             probe,
-            DepthProbe::Failed {
+            ReadbackState::Failed {
                 reason: "AbortError: Failed to execute 'mapAsync': the buffer was destroyed"
                     .to_owned(),
             }
@@ -20372,7 +19008,7 @@ mod tests {
     /// failure that is not its own would report the wrong probe as broken.
     #[test]
     fn a_depth_probe_ignores_a_readback_failure_for_another_sequence() {
-        let mut probe = DepthProbe::Waiting { sequence: 7 };
+        let mut probe = ReadbackState::Waiting { sequence: 7 };
         let advanced = probe.absorb(&[(
             8,
             Reply::ReadbackFailed {
@@ -20382,7 +19018,7 @@ mod tests {
             },
         )]);
         assert!(!advanced);
-        assert_eq!(probe, DepthProbe::Waiting { sequence: 7 });
+        assert_eq!(probe, ReadbackState::Waiting { sequence: 7 });
     }
 
     /// A `ReadbackPending` for the poll's sequence still drops the depth probe
@@ -20390,7 +19026,7 @@ mod tests {
     /// arm was added above.
     #[test]
     fn a_readback_pending_reply_drops_the_depth_back_to_pending() {
-        let mut probe = DepthProbe::Waiting { sequence: 7 };
+        let mut probe = ReadbackState::Waiting { sequence: 7 };
         let advanced = probe.absorb(&[(
             7,
             Reply::ReadbackPending {
@@ -20398,7 +19034,7 @@ mod tests {
             },
         )]);
         assert!(advanced);
-        assert_eq!(probe, DepthProbe::Pending);
+        assert_eq!(probe, ReadbackState::Pending);
     }
 
     /// A `ReadbackFailed` naming the poll's sequence ends the stencil probe in
@@ -20406,7 +19042,7 @@ mod tests {
     /// `Pending` for the gate's deadline to diagnose as a timeout.
     #[test]
     fn a_readback_failure_for_the_stencil_poll_carries_its_reason_into_failed() {
-        let mut probe = StencilProbe::Waiting { sequence: 7 };
+        let mut probe = ReadbackState::Waiting { sequence: 7 };
         let advanced = probe.absorb(&[(
             7,
             Reply::ReadbackFailed {
@@ -20418,7 +19054,7 @@ mod tests {
         assert!(advanced);
         assert_eq!(
             probe,
-            StencilProbe::Failed {
+            ReadbackState::Failed {
                 reason: "AbortError: Failed to execute 'mapAsync': the buffer was destroyed"
                     .to_owned(),
             }
@@ -20430,7 +19066,7 @@ mod tests {
     /// failure that is not its own would report the wrong probe as broken.
     #[test]
     fn a_stencil_probe_ignores_a_readback_failure_for_another_sequence() {
-        let mut probe = StencilProbe::Waiting { sequence: 7 };
+        let mut probe = ReadbackState::Waiting { sequence: 7 };
         let advanced = probe.absorb(&[(
             8,
             Reply::ReadbackFailed {
@@ -20440,7 +19076,7 @@ mod tests {
             },
         )]);
         assert!(!advanced);
-        assert_eq!(probe, StencilProbe::Waiting { sequence: 7 });
+        assert_eq!(probe, ReadbackState::Waiting { sequence: 7 });
     }
 
     /// A `ReadbackPending` for the poll's sequence still drops the stencil probe
@@ -20448,7 +19084,7 @@ mod tests {
     /// arm was added above.
     #[test]
     fn a_readback_pending_reply_drops_the_stencil_back_to_pending() {
-        let mut probe = StencilProbe::Waiting { sequence: 7 };
+        let mut probe = ReadbackState::Waiting { sequence: 7 };
         let advanced = probe.absorb(&[(
             7,
             Reply::ReadbackPending {
@@ -20456,7 +19092,7 @@ mod tests {
             },
         )]);
         assert!(advanced);
-        assert_eq!(probe, StencilProbe::Pending);
+        assert_eq!(probe, ReadbackState::Pending);
     }
 
     /// A `ReadbackFailed` naming the poll's sequence ends the MSAA probe in
@@ -20464,7 +19100,7 @@ mod tests {
     /// `Pending` for the gate's deadline to diagnose as a timeout.
     #[test]
     fn a_readback_failure_for_the_msaa_poll_carries_its_reason_into_failed() {
-        let mut probe = MsaaProbe::Waiting { sequence: 7 };
+        let mut probe = GatedReadbackState::Active(ReadbackState::Waiting { sequence: 7 });
         let advanced = probe.absorb(&[(
             7,
             Reply::ReadbackFailed {
@@ -20476,10 +19112,10 @@ mod tests {
         assert!(advanced);
         assert_eq!(
             probe,
-            MsaaProbe::Failed {
+            GatedReadbackState::Active(ReadbackState::Failed {
                 reason: "AbortError: Failed to execute 'mapAsync': the buffer was destroyed"
                     .to_owned(),
-            }
+            })
         );
     }
 
@@ -20488,7 +19124,7 @@ mod tests {
     /// failure that is not its own would report the wrong probe as broken.
     #[test]
     fn a_msaa_probe_ignores_a_readback_failure_for_another_sequence() {
-        let mut probe = MsaaProbe::Waiting { sequence: 7 };
+        let mut probe = GatedReadbackState::Active(ReadbackState::Waiting { sequence: 7 });
         let advanced = probe.absorb(&[(
             8,
             Reply::ReadbackFailed {
@@ -20498,7 +19134,10 @@ mod tests {
             },
         )]);
         assert!(!advanced);
-        assert_eq!(probe, MsaaProbe::Waiting { sequence: 7 });
+        assert_eq!(
+            probe,
+            GatedReadbackState::Active(ReadbackState::Waiting { sequence: 7 })
+        );
     }
 
     /// A `ReadbackPending` for the poll's sequence still drops the MSAA probe
@@ -20506,7 +19145,7 @@ mod tests {
     /// arm was added above.
     #[test]
     fn a_readback_pending_reply_drops_the_msaa_back_to_pending() {
-        let mut probe = MsaaProbe::Waiting { sequence: 7 };
+        let mut probe = GatedReadbackState::Active(ReadbackState::Waiting { sequence: 7 });
         let advanced = probe.absorb(&[(
             7,
             Reply::ReadbackPending {
@@ -20514,7 +19153,7 @@ mod tests {
             },
         )]);
         assert!(advanced);
-        assert_eq!(probe, MsaaProbe::Pending);
+        assert_eq!(probe, GatedReadbackState::Active(ReadbackState::Pending));
     }
 
     /// A `ReadbackFailed` naming the poll's sequence ends the occlusion probe in
@@ -20522,7 +19161,7 @@ mod tests {
     /// `Pending` for the gate's deadline to diagnose as a timeout.
     #[test]
     fn a_readback_failure_for_the_occlusion_poll_carries_its_reason_into_failed() {
-        let mut probe = OcclusionProbe::Waiting { sequence: 7 };
+        let mut probe = ReadbackState::Waiting { sequence: 7 };
         let advanced = probe.absorb(&[(
             7,
             Reply::ReadbackFailed {
@@ -20534,7 +19173,7 @@ mod tests {
         assert!(advanced);
         assert_eq!(
             probe,
-            OcclusionProbe::Failed {
+            ReadbackState::Failed {
                 reason: "AbortError: Failed to execute 'mapAsync': the buffer was destroyed"
                     .to_owned(),
             }
@@ -20546,7 +19185,7 @@ mod tests {
     /// failure that is not its own would report the wrong probe as broken.
     #[test]
     fn a_occlusion_probe_ignores_a_readback_failure_for_another_sequence() {
-        let mut probe = OcclusionProbe::Waiting { sequence: 7 };
+        let mut probe = ReadbackState::Waiting { sequence: 7 };
         let advanced = probe.absorb(&[(
             8,
             Reply::ReadbackFailed {
@@ -20556,7 +19195,7 @@ mod tests {
             },
         )]);
         assert!(!advanced);
-        assert_eq!(probe, OcclusionProbe::Waiting { sequence: 7 });
+        assert_eq!(probe, ReadbackState::Waiting { sequence: 7 });
     }
 
     /// A `ReadbackPending` for the poll's sequence still drops the occlusion probe
@@ -20564,7 +19203,7 @@ mod tests {
     /// arm was added above.
     #[test]
     fn a_readback_pending_reply_drops_the_occlusion_back_to_pending() {
-        let mut probe = OcclusionProbe::Waiting { sequence: 7 };
+        let mut probe = ReadbackState::Waiting { sequence: 7 };
         let advanced = probe.absorb(&[(
             7,
             Reply::ReadbackPending {
@@ -20572,7 +19211,7 @@ mod tests {
             },
         )]);
         assert!(advanced);
-        assert_eq!(probe, OcclusionProbe::Pending);
+        assert_eq!(probe, ReadbackState::Pending);
     }
 
     // -----------------------------------------------------------------------
@@ -20605,7 +19244,7 @@ mod tests {
     #[test]
     fn the_readback_failure_reaches_the_state_and_reason_exports() {
         PROBE.with(|probe| {
-            probe.borrow_mut().readback = ReadbackProbe::Failed {
+            probe.borrow_mut().readback = ReadbackState::Failed {
                 reason: "AbortError: Failed to execute 'mapAsync': the buffer was destroyed"
                     .to_owned(),
             };
@@ -20625,7 +19264,7 @@ mod tests {
     #[test]
     fn the_draw_failure_reaches_the_state_and_reason_exports() {
         PROBE.with(|probe| {
-            probe.borrow_mut().draw = DrawProbe::Failed {
+            probe.borrow_mut().draw = ReadbackState::Failed {
                 reason: "AbortError: Failed to execute 'mapAsync': the buffer was destroyed"
                     .to_owned(),
             };
@@ -20645,7 +19284,7 @@ mod tests {
     #[test]
     fn the_dispatch_failure_reaches_the_state_and_reason_exports() {
         PROBE.with(|probe| {
-            probe.borrow_mut().compute = ComputeProbe::Failed {
+            probe.borrow_mut().compute = ReadbackState::Failed {
                 reason: "AbortError: Failed to execute 'mapAsync': the buffer was destroyed"
                     .to_owned(),
             };
@@ -20666,7 +19305,7 @@ mod tests {
     #[test]
     fn the_indirect_dispatch_failure_reaches_the_state_and_reason_exports() {
         PROBE.with(|probe| {
-            probe.borrow_mut().dispatch_indirect = DispatchIndirectProbe::Failed {
+            probe.borrow_mut().dispatch_indirect = ReadbackState::Failed {
                 reason: "AbortError: Failed to execute 'mapAsync': the buffer was destroyed"
                     .to_owned(),
             };
@@ -20689,7 +19328,7 @@ mod tests {
     #[test]
     fn the_copychain_failure_reaches_the_state_and_reason_exports() {
         PROBE.with(|probe| {
-            probe.borrow_mut().copychain = CopyChainProbe::Failed {
+            probe.borrow_mut().copychain = ReadbackState::Failed {
                 reason: "AbortError: Failed to execute 'mapAsync': the buffer was destroyed"
                     .to_owned(),
             };
@@ -20709,7 +19348,7 @@ mod tests {
     #[test]
     fn the_fill_failure_reaches_the_state_and_reason_exports() {
         PROBE.with(|probe| {
-            probe.borrow_mut().fill = FillProbe::Failed {
+            probe.borrow_mut().fill = ReadbackState::Failed {
                 reason: "AbortError: Failed to execute 'mapAsync': the buffer was destroyed"
                     .to_owned(),
             };
@@ -20729,7 +19368,7 @@ mod tests {
     #[test]
     fn the_present_failure_reaches_the_state_and_reason_exports() {
         PROBE.with(|probe| {
-            probe.borrow_mut().present = PresentProbe::Failed {
+            probe.borrow_mut().present = ReadbackState::Failed {
                 reason: "AbortError: Failed to execute 'mapAsync': the buffer was destroyed"
                     .to_owned(),
             };
@@ -20749,7 +19388,7 @@ mod tests {
     #[test]
     fn the_reconfigure_failure_reaches_the_state_and_reason_exports() {
         PROBE.with(|probe| {
-            probe.borrow_mut().reconfig = ReconfigProbe::Failed {
+            probe.borrow_mut().reconfig = ReadbackState::Failed {
                 reason: "AbortError: Failed to execute 'mapAsync': the buffer was destroyed"
                     .to_owned(),
             };
@@ -20769,7 +19408,7 @@ mod tests {
     #[test]
     fn the_indirect_failure_reaches_the_state_and_reason_exports() {
         PROBE.with(|probe| {
-            probe.borrow_mut().indirect = IndirectProbe::Failed {
+            probe.borrow_mut().indirect = ReadbackState::Failed {
                 reason: "AbortError: Failed to execute 'mapAsync': the buffer was destroyed"
                     .to_owned(),
             };
@@ -20789,7 +19428,7 @@ mod tests {
     #[test]
     fn the_depth_failure_reaches_the_state_and_reason_exports() {
         PROBE.with(|probe| {
-            probe.borrow_mut().depth = DepthProbe::Failed {
+            probe.borrow_mut().depth = ReadbackState::Failed {
                 reason: "AbortError: Failed to execute 'mapAsync': the buffer was destroyed"
                     .to_owned(),
             };
@@ -20809,7 +19448,7 @@ mod tests {
     #[test]
     fn the_stencil_failure_reaches_the_state_and_reason_exports() {
         PROBE.with(|probe| {
-            probe.borrow_mut().stencil = StencilProbe::Failed {
+            probe.borrow_mut().stencil = ReadbackState::Failed {
                 reason: "AbortError: Failed to execute 'mapAsync': the buffer was destroyed"
                     .to_owned(),
             };
@@ -20829,10 +19468,10 @@ mod tests {
     #[test]
     fn the_msaa_failure_reaches_the_state_and_reason_exports() {
         PROBE.with(|probe| {
-            probe.borrow_mut().msaa = MsaaProbe::Failed {
+            probe.borrow_mut().msaa = GatedReadbackState::Active(ReadbackState::Failed {
                 reason: "AbortError: Failed to execute 'mapAsync': the buffer was destroyed"
                     .to_owned(),
-            };
+            });
         });
         assert_eq!(__crcbl_web_gpu_probe_msaa_state(), MSAA_FAILED);
         assert_eq!(
@@ -20849,7 +19488,7 @@ mod tests {
     #[test]
     fn the_occlusion_failure_reaches_the_state_and_reason_exports() {
         PROBE.with(|probe| {
-            probe.borrow_mut().occlusion = OcclusionProbe::Failed {
+            probe.borrow_mut().occlusion = ReadbackState::Failed {
                 reason: "AbortError: Failed to execute 'mapAsync': the buffer was destroyed"
                     .to_owned(),
             };
@@ -21191,10 +19830,10 @@ mod tests {
     #[test]
     fn the_clamp_failure_reaches_the_state_and_reason_exports() {
         PROBE.with(|probe| {
-            probe.borrow_mut().clamp = ClampProbe::Failed {
+            probe.borrow_mut().clamp = GatedReadbackState::Active(ReadbackState::Failed {
                 reason: "AbortError: Failed to execute 'mapAsync': the buffer was destroyed"
                     .to_owned(),
-            };
+            });
         });
         assert_eq!(__crcbl_web_gpu_probe_clamp_state(), CLAMP_FAILED);
         assert_eq!(
@@ -21633,10 +20272,10 @@ mod tests {
     #[test]
     fn the_first_instance_failure_reaches_the_state_and_reason_exports() {
         PROBE.with(|probe| {
-            probe.borrow_mut().first_instance = FirstInstanceProbe::Failed {
+            probe.borrow_mut().first_instance = GatedReadbackState::Active(ReadbackState::Failed {
                 reason: "AbortError: Failed to execute 'mapAsync': the buffer was destroyed"
                     .to_owned(),
-            };
+            });
         });
         assert_eq!(
             __crcbl_web_gpu_probe_first_instance_state(),
@@ -21944,7 +20583,7 @@ mod tests {
     #[test]
     fn the_texture_sample_failure_reaches_the_state_and_reason_exports() {
         PROBE.with(|probe| {
-            probe.borrow_mut().texture_sample = TextureSampleProbe::Failed {
+            probe.borrow_mut().texture_sample = ReadbackState::Failed {
                 reason: "AbortError: Failed to execute 'mapAsync': the buffer was destroyed"
                     .to_owned(),
             };
@@ -22488,10 +21127,10 @@ mod tests {
     #[test]
     fn the_bc_sample_failure_reaches_the_state_and_reason_exports() {
         PROBE.with(|probe| {
-            probe.borrow_mut().bc_sample = BcSampleProbe::Failed {
+            probe.borrow_mut().bc_sample = GatedReadbackState::Active(ReadbackState::Failed {
                 reason: "AbortError: Failed to execute 'mapAsync': the buffer was destroyed"
                     .to_owned(),
-            };
+            });
         });
         assert_eq!(__crcbl_web_gpu_probe_bc_sample_state(), BC_SAMPLE_FAILED);
         assert_eq!(
