@@ -1,5 +1,5 @@
-//! `impl PendingDevice`/`impl Device` — the device request's poll, and the open
-//! device.
+//! `impl Device` — the open device (see `super::pending` for
+//! `impl PendingDevice`).
 //!
 //! Every method here is one of three kinds, and the kind is the honest thing to
 //! know about it:
@@ -33,225 +33,31 @@
 //! the `super::bounds` module for which fields are measured, and why the refusal
 //! is a [`HalError`] rather than the writer's assert.
 
-use std::collections::{HashMap, VecDeque};
+use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
 use crcbl_hal::{
     AcquiredFrame, BackendKind, BindGroupDesc, BindGroupEntry, BindGroupHandle,
-    BindGroupLayoutDesc, BindGroupLayoutHandle, BindingKind, BindingResource, BufferDesc,
-    BufferHandle, Capability, CommandBufferHandle, CommandEncoder, CommandEncoderDesc,
-    ComputePipelineDesc, ComputePipelineHandle, Device, DeviceCaps, DeviceRequestState,
-    DisplayTiming, Features, GraphicsPipelineDesc, GraphicsPipelineHandle, HalError, ImageDesc,
-    ImageHandle, ImageType, ImageViewDesc, ImageViewHandle, MemoryLocation, MeshPipelineDesc,
-    NO_OCCLUSION_QUERY_VERB, PendingDevice, PipelineLayoutDesc, PipelineLayoutHandle, PresentInfo,
-    QueryKind, QuerySetDesc, QuerySetHandle, QueueHandle, QueueKind, ReadbackDesc, ReadbackHandle,
-    ReadbackState, SamplerDesc, SamplerHandle, SemaphoreDesc, SemaphoreHandle, SemaphoreKind,
-    SemaphoreWait, ShaderModuleDesc, ShaderModuleHandle, ShaderSources, SubmitInfo, Support,
-    SurfaceError, SwapchainDesc, SwapchainHandle,
+    BindGroupLayoutDesc, BindGroupLayoutHandle, BindingKind, BufferDesc, BufferHandle, Capability,
+    CommandBufferHandle, CommandEncoder, CommandEncoderDesc, ComputePipelineDesc,
+    ComputePipelineHandle, Device, DeviceCaps, DisplayTiming, Features, GraphicsPipelineDesc,
+    GraphicsPipelineHandle, HalError, ImageDesc, ImageHandle, ImageType, ImageViewDesc,
+    ImageViewHandle, MeshPipelineDesc, NO_OCCLUSION_QUERY_VERB, PipelineLayoutDesc,
+    PipelineLayoutHandle, PresentInfo, QueryKind, QuerySetDesc, QuerySetHandle, QueueHandle,
+    QueueKind, ReadbackDesc, ReadbackHandle, ReadbackState, SamplerDesc, SamplerHandle,
+    SemaphoreDesc, SemaphoreHandle, SemaphoreKind, SemaphoreWait, ShaderModuleDesc,
+    ShaderModuleHandle, ShaderSources, SubmitInfo, Support, SurfaceError, SwapchainDesc,
+    SwapchainHandle,
 };
 
-use crate::device::DeviceProbe;
-use crate::reply::Reply;
-
 use super::channel::{HandlePool, SharedChannel, refused_replies};
+use super::checks::check_swapchain_extent;
 use super::encoder::{NO_COUNT_BUFFER_DRAW, NO_MESH_STAGE, WebGpuCommandEncoder};
 use super::instance::SurfaceTable;
-
-// ── WebGpuPendingDevice ────────────────────────────────────────────────────
-
-/// A device request in flight: the [`DeviceProbe`] plus what building the
-/// [`WebGpuDevice`] needs once it settles.
-///
-/// The polled half the seam was shaped for — `requestDevice` resolves on a later
-/// turn of the browser's event loop and the main thread cannot block on it, so
-/// [`poll`](PendingDevice::poll) drains the channel, absorbs into the probe, and
-/// hands over the device the frame the answer lands.
-#[derive(Debug)]
-pub struct WebGpuPendingDevice {
-    channel: SharedChannel,
-    pool: HandlePool,
-    probe: DeviceProbe,
-    /// The instance's surfaces, handed to the device it opens.
-    surfaces: Arc<SurfaceTable>,
-    /// `true` once the device has been handed over, so a second poll is the
-    /// caller bug it is rather than a second device.
-    done: bool,
-}
-
-impl WebGpuPendingDevice {
-    pub(crate) fn new(
-        channel: SharedChannel,
-        probe: DeviceProbe,
-        pool: HandlePool,
-        surfaces: Arc<SurfaceTable>,
-    ) -> Self {
-        Self {
-            channel,
-            pool,
-            probe,
-            surfaces,
-            done: false,
-        }
-    }
-
-    /// The sequence the request is waiting on, or `None` once it has settled —
-    /// what a test feeds the [`Reply::Device`] against.
-    #[must_use]
-    pub fn sequence(&self) -> Option<u64> {
-        self.probe.sequence()
-    }
-}
-
-impl PendingDevice for WebGpuPendingDevice {
-    fn backend(&self) -> BackendKind {
-        BackendKind::WebGpu
-    }
-
-    fn poll(&mut self) -> Result<DeviceRequestState, HalError> {
-        if self.done {
-            return Err(HalError::InvalidDescriptor(
-                "this WebGPU device request already produced its device".to_string(),
-            ));
-        }
-        // A refused buffer is the open future's arm: the device's answer may
-        // have been in it, and a request left `Pending` would wait for ever.
-        match self.channel.with(crate::web::StreamChannel::drain_replies) {
-            Some(Ok(replies)) => {
-                self.probe.absorb(&replies);
-            }
-            Some(Err(error)) => return Err(HalError::Backend(refused_replies(&error))),
-            None => {}
-        }
-        match &self.probe {
-            DeviceProbe::Opened { caps } => {
-                let device = WebGpuDevice::new(
-                    self.channel.clone(),
-                    *caps,
-                    self.pool.clone(),
-                    self.surfaces.clone(),
-                );
-                self.done = true;
-                Ok(DeviceRequestState::Ready(Box::new(device)))
-            }
-            DeviceProbe::Failed {
-                reason,
-                unsupported,
-            } => {
-                if unsupported.is_empty() {
-                    Err(HalError::DeviceLost(format!(
-                        "WebGPU device request failed: {reason}"
-                    )))
-                } else {
-                    Err(HalError::UnsupportedFeatures {
-                        missing: *unsupported,
-                    })
-                }
-            }
-            DeviceProbe::Unasked => Err(HalError::DeviceLost(
-                "the WebGPU device request was never encoded".to_string(),
-            )),
-            DeviceProbe::Waiting { .. } => Ok(DeviceRequestState::Pending),
-        }
-    }
-}
-
-// ── readback tracking ──────────────────────────────────────────────────────
-
-/// Where one readback has got to, polled across frames the way the browser
-/// gate's readback probe is: the request is on the stream, then each poll asks
-/// again until `mapAsync` resolves.
-#[derive(Debug)]
-enum ReadbackTracker {
-    /// The request is on the stream; no poll is out.
-    Requested,
-    /// A poll is out and its answer has not arrived.
-    Waiting(u64),
-    /// The last poll answered pending; the next re-polls.
-    Pending,
-    /// The bytes are in.
-    Ready(Vec<u8>),
-    /// The readback failed and the bytes are never coming, with the reason the
-    /// replayer gave.
-    ///
-    /// **Terminal, like [`Ready`](Self::Ready).** A failed readback is not
-    /// re-polled: the map settled, and it settled the wrong way, so re-issuing
-    /// would ask the replayer about a request it has already answered. Every
-    /// poll from here on reports the same failure until
-    /// [`destroy_readback`](Device::destroy_readback) drops it — which is what
-    /// `poll_readback`'s "polling again after `Ready` yields the same bytes"
-    /// looks like on this side of the answer.
-    Failed(String),
-}
-
-impl ReadbackTracker {
-    /// Take this readback's answer out of a drained frame's replies.
-    fn absorb(&mut self, replies: &[(u64, Reply)]) {
-        let Self::Waiting(sequence) = *self else {
-            return;
-        };
-        let Some((_, reply)) = replies.iter().find(|(candidate, _)| *candidate == sequence) else {
-            return;
-        };
-        *self = match reply {
-            Reply::ReadbackReady { data, .. } => Self::Ready(data.clone()),
-            Reply::ReadbackPending { .. } => Self::Pending,
-            Reply::ReadbackFailed { reason, .. } => Self::Failed(reason.clone()),
-            // A reply of another shape naming this poll is a replayer bug; drop
-            // to `Pending` so the next poll re-issues rather than reporting a
-            // readiness that never comes.
-            _ => Self::Pending,
-        };
-    }
-}
-
-// ── error tracking ─────────────────────────────────────────────────────────
-
-/// The device's out-of-band errors on this side of the seam: what has arrived
-/// and not been handed out, and the ask that is in flight.
-///
-/// **One ask at a time**, which is what [`waiting`](Self::waiting) is for. A
-/// [`Reply::DeviceErrors`] carries the replayer's whole queue, so a second
-/// [`Command::TakeError`](crate::Command::TakeError) issued while the first is
-/// unanswered would ask for errors already on their way and answer the caller
-/// twice with the same message.
-#[derive(Debug, Default)]
-struct ErrorQueue {
-    /// Arrived and not yet handed to a caller, oldest first — the order the
-    /// browser reported them in, which is the order that says which failure
-    /// caused the rest.
-    ///
-    /// Bounded by [`tag::MAX_DEVICE_ERRORS`](crate::tag::MAX_DEVICE_ERRORS)
-    /// without a check of its own: a reply carries at most that many, and
-    /// another is only asked for once this is empty. The one other thing
-    /// queued here is a refused reply buffer, one entry per buffer; the
-    /// channel commits at most one buffer between drains, and every
-    /// `take_error` hands one entry out, so a caller asking once a frame keeps
-    /// pace with them.
-    arrived: VecDeque<String>,
-    /// Sequence of the ask whose answer has not arrived, or `None` when none is
-    /// out.
-    waiting: Option<u64>,
-}
-
-impl ErrorQueue {
-    /// Take this device's errors out of a drained frame's replies.
-    fn absorb(&mut self, replies: &[(u64, Reply)]) {
-        let Some(sequence) = self.waiting else {
-            return;
-        };
-        let Some((_, reply)) = replies.iter().find(|(candidate, _)| *candidate == sequence) else {
-            return;
-        };
-        // Answered, whatever it says: one command is answered exactly once, so
-        // leaving this set would wait for a second reply that the channel would
-        // refuse. A reply of another shape naming this ask is a replayer bug and
-        // carries no errors; the next `take_error` asks again.
-        self.waiting = None;
-        if let Reply::DeviceErrors { messages } = reply {
-            self.arrived.extend(messages.iter().cloned());
-        }
-    }
-}
+pub use super::pending::WebGpuPendingDevice;
+use super::tracking::{
+    BufferState, ErrorQueue, ImageState, QueryReadQueue, ReadbackTracker, SwapchainState,
+};
 
 /// Why a [`QueryKind::Timestamp`] set is refused on a device that has no
 /// `'timestamp-query'`, shared by [`WebGpuDevice::create_query_set`]'s refusal
@@ -271,46 +77,6 @@ pub(super) const NO_TIMESTAMP_FEATURE: &str = "a GPUQuerySet of type 'timestamp'
 pub(super) const NO_STATISTICS_SET: &str = "GPUQueryType is exactly 'occlusion' and 'timestamp', so there is no pipeline-statistics query \
      set for WebGPU to create";
 
-/// One [`Device::query_results`] exchange for one query set.
-///
-/// [`ErrorQueue`]'s shape, and for its reason: nothing here can block on a
-/// browser, so the call pumps, hands back whatever has arrived, and encodes an
-/// awaited ask when none is outstanding.
-#[derive(Debug, Default)]
-struct QueryReadQueue {
-    /// The answer that arrived and has not been handed out, as the range it
-    /// covers and the values in it.
-    arrived: Option<(u32, Vec<u64>)>,
-    /// Sequence of the ask whose answer has not arrived, or `None` when none is
-    /// out.
-    waiting: Option<u64>,
-}
-
-impl QueryReadQueue {
-    /// Take this set's answer out of a drained frame's replies.
-    fn absorb(&mut self, set: QuerySetHandle, replies: &[(u64, Reply)]) {
-        let Some(sequence) = self.waiting else {
-            return;
-        };
-        let Some((_, reply)) = replies.iter().find(|(candidate, _)| *candidate == sequence) else {
-            return;
-        };
-        // Answered, whatever it says — [`ErrorQueue::absorb`]'s rule: one command
-        // is answered exactly once, so leaving this set would wait for a second
-        // reply the channel would refuse.
-        self.waiting = None;
-        if let Reply::QueryResults {
-            set: answered,
-            first_query,
-            values,
-        } = reply
-            && *answered == set
-        {
-            self.arrived = Some((*first_query, values.clone()));
-        }
-    }
-}
-
 // ── WebGpuDevice ───────────────────────────────────────────────────────────
 
 /// An open device: encodes resource, pass and submission commands onto the
@@ -318,7 +84,7 @@ impl QueryReadQueue {
 #[derive(Debug)]
 pub struct WebGpuDevice {
     channel: SharedChannel,
-    caps: DeviceCaps,
+    pub(super) caps: DeviceCaps,
     graphics_queue: QueueHandle,
     pool: HandlePool,
     /// Readbacks in flight, keyed by handle bits. Guarded so the device stays
@@ -344,7 +110,7 @@ pub struct WebGpuDevice {
     swapchains: Mutex<HashMap<u64, SwapchainState>>,
     /// What each surface of the instance that opened this device accepts, so
     /// a swapchain descriptor is held to it — see [`SurfaceTable`].
-    surfaces: Arc<SurfaceTable>,
+    pub(super) surfaces: Arc<SurfaceTable>,
     /// The size and memory location of each live buffer, keyed by handle bits.
     ///
     /// Exactly [`query_sets`](Self::query_sets)' reason, for exactly its class
@@ -353,7 +119,7 @@ pub struct WebGpuDevice {
     /// decidable from those two and nothing else — a write or readback past the
     /// end, a binding range against the slot's ceiling, and a writable storage
     /// binding of host-visible memory.
-    buffers: Mutex<HashMap<u64, BufferState>>,
+    pub(super) buffers: Mutex<HashMap<u64, BufferState>>,
     /// The mip and array-layer counts of each live image, keyed by handle bits.
     ///
     /// [`buffers`](Self::buffers)' reason for exactly one more rule: the
@@ -374,82 +140,11 @@ pub struct WebGpuDevice {
     /// layout rather than in the bind group. Only the buffer kinds are kept —
     /// an image or sampler binding has no rule here to answer, so filing it
     /// would be state nothing reads.
-    layouts: Mutex<HashMap<u64, Vec<(u32, BindingKind)>>>,
-}
-
-/// What this device remembers about a buffer it created.
-///
-/// Only the two fields a rule asks about. The usage flags are not here because
-/// no rule this device can decide asks about them, and the replayer holds its
-/// own copy of the whole descriptor either way.
-#[derive(Clone, Copy, Debug)]
-struct BufferState {
-    /// [`BufferDesc::size`](crcbl_hal::BufferDesc::size), as asked for.
-    size: u64,
-    /// [`BufferDesc::memory`](crcbl_hal::BufferDesc::memory), as asked for.
-    memory: MemoryLocation,
-}
-
-/// What this device remembers about an image it created.
-///
-/// Only the pair [`ImageViewDesc::check`](crcbl_hal::ImageViewDesc::check)
-/// asks for. The extent and format are not here because no rule this device can
-/// decide asks about them, and the replayer holds the whole descriptor anyway.
-#[derive(Clone, Copy, Debug)]
-struct ImageState {
-    /// The image's own format, which [`ImageViewDesc::check`] holds a view's
-    /// against — this seam offers no reinterpretation, and the reason is on
-    /// [`ImageViewDesc::format`](crcbl_hal::ImageViewDesc::format).
-    format: crcbl_hal::Format,
-    /// [`ImageDesc::mip_levels`](crcbl_hal::ImageDesc::mip_levels), as asked
-    /// for.
-    mip_levels: u32,
-    /// The **array-layer** count, which is not
-    /// [`Extent3d::depth_or_layers`](crcbl_hal::Extent3d::depth_or_layers):
-    /// that field is a 3D image's *depth*, and such an image has one array
-    /// layer however deep it is. See `create_image`, which resolves it.
-    layers: u32,
-}
-
-/// What a live swapchain leaves in this device between calls.
-///
-/// Both fields exist because the browser answers neither question: WebGPU's
-/// acquire is synchronous and reports no size, and `getCurrentTexture` hands
-/// back an object the replayer files under an id **this** side minted.
-#[derive(Clone, Copy, Debug)]
-struct SwapchainState {
-    /// The format this device last configured the swapchain at, so a view of
-    /// the acquired texture can be held to it.
-    format: crcbl_hal::Format,
-    /// The extent this device last configured the swapchain at.
-    extent: (u32, u32),
-    /// The pair the last [`acquire_next_frame`](Device::acquire_next_frame)
-    /// minted, which the replayer's image and image-view tables are still
-    /// holding.
-    ///
-    /// **The frame's texture expires on its own and its handle does not.** A
-    /// canvas texture is invalid once the task that acquired it returns, so
-    /// nothing here keeps a GPU allocation alive — but the replayer files it by
-    /// index in a `Map` that only a destroy removes from, and this side mints a
-    /// fresh index per frame. Left unsaid, a session grows those two tables by
-    /// one entry per rendered frame for as long as it runs. Remembering the
-    /// pair is what lets the next acquire retire it.
-    acquired: Option<(ImageHandle, ImageViewHandle)>,
-    /// Whether the pair in [`acquired`](Self::acquired) has already been
-    /// presented.
-    ///
-    /// **Separate from the pair because the two have different lifetimes.**
-    /// Every other backend takes its acquire slot at the present, which is what
-    /// lets it refuse the same frame twice; this one cannot, because the pair
-    /// has a second job — the next acquire retires it, and a pair taken at the
-    /// present would leave the replayer's image and image-view tables growing
-    /// by one entry per frame again. So the pair stays and this flag records
-    /// what happened to it.
-    presented: bool,
+    pub(super) layouts: Mutex<HashMap<u64, Vec<(u32, BindingKind)>>>,
 }
 
 impl WebGpuDevice {
-    /// Assemble an open device. Called by [`WebGpuPendingDevice::poll`] with the
+    /// Assemble an open device. Called by [`WebGpuPendingDevice::poll`](crcbl_hal::PendingDevice::poll) with the
     /// caps the browser reported for *that device*, and by tests.
     pub(crate) fn new(
         channel: SharedChannel,
@@ -473,168 +168,6 @@ impl WebGpuDevice {
             images: Mutex::new(HashMap::new()),
             layouts: Mutex::new(HashMap::new()),
         }
-    }
-
-    /// Holds a swapchain descriptor's format and composite-alpha mode to what
-    /// its surface offers — the list [`Instance::surface_caps`] reports for
-    /// it, so a caller picking from that list is never refused.
-    ///
-    /// The seam says [`SwapchainDesc::format`] "must be one of
-    /// [`SurfaceCaps::formats`]", and `crcbl-vk`, `crcbl-dx12`, `crcbl-mtl` and
-    /// the null backend refuse a descriptor outside either list on the host.
-    /// This backend encoded it, and the replayer refuses only a format WebGPU
-    /// cannot express, so a mappable format or mode this surface does not offer
-    /// reached `context.configure`. A canvas whose capabilities the browser
-    /// refused to report answers that refusal here too, as `surface_caps` did.
-    ///
-    /// Both the create and the reconfigure path call this.
-    ///
-    /// [`Instance::surface_caps`]: crcbl_hal::Instance::surface_caps
-    /// [`SurfaceCaps::formats`]: crcbl_hal::SurfaceCaps::formats
-    fn check_swapchain_caps(&self, desc: &SwapchainDesc<'_>) -> Result<(), SurfaceError> {
-        let caps = self
-            .surfaces
-            .caps(desc.surface)
-            .map_err(|reason| SurfaceError::Hal(HalError::Backend(reason)))?;
-        check_offered("format", desc.format, &caps.formats)?;
-        check_offered(
-            "composite_alpha",
-            desc.composite_alpha,
-            &caps.composite_alpha,
-        )
-    }
-
-    /// Holds every buffer binding in a bind group to the three rules its slot
-    /// carries: the offset alignment for its kind, the range ceiling for its
-    /// kind, and — for a slot a shader writes — device-local memory.
-    ///
-    /// All three need the slot's [`BindingKind`], which is in the *layout*; the
-    /// last two also need the buffer's size and location, which are in the
-    /// buffer. This device records both, so all three are decidable here;
-    /// before it did, none was decidable at all and the descriptor went to the
-    /// wire.
-    ///
-    /// A layout or a buffer this device did not issue is
-    /// [`HalError::InvalidHandle`], and a binding the layout does not declare
-    /// is [`HalError::InvalidDescriptor`] — a miss must not be a pass, or the
-    /// rule is skipped for exactly the descriptors most likely to be wrong.
-    fn check_buffer_bindings(&self, desc: &BindGroupDesc<'_>) -> Result<(), HalError> {
-        let slots = self
-            .layouts
-            .lock()
-            .expect("the layout map was poisoned")
-            .get(&desc.layout.to_bits())
-            .cloned()
-            .ok_or_else(|| HalError::invalid_handle("bind group layout", desc.layout))?;
-        let buffers = self.buffers.lock().expect("the buffer map was poisoned");
-        for entry in desc.entries {
-            let BindingResource::Buffer {
-                buffer,
-                offset,
-                size,
-            } = entry.resource
-            else {
-                continue;
-            };
-            let Some((_, kind)) = slots.iter().find(|(binding, _)| *binding == entry.binding)
-            else {
-                return Err(HalError::InvalidDescriptor(format!(
-                    "binding {} is given a buffer, and its layout declares no buffer at that \
-                     binding",
-                    entry.binding
-                )));
-            };
-            // The seam's rule, and the only one of the three that needs no
-            // buffer record at all: the alignment turns on the slot and the
-            // offset is in the descriptor. A browser reports the violation as a
-            // `GPUValidationError` on the queue, which is asynchronous and
-            // names the binding index inside a sentence about `GPUBufferBinding`
-            // — arriving after `create_bind_group` has already returned a
-            // handle the caller went on using.
-            crcbl_hal::check_binding_offset_alignment(
-                &self.caps.limits,
-                *kind,
-                entry.binding,
-                offset,
-            )?;
-            let state = *buffers
-                .get(&buffer.to_bits())
-                .ok_or_else(|| HalError::invalid_handle("buffer", buffer))?;
-            let ceiling = match kind {
-                BindingKind::UniformBuffer { .. } => self.caps.limits.max_uniform_buffer_range,
-                BindingKind::StorageBuffer { .. } => self.caps.limits.max_storage_buffer_range,
-                _ => unreachable!("only buffer kinds are filed in the layout table"),
-            };
-            // `WHOLE_BUFFER` is the commoner spelling and carries no number to
-            // compare, so it is resolved into what it actually covers first —
-            // which is the whole reason a size table was needed for this.
-            let bound = if size == BindingResource::WHOLE_BUFFER {
-                state.size.saturating_sub(offset)
-            } else {
-                size
-            };
-            if bound > ceiling {
-                return Err(HalError::InvalidDescriptor(format!(
-                    "binding {} is given {bound} bytes of a buffer, over this device's \
-                     {ceiling}-byte limit for {kind:?}",
-                    entry.binding
-                )));
-            }
-            if let BindingKind::StorageBuffer {
-                read_only: false, ..
-            } = kind
-                && !matches!(state.memory, MemoryLocation::DeviceLocal)
-            {
-                return Err(HalError::InvalidDescriptor(format!(
-                    "binding {} is a writable storage buffer and was given a {:?} buffer; a \
-                     buffer a shader writes must be MemoryLocation::DeviceLocal, because D3D12's \
-                     upload and readback heaps refuse D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS \
-                     at creation and pin the resource to a state a shader cannot write from. \
-                     Read-only storage bindings of a host-visible buffer are unaffected",
-                    entry.binding, state.memory
-                )));
-            }
-        }
-        Ok(())
-    }
-
-    /// Refuses a range that runs past the end of the buffer it names.
-    ///
-    /// An unknown handle is [`HalError::InvalidHandle`], not a pass: the
-    /// alternative is skipping the rule for exactly the descriptors most likely
-    /// to be wrong, and every other backend answers a destroyed or foreign
-    /// buffer handle that way.
-    ///
-    /// `what` names the call, because a caller reading "128 bytes at offset
-    /// 1024 of a 512-byte buffer" needs to know which of its two range-taking
-    /// calls produced it.
-    fn check_buffer_range(
-        &self,
-        what: &str,
-        buffer: BufferHandle,
-        offset: u64,
-        size: u64,
-    ) -> Result<(), HalError> {
-        let capacity = self
-            .buffers
-            .lock()
-            .expect("the buffer map was poisoned")
-            .get(&buffer.to_bits())
-            .copied()
-            .ok_or_else(|| HalError::invalid_handle("buffer", buffer))?
-            .size;
-        let end = offset.checked_add(size).ok_or_else(|| {
-            HalError::InvalidDescriptor(format!(
-                "{what} names {size} bytes at offset {offset}, which runs past the end of the u64 \
-                 address space"
-            ))
-        })?;
-        if end > capacity {
-            return Err(HalError::InvalidDescriptor(format!(
-                "{what} names {size} bytes at offset {offset} of a {capacity}-byte buffer"
-            )));
-        }
-        Ok(())
     }
 
     /// A clone of the channel this device encodes through, for inspecting the
@@ -2016,46 +1549,4 @@ impl Device for WebGpuDevice {
         // already handles.
         Ok(DisplayTiming::Unknown)
     }
-}
-
-/// Refuses a swapchain descriptor whose extent names no surface.
-///
-/// The seam is explicit that "a zero extent is a caller bug — an unconfigured
-/// or minimized window means 'do not create a swapchain yet', not 'pick
-/// something'", and every other backend answers it in the same sentence, which
-/// `crates/crcbl/tests/hal_seam_e2e.rs` holds them to. This backend answered
-/// `Ok` and encoded the descriptor; the replayer then reached
-/// `context.configure` or `createTexture` with a zero dimension and reported
-/// the browser's own wording about a canvas or a texture, a frame later,
-/// through `take_error`.
-///
-/// Both the create and the reconfigure path call this: a swapchain resized to
-/// zero is the minimize case, which is the one the rule is about.
-fn check_swapchain_extent(desc: &SwapchainDesc<'_>) -> Result<(), SurfaceError> {
-    if desc.extent.0 == 0 || desc.extent.1 == 0 {
-        return Err(SurfaceError::Hal(HalError::InvalidDescriptor(format!(
-            "SwapchainDesc::extent is {:?}; an unconfigured or minimized window means 'do not \
-             create one yet' rather than 'pick something'",
-            desc.extent
-        ))));
-    }
-    Ok(())
-}
-
-/// The refusal [`WebGpuDevice::check_swapchain_caps`] answers for each field:
-/// `field` of [`SwapchainDesc`] named a value its
-/// [`SurfaceCaps`](crcbl_hal::SurfaceCaps) list does not hold. The sentence
-/// `crcbl-vk` answers, so the two backends read alike.
-fn check_offered<T: PartialEq + core::fmt::Debug>(
-    field: &str,
-    value: T,
-    offered: &[T],
-) -> Result<(), SurfaceError> {
-    if offered.contains(&value) {
-        return Ok(());
-    }
-    Err(SurfaceError::Hal(HalError::InvalidDescriptor(format!(
-        "SwapchainDesc::{field} is {value:?}, which this surface does not offer; \
-         SurfaceCaps::{field} has {offered:?}"
-    ))))
 }

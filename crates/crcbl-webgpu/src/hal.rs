@@ -34,16 +34,20 @@
 
 mod bounds;
 pub mod channel;
+mod checks;
 pub mod device;
 pub mod encoder;
 pub mod instance;
 pub mod open;
+mod pending;
+mod tracking;
 
 #[cfg(test)]
 mod tests;
 
 pub use channel::{HandlePool, SharedChannel};
-pub use device::{WebGpuDevice, WebGpuPendingDevice};
+pub use device::WebGpuDevice;
 pub use encoder::WebGpuCommandEncoder;
 pub use instance::WebGpuInstance;
 pub use open::WebGpuInstanceOpen;
+pub use pending::WebGpuPendingDevice;
