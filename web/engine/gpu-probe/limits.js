@@ -37,7 +37,7 @@ const joinF32 = (lo) => new Float32Array(new Uint32Array([lo >>> 0]).buffer)[0];
  *
  * One table for both replies, because wasm flattens one `crcbl_hal::Limits` the
  * one way whichever reply carried it — see `granted_limits` in
- * `crates/crcbl-webgpu/src/probe.rs`.
+ * `crates/crcbl-webgpu/src/probe/limits.rs`.
  *
  * @type {ReadonlyArray<{ field: string,
  *                        join: (lo: number, hi: number) => number,

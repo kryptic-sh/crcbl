@@ -4,7 +4,7 @@ import { readUtf8 } from '../wasm.js';
 
 /**
  * The `CAPS_*` codes `__crcbl_web_gpu_probe_surface_caps_state` answers, from
- * `crates/crcbl-webgpu/src/probe.rs`.
+ * `crates/crcbl-webgpu/src/probe/surface_caps.rs`.
  *
  * `REFUSED` is **not** an error on this seam: `Instance::surface_caps` is how
  * adapter selection is done, so a query that answers nothing is an ordinary step
@@ -135,7 +135,7 @@ export function readSurfaceCapsProbe({ exports, memory }) {
   // The other two below are here for a different job: `presentModes` and the
   // extent flag are the cheapest facts that say the rest of the record survived
   // the crossing, because a format decodes correctly whatever happened to the
-  // lists behind it. See `crates/crcbl-webgpu/src/probe.rs`.
+  // lists behind it. See `crates/crcbl-webgpu/src/probe/surface_caps.rs`.
   return {
     state,
     name: capsStateName(state),

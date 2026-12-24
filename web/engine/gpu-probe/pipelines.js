@@ -17,7 +17,7 @@
  * for the known-good WGSL the descriptor carries. That is stronger than mere
  * existence and is the one thing a stub cannot fake: node has no
  * `GPUShaderModule` binding and no compiler behind it. The descriptor is fixed in
- * `crates/crcbl-webgpu/src/probe.rs` — WGSL alone, the other three artifacts
+ * `crates/crcbl-webgpu/src/probe/pipelines.rs` — WGSL alone, the other three artifacts
  * absent — because a browser consumes only WGSL.
  *
  * It needs a **device**, as {@link startBufferProbe} does and for the same
@@ -47,7 +47,7 @@ export function startShaderModuleProbe({ exports }) {
  * `GPUPipelineLayout` reports its `label` and nothing else — not its bind-group
  * layouts, not its push-constant ranges — so a number chosen by the page could
  * not be read back off the object. The descriptor is fixed in
- * `crates/crcbl-webgpu/src/probe.rs`, with `push_constants: None` so it *builds*
+ * `crates/crcbl-webgpu/src/probe/pipelines.rs`, with `push_constants: None` so it *builds*
  * rather than being refused.
  *
  * **What is new is that this one export encodes a whole FRAME.** A pipeline
@@ -86,7 +86,7 @@ export function startPipelineLayoutProbe({ exports }) {
  * and its layout are validated against each other. That is stronger than mere
  * existence and is a second thing a stub cannot fake: node has no
  * `GPUComputePipeline` binding at all. The descriptor is fixed in
- * `crates/crcbl-webgpu/src/probe.rs`.
+ * `crates/crcbl-webgpu/src/probe/pipelines.rs`.
  *
  * **What is new is that the pipeline resolves handles into two *different*
  * tables.** Its export encodes a whole frame — a compute shader module, an empty
@@ -131,7 +131,7 @@ export function startComputePipelineProbe({ exports }) {
  * for both stages and the layout, then carries the whole nested tree (the
  * primitive state, the reversed-Z depth-stencil, the multisample state, and a
  * blended colour target) that a real `createRenderPipeline` has to accept. The
- * descriptor is fixed in `crates/crcbl-webgpu/src/probe.rs`.
+ * descriptor is fixed in `crates/crcbl-webgpu/src/probe/pipelines.rs`.
  *
  * It needs a **device**, as {@link startBufferProbe} does and for the same
  * reason: `create_graphics_pipeline` is a device method, so a `false` right after

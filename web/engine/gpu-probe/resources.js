@@ -134,7 +134,7 @@ export function startImageViewProbe({ exports }) {
  * `GPUSampler` reports its `label` and nothing else — no filters, no address
  * modes, no clamps — so a number chosen by the page could not be read back off
  * the object anyway. The descriptor is fixed in
- * `crates/crcbl-webgpu/src/probe.rs`, and it is chosen for what a browser can
+ * `crates/crcbl-webgpu/src/probe/resources.rs`, and it is chosen for what a browser can
  * *refuse*: its `lod_max` is `f32::MAX`, the "no limit" sentinel, which crosses
  * the wire verbatim and which the replayer has to hand WebGPU as an explicit
  * `lodMaxClamp`. Omitting the member would substitute WebGPU's own default,
@@ -168,7 +168,7 @@ export function startSamplerProbe({ exports }) {
  * `GPUBindGroupLayout` reports its `label` and nothing else — not its entries,
  * not their bindings, not their visibility — so a number chosen by the page
  * could not be read back off the object. The descriptor is fixed in
- * `crates/crcbl-webgpu/src/probe.rs`.
+ * `crates/crcbl-webgpu/src/probe/resources.rs`.
  *
  * **What is new is that the descriptor is a LIST.** Every command before this
  * one is a fixed set of fields; this one carries four entries, each five fields
@@ -205,7 +205,7 @@ export function startBindGroupLayoutProbe({ exports }) {
  * exactly: a `GPUBindGroup` reports its `label` and nothing else — not its
  * layout, not its entries — so a number chosen by the page could not be read back
  * off the object. The descriptor is fixed in
- * `crates/crcbl-webgpu/src/probe.rs`.
+ * `crates/crcbl-webgpu/src/probe/resources.rs`.
  *
  * **What is new is that this one export encodes a whole FRAME.** A bind group
  * names a live layout and live resources, so wasm records the layout, a buffer,
