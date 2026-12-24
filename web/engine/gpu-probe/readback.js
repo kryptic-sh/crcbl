@@ -4,7 +4,7 @@ import { readUtf8 } from '../wasm.js';
 
 /**
  * The `READBACK_*` codes `__crcbl_web_gpu_probe_readback_state` answers, from
- * `crates/crcbl-webgpu/src/probe.rs`.
+ * `crates/crcbl-webgpu/src/probe/readback.rs`.
  *
  * `PENDING` and `WAITING` both mean "poll again": `WAITING` is a poll out and
  * unanswered, `PENDING` is a poll answered "not yet". `READY` is the one that

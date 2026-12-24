@@ -3,8 +3,8 @@
 import { readUtf8 } from '../wasm.js';
 
 /**
- * The `FILL_*` codes `__crcbl_web_gpu_probe_fill_state` answers, from the same
- * file.
+ * The `FILL_*` codes `__crcbl_web_gpu_probe_fill_state` answers, from
+ * `crates/crcbl-webgpu/src/probe/fill.rs`.
  *
  * The fill probe is a readback at heart — its setup frame ends in the same
  * `request_readback` — so its codes mirror {@link READBACK} exactly. `READY`

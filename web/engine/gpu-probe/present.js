@@ -4,7 +4,7 @@ import { readUtf8 } from '../wasm.js';
 
 /**
  * The `PRESENT_*` codes `__crcbl_web_gpu_probe_present_state` answers, from
- * `crates/crcbl-webgpu/src/probe.rs`.
+ * `crates/crcbl-webgpu/src/probe/present.rs`.
  *
  * The present probe is a readback at heart — its setup frame ends in the same
  * `request_readback` — so its codes mirror {@link READBACK} exactly. `READY`

@@ -4,7 +4,7 @@ import { readUtf8 } from '../wasm.js';
 
 /**
  * The `RECONFIG_*` codes `__crcbl_web_gpu_probe_reconfigure_state` answers, from
- * `crates/crcbl-webgpu/src/probe.rs`.
+ * `crates/crcbl-webgpu/src/probe/reconfigure.rs`.
  *
  * The reconfigure probe is the present probe with one command more, so it too is
  * a readback at heart and its codes mirror {@link READBACK} exactly. `READY`

@@ -132,8 +132,32 @@ const PROBE_RS: &[crate::js_mirror::SourceFile] = &[
         include_str!("../adapter.rs"),
     ),
     (
+        "crates/crcbl-webgpu/src/probe/copy_chain.rs",
+        include_str!("../copy_chain.rs"),
+    ),
+    (
         "crates/crcbl-webgpu/src/probe/device.rs",
         include_str!("../device.rs"),
+    ),
+    (
+        "crates/crcbl-webgpu/src/probe/dispatch.rs",
+        include_str!("../dispatch.rs"),
+    ),
+    (
+        "crates/crcbl-webgpu/src/probe/dispatch_indirect.rs",
+        include_str!("../dispatch_indirect.rs"),
+    ),
+    (
+        "crates/crcbl-webgpu/src/probe/draw.rs",
+        include_str!("../draw.rs"),
+    ),
+    (
+        "crates/crcbl-webgpu/src/probe/fill.rs",
+        include_str!("../fill.rs"),
+    ),
+    (
+        "crates/crcbl-webgpu/src/probe/indirect_draw.rs",
+        include_str!("../indirect_draw.rs"),
     ),
     (
         "crates/crcbl-webgpu/src/probe/limits.rs",
@@ -142,6 +166,18 @@ const PROBE_RS: &[crate::js_mirror::SourceFile] = &[
     (
         "crates/crcbl-webgpu/src/probe/pipelines.rs",
         include_str!("../pipelines.rs"),
+    ),
+    (
+        "crates/crcbl-webgpu/src/probe/present.rs",
+        include_str!("../present.rs"),
+    ),
+    (
+        "crates/crcbl-webgpu/src/probe/readback.rs",
+        include_str!("../readback.rs"),
+    ),
+    (
+        "crates/crcbl-webgpu/src/probe/reconfigure.rs",
+        include_str!("../reconfigure.rs"),
     ),
     (
         "crates/crcbl-webgpu/src/probe/resources.rs",
