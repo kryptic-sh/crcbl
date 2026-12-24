@@ -11,7 +11,7 @@
 //! the caster and watching the dark region follow is the only assertion that
 //! separates a shadow map from a decal.
 
-use super::harness::{ShadowFrame, ShadowScene, render_scene, sun, tile};
+use super::harness::{ShadowFrame, ShadowScene, render_scene, tile};
 use crate::mesh_scene::MESH_EXTENT;
 
 /// How far above the floor the spot hangs, and how far towards `+Z`.

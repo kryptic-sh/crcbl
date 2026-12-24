@@ -11,7 +11,7 @@
 //! faces and one wrong one is a picture; a tile that holds depths where its face
 //! looks at empty sky is not.
 
-use super::harness::{ShadowFrame, ShadowScene, render_scene, sun, tile};
+use super::harness::{ShadowFrame, ShadowScene, render_scene, tile};
 use super::spot::{SPOT_FLOOR_SCALE, SPOT_SHADOW_RATIO};
 use crate::mesh_scene::MESH_EXTENT;
 
