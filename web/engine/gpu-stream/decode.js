@@ -220,6 +220,36 @@ export function decodeStream(bytes) {
  */
 function decodeCommand(r) {
   const tag = r.readU8();
+  const command =
+    decodeCreateResource(tag, r) ??
+    decodeCreateBinding(tag, r) ??
+    decodeCreatePipeline(tag, r) ??
+    decodeDestroy(tag, r) ??
+    decodeEncoder(tag, r) ??
+    decodeRenderPass(tag, r) ??
+    decodeDraw(tag, r) ??
+    decodeCompute(tag, r) ??
+    decodeCopy(tag, r) ??
+    decodeQuery(tag, r) ??
+    decodePresent(tag, r) ??
+    decodeDevice(tag, r) ??
+    decodeInstance(tag, r);
+  if (command !== null) return command;
+  throw new StreamDecodeError(
+    'UnknownTag',
+    `unknown command tag: 0x${tag.toString(16).padStart(2, '0')}`,
+    { tag }
+  );
+}
+
+/**
+ * Resource-creation commands (buffers, surfaces, images, views, samplers, query sets).
+ *
+ * @param {number} tag
+ * @param {ByteReader} r
+ * @returns {object | null}
+ */
+function decodeCreateResource(tag, r) {
   switch (tag) {
     case CREATE_BUFFER_TAG:
       return {
@@ -337,6 +367,29 @@ function decodeCommand(r) {
         compare: r.readOptEnum('SamplerDesc::compare', COMPARE_OP),
       };
     }
+    case CREATE_QUERY_SET_TAG: {
+      // The handle, the label, the kind code, then the count. All three kinds
+      // decode although the replayer serves only `Occlusion`: the wire carries
+      // what the caller wrote, and `gpu-replay.js` names each refusal.
+      const set = r.readHandle('CreateQuerySet::set');
+      const label = r.readOptString('QuerySetDesc::label');
+      const kind = r.readEnum('QuerySetDesc::kind', QUERY_KIND);
+      return { name: 'CreateQuerySet', set, label, kind, count: r.readU32() };
+    }
+    default:
+      return null;
+  }
+}
+
+/**
+ * Bind-group layout and bind-group creation commands.
+ *
+ * @param {number} tag
+ * @param {ByteReader} r
+ * @returns {object | null}
+ */
+function decodeCreateBinding(tag, r) {
+  switch (tag) {
     case CREATE_BIND_GROUP_LAYOUT_TAG: {
       // **A counted list of structs**, which nothing before this command
       // carries: `dynamic_offsets` is a list of scalars whose stride cannot be
@@ -388,6 +441,20 @@ function decodeCommand(r) {
         variableCount: r.readOptU32('BindGroupDesc::variable_count'),
       };
     }
+    default:
+      return null;
+  }
+}
+
+/**
+ * Shader module, pipeline layout, and compute/graphics pipeline creation commands.
+ *
+ * @param {number} tag
+ * @param {ByteReader} r
+ * @returns {object | null}
+ */
+function decodeCreatePipeline(tag, r) {
+  switch (tag) {
     case CREATE_SHADER_MODULE_TAG: {
       // **The heaviest descriptor on the seam, and every field is traversed even
       // though a browser reads only WGSL.** The four artifacts do not share an
@@ -512,15 +579,20 @@ function decodeCommand(r) {
         colorTargets,
       };
     }
-    case CREATE_QUERY_SET_TAG: {
-      // The handle, the label, the kind code, then the count. All three kinds
-      // decode although the replayer serves only `Occlusion`: the wire carries
-      // what the caller wrote, and `gpu-replay.js` names each refusal.
-      const set = r.readHandle('CreateQuerySet::set');
-      const label = r.readOptString('QuerySetDesc::label');
-      const kind = r.readEnum('QuerySetDesc::kind', QUERY_KIND);
-      return { name: 'CreateQuerySet', set, label, kind, count: r.readU32() };
-    }
+    default:
+      return null;
+  }
+}
+
+/**
+ * Resource-destruction commands.
+ *
+ * @param {number} tag
+ * @param {ByteReader} r
+ * @returns {object | null}
+ */
+function decodeDestroy(tag, r) {
+  switch (tag) {
     case DESTROY_QUERY_SET_TAG:
       // Its own tag and its own table again, and — like the pipeline destroys —
       // one whose empty slot is the *ordinary* case: a caller that asked for a
@@ -614,6 +686,30 @@ function decodeCommand(r) {
         name: 'DestroySampler',
         sampler: r.readHandle('DestroySampler::sampler'),
       };
+    case DESTROY_READBACK_TAG:
+      return {
+        name: 'DestroyReadback',
+        readback: r.readHandle('DestroyReadback::readback'),
+      };
+    case DESTROY_COMMAND_BUFFER_TAG:
+      return {
+        name: 'DestroyCommandBuffer',
+        commandBuffer: r.readHandle('DestroyCommandBuffer::command_buffer'),
+      };
+    default:
+      return null;
+  }
+}
+
+/**
+ * Command-encoder lifecycle, debug-label, and barrier commands.
+ *
+ * @param {number} tag
+ * @param {ByteReader} r
+ * @returns {object | null}
+ */
+function decodeEncoder(tag, r) {
+  switch (tag) {
     case BEGIN_DEBUG_LABEL_TAG:
       return {
         name: 'BeginDebugLabel',
@@ -630,6 +726,54 @@ function decodeCommand(r) {
         name: 'InsertDebugMarker',
         label: r.readString('InsertDebugMarker::label'),
       };
+    case CREATE_COMMAND_ENCODER_TAG:
+      // No handle: the encoder is the replayer's implicit-current one, as
+      // `crcbl-hal`'s recording methods assume no receiver. `queue` crosses and
+      // selects no queue — WebGPU has one implicit queue — so the replayer drops
+      // it, the way it drops a compute pipeline's `workgroupSize`.
+      return {
+        name: 'CreateCommandEncoder',
+        label: r.readOptString('CommandEncoderDesc::label'),
+        queue: r.readHandle('CommandEncoderDesc::queue'),
+      };
+    case FINISH_TAG:
+      // Names the caller-allocated command buffer the encoder seals into.
+      return {
+        name: 'Finish',
+        commandBuffer: r.readHandle('Finish::command_buffer'),
+      };
+    case PIPELINE_BARRIER_TAG: {
+      // The `Barriers` batch: the counted buffer list, the counted image list,
+      // then the `global` flag. Decoded whole for wire fidelity — the replayer
+      // records nothing, because WebGPU tracks resource state itself. See
+      // `gpu-replay.js`.
+      const bufferCount = r.readCount('Barriers::buffers');
+      const buffers = [];
+      for (let i = 0; i < bufferCount; i += 1) {
+        buffers.push(r.readBufferBarrier());
+      }
+      const imageCount = r.readCount('Barriers::images');
+      const images = [];
+      for (let i = 0; i < imageCount; i += 1) {
+        images.push(r.readImageBarrier());
+      }
+      const global = r.readPresent('Barriers::global');
+      return { name: 'PipelineBarrier', buffers, images, global };
+    }
+    default:
+      return null;
+  }
+}
+
+/**
+ * Render-pass lifecycle and pipeline/state binding commands.
+ *
+ * @param {number} tag
+ * @param {ByteReader} r
+ * @returns {object | null}
+ */
+function decodeRenderPass(tag, r) {
+  switch (tag) {
     case BEGIN_RENDER_PASS_TAG: {
       const label = r.readOptString('RenderPassDesc::label');
       const count = r.readCount('RenderPassDesc::color_attachments');
@@ -714,26 +858,88 @@ function decodeCommand(r) {
       const format = r.readEnum('BindIndexBuffer::format', INDEX_FORMAT);
       return { name: 'BindIndexBuffer', buffer, offset, format };
     }
-    case CREATE_COMMAND_ENCODER_TAG:
-      // No handle: the encoder is the replayer's implicit-current one, as
-      // `crcbl-hal`'s recording methods assume no receiver. `queue` crosses and
-      // selects no queue — WebGPU has one implicit queue — so the replayer drops
-      // it, the way it drops a compute pipeline's `workgroupSize`.
-      return {
-        name: 'CreateCommandEncoder',
-        label: r.readOptString('CommandEncoderDesc::label'),
-        queue: r.readHandle('CommandEncoderDesc::queue'),
-      };
     case END_RENDER_PASS_TAG:
       // Body-less: it closes the pass `BeginRenderPass` opened, on the
       // implicit-current encoder.
       return { name: 'EndRenderPass' };
-    case FINISH_TAG:
-      // Names the caller-allocated command buffer the encoder seals into.
+    default:
+      return null;
+  }
+}
+
+/**
+ * Direct and indirect draw commands.
+ *
+ * @param {number} tag
+ * @param {ByteReader} r
+ * @returns {object | null}
+ */
+function decodeDraw(tag, r) {
+  switch (tag) {
+    case DRAW_TAG: {
+      // Spelled out rather than built inline: the two halves of each range are
+      // read in source order either way, but relying on that to get the field
+      // order right reads as a coincidence.
+      const firstVertex = r.readU32();
+      const lastVertex = r.readU32();
+      const firstInstance = r.readU32();
+      const lastInstance = r.readU32();
       return {
-        name: 'Finish',
-        commandBuffer: r.readHandle('Finish::command_buffer'),
+        name: 'Draw',
+        vertices: { start: firstVertex, end: lastVertex },
+        instances: { start: firstInstance, end: lastInstance },
       };
+    }
+    case DRAW_INDEXED_TAG: {
+      // The index range's start and end, the signed `baseVertex`, then the
+      // instance range's start and end — spelled out for `DRAW_TAG`'s reason.
+      // See `gpu-replay.js`.
+      const firstIndex = r.readU32();
+      const lastIndex = r.readU32();
+      const baseVertex = r.readI32();
+      const firstInstance = r.readU32();
+      const lastInstance = r.readU32();
+      return {
+        name: 'DrawIndexed',
+        indices: { start: firstIndex, end: lastIndex },
+        baseVertex,
+        instances: { start: firstInstance, end: lastInstance },
+      };
+    }
+    case DRAW_INDIRECT_TAG: {
+      // The argument buffer, its byte offset (`u64`, `BigInt`), the CPU-known
+      // draw count, then the stride. The replayer unrolls the count into that
+      // many single-draw calls. See `gpu-replay.js`.
+      const buffer = r.readHandle('DrawIndirect::buffer');
+      const offset = r.readU64();
+      const drawCount = r.readU32();
+      const stride = r.readU32();
+      return { name: 'DrawIndirect', buffer, offset, drawCount, stride };
+    }
+    case DRAW_INDEXED_INDIRECT_TAG: {
+      // The same four fields `DRAW_INDIRECT_TAG` carries, in the same order —
+      // only the argument layout the replayer's call reads differs. See
+      // `gpu-replay.js`.
+      const buffer = r.readHandle('DrawIndexedIndirect::buffer');
+      const offset = r.readU64();
+      const drawCount = r.readU32();
+      const stride = r.readU32();
+      return { name: 'DrawIndexedIndirect', buffer, offset, drawCount, stride };
+    }
+    default:
+      return null;
+  }
+}
+
+/**
+ * Compute-pass lifecycle and dispatch commands.
+ *
+ * @param {number} tag
+ * @param {ByteReader} r
+ * @returns {object | null}
+ */
+function decodeCompute(tag, r) {
+  switch (tag) {
     case BEGIN_COMPUTE_PASS_TAG: {
       // `ComputePassDesc` is a label and the pass's two timestamps — compute
       // has no attachments.
@@ -755,49 +961,6 @@ function decodeCommand(r) {
       // Body-less: it closes the pass `BeginComputePass` opened, on the
       // implicit-current encoder.
       return { name: 'EndComputePass' };
-    case RESET_QUERY_SET_TAG: {
-      // The set, then the range as a first index and a count — never as its two
-      // ends, so an empty range is `0` rather than something this decoder would
-      // have to check for inversion. The replayer records nothing for it; see
-      // `gpu-replay.js`.
-      const set = r.readHandle('ResetQuerySet::set');
-      return {
-        name: 'ResetQuerySet',
-        set,
-        firstQuery: r.readU32(),
-        queryCount: r.readU32(),
-      };
-    }
-    case RESOLVE_QUERY_SET_TAG: {
-      // The set and its range, then the destination and its byte offset (`u64`,
-      // `BigInt`). The two rules WebGPU imposes on that destination — a
-      // 256-aligned offset and `QUERY_RESOLVE` usage — are the replayer's, which
-      // is where the buffer's usage bits are.
-      const set = r.readHandle('ResolveQuerySet::set');
-      const firstQuery = r.readU32();
-      const queryCount = r.readU32();
-      const dst = r.readHandle('ResolveQuerySet::dst');
-      return {
-        name: 'ResolveQuerySet',
-        set,
-        firstQuery,
-        queryCount,
-        dst,
-        dstOffset: r.readU64(),
-      };
-    }
-    case QUERY_RESULTS_TAG: {
-      // The set and the range to read. Answered, by a `QueryResults` reply
-      // naming this command's sequence — see `gpu-replay.js` for why serving it
-      // costs a resolve, a copy and a map.
-      const set = r.readHandle('QueryResults::set');
-      return {
-        name: 'QueryResults',
-        set,
-        firstQuery: r.readU32(),
-        queryCount: r.readU32(),
-      };
-    }
     case DISPATCH_TAG:
       // The three workgroup counts, in the order the HAL call takes them.
       return {
@@ -813,6 +976,20 @@ function decodeCommand(r) {
       const buffer = r.readHandle('DispatchIndirect::buffer');
       return { name: 'DispatchIndirect', buffer, offset: r.readU64() };
     }
+    default:
+      return null;
+  }
+}
+
+/**
+ * Buffer/image copy, clear, and write commands.
+ *
+ * @param {number} tag
+ * @param {ByteReader} r
+ * @returns {object | null}
+ */
+function decodeCopy(tag, r) {
+  switch (tag) {
     case COPY_IMAGE_TO_BUFFER_TAG: {
       // `BufferImageCopy` in declaration order; the direction is the tag, never a
       // field. `bufferRowLength` is in TEXELS and `0` is tightly packed — both
@@ -920,6 +1097,77 @@ function decodeCommand(r) {
       const data = r.readField('WriteBuffer::data');
       return { name: 'WriteBuffer', buffer, offset, data };
     }
+    default:
+      return null;
+  }
+}
+
+/**
+ * Query-set reset, resolve, and readback commands.
+ *
+ * @param {number} tag
+ * @param {ByteReader} r
+ * @returns {object | null}
+ */
+function decodeQuery(tag, r) {
+  switch (tag) {
+    case RESET_QUERY_SET_TAG: {
+      // The set, then the range as a first index and a count — never as its two
+      // ends, so an empty range is `0` rather than something this decoder would
+      // have to check for inversion. The replayer records nothing for it; see
+      // `gpu-replay.js`.
+      const set = r.readHandle('ResetQuerySet::set');
+      return {
+        name: 'ResetQuerySet',
+        set,
+        firstQuery: r.readU32(),
+        queryCount: r.readU32(),
+      };
+    }
+    case RESOLVE_QUERY_SET_TAG: {
+      // The set and its range, then the destination and its byte offset (`u64`,
+      // `BigInt`). The two rules WebGPU imposes on that destination — a
+      // 256-aligned offset and `QUERY_RESOLVE` usage — are the replayer's, which
+      // is where the buffer's usage bits are.
+      const set = r.readHandle('ResolveQuerySet::set');
+      const firstQuery = r.readU32();
+      const queryCount = r.readU32();
+      const dst = r.readHandle('ResolveQuerySet::dst');
+      return {
+        name: 'ResolveQuerySet',
+        set,
+        firstQuery,
+        queryCount,
+        dst,
+        dstOffset: r.readU64(),
+      };
+    }
+    case QUERY_RESULTS_TAG: {
+      // The set and the range to read. Answered, by a `QueryResults` reply
+      // naming this command's sequence — see `gpu-replay.js` for why serving it
+      // costs a resolve, a copy and a map.
+      const set = r.readHandle('QueryResults::set');
+      return {
+        name: 'QueryResults',
+        set,
+        firstQuery: r.readU32(),
+        queryCount: r.readU32(),
+      };
+    }
+    default:
+      return null;
+  }
+}
+
+/**
+ * Swapchain creation, acquisition, presentation, and reconfiguration commands.
+ *
+ * @param {number} tag
+ * @param {ByteReader} r
+ * @returns {object | null}
+ */
+function decodePresent(tag, r) {
+  switch (tag) {
     case CREATE_SWAPCHAIN_TAG: {
       // `SwapchainDesc` in declaration order behind the caller-allocated handle:
       // the surface, the format, the extent's two components, the image count,
@@ -1015,74 +1263,20 @@ function decodeCommand(r) {
         compositeAlpha,
       };
     }
-    case PIPELINE_BARRIER_TAG: {
-      // The `Barriers` batch: the counted buffer list, the counted image list,
-      // then the `global` flag. Decoded whole for wire fidelity — the replayer
-      // records nothing, because WebGPU tracks resource state itself. See
-      // `gpu-replay.js`.
-      const bufferCount = r.readCount('Barriers::buffers');
-      const buffers = [];
-      for (let i = 0; i < bufferCount; i += 1) {
-        buffers.push(r.readBufferBarrier());
-      }
-      const imageCount = r.readCount('Barriers::images');
-      const images = [];
-      for (let i = 0; i < imageCount; i += 1) {
-        images.push(r.readImageBarrier());
-      }
-      const global = r.readPresent('Barriers::global');
-      return { name: 'PipelineBarrier', buffers, images, global };
-    }
-    case DRAW_TAG: {
-      // Spelled out rather than built inline: the two halves of each range are
-      // read in source order either way, but relying on that to get the field
-      // order right reads as a coincidence.
-      const firstVertex = r.readU32();
-      const lastVertex = r.readU32();
-      const firstInstance = r.readU32();
-      const lastInstance = r.readU32();
-      return {
-        name: 'Draw',
-        vertices: { start: firstVertex, end: lastVertex },
-        instances: { start: firstInstance, end: lastInstance },
-      };
-    }
-    case DRAW_INDEXED_TAG: {
-      // The index range's start and end, the signed `baseVertex`, then the
-      // instance range's start and end — spelled out for `DRAW_TAG`'s reason.
-      // See `gpu-replay.js`.
-      const firstIndex = r.readU32();
-      const lastIndex = r.readU32();
-      const baseVertex = r.readI32();
-      const firstInstance = r.readU32();
-      const lastInstance = r.readU32();
-      return {
-        name: 'DrawIndexed',
-        indices: { start: firstIndex, end: lastIndex },
-        baseVertex,
-        instances: { start: firstInstance, end: lastInstance },
-      };
-    }
-    case DRAW_INDIRECT_TAG: {
-      // The argument buffer, its byte offset (`u64`, `BigInt`), the CPU-known
-      // draw count, then the stride. The replayer unrolls the count into that
-      // many single-draw calls. See `gpu-replay.js`.
-      const buffer = r.readHandle('DrawIndirect::buffer');
-      const offset = r.readU64();
-      const drawCount = r.readU32();
-      const stride = r.readU32();
-      return { name: 'DrawIndirect', buffer, offset, drawCount, stride };
-    }
-    case DRAW_INDEXED_INDIRECT_TAG: {
-      // The same four fields `DRAW_INDIRECT_TAG` carries, in the same order —
-      // only the argument layout the replayer's call reads differs. See
-      // `gpu-replay.js`.
-      const buffer = r.readHandle('DrawIndexedIndirect::buffer');
-      const offset = r.readU64();
-      const drawCount = r.readU32();
-      const stride = r.readU32();
-      return { name: 'DrawIndexedIndirect', buffer, offset, drawCount, stride };
-    }
+    default:
+      return null;
+  }
+}
+
+/**
+ * Queue submission, buffer readback, and device-error commands.
+ *
+ * @param {number} tag
+ * @param {ByteReader} r
+ * @returns {object | null}
+ */
+function decodeDevice(tag, r) {
+  switch (tag) {
     case SUBMIT_TAG: {
       // The command buffers, then the counted waits and signals. The two
       // semaphore lists are empty on every frame WebGPU can honour; a non-empty
@@ -1139,16 +1333,20 @@ function decodeCommand(r) {
       // sequence waiting for ever on the far side, and this one is asked again
       // every time the engine's queue runs dry.
       return { name: 'TakeError' };
-    case DESTROY_READBACK_TAG:
-      return {
-        name: 'DestroyReadback',
-        readback: r.readHandle('DestroyReadback::readback'),
-      };
-    case DESTROY_COMMAND_BUFFER_TAG:
-      return {
-        name: 'DestroyCommandBuffer',
-        commandBuffer: r.readHandle('DestroyCommandBuffer::command_buffer'),
-      };
+    default:
+      return null;
+  }
+}
+
+/**
+ * Adapter enumeration, surface capabilities, and device request commands.
+ *
+ * @param {number} tag
+ * @param {ByteReader} r
+ * @returns {object | null}
+ */
+function decodeInstance(tag, r) {
+  switch (tag) {
     case REQUEST_DEVICE_TAG: {
       // Spelled out rather than built inline, for `Draw`'s reason: the two
       // feature words are adjacent, identically typed and mean opposite things,
@@ -1178,10 +1376,6 @@ function decodeCommand(r) {
       // neighbour, which is why `stream-decode.mjs` sweeps every truncation.
       return { name: 'EnumerateAdapters' };
     default:
-      throw new StreamDecodeError(
-        'UnknownTag',
-        `unknown command tag: 0x${tag.toString(16).padStart(2, '0')}`,
-        { tag }
-      );
+      return null;
   }
 }
