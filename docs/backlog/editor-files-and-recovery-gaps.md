@@ -2,8 +2,12 @@
 
 2026-10-03
 
-- The path line is a bare field: no completion, listing, recent files or native
-  dialog (no shell seam for one). A toolbar click commits it.
+- The path line is a bare field: no completion, listing or recent files, and a
+  toolbar click commits it. The in-UI browser over `AssetSource::list` decided
+  for file dialogs ([editor notes](../notes/editor.md)) is unbuilt; a browser
+  build could list its OPFS storage, and served assets only from a manifest.
+- **No Revert command:** `Document::revert` is reached only through the bar a
+  save over files changed on disk puts up.
 - Save-as leaves the old directory as an unowned scene; a moved asset root can
   leave placeholders. A recovered scene's offered old directory is refused while
   it holds the scene's files.

@@ -200,8 +200,8 @@ impl RawCaps {
     /// tier 2 hardware, which is exactly the combination that would compile and
     /// then fail to bind.
     ///
-    /// This is the answer the DX12 phase asked for about WARP, and the whole
-    /// reason [`RawCaps`] is kept.
+    /// This answers what was asked of WARP, and is the whole reason [`RawCaps`]
+    /// is kept.
     pub(crate) fn dynamic_resources(self) -> bool {
         self.binding_tier.0 >= D3D12_RESOURCE_BINDING_TIER_3.0
             && self.shader_model.0 >= D3D_SHADER_MODEL_6_6.0
@@ -510,10 +510,10 @@ fn device_type_of(software: bool, integrated: Option<bool>) -> DeviceType {
 /// # Reported
 ///
 /// * [`Features::DESCRIPTOR_INDEXING`] ← [`RawCaps::dynamic_resources`], which
-///   is `ResourceBindingTier` 3 **and** `HighestShaderModel` 6.6 or better, both
-///   from real `CheckFeatureSupport` calls. This is the flag
-///   `docs/plan/09-backends-metal-dx12.md`'s mapping table calls a near-direct
-///   fit and the one that had to be measured on WARP.
+///   is `ResourceBindingTier` 3 **and** `HighestShaderModel` 6.6 or better,
+///   both from real `CheckFeatureSupport` calls. This is the flag the backend's
+///   design called a near-direct fit (a shader-visible heap with SM6.6 dynamic
+///   resources) and the one that had to be measured on WARP.
 ///
 ///   `crcbl-mtl` reported this flag from `argumentBuffersSupport` in its first
 ///   slice and had to *withdraw* it when its bind groups turned out to bind
@@ -526,9 +526,8 @@ fn device_type_of(software: bool, integrated: Option<bool>) -> DeviceType {
 ///   query to make.** Every D3D12 buffer resource answers
 ///   `ID3D12Resource::GetGPUVirtualAddress`, and a root SRV/UAV/CBV descriptor
 ///   *is* a raw GPU virtual address; there is no capability bit for it because
-///   there is no D3D12 device without it. The plan's mapping table calls it a
-///   direct fit for the same reason. Reported with a comment rather than with a
-///   query that would only ever answer yes.
+///   there is no D3D12 device without it. Reported with a comment rather than
+///   with a query that would only ever answer yes.
 /// * [`Features::TEXTURE_COMPRESSION_BC`] ←
 ///   [`supports_block_compression`], which asks
 ///   `CheckFeatureSupport(D3D12_FEATURE_FORMAT_SUPPORT)` about every BC format
@@ -701,9 +700,9 @@ fn device_type_of(software: bool, integrated: Option<bool>) -> DeviceType {
 /// * [`Features::ASYNC_COMPUTE_QUEUE`] and [`Features::TRANSFER_QUEUE`] —
 ///   `D3D12_COMMAND_LIST_TYPE_COMPUTE` and `_COPY` are exactly these, and
 ///   `crcbl_hal::QueueKind` already records that as why it is not named
-///   `QueueFamily`. The device slice creates only the direct queue, because a
-///   queue handed out for a feature that is not reported is this rule in
-///   reverse; the slice that has work to put on a second queue reports it.
+///   `QueueFamily`. The device creates only the direct queue, because a queue
+///   handed out for a feature that is not reported is this rule in reverse;
+///   whatever first puts work on a second queue reports it.
 /// * [`Features::SHADER_DEBUG_PRINTF`] — the debug layer's GPU-based validation
 ///   is the closest thing, and nothing routes it into `log` yet.
 fn features_of(raw: &RawCaps) -> Features {
@@ -738,8 +737,8 @@ fn features_of(raw: &RawCaps) -> Features {
     // seam suite drew a wireframe and a primitive past the far plane on WARP,
     // both worked, and the report said this backend "declares it unsupported
     // and then performed it". They had been withheld on the grounds that
-    // `D3D12_RASTERIZER_DESC` is filled in by the pipeline slice — which landed,
-    // taking the reason with it. `FillMode`, `DepthClipEnable` and
+    // `D3D12_RASTERIZER_DESC` was not filled in yet — pipelines have landed
+    // since, taking the reason with them. `FillMode`, `DepthClipEnable` and
     // `DepthBiasClamp` are plain fields of that struct with no capability bit
     // behind them, so on D3D12 there is nothing to query and nothing to gate.
     out |= Features::BUFFER_DEVICE_ADDRESS

@@ -1,15 +1,15 @@
 //! The transform gizmo: handles over the selection, and the drag that moves,
 //! resizes or turns it through one of them.
 //!
-//! `docs/plan/08-editor.md`'s task 5, decided 2026-09-30 to be **drawn in the
-//! viewport pane's screen space**, over the scene's picture, rather than
-//! through the world-space debug-draw layer. So a handle is a
-//! [`DrawList`] line or square placed from the selection's projected centre, a
-//! fixed number of pixels from it whatever the distance — the plan's "constant
-//! screen-size scaling" by construction — drawn on top of everything in the
-//! pane and hit tested in the same pixels it is drawn in. The debug-draw layer
-//! is lines only, depth tested and tonemapped with the scene, and would need an
-//! on-top mode and a constant-size transform to do the same.
+//! Decided 2026-09-30 (`docs/notes/editor.md`) to be **drawn in the viewport
+//! pane's screen space**, over the scene's picture, rather than through the
+//! world-space debug-draw layer. So a handle is a [`DrawList`] line or square
+//! placed from the selection's projected centre, a fixed number of pixels from
+//! it whatever the distance — the design's "constant screen-size scaling" by
+//! construction — drawn on top of everything in the pane and hit tested in the
+//! same pixels it is drawn in. The debug-draw layer is lines only, depth tested
+//! and tonemapped with the scene, and would need an on-top mode and a
+//! constant-size transform to do the same.
 //!
 //! # The three modes
 //!
@@ -51,7 +51,7 @@
 //! moves by the same delta ([`Drag::spread`]) — snapped, it is the pivot that
 //! lands on the grid. Scale and rotate show no handles then: whether each
 //! entity resizes and turns about its own centre or the group about its
-//! pivot is a choice `docs/plan/08-editor.md` leaves for later.
+//! pivot is a choice not yet taken (`docs/notes/editor.md`, _Selection_).
 
 mod drag;
 mod ring;

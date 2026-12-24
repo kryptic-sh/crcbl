@@ -4,14 +4,14 @@
 //!
 //! # A render pass, not a blit clear
 //!
-//! `docs/plan/09-backends-metal-dx12.md`'s bring-up ladder starts at "clear",
-//! and the cheap way to satisfy it would be a blit that fills a texture.
+//! The backend's bring-up started at "clear", and the cheap way to satisfy it
+//! would be a blit that fills a texture.
 //! [`begin_render_pass`](CommandEncoder::begin_render_pass) instead builds a
 //! real `MTLRenderPassDescriptor` and opens a real `MTLRenderCommandEncoder`,
 //! so the clear happens because the pass *loads that way* — which is what
 //! exercises the attachment table, the load and store actions and the clear
 //! value, all of which the triangle rung is then built on top of. A pass opened
-//! and immediately closed is a clear, and that is this slice's deliverable.
+//! and immediately closed is a clear.
 //!
 //! # One `MTLCommandBuffer` per encoder, taken at construction
 //!
@@ -1670,10 +1670,10 @@ impl CommandEncoder for MetalCommandEncoder {
     ///    argument buffer.** Both are `MTLHazardTrackingModeUntracked` or
     ///    invisible to the encoder, and Metal inserts nothing for them — which
     ///    is what `useResource:usage:` and `MTLFence` exist for. The binding
-    ///    slice deliberately introduced neither: `crcbl_mtl::binding` binds
+    ///    path deliberately introduced neither: `crcbl_mtl::binding` binds
     ///    argument-table slots directly, which Metal both makes resident and
-    ///    hazard-tracks, so this argument survives it intact. The slice that
-    ///    adds argument buffers is the one that must turn this into
+    ///    hazard-tracks, so this argument survives it intact. Whatever adds
+    ///    argument buffers there must turn this into
     ///    `updateFence:`/`waitForFence:` pairs.
     /// 2. **`MTLParallelRenderCommandEncoder`.** Its sub-encoders are not
     ///    ordered against one another, so "between encoders" stops meaning

@@ -29,10 +29,10 @@ crcbl-hal = { workspace = true }
 crcbl-shaders = { path = "../crcbl-shaders" }
 
 # The Objective-C bindings, and only on the platform that has the framework
-# behind them. `docs/plan/09-backends-metal-dx12.md`'s FFI correction is the
-# rule they satisfy: *bindings, not frameworks* — `objc2` is a thin binding to
-# an ABI the OS requires, in the same class as `ash` and `windows-rs`, and this
-# is the only crate in the workspace that may name it.
+# behind them. `docs/notes/backends.md` (_What the deleted 15-windowing plan
+# left behind_) has the rule they satisfy: *bindings, not frameworks* — `objc2`
+# is a thin binding to an ABI the OS requires, in the same class as `ash` and
+# `windows-rs`, and this is the only crate in the workspace that may name it.
 #
 # Pinning them here rather than in the workspace table is what keeps the crate
 # building on Linux, Windows and wasm32 at all: off macOS the whole backend is
@@ -59,7 +59,7 @@ crcbl-shaders = { path = "../crcbl-shaders" }
 # `use` lines depend on is one a dependency must not be able to drop from
 # under it.
 #
-# MTL2 — the device and its resources — adds the rest of this list, and every
+# The device and its resources add the rest of this list, and every
 # entry is here because one call needs it, not because it looked related:
 #
 # * `MTLCommandQueue` for `newCommandQueue`, and `MTLCommandBuffer` because
@@ -71,9 +71,10 @@ crcbl-shaders = { path = "../crcbl-shaders" }
 #   their descriptors; `MTLPixelFormat` for the format table.
 # * `MTLDepthStencil` for `MTLCompareFunction`, which is what a comparison
 #   sampler's `compareFunction` takes — the type lives with depth/stencil state
-#   in Metal even though a sampler is the only thing this slice puts it on.
+#   in Metal even though a sampler is the only thing the resource path puts it
+#   on.
 #
-# MTL3 — command encoding, submission and readback — adds five more:
+# Command encoding, submission and readback add five more:
 #
 # * `MTLCommandEncoder` is the base protocol every encoder inherits, and the one
 #   `endEncoding`, `pushDebugGroup:` and `insertDebugSignpost:` live on. Both
@@ -88,7 +89,7 @@ crcbl-shaders = { path = "../crcbl-shaders" }
 # * `MTLEvent` for `MTLSharedEvent`, which is the seam's timeline semaphore, and
 #   for the plain `MTLEvent` a binary one becomes.
 #
-# MTL4 — MSL shader modules, pipelines and the triangle — adds three:
+# MSL shader modules, pipelines and the triangle add three:
 #
 # * `MTLLibrary` for `MTLLibrary` itself (what
 #   `newLibraryWithSource:options:error:` returns), `MTLFunction` (what
@@ -102,10 +103,11 @@ crcbl-shaders = { path = "../crcbl-shaders" }
 # * `MTLComputePipeline` for `MTLComputePipelineDescriptor` and
 #   `MTLComputePipelineState`.
 #
-# The rasteriser enums this slice also maps — `MTLPrimitiveType`, `MTLCullMode`,
-# `MTLWinding`, `MTLTriangleFillMode`, `MTLDepthClipMode` — live in
-# `MTLRenderCommandEncoder`, and `MTLStencilDescriptor`/`MTLStencilOperation` in
-# `MTLDepthStencil`; both were already on. `MTLPipelineOption` is in `MTLDevice`.
+# The rasteriser enums the pipelines also map — `MTLPrimitiveType`,
+# `MTLCullMode`, `MTLWinding`, `MTLTriangleFillMode`, `MTLDepthClipMode` — live
+# in `MTLRenderCommandEncoder`, and `MTLStencilDescriptor`/`MTLStencilOperation`
+# in `MTLDepthStencil`; both were already on. `MTLPipelineOption` is in
+# `MTLDevice`.
 #
 # The dispatch slice adds exactly one:
 #
@@ -115,7 +117,7 @@ crcbl-shaders = { path = "../crcbl-shaders" }
 #   `crcbl_mtl::binding`'s `apply_compute` calls, and both
 #   `dispatchThreadgroups:` forms.
 #
-# MTL6 — bind groups, indexed draws and the indirect loop — adds exactly one:
+# Bind groups, indexed draws and the indirect loop add exactly one:
 #
 # * `MTLArgument` is where the Metal headers put `MTLIndexType`, which is what
 #   `drawIndexedPrimitives:…` and its indirect sibling take. Every indexed-draw
@@ -135,8 +137,7 @@ crcbl-shaders = { path = "../crcbl-shaders" }
 # `MTLFence` are all absent because `crcbl_mtl::binding` binds argument-table
 # slots directly, which Metal makes resident and hazard-tracks by itself.
 #
-# MTL5 — the `CAMetalLayer` swapchain — adds one feature here and two crates
-# below:
+# The `CAMetalLayer` swapchain adds one feature here and two crates below:
 #
 # * `MTLDrawable` for the `MTLDrawable` protocol a `CAMetalDrawable` inherits
 #   from, and for `MTLCommandBuffer::presentDrawable:` — which is `cfg`-gated on
@@ -179,16 +180,14 @@ crcbl-shaders = { path = "../crcbl-shaders" }
 # switched on.
 #
 # `MTLIndirectCommandBuffer` is here on the same terms, and the terms matter
-# because the type it names is the one `crcbl_mtl::command`'s `indirect_count`
-# refuses over. **Nothing this crate ships creates an ICB.** The refusal is
-# unchanged, `Features::DRAW_INDIRECT_COUNT` is still off, and
-# `crcbl_hal::METAL_NO_DRAW_INDIRECT_COUNT` still names the compute kernel that
-# would have to encode one. What needs the feature is `crcbl_mtl::adapter`'s
+# because **nothing this crate ships creates an ICB**: the draw count is served
+# by `crcbl_mtl::indirect_count`'s compute kernel instead. What needs the
+# feature is `crcbl_mtl::adapter`'s
 # `a_device_reports_its_indirect_command_buffer_support_and_draw_indirect_count_ceiling`,
-# which measures whether the runner CI has could verify that slice at all if it
-# were written: `MTLDevice::newIndirectCommandBufferWithDescriptor:
-# maxCommandCount:options:` is `cfg`-gated on it upstream — together with
-# `MTLAllocation` and `MTLResource`, both long since on — and so are
+# which measures whether the runner CI has could run an ICB at all:
+# `MTLDevice::newIndirectCommandBufferWithDescriptor: maxCommandCount:options:`
+# is `cfg`-gated on it upstream — together with `MTLAllocation` and
+# `MTLResource`, both long since on — and so are
 # `MTLIndirectCommandBufferDescriptor`, `MTLIndirectCommandType` and the
 # `MTLIndirectCommandBuffer` protocol whose `size` the probe reads.
 #
@@ -197,11 +196,9 @@ crcbl-shaders = { path = "../crcbl-shaders" }
 # all three were already switched on — the first two by `MTLCounters` above, the
 # third by this crate's own `NSRange` entry.
 #
-# `MTLIndirectCommandEncoder` is the feature that entry said "the slice that
-# encodes adds", and this is that slice — **still without shipping anything that
-# encodes**. `crcbl_mtl::command`'s `indirect_count` refuses exactly as before,
-# `Features::DRAW_INDIRECT_COUNT` is off, and nothing outside `#[cfg(test)]`
-# names an ICB. What needs the feature is `crcbl_mtl::device`'s
+# `MTLIndirectCommandEncoder` is the feature that entry left to whatever
+# encodes, and it is named here **for a test alone**: nothing outside
+# `#[cfg(test)]` names an ICB. What needs it is `crcbl_mtl::device`'s
 # `an_indirect_command_buffer_executes_the_triangle_the_direct_draw_paints`,
 # which closes the measurement caveat the probe above left open: creation
 # succeeding is not execution succeeding, and the only way to tell them apart is
@@ -219,19 +216,19 @@ crcbl-shaders = { path = "../crcbl-shaders" }
 # all, by design, and enabling it would advertise a path `crcbl_hal::pipeline`
 # deliberately does not have.
 #
-# A slice that needs more adds it here.
+# A change that needs more adds it here.
 #
-# # The two crates MTL5 adds, and why they are not a widening
+# # The two crates the swapchain adds, and why they are not a widening
 #
 # `CAMetalLayer` is a **Core Animation** class, not a Metal one, so the
 # `SurfaceTarget::AppKit` pointer cannot be typed at all without
 # `objc2-quartz-core`; and its `drawableSize` is a `CGSize`, which lives in
-# `objc2-core-foundation`. Both are the same one-binding-per-ABI family
-# `docs/plan/09-backends-metal-dx12.md`'s FFI correction already sanctions for
-# `objc2-metal`, both are pinned to macOS beside it. They were **already in
-# this workspace's lockfile** when this was written, because `wgpu-hal` resolved
-# them for `crcbl-wgpu`; that crate is gone as of 2026-08-21, so naming them
-# here is now what puts them in the graph rather than what widens them.
+# `objc2-core-foundation`. Both are the same one-binding-per-ABI family the
+# bindings-not-frameworks rule already sanctions for `objc2-metal`, both are
+# pinned to macOS beside it. They were **already in this workspace's lockfile**
+# when this was written, because `wgpu-hal` resolved them for `crcbl-wgpu`; that
+# crate is gone as of 2026-08-21, so naming them here is now what puts them in
+# the graph rather than what widens them.
 #
 # The alternative was hand-rolled `msg_send!` against a raw pointer, which is
 # the same FFI with the type checking taken out.

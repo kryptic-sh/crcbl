@@ -19,5 +19,6 @@ Options, decided once for all of them since they share jitter and history:
   under a fixed jitter sequence, re-blessed once.
 
 Recommendation (not an answer): keep the rule until TAA is scheduled, because
-[plan 18](../plan/18-render-features.md) puts TAA after the MVP and no scheduled
-rung needs a history.
+TAA is after the MVP ([rendering notes](../notes/rendering.md), _What the
+deleted 18-render-features plan left behind_) and no scheduled rung needs a
+history.

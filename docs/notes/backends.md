@@ -343,12 +343,14 @@ The rules, each with its _why_:
   is still owed. Three cells carry reasons worth keeping: **draw-indirect-count
   on Metal is absent from the API** (the count lives in GPU memory and Metal's
   only count-reading execution needs its commands to already exist; `wgpu`
-  reached the same answer), so Metal lands on another `GeometryPath`; **ray
-  tracing on Metal is blocked on Slang**, which does not emit it for the Metal
-  target; and **persistent mapped buffers are a native-only principle** — on the
-  browser every upload goes through a staging copy, which is that path's answer.
-  The occlusion-query refusal is the seam's, recorded in this file under
-  _SHIPPED — occlusion queries are refused at the seam_.
+  reached the same answer), so `crcbl-mtl` serves the count with a compute
+  kernel (`crcbl_mtl::indirect_count`) and still prefers another `GeometryPath`
+  ([metal-geometry-preference](metal-geometry-preference.md)); **ray tracing on
+  Metal is blocked on Slang**, which does not emit it for the Metal target; and
+  **persistent mapped buffers are a native-only principle** — on the browser
+  every upload goes through a staging copy, which is that path's answer. The
+  occlusion-query refusal is the seam's, recorded in this file under _SHIPPED —
+  occlusion queries are refused at the seam_.
 - **No platform branch.** The worked case is ray tracing on Apple: `crcbl-mtl`
   reports `RAY_QUERY` clear, `LightingPath` resolves to `Rasterised`, the
   downgrade is logged once, and the raster stack the browser needs anyway draws
@@ -903,6 +905,58 @@ Record; the plan was fully built, so it left nothing open in the backlog.
   against a real compositor for that reason.
 - **Neither seam froze at stage 1.** The HAL was provisional at stage-2 exit and
   frozen at P5 exit; the shell seam was not frozen there either.
+
+## What the deleted 09-backends-metal-dx12 plan left behind (2026-12-24)
+
+Topic 9 was the frozen HAL implemented on Metal (`crcbl-mtl`, through `objc2`)
+and Direct3D 12 (`crcbl-dx12`, through `windows-rs`). Both are built, and CI
+runs `crcbl-mtl` on hosted macOS and `crcbl-dx12` on WARP. What is left open is
+in [parity blockers](../backlog/gpu-parity-blockers.md),
+[Metal leftovers](../backlog/gpu-metal-leftovers.md),
+[D3D12 backend gaps](../backlog/gpu-d3d12-backend-gaps.md),
+[D3D12 on hardware](../backlog/gpu-d3d12-hardware-gaps.md) and
+[D3D12's golden-only gate](../backlog/gpu-dx12-golden-only.md). Why the two
+exist, their order and what was declined are under _Considered and declined:
+Vulkan on macOS and iOS_ and _Confirmed: DX12 stays_ below, and ray tracing on
+Apple under _What the deleted 39-capabilities plan left behind_ above.
+
+### Work on both was deferred, and D3D12 defect fixes resumed
+
+- **Deferred 2026-08-21, by the owner.** Neither crate was deleted and no CI job
+  removed, so what exists stays honest and a regression still shows. What
+  stopped is new implementation: closing capability rows and writing Metal
+  features no runner can execute. The effort went to `crcbl-vk` and
+  `crcbl-webgpu`, which each carry a shipping platform.
+- **The cost:** `parity_blockers()` cannot reach empty while this holds, and the
+  parity report keeps saying so rather than quietly redefining done.
+- **D3D12 work resumed on 2026-09-22**: the owner's goal of fixing every Windows
+  item in the backlog lifts the hold for `crcbl-dx12` on a Windows desktop with
+  a real GPU. Its first two fixes, a missing UAV barrier between dependent
+  storage passes and a root argument set before any root signature, were both
+  invisible on WARP. Features followed: mesh shading and pass statistics
+  (2026-10-28), the GPU clock (2026-10-29) and a swapchain format change
+  (2026-11-04). The one capability row D3D12 has left is `OcclusionQuery`,
+  parked on every backend by `DEFERRED_CAPABILITIES`, though `DEFERRED_BACKENDS`
+  in `crates/crcbl-hal/src/capability.rs` still names `Dx12`.
+- **Metal stays deferred.** Some Metal work has landed since all the same, mesh
+  and task stages among it (2026-09-11).
+
+### Rules the plan set
+
+- **The renderer, ECS, UI and editor do not change for a backend.** A leak in
+  the seam is fixed as a HAL change and re-verified on Vulkan, never as a
+  `#[cfg]` in the renderer.
+- **Compile-verified-only backends are a known trap**, so Metal's API validation
+  and the D3D12 debug layer are to be on and to gate
+  ([where Metal's does not yet](../backlog/gpu-metal-leftovers.md)).
+- **No lesser D3D12 path** for old integrated GPUs (2026-07-27): the backend was
+  specced around SM6.6 dynamic resources, which they lack, and its committed
+  DXIL is compiled at shader model 6.6. D3D12 is for the Xbox door and Windows
+  GPU tooling.
+- **The exit bar**: the sandbox and editor run natively on macOS (Metal) and on
+  Windows (D3D12 and Vulkan), objects are named and passes timed for captures,
+  and frame times stay within about 15% of Vulkan's on comparable hardware,
+  flagged and investigated where they do not.
 
 ## Metal binds by reflection (2026-09-07)
 
@@ -1468,11 +1522,10 @@ flags reported the renderer's mesh path drew empty frames on that card. So the
 flags stayed unreported on every D3D12 adapter until 2026-10-28, when the fault
 did not survive the tree's changes and D3D12 began reporting them.
 
-**Deferred 2026-08-21, mid-investigation and one step from the answer.** Work on
-`crcbl-dx12` and `crcbl-mtl` is stopped by the owner's decision; see
-`docs/plan/09-backends-metal-dx12.md`. Everything below stands and the state is
-resumable, so this records the exact next step rather than leaving it to be
-re-derived.
+**Deferred 2026-08-21, mid-investigation and one step from the answer**, when
+the owner stopped work on `crcbl-dx12` and `crcbl-mtl` (_What the deleted
+09-backends-metal-dx12 plan left behind_ above). What follows is the state it
+was left in; the paragraph above says how it ended.
 
 **Where it got to.** Seven probes narrowed the removal from "the renderer's mesh
 path" to one shape: **a mesh pipeline with zero render targets**. The same mesh
@@ -2889,18 +2942,18 @@ that still hold:**
 
 ## What each remaining blocker row would take
 
-**Every row is parked, and by one of two different decisions.** Six belong to
-`crcbl-dx12` or `crcbl-mtl`, where work stopped on 2026-08-21 — see
-`docs/plan/09-backends-metal-dx12.md`. The other four are `OcclusionQuery`, one
-per GPU backend, parked on 2026-09-06 by the decision recorded above: the work
-is a begin/end verb on `crcbl_hal::CommandEncoder` plus five implementations,
-and it waits until something wants the counts. So `parity_blockers()` will not
-reach empty, and that is a scope decision rather than work outstanding. The
-mechanism is unaffected and stays enforced: the `Capability` enum is still
-exhaustive, every backend still answers every row through a `match`, and a
-capability added to `crcbl-vk` or `crcbl-webgpu` still fails to compile until
-the deferred backends answer for it too. What changed is only which rows anybody
-is working.
+**Every row is parked, and by one of two different decisions.** The Metal rows
+that are its own wait on the backend deferral (_What the deleted
+09-backends-metal-dx12 plan left behind_ above). The other four are
+`OcclusionQuery`, one per GPU backend, parked on 2026-09-06 by the decision
+recorded above: the work is a begin/end verb on `crcbl_hal::CommandEncoder` plus
+five implementations, and it waits until something wants the counts. So
+`parity_blockers()` will not reach empty, and that is a scope decision rather
+than work outstanding. The mechanism is unaffected and stays enforced: the
+`Capability` enum is still exhaustive, every backend still answers every row
+through a `match`, and a capability added to `crcbl-vk` or `crcbl-webgpu` still
+fails to compile until the deferred backends answer for it too. What changed is
+only which rows anybody is working.
 
 `REVIEWED_BLOCKERS` in `crates/crcbl-hal/src/capability.rs` is the answer at any
 moment; this says what stands between each row and zero. `DEFERRED_BACKENDS` and
@@ -2908,33 +2961,22 @@ moment; this says what stands between each row and zero. `DEFERRED_BACKENDS` and
 `every_parity_blocker_is_deferred_by_its_backend_or_by_its_capability` is what
 stops a third kind of row joining them quietly.
 
-| rows                                              | kind        | what closes them                                                                     |
-| ------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------ |
-| dx12 `MeshShading`, `TaskShaderStage`             | `Unwritten` | the WARP device removal — `features_of` still never asks for `MeshShaderTier`        |
-| Metal `TimestampQuery`, `PipelineStatisticsQuery` | `Unrun`     | **hardware.** Written and compiled; the runner advertises no `counterSets`           |
-| Metal `GpuClock`                                  | `Unwritten` | binding `sampleTimestamps:gpuTimestamp:` and converting its units, with the Mac work |
-| `OcclusionQuery` on all four                      | `Unwritten` | **a seam verb.** A begin/end pair on `CommandEncoder`, then five backends serving it |
+| rows                            | kind        | what closes them                                                                     |
+| ------------------------------- | ----------- | ------------------------------------------------------------------------------------ |
+| Metal `PipelineStatisticsQuery` | `Unrun`     | **code and a Mac**: nothing samples or reads such a set, and CI's device has none    |
+| Metal `GpuClock`                | `Unwritten` | binding `sampleTimestamps:gpuTimestamp:` and converting its units, with the Mac work |
+| `OcclusionQuery` on all four    | `Unwritten` | **a seam verb.** A begin/end pair on `CommandEncoder`, then five backends serving it |
 
 **The two kinds are not the same distance from done, which is why `Unrun`
-exists.** Metal's two remaining rows are written — `crcbl-mtl`'s `query.rs`
-builds the `MTLCounterSampleBuffer`, resolves it, and its `conv.rs` pins the
-result layouts against Apple's own structs at compile time — and they are
-blocked only on a device that advertises a counter set. The mesh pair left this
-table on 2026-09-11: an M3 Pro ran the native proof harness, the adapter now
-reports the flags through the device/OS gate, and the reference is
-[metal-geometry-preference](metal-geometry-preference.md). dx12's two are not
-written at all: the adapter does not report `Features::MESH_SHADER`, because
-reporting it on a device that removes itself would be worse than not reporting
-it.
-
-**Two of the ten can be moved without new hardware**, and they are different in
-kind from each other. dx12's pair is the subject of "DEFERRED — dx12 mesh
-shading: WARP needs a pixel shader, one AMD driver culls everything". The
-occlusion four are one piece of work, not four: the verb, then the five
-backends, and all of it runnable here — they are parked because nothing wants
-the counts, not because this machine cannot reach them. The two remaining Metal
-rows are unprovable here whatever anyone writes; the honest reachable state on
-this machine is two rows, not zero.
+exists**: such a row's calls are written and wait on a device. The one row filed
+under it owes code too (its reason in `DIVERGENCES`): `crcbl-mtl`'s `query.rs`
+builds the `MTLCounterSampleBuffer` and resolves it, and its `conv.rs` pins the
+result layouts against Apple's own structs at compile time, but nothing samples
+such a set or reads it back, which waits for the Mac work. Metal's mesh pair
+left this table on 2026-09-11, when an M3 Pro ran the native proof harness
+([metal-geometry-preference](metal-geometry-preference.md)). The occlusion four
+are one piece of work, not four, all of it runnable here: they are parked
+because nothing wants the counts.
 
 ### Cross-format image views were declined, and the seam now says a view keeps its image's format
 
@@ -3179,8 +3221,8 @@ Reasons, so this is not re-argued:
 
 **Decided 2026-08-05. Apple platforms are Metal only.** `crcbl-vk` is not
 expected to run there, MoltenVK is not a shipping path, and the MoltenVK spike
-`docs/plan/09-backends-metal-dx12.md` scheduled as P14's first task **will not
-be run** — the gate it was meant to inform is closed by this decision instead.
+the Metal and DX12 plan scheduled as its first task **will not be run** — the
+gate it was meant to inform is closed by this decision instead.
 
 What that buys, and what it costs:
 
@@ -3193,20 +3235,18 @@ What that buys, and what it costs:
   there, so choosing it for macOS as well makes the whole Apple side one
   backend.
 - **The cost is that `crcbl-mtl` is now load-bearing rather than an
-  optimisation.** Until it can present a frame, macOS has no native GPU path —
-  `crcbl-wgpu` is the only thing that runs, at Tier B. That raises the stakes on
-  MTL3 (first pixel) and MTL5 (swapchain) and is the reason they are the two
-  slices worth watching.
+  optimisation.** At the time of the decision macOS ran only through
+  `crcbl-wgpu`, since deleted, which raised the stakes on `crcbl-mtl`'s first
+  pixel and its swapchain; it has both now.
 
 The technical question the spike would have answered is recorded here because it
-is the same question `crcbl-mtl` itself has to answer, and the answer is now
-expected from the Metal side rather than the Vulkan one: `crcbl-vk` demands
-`Features::GPU_DRIVEN` outright rather than degrading, that set includes
-`DRAW_INDIRECT_COUNT`, and `crates/crcbl-vk/src/adapter.rs` reads it straight
-off `VkPhysicalDeviceVulkan12Features`. **Metal has no native indirect-count
-draw**, which is exactly why `crcbl-mtl` reports Tier B today and why MTL6's
-indirect-command-buffer work is what moves it. MoltenVK would have hit the same
-wall from the other side.
+is the same one `crcbl-mtl` then had to: `crcbl-vk` demanded
+`Features::GPU_DRIVEN` outright at the time, that set includes
+`DRAW_INDIRECT_COUNT` (read off `VkPhysicalDeviceVulkan12Features`), and **Metal
+has no native indirect-count draw**, a wall MoltenVK would have hit from the
+other side. `crcbl-mtl` reports the feature by packing the draws in a compute
+kernel (`crcbl_mtl::indirect_count`), not by the indirect command buffers first
+planned.
 
 One framing note kept because it explains why "the user installs MoltenVK" was
 never the shape this would have taken: MoltenVK ships **bundled with the
@@ -3216,11 +3256,10 @@ machine, not a player's.
 
 ## Confirmed: DX12 stays, alongside Vulkan on Windows, and last
 
-**Decided 2026-08-05**, closing a question that had been half-answered twice —
-`docs/plan/09-backends-metal-dx12.md`'s original text justified DX12 as old-iGPU
-coverage, its 2026-07-27 correction retracted that and substituted the Xbox door
-plus Windows tooling, and neither pass weighed it against simply using
-`crcbl-vk` on Windows.
+**Decided 2026-08-05**, closing a question that had been half-answered twice:
+the Metal and DX12 plan first justified DX12 as old-iGPU coverage, then
+retracted that and substituted the Xbox door plus Windows tooling, and neither
+pass weighed it against simply using `crcbl-vk` on Windows.
 
 **Windows keeps both backends. DX12 is never a replacement for Vulkan there.**
 
@@ -3261,7 +3300,7 @@ platform where both can run against the same GPU.
 
 - It maps near-1:1 onto the Vulkan-shaped seam, so **it finds no HAL leaks**.
   That is a cost saving and a value reduction at once: Metal is the backend that
-  stresses the abstraction, which is why the plan orders it first.
+  stresses the abstraction, which is why it came first.
 - Its value is infrastructure and optionality, not capability. Nothing renders
   today that it would render better.
 - It is a crate comparable in size to `crcbl-vk`, the largest in the workspace,
@@ -3816,11 +3855,11 @@ and D3D12 jobs upload their diffs.
 
 ### Re-affirmed: no Vulkan on macOS, and two facts the original decision lacked
 
-`docs/plan/09-backends-metal-dx12.md`'s 2026-08-05 correction made Apple
-platforms Metal-only and cancelled the MoltenVK spike. It was reconsidered on
-2026-08-11 and **kept**. The plan doc still carries the reasoning; this records
-the reconsideration so the question is not opened a third time, and two things
-found while costing it that the original argument did not use.
+The 2026-08-05 decision made Apple platforms Metal-only and cancelled the
+MoltenVK spike. It was reconsidered on 2026-08-11 and **kept**. _Considered and
+declined: Vulkan on macOS and iOS_ above carries the reasoning; this records the
+reconsideration so the question is not opened a third time, and two things found
+while costing it that the original argument did not use.
 
 **`crcbl-vk` cannot enumerate a portability driver at all.** There is no
 `VK_KHR_portability_enumeration`, no `ENUMERATE_PORTABILITY_BIT_KHR` on the

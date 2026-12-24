@@ -63,9 +63,9 @@
 //! [`Inspection::edits`] is the frame's list, in the order the rows made them.
 //!
 //! **Undoing one is the same call with the other value**:
-//! `set_path(value, &edit.path, &edit.before)`, against the value the
-//! inspector was handed. This module builds no undo stack, no editor-wide
-//! command enum and no transport — `docs/plan/08-editor.md` owns those, and the
+//! `set_path(value, &edit.path, &edit.before)`, against the value the inspector
+//! was handed. This module builds no undo stack, no editor-wide command enum
+//! and no transport — the editor owns those (`docs/notes/editor.md`), and the
 //! user's decision of 2026-09-16 is that they exist from the editor's first
 //! slice. What is here is the half an inspector can honestly produce: the value
 //! a caller records.

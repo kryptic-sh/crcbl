@@ -17,18 +17,17 @@
 //! reads them too. `--serve [PORT]` is this sample's own, native only too: a
 //! dedicated server with no window, renderer or player, which takes the tick
 //! rate, the map and a recording and refuses every flag that only means
-//! something to a window or a frame — see `crate::lan::serve` for why it is
-//! not `--headless --host`. `--record <FILE>` is
-//! `crcbl::replay_record::consume`'s, as the sandbox reads it, and records a
-//! session this process hosts — `--host`'s or `--serve`'s. `--resume` is
-//! this sample's too, native only: it opens on the run the last session saved
-//! between waves (`crate::save`) — solo, `--host`'s or `--serve`'s — and
-//! refuses to start without one.
-//! The shape is `apps/breakout/src/args.rs`'s and `apps/puppet/src/args.rs`'s —
-//! the directory is read *here*, while there is still an exit code to refuse the
+//! something to a window or a frame — see `crate::lan::serve` for why it is not
+//! `--headless --host`. `--record <FILE>` is `crcbl::replay_record::consume`'s,
+//! as the sandbox reads it, and records a session this process hosts —
+//! `--host`'s or `--serve`'s. `--resume` is this sample's too, native only: it
+//! opens on the run the last session saved between waves (`crate::save`) —
+//! solo, `--host`'s or `--serve`'s — and refuses to start without one. The
+//! shape is `apps/breakout/src/args.rs`'s and `apps/puppet/src/args.rs`'s — the
+//! directory is read *here*, while there is still an exit code to refuse the
 //! run with, and [`Options`] carries the parsed map rather than the path.
 //! Everything else a player can change is a key.
-//! `docs/plan/sample/07-towers.md` records the one flag rule 12 still owes
+//! `docs/backlog/towers-play-gaps.md` records the one flag rule 12 still owes
 //! every sample, which is a way to hold a render path below what the device
 //! offers.
 

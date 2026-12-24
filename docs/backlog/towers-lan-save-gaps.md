@@ -6,8 +6,9 @@ The engine's half is in [LAN](net-lan-real-network.md) and
 [saves](save-format-and-verbs-gaps.md).
 
 - **The exit criterion is unrecorded:** four machines, a real LAN, ten waves on
-  a `--serve` found through the lobby. `--serve`'s entry, its stdin reader and
-  `main`'s dispatch run in no test, and Ctrl+C tells no player.
+  a `--serve` found through the lobby, and whether friends find a session fun.
+  `--serve`'s entry, its stdin reader and `main`'s dispatch run in no test, and
+  Ctrl+C tells no player.
 - A join waits over the local idle field (hiding it needs a frame with no
   forward pass), a failed `--join` exits 0, and `Gpu::set_map` has run only on
   the null backend.
@@ -25,5 +26,5 @@ The engine's half is in [LAN](net-lan-real-network.md) and
 - **No in-game load** (only _Continue_ and `--resume`), no way to hand a
   player's save to a server but copying the file, and a close mid-wave loses the
   wave by decision.
-- Untested: a load with joiners in the session, and the save on a real window's
-  close.
+- Untested: a load with joiners in the session or under real players, the save
+  on a real window's close, and the OPFS save in a browser (no gate reads it).

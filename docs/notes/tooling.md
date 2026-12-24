@@ -190,12 +190,12 @@ The rules, each with its _why_:
 - **Hot reload is dev-only, and its bar is "doesn't crash, usually works".** A
   changed chunk file reloads only its own system's rows, server-side, as one
   entry of the edit history that every client follows (built 2026-10-06); the
-  editor's revert is to reuse the same path, and does not yet. A changed texture
-  rebuilds its material page whole into a new image that each frame slot moves
-  onto at its own frame, the old image retired once no slot names it, so no
-  frame samples a half-written page (built 2026-10-06). The watch is polled,
-  with no file-watcher dependency, until a directory of thousands of files needs
-  one — the owner's decision. What it left is in
+  editor's revert reuses that path (`crcbl::scene_edit`'s `reload` module). A
+  changed texture rebuilds its material page whole into a new image that each
+  frame slot moves onto at its own frame, the old image retired once no slot
+  names it, so no frame samples a half-written page (built 2026-10-06). The
+  watch is polled, with no file-watcher dependency, until a directory of
+  thousands of files needs one — the owner's decision. What it left is in
   [hot reload](../backlog/assets-hot-reload-gaps.md).
 
 ## What the deleted 11-cli-headless plan left behind (2026-09-25)
@@ -223,15 +223,15 @@ are in [the profiling gaps](../backlog/tooling-profiling-gaps.md).
 Code cites the plan as "topic 11", by its invariant and by its design rules.
 Those resolve here:
 
-| Citation                                                              | What it specified                                                                                                               |
-| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| The invariant, "a sample linking `crcbl-vk` directly"                 | **No capability is implemented GUI-side**                                                                                       |
-| "`--json` on every subcommand", "stable JSON schemas", the exit codes | **Machine-readable output and meaningful exit codes**                                                                           |
-| "No interactive prompts unless a TTY is detected"                     | **Scriptable first**                                                                                                            |
-| "Workspace member or standalone", "a scene dir"                       | **`crcbl new` scaffolds something that builds**                                                                                 |
-| "Report what was imported/skipped"                                    | `crcbl import`'s report, whose skips ride the engine logger                                                                     |
-| The exit criteria                                                     | CI through the CLI (built); towers edited from the CLI (built, its history the CLI's alone); a scripted zero-GUI session (owed) |
-| The sketched `scene`, `phys`, `edit`, `sim <scene>`, `import --out`   | **A sketched verb or option is refused by name, not ignored**; the work is in the backlog                                       |
+| Citation                                                              | What it specified                                                                                                                                |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| The invariant, "a sample linking `crcbl-vk` directly"                 | **No capability is implemented GUI-side**                                                                                                        |
+| "`--json` on every subcommand", "stable JSON schemas", the exit codes | **Machine-readable output and meaningful exit codes**                                                                                            |
+| "No interactive prompts unless a TTY is detected"                     | **Scriptable first**                                                                                                                             |
+| "Workspace member or standalone", "a scene dir"                       | **`crcbl new` scaffolds something that builds**                                                                                                  |
+| "Report what was imported/skipped"                                    | `crcbl import`'s report, whose skips ride the engine logger                                                                                      |
+| The exit criteria                                                     | CI through the CLI (built); towers edited from the CLI (built; the editor reads and writes the same history); a scripted zero-GUI session (owed) |
+| The sketched `scene`, `phys`, `edit`, `sim <scene>`, `import --out`   | **A sketched verb or option is refused by name, not ignored**; the work is in the backlog                                                        |
 
 The rules, each with its _why_:
 

@@ -11,11 +11,10 @@
 //!
 //! There is no integrator and no controller here. A creep's whole state is the
 //! metres it has walked; every tick that number grows and the sphere is written
-//! to wherever [`crate::path`] puts it. That is what
-//! `docs/plan/sample/07-towers.md` means by "kinematic spline-followers in the
-//! broadphase" — the body is in the world so the towers' queries can find it and
-//! the bolts' sweeps can hit it, and nothing in `crcbl-phys` decides where it
-//! goes.
+//! to wherever [`crate::path`] puts it. That is what makes them "kinematic
+//! spline-followers in the broadphase" — the body is in the world so the
+//! towers' queries can find it and the bolts' sweeps can hit it, and nothing in
+//! `crcbl-phys` decides where it goes.
 //!
 //! # Reaching the exit is an overlap and not a distance
 //!
@@ -99,7 +98,7 @@ pub struct CreepSpec {
 /// [`crate::wave::Wave`]'s mix counts them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
-    /// The one slice 1 shipped: brisk, thin, and what a bolt tower is priced
+    /// Brisk, thin, and what a bolt tower is priced
     /// against.
     Fast,
     /// Slow and very hard to chew through. The kind a field with no splash and

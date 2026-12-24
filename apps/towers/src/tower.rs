@@ -93,7 +93,7 @@
 //!
 //! # Adding a tower kind
 //!
-//! `docs/plan/sample/07-towers.md`'s exit criteria ask that one developer can
+//! Towers' exit criteria (`docs/notes/samples.md`) ask that one developer can
 //! add a tower kind in one sitting from this sample's own docs, so here is
 //! every place a kind is keyed, in the order to fill them.
 //! `crate::app::kind_tests`' `every_tower_kind_has_every_row` walks [`ALL`]
@@ -148,7 +148,7 @@ use crate::map::{BOLT_RADIUS, MUZZLE_Y};
 pub const KINDS: usize = 3;
 
 /// How many tiers a kind has: what it is built as, and the one upgrade
-/// `docs/plan/sample/07-towers.md` asks for.
+/// towers' scope asks for (`docs/notes/samples.md`).
 pub const TIERS: usize = 2;
 
 /// One row of [`TOWERS`]: everything one kind is at one tier.
@@ -202,13 +202,13 @@ impl TowerSpec {
 /// Which kind of tower, in the order [`TOWERS`] rows them and the `1`/`2`/`3`
 /// keys pick them.
 ///
-/// [`Kind::Bolt`] is the default because it is what the build list opens on: the
-/// cheapest kind, the only one slice 1 had, and the one a player who has pressed
-/// no kind key yet is asking for. A `Controls` frame carries a kind on every
-/// tick — see [`crate::game::Controls::kind`] — so there has to be one.
+/// [`Kind::Bolt`] is the default because it is what the build list opens on:
+/// the cheapest kind, and the one a player who has pressed no kind key yet is
+/// asking for. A `Controls` frame carries a kind on every tick — see
+/// [`crate::game::Controls::kind`] — so there has to be one.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Kind {
-    /// The one slice 1 shipped: a swept bolt at one creep, cheap and quick.
+    /// A swept bolt at one creep, cheap and quick.
     #[default]
     Bolt,
     /// A slower, dearer bolt that bursts where it lands.
@@ -969,7 +969,7 @@ mod tests {
                 assert!(spec.cost > 0, "the {tier_label} {label} row is free");
             }
         }
-        // And the kinds are the three the plan asks for, each doing its own job.
+        // And each of the three kinds does its own job.
         assert!(Kind::Bolt.spec(Tier::Base).fires());
         assert!(!Kind::Bolt.spec(Tier::Base).bursts());
         assert!(Kind::Splash.spec(Tier::Base).bursts());

@@ -1,7 +1,6 @@
 //! The dev camera: the fixed overhead view, or a free **fly** camera, or a
 //! **walk** camera on a capsule [`crcbl::phys::CharacterController`] drives
-//! over the field — `docs/plan/sample/07-towers.md`'s slice 4, and the
-//! controller's first real terrain.
+//! over the field, the controller's first real terrain.
 //!
 //! ```text
 //!   C ──▶ Mode: Overhead ──▶ Fly ──▶ Walk ──▶ Overhead

@@ -79,13 +79,13 @@ const BOARD_BRICKS_RON: &str = include_str!("../assets/scenes/board.scn/sys/bric
 /// `ColliderComponent::Box` take [`DVec3`], and a board written as `f32` would
 /// round on the way through the file and move the picture.
 ///
-/// **The first component an editor edits.**
-/// `docs/plan/08-editor.md`'s smallest slice is a tool that loads this board,
-/// picks a brick and nudges it, so [`Reflect`] is derived here rather than on a
-/// fixture: the property panel's rows are these two fields, and a range on the
-/// half extents is what keeps a drag from inverting a collider. The two derives
-/// answer different questions and both are needed — `Serialize` is how the row
-/// reaches `sys/bricks.ron`, `Reflect` is how it reaches a widget.
+/// **The first component an editor edits.** The editor's first slice
+/// (`docs/notes/editor.md`) was a tool that loads this board, picks a brick and
+/// nudges it, so [`Reflect`] is derived here rather than on a fixture: the
+/// property panel's rows are these two fields, and a range on the half extents
+/// is what keeps a drag from inverting a collider. The two derives answer
+/// different questions and both are needed — `Serialize` is how the row reaches
+/// `sys/bricks.ron`, `Reflect` is how it reaches a widget.
 #[derive(Clone, Copy, Debug, PartialEq, Reflect, Serialize, Deserialize)]
 #[reflect(crate = "crcbl::reflect")]
 #[serde(crate = "crcbl::serde")]
@@ -195,12 +195,12 @@ impl Default for Brick {
 /// This game's scene vocabulary: one component, under the name its chunk file is
 /// spelled with.
 ///
-/// **The one place `bricks` is joined to [`Brick`].** [`Board::load`] uses it and
-/// so does any tool that opens this game's board, so the vocabulary the game
-/// ships and the vocabulary an editor sees are the same list rather than two that
-/// agree today — `docs/plan/08-editor.md`'s component registry. Registered
-/// in this game's [`Registry::group`], so a tool listing systems says whose
-/// it is.
+/// **The one place `bricks` is joined to [`Brick`].** [`Board::load`] uses it
+/// and so does any tool that opens this game's board, so the vocabulary the
+/// game ships and the vocabulary an editor sees are the same list rather than
+/// two that agree today — the editor's component registry
+/// (`docs/notes/editor.md`, _Shape_). Registered in this game's
+/// [`Registry::group`], so a tool listing systems says whose it is.
 pub fn register_components(registry: &mut Registry) {
     registry.group(GROUP, |registry| registry.register::<Brick>(BRICKS));
 }

@@ -1,20 +1,20 @@
 //! Towers — co-op tower defense, and the ladder's flagship.
 //!
-//! `docs/plan/sample/07-towers.md`, **milestone 1's slices 1 to 5**: the solo
-//! loop on one map, natively and in a browser, with the combat content
-//! milestone 1 asks for, a build menu a click or a tap opens on a plot, heard
-//! and wearing health bars, a dev fly/walk camera, saved and resumed between
-//! waves.
-//! The map is scene data — [`scene`] reads it out of a
-//! `.scn/` directory the editor opens, which is milestone 2's first step. Three kinds of tower and an upgrade tier each,
-//! three kinds of creep, ten scripted waves; creeps walk a path, towers shoot,
-//! burst and hold them, kills pay gold, and the run is won or lost. That
-//! document's status section is the list of what each remaining slice owes.
+//! What is built (`docs/notes/samples.md` has the scope): the solo loop on one
+//! map, natively and in a browser, with its combat content, a build menu a
+//! click or a tap opens on a plot, heard and wearing health bars, a dev
+//! fly/walk camera, saved and resumed between waves. The map is scene data —
+//! [`scene`] reads it out of a `.scn/` directory the editor authored
+//! (`docs/notes/editor.md`, _The dogfood pass_). Three kinds of tower and an
+//! upgrade tier each, three kinds of creep, ten scripted waves; creeps walk a
+//! path, towers shoot, burst and hold them, kills pay gold, and the run is won
+//! or lost. What is open is in `docs/backlog/towers-play-gaps.md` and
+//! `docs/backlog/towers-lan-save-gaps.md`.
 //!
 //! # What it proves
 //!
-//! Three things, and every one of them is a `crcbl-phys` L0 query the plan
-//! named this sample as the forcing function for:
+//! Three things, and every one of them is a `crcbl-phys` L0 query this sample
+//! is the forcing function for:
 //!
 //! * **A trigger volume is how a creep reaches the exit.**
 //!   [`crcbl::phys::PhysicsWorld::set_trigger`] makes the volume non-solid, so
@@ -24,12 +24,12 @@
 //!   [`map`] registers it and [`creep::has_reached_the_exit`] asks it.
 //! * **Acquisition is a sphere overlap, and the filter is the interesting
 //!   half.** The same query hands a tower the ground slab and the exit volume,
-//!   so [`tower::acquire`] answers with a creep or with nothing. Slice 3a asks
-//!   the same query two more ways: a [`tower::Kind::Splash`] bolt's
-//!   [`tower::burst_into`] at the point it lands, which is the plan's "overlap
-//!   burst at impact point", and a [`tower::Kind::Slow`] tower's [`tower::hold`]
-//!   once a tick, which is a **continuous** reading of the same query where the
-//!   other two are instants.
+//!   so [`tower::acquire`] answers with a creep or with nothing. The other two
+//!   kinds ask the same query two more ways: a [`tower::Kind::Splash`] bolt's
+//!   [`tower::burst_into`] at the point it lands, an overlap burst at the
+//!   impact point, and a [`tower::Kind::Slow`] tower's [`tower::hold`] once a
+//!   tick, which is a **continuous** reading of the same query where the other
+//!   two are instants.
 //! * **CCD against a target that is itself moving.** A bolt covers more ground
 //!   in one tick than a creep is wide, and the creeps have already walked by
 //!   the time the bolts sweep — so
@@ -50,10 +50,11 @@
 //! # It is a real client/server sample
 //!
 //! `docs/notes/samples.md` rule 2 has no exemption for a tower defense, and
-//! this sample's own document is explicit that solo and co-op are one build:
-//! `PlaceTower` and `StartWave` are **commands** the client seals into bytes
-//! and the server validates over an `InMemoryTransport`. A refused command is
-//! counted, which is how "the server decides" is a number rather than a claim.
+//! solo and co-op are one build (`docs/notes/samples.md`, _towers (07): the
+//! rules its plan set_): `PlaceTower` and `StartWave` are **commands** the
+//! client seals into bytes and the server validates over an
+//! `InMemoryTransport`. A refused command is counted, which is how "the server
+//! decides" is a number rather than a claim.
 //!
 //! **And co-op is the same game over UDP.** `--host [PORT]` runs that server on
 //! a LAN host whose own player is one of its clients, `--join <IP:PORT>` and
@@ -69,20 +70,20 @@
 //!
 //! # The path is a polyline, and the engine owes a spline
 //!
-//! That document asks for creeps that walk a spline. Nothing in `crcbl-phys` or
+//! The design asked for creeps that walk a spline. Nothing in `crcbl-phys` or
 //! `crcbl-scene` offers a spline type, so [`path`] measures straight legs
 //! between the map's waypoints and a creep turns a corner in one tick.
-//! It is the one engine gap this slice found, and it is recorded rather than
+//! It is the one engine gap the sample found, and it is recorded rather than
 //! worked around.
 //!
 //! # The content is three tables and nothing else
 //!
 //! [`tower::TOWERS`] is every number a tower has, at either tier;
-//! [`creep::CREEPS`] is every number a creep has; [`wave::WAVES`] says what each
-//! of the ten rows releases and how fast. Each is read in exactly one place and
-//! every capacity in [`map`] is derived from them, so a new tower kind is a row
-//! and a variant rather than a sweep through the crate — which is the
-//! extensibility `docs/plan/sample/07-towers.md`'s exit criteria ask for.
+//! [`creep::CREEPS`] is every number a creep has; [`wave::WAVES`] says what
+//! each of the ten rows releases and how fast. Each is read in exactly one
+//! place and every capacity in [`map`] is derived from them, so a new tower
+//! kind is a row and a variant rather than a sweep through the crate — which is
+//! the extensibility towers' exit criteria ask for (`docs/notes/samples.md`).
 //!
 //! # What is not here yet
 //!
@@ -99,7 +100,7 @@
 //! **`C` switches the camera** from the overhead view to a free fly camera and
 //! then to a walk camera on a `CharacterController` capsule, in a physics world
 //! of its own that the simulation never sees — [`dev_camera`].
-//! `docs/plan/sample/07-towers.md` carries the list with what each would take.
+//! `docs/backlog/towers-play-gaps.md` lists what is left.
 //!
 //! # One library, two front ends
 //!

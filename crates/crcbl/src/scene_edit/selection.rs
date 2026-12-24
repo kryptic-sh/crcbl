@@ -1,12 +1,12 @@
 //! What is selected: an ordered set of entities, the last of them the
 //! **primary**.
 //!
-//! `docs/plan/08-editor.md`'s decision of 2026-10-03. The set is the editor's
-//! state, not the scene's: nothing here is recorded in the undo log, and a
-//! save writes none of it. What the log does change is which entities exist,
-//! so every way an entity leaves the document — a delete, an undo of a spawn,
-//! the restore when play stops — drops it from the set, and a set can never
-//! name a hole.
+//! The decision of 2026-10-03 (`docs/notes/editor.md`, _Selection_). The set is
+//! the editor's state, not the scene's: nothing here is recorded in the undo
+//! log, and a save writes none of it. What the log does change is which
+//! entities exist, so every way an entity leaves the document — a delete, an
+//! undo of a spawn, the restore when play stops — drops it from the set, and a
+//! set can never name a hole.
 //!
 //! # Order, and the primary
 //!

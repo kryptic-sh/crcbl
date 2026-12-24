@@ -40,12 +40,11 @@
 //!
 //! # Decision: Slang source, committed SPIR-V, no compiler in the build
 //!
-//! Stage 2 §2.3 chose Slang and gave the reasons —
-//! "first-class SPIR-V target, HLSL-compatible syntax eases the DX12 stage,
-//! good buffer-device-address support" — and three other topics depend on that
-//! choice: `09-backends-metal-dx12.md` needs Slang's MSL and DXIL outputs,
-//! the browser track needs a WGSL artifact at P5, and
-//! stage 3's design review said per-tier authoring is "one
+//! Stage 2 §2.3 chose Slang and gave the reasons — "first-class SPIR-V target,
+//! HLSL-compatible syntax eases the DX12 stage, good buffer-device-address
+//! support" — and three other topics depend on that choice: the Metal and D3D12
+//! backends need Slang's MSL and DXIL outputs, the browser track needs a WGSL
+//! artifact at P5, and stage 3's design review said per-tier authoring is "one
 //! source: Slang with a `TIER_B` capability specialization", **"Decided before
 //! any shader is written, because P1's shaders become P5's inputs."** So the
 //! sources here are Slang, from the first triangle.
@@ -84,8 +83,8 @@
 //! compiler behind a dev-only feature without changing this crate's shape. P5's
 //! WGSL took exactly that shape — another artifact column in the manifest,
 //! another `include_bytes!` in the generated table — P14's MSL took it again,
-//! and DX4's DXIL took it a third time, widened only by the per-entry-point
-//! split above.
+//! and the DXIL artifacts took it a third time, widened only by the
+//! per-entry-point split above.
 //!
 //! # The MSL column is *source*, not a `.metallib`
 //!
@@ -437,8 +436,7 @@ pub enum Stage {
 pub struct EntryPoint {
     name: &'static str,
     stage: Stage,
-    /// The DXIL container for this entry point. `&[]` when not compiled
-    /// (DX4+).
+    /// The DXIL container for this entry point. `&[]` when not compiled.
     dxil_bytes: &'static [u8],
     /// The SPIR-V module holding this entry point alone. `&[]` for a stage that
     /// is drawn from the shader's combined module, which is all but the task and
@@ -923,7 +921,7 @@ mod tests {
         }
     }
 
-    /// The triangle is milestone 2's shader, and the pair of entry points in one
+    /// The triangle is the first shader, and the pair of entry points in one
     /// module is the concrete reason `ShaderEntry` names one per stage.
     #[test]
     fn the_triangle_has_a_vertex_and_a_fragment_entry_point_in_one_module() {

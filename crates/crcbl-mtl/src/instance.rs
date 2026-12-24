@@ -35,10 +35,10 @@ pub(crate) fn next_owner_id() -> u64 {
 /// One enumerated adapter: what the seam was told about it, and the object it
 /// was read from.
 ///
-/// MTL1 kept only the [`AdapterInfo`] and dropped the `MTLDevice`, because
-/// nothing needed it. [`Instance::request_device`] needs it — `MTLDevice` *is*
-/// the thing a Metal device is opened from, there being no separate
-/// `vkCreateDevice` step — so it is kept now that there is a caller.
+/// Enumeration once kept only the [`AdapterInfo`] and dropped the `MTLDevice`,
+/// because nothing needed it. [`Instance::request_device`] needs it —
+/// `MTLDevice` *is* the thing a Metal device is opened from, there being no
+/// separate `vkCreateDevice` step — so it is kept now that there is a caller.
 pub(crate) struct AdapterRecord {
     pub(crate) raw: Retained<ProtocolObject<dyn MTLDevice>>,
     pub(crate) info: AdapterInfo,
@@ -72,11 +72,10 @@ impl core::fmt::Debug for AdapterRecord {
 /// follow.
 ///
 /// Obligation 3 splits ownership two ways — surfaces are checked against the
-/// *instance*, everything else against the *device* — so the surface slice
-/// brought the instance's own id and tag with the surfaces they identify. They
-/// are the same pair a device carries and are compared the same way; see
-/// `crcbl_mtl::device`'s handle-tagging section for why the owner id alone is
-/// not enough.
+/// *instance*, everything else against the *device* — so the surfaces brought
+/// the instance's own id and tag with them. They are the same pair a device
+/// carries and are compared the same way; see `crcbl_mtl::device`'s
+/// handle-tagging section for why the owner id alone is not enough.
 pub(crate) struct InstanceInner {
     pub(crate) adapters: Vec<AdapterRecord>,
     pub(crate) id: u64,
@@ -90,10 +89,10 @@ pub(crate) struct InstanceInner {
 }
 
 // SAFETY: `Instance` requires `HalThreadSafe`, and this type held only
-// `MTLDevice` objects — declared `Send + Sync` upstream — until the surface
-// slice put a `CAMetalLayer` in `surfaces`. The argument for that object is the
-// one `crcbl_mtl::device`'s marker impls make in full: every access is under
-// this `Mutex`, the only selectors this crate ever sends a layer are the
+// `MTLDevice` objects — declared `Send + Sync` upstream — until `surfaces` held
+// a `CAMetalLayer`. The argument for that object is the one
+// `crcbl_mtl::device`'s marker impls make in full: every access is under this
+// `Mutex`, the only selectors this crate ever sends a layer are the
 // Metal-facing ones, no `NSView`/`NSWindow`/`NSScreen` is ever reached from
 // here, and Objective-C reference counting is atomic. It is deliberately not
 // widened past that — `Instance::create_surface` still requires the window's
@@ -392,8 +391,8 @@ pub(crate) mod tests {
     /// Every test below goes through this rather than tolerating `None`: a run
     /// on a machine with no Metal device must fail the suite, because a suite
     /// that skips itself into green is how "compile-verified only" backends
-    /// happen — the trap `docs/plan/09-backends-metal-dx12.md` names in its
-    /// risk list.
+    /// happen — the trap `docs/notes/backends.md` names under _What the deleted
+    /// 09-backends-metal-dx12 plan left behind_.
     ///
     /// It is also where the process gets a logger, for the reason
     /// `crcbl-vk`'s `vk_e2e::harness::instance` carries one: this crate reports
@@ -698,7 +697,7 @@ pub(crate) mod tests {
     /// A device asked to be compatible with a handle nobody issued is refused
     /// on the surface, not on the device.
     ///
-    /// The surface slice made the other half of this real —
+    /// The swapchain made the other half of this real —
     /// `a_device_opens_against_its_own_instances_surface` in
     /// `crcbl_mtl::swapchain` is the case where a live surface is accepted — so
     /// what is left here is the handle that never resolved.
@@ -728,7 +727,7 @@ pub(crate) mod tests {
     /// The targets this backend has no window system for are refused by name,
     /// and the refusal says which backend is speaking.
     ///
-    /// `Offscreen` and `AppKit` are **not** here any more — the surface slice
+    /// `Offscreen` and `AppKit` are **not** here any more — this backend
     /// implements both, and `crcbl_mtl::swapchain`'s tests cover them. What is
     /// left is the three platforms Metal genuinely is not, and a wildcard arm
     /// added to `create_surface_impl` would make this pass while quietly

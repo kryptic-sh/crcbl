@@ -4,11 +4,10 @@
 //! of what it serves ([`SceneFollower`]).
 //!
 //! Everything in this module runs **without a device and without a window**,
-//! which is `docs/plan/08-editor.md`'s "nothing editor-side may be implemented
-//! GUI-only" applied to the first slice: the pick, the command, its inverse and
-//! the save are all methods here, and the editor's app (`apps/editor`) is a
-//! loop that calls them. The gates hold this half; the windowed harness holds
-//! the other.
+//! which is `docs/notes/editor.md`'s "nothing editor-side may be GUI-only"
+//! applied: the pick, the command, its inverse and the save are all methods
+//! here, and the editor's app (`apps/editor`) is a loop that calls them. The
+//! gates hold this half; the windowed harness holds the other.
 //!
 //! # Why it lives in the umbrella (decided 2026-10-04)
 //!
@@ -214,8 +213,8 @@ pub enum EditError {
     ///
     /// Not a panic: a command is a value that can be recorded now and applied
     /// later, so an id that has gone away is a condition rather than a bug —
-    /// and it is the reason code `docs/plan/08-editor.md`'s 2026-07-27
-    /// correction asks a stale operation to fail with.
+    /// and it is the reason a stale operation fails with
+    /// (`docs/notes/editor.md`).
     NoEntity(SceneEntityId),
 
     /// A command named a field the entity's component does not have, or handed
@@ -808,11 +807,10 @@ impl Document {
     /// they came out of and in the order that file spells them — **each entity
     /// once**, under the first system in manifest order that holds it.
     ///
-    /// The outliner's rows — `docs/plan/08-editor.md` feature 2's "grouped by
-    /// system (the natural shape of scene files)". Once rather than under every
-    /// system holding it, because a row is the entity: selecting it selects
-    /// the entity, and the inspector shows each of its systems
-    /// ([`systems_of`](Self::systems_of)).
+    /// The outliner's rows, grouped by system, the natural shape of scene
+    /// files. Once rather than under every system holding it, because a row is
+    /// the entity: selecting it selects the entity, and the inspector shows
+    /// each of its systems ([`systems_of`](Self::systems_of)).
     #[must_use]
     pub fn outline(&mut self) -> Vec<(String, Vec<SceneEntityId>)> {
         let systems = self.scene.systems().to_vec();
@@ -872,10 +870,10 @@ impl Document {
     /// where the nearest thing it hits is a [`Hit::Spawned`] entity standing
     /// in front, which [`hit`](Self::hit) tells apart.
     ///
-    /// **Only entities with a collider pick**, which is
-    /// `docs/plan/08-editor.md`'s missing piece 8 and is why
-    /// this module's `sync_colliders` runs after a load and after every edit
-    /// that moves something.
+    /// **Only entities with a collider pick** (`docs/notes/editor.md`, _The
+    /// viewport, picking and gizmos_), which is why this module's
+    /// `sync_colliders` runs after a load and after every edit that moves
+    /// something.
     #[must_use]
     pub fn pick(&mut self, ray: &Ray) -> Option<SceneEntityId> {
         self.hit(ray)?.scene()

@@ -1,21 +1,19 @@
-//! [`MetalDevice`]: one `MTLDevice`, its queue, and the four resource tables
-//! this slice fills.
+//! [`MetalDevice`]: one `MTLDevice`, its queue, and its resource tables.
 //!
-//! # What this slice implements, and what it still refuses
+//! # What is implemented, and what is still refused
 //!
-//! Buffers, images, image views and samplers — created, destroyed, and looked
-//! up through generational handles — plus [`Device::backend`],
-//! [`Device::caps`], [`Device::queue`], [`Device::write_buffer`] and
-//! [`Device::wait_idle`]. Everything else on the trait refuses with
-//! [`HalError::Unsupported`] whose `what` names the slice it arrives in, in the
-//! same voice `MetalInstance` established. Nothing here is a stub that reports
-//! success.
+//! Buffers, images, image views and samplers are created, destroyed and looked
+//! up here through generational handles; command encoding, pipelines, bind
+//! groups and the swapchain have modules of their own. What the backend does
+//! not do refuses with [`HalError::Unsupported`] whose `what` says what is
+//! missing, in the same voice `MetalInstance` established. Nothing here is a
+//! stub that reports success.
 //!
 //! # One lock over every table
 //!
 //! The seam takes `&self` everywhere so a device can be shared behind an `Arc`,
 //! which means a backend owes its own interior synchronisation. This one uses a
-//! single [`Mutex`] over all four pools, which is the same call the Vulkan
+//! single [`Mutex`] over all the pools, which is the same call the Vulkan
 //! backend made and for the same reason: the traffic is a few dozen operations
 //! per frame, and a lock-per-table scheme has a deadlock-ordering problem to
 //! design before it has a contention problem to solve.
@@ -162,8 +160,8 @@ pub(crate) trait Owned {
     fn owner(&self) -> u64;
 }
 
-/// Anything that owns an object table: a device, or — since the surface slice —
-/// the instance.
+/// Anything that owns an object table: a device, or the instance, which owns
+/// the surfaces.
 ///
 /// Obligation 3 splits ownership two ways, checking surfaces against the
 /// *instance* and everything else against the *device*, and both halves need
@@ -438,17 +436,17 @@ pub(crate) struct DeviceState {
     semaphores: Pool<SemaphoreEntry>,
     readbacks: Pool<ReadbackEntry>,
     query_sets: Pool<QuerySetEntry>,
-    /// The pipeline slice's four tables; `crcbl_mtl::pipeline` owns their
+    /// The pipeline tables; `crcbl_mtl::pipeline` owns their
     /// entries and every call that touches them.
     pub(crate) shader_modules: Pool<crate::pipeline::ShaderModuleEntry>,
     pub(crate) pipeline_layouts: Pool<crate::pipeline::PipelineLayoutEntry>,
     pub(crate) graphics_pipelines: Pool<crate::pipeline::GraphicsPipelineEntry>,
     pub(crate) compute_pipelines: Pool<crate::pipeline::ComputePipelineEntry>,
-    /// The binding slice's two tables; `crcbl_mtl::binding` owns their entries
+    /// The binding tables; `crcbl_mtl::binding` owns their entries
     /// and every call that touches them.
     pub(crate) bind_group_layouts: Pool<crate::binding::BindGroupLayoutRecord>,
     pub(crate) bind_groups: Pool<crate::binding::BindGroupRecord>,
-    /// The surface slice's one table; `crcbl_mtl::swapchain` owns its entries
+    /// The swapchain table; `crcbl_mtl::swapchain` owns its entries
     /// and every call that touches them.
     pub(crate) swapchains: Pool<crate::swapchain::SwapchainEntry>,
     /// The last command buffer of the most recent submission, retained.
@@ -523,9 +521,8 @@ pub(crate) struct ResolvedImage {
 /// The device's shared state.
 pub(crate) struct DeviceInner {
     /// Obligation 1: a `Device` may outlive its `Instance`, so the instance's
-    /// state — on Metal, the enumerated `MTLDevice` objects and, since the
-    /// surface slice, the surface table — is kept alive here rather than
-    /// borrowed. See [`InstanceInner`].
+    /// state — on Metal, the enumerated `MTLDevice` objects and the surface
+    /// table — is kept alive here rather than borrowed. See [`InstanceInner`].
     ///
     /// It stopped being write-only with surfaces: `create_swapchain` resolves a
     /// [`SurfaceHandle`](crcbl_hal::SurfaceHandle) through it, which is how
@@ -611,8 +608,8 @@ pub(crate) struct DeviceInner {
 // * Retain and release are atomic in the Objective-C runtime, so moving a
 //   `Retained` between threads and dropping it on another is sound on its own.
 //
-// MTL3 added two more unmarked kinds to `state`, and each is covered by the
-// same lock argument:
+// Command encoding added two more unmarked kinds to `state`, and each is
+// covered by the same lock argument:
 //
 // * **`MTLCommandBuffer`**, in the command-buffer table and in
 //   `last_submission`. Every access — `commit`, `status`, `error`,
@@ -625,8 +622,8 @@ pub(crate) struct DeviceInner {
 //   upstream — so the events are not why this impl exists either; they are
 //   named here only so the next reader does not have to re-derive that.
 //
-// MTL5 added two more, and they are the ones worth being careful about because
-// they are **Core Animation** objects rather than Metal ones:
+// The swapchain added two more, and they are the ones worth being careful about
+// because they are **Core Animation** objects rather than Metal ones:
 //
 // * **`CAMetalLayer`**, cloned into every swapchain entry, and
 // * **`CAMetalDrawable`**, held between an acquire and its present.
@@ -813,9 +810,8 @@ pub(crate) fn lookup<'p, E: Owned, M>(
     }
 }
 
-/// [`lookup`], for the tables an operation has to modify — which since the
-/// surface slice means swapchains, whose acquire cursor and outstanding
-/// drawable both move.
+/// [`lookup`], for the tables an operation has to modify — which means
+/// swapchains, whose acquire cursor and outstanding drawable both move.
 pub(crate) fn lookup_mut<'p, E: Owned, M>(
     pool: &'p mut Pool<E>,
     kind: &'static str,
@@ -1347,11 +1343,11 @@ impl DeviceInner {
     /// [`buffer_raw`](Self::buffer_raw) for a caller that already holds the
     /// lock, with the allocation's size beside the object.
     ///
-    /// The `_locked` pair exists because [`Mutex`] is not reentrant: the
-    /// binding slice resolves a whole bind group's worth of handles under one
-    /// guard, and calling the self-locking form from inside that would deadlock
-    /// rather than block. The size comes back too because every caller of this
-    /// form is bounds-checking a range against it.
+    /// The `_locked` pair exists because [`Mutex`] is not reentrant: binding
+    /// resolves a whole bind group's worth of handles under one guard, and
+    /// calling the self-locking form from inside that would deadlock rather
+    /// than block. The size comes back too because every caller of this form is
+    /// bounds-checking a range against it.
     pub(crate) fn buffer_raw_locked(
         &self,
         state: &DeviceState,
@@ -1490,7 +1486,7 @@ impl Drop for DeviceInner {
     }
 }
 
-/// The "this slice has not arrived" answer, in one place so the voice is
+/// The "not built yet" answer, in one place so the voice is
 /// uniform across the whole trait.
 fn not_yet(what: &'static str) -> HalError {
     crate::MetalInstance::not_yet(what)
@@ -1636,7 +1632,7 @@ impl Device for MetalDevice {
     ///   this crate, and no slice will change it.
     /// * **This crate has not built it.** Mesh pipelines and the indirect
     ///   command buffer behind a GPU-side draw count both exist in Metal and are
-    ///   owed here; the reason names the slice that owes them.
+    ///   owed here; the reason says which.
     /// * **No device here can do it, and another might.** The counter-sampled
     ///   queries are built, and whether a given device can run them is its own
     ///   answer to `counterSets` and `supportsCounterSampling:` — so those two
@@ -2464,14 +2460,14 @@ impl Device for MetalDevice {
         }
         // A sampler's argument-buffer support is fixed at creation and cannot
         // be retrofitted, so a sampler made now that could not be written into
-        // an argument buffer is one a later slice would have to re-create.
-        // `crcbl_mtl::binding` puts no sampler in an argument buffer — a
-        // descriptor array of anything but buffers is refused there, because a
-        // sampler is reached through an `MTLResourceID` rather than an
-        // `MTLBuffer::gpuAddress` — so nothing needs this yet. It is asked for
-        // anyway, keyed off the device's own tier query rather than off a
-        // reported feature, so that the slice which does put one there finds
-        // every existing sampler already able to go.
+        // an argument buffer is one that a change putting it in one would have
+        // to re-create. `crcbl_mtl::binding` puts no sampler in an argument
+        // buffer — a descriptor array of anything but buffers is refused there,
+        // because a sampler is reached through an `MTLResourceID` rather than
+        // an `MTLBuffer::gpuAddress` — so nothing needs this yet. It is asked
+        // for anyway, keyed off the device's own tier query rather than off a
+        // reported feature, so that whatever does put one there finds every
+        // existing sampler already able to go.
         if self.inner.raw.argumentBuffersSupport() == MTLArgumentBuffersTier::Tier2 {
             descriptor.setSupportArgumentBuffers(true);
         }
@@ -2783,13 +2779,12 @@ impl Device for MetalDevice {
     ///
     /// # Timeline
     ///
-    /// `docs/plan/09-backends-metal-dx12.md`'s mapping table names
-    /// `MTLSharedEvent`, and it is a one-for-one fit: a monotonic `u64` that
-    /// the GPU signals through `encodeSignalEvent:value:`, that the GPU waits on
+    /// `MTLSharedEvent` is a one-for-one fit: a monotonic `u64` that the GPU
+    /// signals through `encodeSignalEvent:value:`, that the GPU waits on
     /// through `encodeWaitForEvent:value:`, and that the CPU can both read
     /// (`signaledValue`) and block on (`waitUntilSignaledValue:timeoutMS:`).
-    /// The seam's [`SemaphoreKind::Timeline::initial_value`] becomes a
-    /// CPU-side `setSignaledValue:` before the object is ever handed out.
+    /// The seam's [`SemaphoreKind::Timeline::initial_value`] becomes a CPU-side
+    /// `setSignaledValue:` before the object is ever handed out.
     ///
     /// # Binary, and the one rule it comes with
     ///
@@ -2803,14 +2798,14 @@ impl Device for MetalDevice {
     /// by an earlier submission than the one that waits on it**, which is how
     /// the seam says they are used ("the swapchain owns them").
     ///
-    /// MTL3 left that rule open against WSI acquire, where in Vulkan the
-    /// *presentation engine* signals and no submission does. **The surface
-    /// slice closed it by not needing it:** `nextDrawable` blocks the CPU and
-    /// hands back a ready texture, so `crcbl_mtl::swapchain` creates no
-    /// semaphore at all and hands back `None` for both of
-    /// [`AcquiredFrame`]'s — the implicit-acquire shape the seam documents for
-    /// `crcbl-webgpu`. Nothing here signals a binary semaphore from outside a
-    /// submission, so the rule stands unweakened.
+    /// That rule was left open against WSI acquire, where in Vulkan the
+    /// *presentation engine* signals and no submission does. **The swapchain
+    /// closed it by not needing it:** `nextDrawable` blocks the CPU and hands
+    /// back a ready texture, so `crcbl_mtl::swapchain` creates no semaphore at
+    /// all and hands back `None` for both of [`AcquiredFrame`]'s — the
+    /// implicit-acquire shape the seam documents for `crcbl-webgpu`. Nothing
+    /// here signals a binary semaphore from outside a submission, so the rule
+    /// stands unweakened.
     fn create_semaphore(&self, desc: &SemaphoreDesc<'_>) -> Result<SemaphoreHandle, HalError> {
         // **The declaration has to be true.** `supports` answers the timeline
         // rows through `Features::TIMELINE_SEMAPHORE`, and `MTLSharedEvent` is
@@ -3089,7 +3084,7 @@ impl Device for MetalDevice {
     ///   work's command buffer already has its encoders recorded, so there is no
     ///   way to insert one at the front. A leading empty buffer holding only the
     ///   waits does the job because a queue schedules its command buffers in
-    ///   commit order — the same property `wait_idle` has relied on since MTL2.
+    ///   commit order — the same property `wait_idle` relies on.
     /// * **The command buffers themselves** are committed in order.
     ///
     /// # Wait-before-signal, and where the value comes from
@@ -4120,12 +4115,12 @@ pub(crate) mod tests {
     /// **The triangle.** A real `MTLRenderPipelineState`, a real
     /// `drawPrimitives:`, and the exact texels read back.
     ///
-    /// Every stage the pipeline slice added is on the path: MSL compiled into an
-    /// `MTLLibrary`, both entry points resolved by name, a pipeline layout, a
-    /// render pipeline descriptor with a colour format, the viewport and scissor
-    /// calls, `setRenderPipelineState:` with the rasteriser state replayed
-    /// beside it, and `drawPrimitives:` — on top of MTL3's pass, blit,
-    /// submission and readback.
+    /// Every pipeline stage is on the path: MSL compiled into an `MTLLibrary`,
+    /// both entry points resolved by name, a pipeline layout, a render pipeline
+    /// descriptor with a colour format, the viewport and scissor calls,
+    /// `setRenderPipelineState:` with the rasteriser state replayed beside it,
+    /// and `drawPrimitives:` — on top of the pass, blit, submission and
+    /// readback.
     ///
     /// **What turns it red.** Dropping the draw, or binding no pipeline, or
     /// failing the pipeline creation — the centre comes back [`CLEAR_TEXEL`],
@@ -4533,14 +4528,15 @@ pub(crate) mod tests {
     /// **The engine's own `triangle.slang` artifact, compiled by a real Metal
     /// compiler, built into a real pipeline, and recorded into a real draw.**
     ///
-    /// MTL4 could only do the first two, because the shader pulls its geometry
-    /// from a `StructuredBuffer` that Slang lowers to `[[buffer(0)]]` on both
-    /// stages and nothing could bind a buffer. The binding slice closes that,
-    /// and this test now records the whole draw — pipeline, bind group,
-    /// `draw(0..3, 0..1)` — and lets `finish` report it, which is the half a
-    /// machine with no working GPU can still check. **It deliberately does not
-    /// submit**; `the_engines_own_triangle_draws_through_a_bind_group` is the
-    /// gated test that runs the shader and asserts the pixels.
+    /// The pipelines alone could only do the first two, because the shader
+    /// pulls its geometry from a `StructuredBuffer` that Slang lowers to
+    /// `[[buffer(0)]]` on both stages and nothing could bind a buffer. Bind
+    /// groups close that, and this test now records the whole draw — pipeline,
+    /// bind group, `draw(0..3, 0..1)` — and lets `finish` report it, which is
+    /// the half a machine with no working GPU can still check. **It
+    /// deliberately does not submit**;
+    /// `the_engines_own_triangle_draws_through_a_bind_group` is the gated test
+    /// that runs the shader and asserts the pixels.
     ///
     /// **What turns it red.** A truncated or non-MSL artifact — the module
     /// creation fails. Slang mangling a name across targets, or the manifest
@@ -5025,12 +5021,12 @@ using namespace metal;\n\
         };
         assert!(text.contains("max_push_constant_size"), "{text}");
 
-        // Until the binding slice this was `Unsupported`, because no bind group
-        // layout could exist at all. Now that they are real, a hand-made handle
-        // is a *stale* handle and must be told apart from a backend that cannot
-        // do the thing — which is the stronger claim, and the one the seam asks
-        // for. Reporting `Unsupported` here now would hide a caller's bug behind
-        // a "not yet".
+        // Until bind groups existed this was `Unsupported`, because no bind
+        // group layout could exist at all. Now that they are real, a hand-made
+        // handle is a *stale* handle and must be told apart from a backend that
+        // cannot do the thing — which is the stronger claim, and the one the
+        // seam asks for. Reporting `Unsupported` here now would hide a caller's
+        // bug behind a "not yet".
         let error = device
             .create_pipeline_layout(&PipelineLayoutDesc {
                 label: Some("with groups"),
@@ -6102,7 +6098,7 @@ using namespace metal;\n\
         }
     }
 
-    /// The calls the binding slice took off the refusal list now fail for the
+    /// The calls that bind groups took off the refusal list now fail for the
     /// reasons they *should* fail for — never with
     /// [`HalError::Unsupported`].
     ///
@@ -6550,7 +6546,7 @@ using namespace metal;\n\
     /// **The milestone this phase exists for: the engine's own
     /// `triangle.slang`, drawn.**
     ///
-    /// MTL4 could compile `msl/triangle.metal` and build an
+    /// The pipelines alone could compile `msl/triangle.metal` and build an
     /// `MTLRenderPipelineState` from it and could not *draw* with it, because
     /// the shader pulls its vertices from a `StructuredBuffer` that Slang
     /// lowers to `[[buffer(0)]]` on **both** stages and nothing could bind a

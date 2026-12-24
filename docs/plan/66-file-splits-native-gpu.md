@@ -445,4 +445,5 @@ code.
 1. **Split the Metal files now, while Metal is deferred?** Recommended: yes.
    Nothing is in flight in them, and their proof is CI only now or later. The
    other choice is to leave N7, N8, N11, N13, N15, N23 and N25's mtl files until
-   [plan 09](09-backends-metal-dx12.md)'s Metal work resumes.
+   Metal work resumes ([backends notes](../notes/backends.md), _What the deleted
+   09-backends-metal-dx12 plan left behind_).

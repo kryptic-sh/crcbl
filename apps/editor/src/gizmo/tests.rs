@@ -108,7 +108,7 @@ fn each_handle_points_along_its_axis_on_screen() {
 }
 
 /// **A handle is the same size on screen however far away the selection
-/// is** — the plan's constant screen-size scaling — and twice as many
+/// is** — its size on screen is held constant — and twice as many
 /// physical pixels at twice the scale; squares included.
 #[test]
 fn a_handle_is_the_same_size_near_and_far() {

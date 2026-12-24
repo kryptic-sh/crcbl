@@ -331,7 +331,8 @@ in the build order. `docs/plan/README.md` lists the plans and
 `docs/backlog/README.md` lists it.
 
 Read `docs/notes/design.md` before changing the architecture,
-`docs/notes/samples.md` before adding or changing a sample, and
+`docs/notes/samples.md` before adding or changing a sample,
+`docs/notes/editor.md` before changing the editor or `crcbl::scene_edit`, and
 `docs/notes/process.md` before writing a test or a harness.
 
 Before a push (CI adds `RUSTFLAGS='-D warnings'` and more steps and jobs):

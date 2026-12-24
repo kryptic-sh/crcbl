@@ -1,8 +1,8 @@
 //! The Crucible scene editor: open a `.scn/` scene, pick an entity by ray, edit
 //! it through commands, walk the commands back, and save byte-stably.
 //!
-//! `docs/plan/08-editor.md`'s **smallest slice that uses only what exists**,
-//! and the first delivery of the decisions that document records for
+//! Its first form was the **smallest slice that uses only what exists**, and
+//! the first delivery of the decisions `docs/notes/editor.md` records for
 //! 2026-09-16.
 //!
 //! ```text
@@ -48,14 +48,12 @@
 //!   client's edit applied through [`Document::apply`] and announced to the
 //!   rest.
 //!
-//! # What this slice is not
+//! # What this crate is not
 //!
-//! No server of its own — a scene opened from a directory is edited in
+//! The editor app serves nothing: a scene opened from a directory is edited in
 //! process, and the editor is a client only of a scene `crcbl edit --serve`
-//! serves (`app`'s `join` module) — no game that
-//! plays yet (play mode runs whatever modules a vocabulary registers, and none
-//! does), no file watcher, no multi-session editing, and no
-//! port of a sample's state into ECS. Each is named in the plan with what it waits on.
+//! serves (`app`'s `join` module). What is left to build is in `docs/backlog/`,
+//! in the editor's items.
 
 pub mod app;
 pub mod args;

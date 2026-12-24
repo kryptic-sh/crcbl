@@ -2,7 +2,7 @@
 
 2026-08-27
 
-Design and decisions are in [plan 08](../plan/08-editor.md).
+Design and decisions are in [the editor notes](../notes/editor.md).
 
 - **A component type is linked at build time** (`apps/editor/src/scene.rs`'s
   `vocabulary`): a run-time vocabulary needs `linkme` or `inventory`, a new

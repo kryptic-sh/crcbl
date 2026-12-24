@@ -1,6 +1,6 @@
 //! Entities as clipboard text: what a copy offers and a paste reads.
 //!
-//! `docs/plan/08-editor.md`'s feature 8. A copy is every selected entity's
+//! The editor's copy and paste of entities. A copy is every selected entity's
 //! systems and rows — the same RON [`Document::duplicate`] spawns from —
 //! offered by the editor as both the engine's RON mime and plain text, so it
 //! pastes into a second editor, into a text editor or a chat, and back. A

@@ -1,11 +1,11 @@
 //! The debug draw layer, measured in the texels it actually wrote.
 //!
-//! The immediate-mode buffer of the UI's debug item 5 (`docs/notes/tooling.md`) draws world-space
-//! segments into the HDR scene target before the tonemap reads it —
-//! `docs/plan/18-render-features.md`'s interaction rule — so what a check here
-//! asks is not "did the buffer get longer" but "is the linear value at this
-//! texel the colour that was appended, and is the texel beside it still the
-//! frame's clear". Every test below reads the `Rgba16Float` target through
+//! The immediate-mode buffer of the UI's debug item 5 (`docs/notes/tooling.md`)
+//! draws world-space segments into the HDR scene target before the tonemap
+//! reads it — the overlay rule of `docs/notes/rendering.md` — so what a check
+//! here asks is not "did the buffer get longer" but "is the linear value at
+//! this texel the colour that was appended, and is the texel beside it still
+//! the frame's clear". Every test below reads the `Rgba16Float` target through
 //! [`render_mesh`](crate::mesh_scene::render_mesh)'s sink, which is the same
 //! path `mesh_e2e/hdr.rs` measures the scene's own values on.
 //!

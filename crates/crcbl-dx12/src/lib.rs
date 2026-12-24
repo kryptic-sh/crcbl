@@ -1,12 +1,13 @@
 //! `crcbl-dx12` — the engine's Direct3D 12 backend, and Windows' second path to
 //! a GPU.
 //!
-//! `docs/plan/09-backends-metal-dx12.md` puts DX12 last of the two P14 backends
-//! and `docs/notes/backends.md` says why: Windows already has `crcbl-vk`, which
-//! is the same code reaching a different loader, so this backend is never a
-//! replacement for it. What it is for is the Xbox door, first-class Windows GPU
-//! tooling (PIX, DRED), robustness against a missing vendor ICD — and one thing
-//! this slice exists to *measure* rather than assume.
+//! DX12 came after Metal, and `docs/notes/backends.md` (_Confirmed: DX12 stays,
+//! alongside Vulkan on Windows, and last_) says why: Windows already has
+//! `crcbl-vk`, which is the same code reaching a different loader, so this
+//! backend is never a replacement for it. What it is for is the Xbox door,
+//! first-class Windows GPU tooling (PIX, DRED), robustness against a missing
+//! vendor ICD — and one thing this slice exists to *measure* rather than
+//! assume.
 //!
 //! # A debug build turns the D3D12 debug layer on
 //!

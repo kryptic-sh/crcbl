@@ -1,7 +1,7 @@
-//! **`docs/plan/08-editor.md`'s second exit criterion: undo and redo correct
-//! across every edit command**, as a property test — random sequences of every
-//! edit the editor makes, interleaved with undos and redos, each step's state
-//! checked against the state the log says it stands at.
+//! **The editor's second exit criterion (`docs/notes/editor.md`): undo and redo
+//! correct across every edit command**, as a property test — random sequences
+//! of every edit the editor makes, interleaved with undos and redos, each
+//! step's state checked against the state the log says it stands at.
 //!
 //! Each step is played through the entry point the UI calls for it
 //! (`play::play`), so a step the document refuses is refused here too and
@@ -28,7 +28,7 @@
 //! That last check is not "dirty exactly when the state differs from the
 //! saved one": an edit and a second one putting it back are two entries the
 //! file never stood on, and read dirty though the state is the saved one —
-//! the decision of 2026-10-03, `docs/plan/08-editor.md`. Clean implies the
+//! the decision of 2026-10-03, `docs/notes/editor.md`. Clean implies the
 //! saved state, which is what a position-only marker breaks.
 //!
 //! After the last step the whole log is undone, each step down checked, to

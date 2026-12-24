@@ -1,4 +1,4 @@
-//! The frame milestones 3, 4 and 5 draw: a lit mesh into an HDR target, then a
+//! The forward frame: a lit mesh into an HDR target, then a
 //! tonemap into whatever the caller is presenting to.
 //!
 //! ```text
@@ -896,8 +896,8 @@ impl SidedPipelines {
 /// One pixel, because that is what the metric is *for*: a level's error is how
 /// far its simplification may have moved the surface, so a budget of a pixel is
 /// the point at which a level change stops being something a viewer can see.
-/// The plan's "correct thresholds make pops sub-pixel by definition" is this
-/// number.
+/// Correct thresholds make pops sub-pixel by definition, and this number is
+/// that threshold.
 const LOD_ERROR_BUDGET: f32 = 1.0;
 
 /// Bytes one bucket's draw-constant block occupies, whichever of the two blocks
@@ -926,12 +926,13 @@ const DRAW_CONSTANTS_BLOCK: u64 =
 /// as a fraction of [`LOD_ERROR_BUDGET`].
 ///
 /// A ratio and not an offset because the band has to scale with the budget: a
-/// fixed number of pixels is most of a one-pixel budget and none of a fifty-pixel
-/// one. A fifth of the budget is a deadband a camera has to move decisively out
-/// of, and one a camera drifting along a boundary never leaves — which is the
-/// flicker the plan is about. `crcbl_shaders::cluster_select::LodBudgets` is the
-/// pair this produces, and a ratio of one is that type's `sharp`: no band, and
-/// the setting that shows the band is what stops the flicker.
+/// fixed number of pixels is most of a one-pixel budget and none of a
+/// fifty-pixel one. A fifth of the budget is a deadband a camera has to move
+/// decisively out of, and one a camera drifting along a boundary never leaves —
+/// which is the flicker the band is there to stop.
+/// `crcbl_shaders::cluster_select::LodBudgets` is the pair this produces, and a
+/// ratio of one is that type's `sharp`: no band, and the setting that shows the
+/// band is what stops the flicker.
 const LOD_HOLD_RATIO: f32 = 0.8;
 
 /// How much larger than the camera's the pixel budget a shadow cascade selects
@@ -9834,14 +9835,14 @@ impl ForwardRenderer {
     /// [`Features::SAMPLER_ANISOTROPY`] was granted, and `1.0` where it was
     /// not.
     ///
-    /// **Granted, not supported.** The feature is optional at every open site
-    /// — [`Features::GPU_DRIVEN`] does not carry it — and a device opened
-    /// without asking refuses a sampler above one even on hardware that has
-    /// it, which is the shape every backend's `create_sampler` documents. So
-    /// the question is what this device was opened *with*, and a caller that
-    /// wants the plan's default has to name the feature beside the others it
-    /// asks for. `crcbl-webgpu` withholds the feature and reports a ceiling of
-    /// one, so through this function a browser samples isotropically
+    /// **Granted, not supported.** The feature is optional at every open site —
+    /// [`Features::GPU_DRIVEN`] does not carry it — and a device opened without
+    /// asking refuses a sampler above one even on hardware that has it, which
+    /// is the shape every backend's `create_sampler` documents. So the question
+    /// is what this device was opened *with*, and a caller that wants the
+    /// default anisotropy has to name the feature beside the others it asks
+    /// for. `crcbl-webgpu` withholds the feature and reports a ceiling of one,
+    /// so through this function a browser samples isotropically
     /// (`docs/notes/browser.md`, _Anisotropy: the limit says one, the replayer
     /// passes more through_).
     #[must_use]
@@ -11270,7 +11271,7 @@ impl ForwardRenderer {
     /// the number is about whenever there is one.
     ///
     /// [`FrameCounters::instances`](crate::counters::FrameCounters::instances)
-    /// is known and is the plan's "submitted" half: the live instances
+    /// is known and is the "submitted" half: the live instances
     /// [`add_passes`](Self::add_passes) hands the cull dispatches, plus the
     /// frame's direct draws — every full-screen pass's triangle and the debug
     /// draw layer's line list.
@@ -11809,7 +11810,7 @@ impl MeshModules {
         }
     }
 
-    /// Milestone 3's depth test, and the seam's default is already reversed-Z:
+    /// The depth test, and the seam's default is already reversed-Z:
     /// `Greater` against `D32Float`, writes on. The clear value that agrees with
     /// it comes from the graph (`PassBuilder::clear_depth`), and the projection
     /// matrix that agrees with **both** comes from [`crate::camera`].
@@ -18662,7 +18663,7 @@ mod tests {
         })
     }
 
-    /// The page's anisotropy is the plan's default clamped to the device, and
+    /// The page's anisotropy is the default clamped to the device, and
     /// one on a device that was not granted the feature — whatever its limit
     /// says.
     ///
@@ -20775,11 +20776,11 @@ mod tests {
     ///   the compiled pass list is compared whole against the frame drawn before
     ///   the layer was switched on, so a pass that clears, blits or barriers
     ///   anything would show up here.
-    /// * **Before the tonemap**, which is
-    ///   `docs/plan/18-render-features.md`'s interaction rule and the opposite of
-    ///   the ground grid above. Recorded a line later it would draw into the
-    ///   display-space target and be free of the exposure, which compiles and
-    ///   draws lines and is the wrong picture.
+    /// * **Before the tonemap**, which is the overlay rule of
+    ///   `docs/notes/rendering.md` and the opposite of the ground grid above.
+    ///   Recorded a line later it would draw into the display-space target and
+    ///   be free of the exposure, which compiles and draws lines and is the
+    ///   wrong picture.
     ///
     /// And the fifth, which is what "immediate mode" means: the frame *after*
     /// the one that appended records nothing again, because

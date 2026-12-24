@@ -6,8 +6,8 @@ better than per-pass timestamps, hand-written mirrored-run scripts and guesses
 ([rendering notes](../notes/rendering.md), _The mesh path against
 IndirectCount_). The owner's constraints: **crcbl's own profiler, no external
 tool** — it talks to the GPU through the driver itself, the way vendor profilers
-do — and it is built so the editor ([08-editor.md](08-editor.md)) can host it
-later. P1 is built on Vulkan and D3D12, and of P2 the capture,
+do — and it is built so the editor ([editor notes](../notes/editor.md)) can host
+it later. P1 is built on Vulkan and D3D12, and of P2 the capture,
 `crcbl profile report` and the Chrome trace export (see _Where this is_).
 
 ## Where this is

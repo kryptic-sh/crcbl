@@ -649,7 +649,7 @@ Record; the built part of the plan is clustered forward (`light_cluster.slang`,
 [reflections](../backlog/rendering-reflections-gaps.md),
 [ray tracing](../backlog/rendering-ray-tracing.md); the normal-length bullet is
 in [tangents and normal mips](../backlog/rendering-tangents-and-normal-mips.md).
-It was split out of `docs/plan/18-render-features.md` on 2026-08-27.
+It was split out of topic 18 on 2026-08-27.
 
 Code cites the plan as "topic 44's rung 3", "topic 44's rule" or "topic 44's
 'Clustered forward' section". Those resolve here:
@@ -911,8 +911,7 @@ is parked outside `RenderEffects::DEFAULT_STACK`. What it left open is in
 [the shadow cache](../backlog/rendering-shadow-cache-gaps.md),
 [the cadence row](../backlog/rendering-shadow-cadence-low-tier.md) and
 [area lights](../backlog/rendering-area-light-gaps.md). It was split out of
-`docs/plan/18-render-features.md` on 2026-08-27; `apps/sundial` is its
-comparison fixture.
+topic 18 on 2026-08-27; `apps/sundial` is its comparison fixture.
 
 Code cites the plan's numbered **decisions** and its named **rungs** — "topic
 45's seventh decision", "topic 45's cadence rung". Those resolve here:
@@ -1908,6 +1907,46 @@ The rules:
   froxel pass reaches for first fails exactly one of them. The frame-level
   checks are in `crates/crcbl/tests/mesh_e2e/hdr.rs` and
   `crates/crcbl/tests/mesh_e2e/froxels.rs`.
+
+## What the deleted 18-render-features plan left behind (2026-12-24)
+
+Topic 18 was lighting, shadows and post-processing. Its techniques were split
+into topics 44 to 51 on 2026-08-27, so "topic 18's fourth decision" and its
+2026-08-13 rule are decisions of the 45-shadows record above. What is left here
+is what belongs to no one technique.
+
+| Technique                                      | Record above, and what is open                                                                                                                                                              |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Lighting paths, light list, clustered forward  | 44-lighting; [ray tracing](../backlog/rendering-ray-tracing.md), [area lights](../backlog/rendering-area-light-gaps.md)                                                                     |
+| Shadows: cascades, atlas tiles, bias, filters  | 45-shadows; [static caching](../backlog/rendering-shadow-cache-gaps.md), [the atlas](../backlog/rendering-shadow-atlas-gaps.md), [contact shadows](../backlog/rendering-contact-shadows.md) |
+| Ambient occlusion: SSAO, its blur, GTAO        | 46-ambient-occlusion; [AO tests](../backlog/rendering-ao-test-gaps.md), [bent normals](../backlog/rendering-ao-bent-normals.md)                                                             |
+| Screen-space reflections                       | 47-reflections; [the upper rungs](../backlog/rendering-reflection-rungs.md)                                                                                                                 |
+| Post stack: order, HDR, tonemap, bloom         | 48-post-processing; [grading](../backlog/rendering-colour-grading-and-lens.md), [fusion](../backlog/rendering-pass-fusion-and-exposure.md)                                                  |
+| Antialiasing: FXAA, CMAA2, TAA, MSAA           | 49-antialiasing; [MSAA](../backlog/rendering-antialiasing-gaps.md), [TAA](../backlog/rendering-temporal-passes.md)                                                                          |
+| Irradiance probes                              | 50-irradiance-probes; [traced updater](../backlog/rendering-probe-traced-updater.md)                                                                                                        |
+| Volumetrics                                    | 51-volumetrics; [the rest](../backlog/rendering-volumetric-gaps.md)                                                                                                                         |
+| Transparency, water, grass, hair, tessellation | Plans [53](../plan/53-transparency.md), [55](../plan/55-water.md), [57](../plan/57-grass.md), [58](../plan/58-hair.md), [59](../plan/59-tessellation.md)                                    |
+
+- **Two complete lighting paths are MVP scope**, ray traced and rasterised, with
+  shadows and the HDR, tonemap and FXAA core; TAA is after the MVP, and MSAA has
+  no phase without being rejected. **The raster path landed first,
+  deliberately**: it is what macOS and every browser run, what iOS would, and
+  the reference the ray-traced path, unbuilt, is to be reviewed against.
+- **Debug overlays render before the tonemap, in HDR**, since they are in the
+  world; UI-space panels do not. `crcbl_render::debug_draw` writes the HDR scene
+  target after the reflection composite, bloom and the exposure histogram, so an
+  overlay does not reflect, bloom or move the exposure. Two deliberate
+  exceptions draw in display space: `crcbl_render::grid`, reference chrome whose
+  colour must not move with the scene's brightness, and the editor's gizmos
+  ([editor](editor.md)).
+- **The occlusion cull reads its own depth pyramid.** Reflections want each
+  texel's nearest depth; a cull wants the farthest, or it hides what a single
+  uncovered pixel still shows.
+- **Shadows and the post passes are each gated by their own test**: golden
+  frames (`crates/crcbl/tests/golden/`) for shadows, bloom, AO, SSR and the FXAA
+  resolve among them, and measurements for CMAA2, auto-exposure and the upscale,
+  which a blessed picture could not hold (`mesh_e2e/cmaa2.rs`'s module docs). A
+  tonemap change moves the goldens, which is what blessing is for.
 
 ## What the alpha-mask and double-sided material modes shipped without (2026-09-05)
 
@@ -4803,14 +4842,16 @@ bucket.
   (below) shows the chunked form does not close it.
 
 **Backends without mesh shading pay nothing for any of these.** WebGPU has no
-mesh stage. `crcbl-dx12` reports neither `MESH_SHADER` nor `TASK_SHADER` and
-never `DRAW_INDEX`. Lavapipe, radv without the extension and every other Vulkan
-device without mesh shaders take the indirect tails. On those paths the only
-change is the mode-major bucket order, which helps their ranges. Metal reports
-mesh and task stages on Metal 3 devices. It is deferred by the owner
-([plan 09](../plan/09-backends-metal-dx12.md)), and CI's Paravirtual device
-answers no, so the flat entry points must compile for MSL (the file's
-`// crcbl-targets:` line) but run on no Metal device here.
+mesh stage, and any device without mesh shaders takes the indirect tails. On
+those paths the only change is the mode-major bucket order, which helps the
+ranged calls of a device that reports `DRAW_INDEX`; `crcbl-dx12` never does.
+`crcbl-dx12` has reported mesh and task stages since 2026-10-28, so a D3D12
+device that has them draws through the flat call. Metal reports mesh and task
+stages on Metal 3 devices. It is deferred by the owner
+([backends notes](backends.md), _What the deleted 09-backends-metal-dx12 plan
+left behind_), and CI's Paravirtual device answers no, so the flat entry points
+must compile for MSL (the file's `// crcbl-targets:` line) but run on no Metal
+device here.
 
 ### How to price it before building
 

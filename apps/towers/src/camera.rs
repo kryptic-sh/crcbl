@@ -5,10 +5,9 @@
 //! What a tower defense is read from is a view of the whole field at once, and
 //! a camera a player had to fly into position would be one where nothing else
 //! can be looked at until they have. So this module is a constant and a
-//! projection, and the run opens on it. The fly and walk cameras
-//! `docs/plan/sample/07-towers.md` asks for are a **dev** camera beside it —
-//! [`crate::dev_camera`] — which `C` switches to and back, landing on this view
-//! exactly.
+//! projection, and the run opens on it. The fly and walk cameras are a **dev**
+//! camera beside it — [`crate::dev_camera`] — which `C` switches to and back,
+//! landing on this view exactly.
 //!
 //! The one thing this does have to be is **wide enough**: every corner of
 //! `crate::map`'s field has to be in frame at the default window's aspect, or

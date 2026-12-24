@@ -3503,11 +3503,11 @@ impl View {
         // --- the debug draw layer ---
         //
         // **Before the tonemap, into the HDR image the tonemap is about to
-        // read**, which is `docs/plan/18-render-features.md`'s interaction rule:
-        // "Debug overlays (debug draw, gizmos) render pre-tonemap in HDR
-        // (they're in the world) except UI-space panels." A segment is therefore
-        // exposed and tonemapped like the geometry it annotates, which is the
-        // opposite of the ground grid below — and [`crate::grid`]'s header and
+        // read**, which is the overlay rule of `docs/notes/rendering.md`: debug
+        // overlays render before the tonemap, in HDR, since they are in the
+        // world, and UI-space panels do not. A segment is therefore exposed and
+        // tonemapped like the geometry it annotates, which is the opposite of
+        // the ground grid below — and [`crate::grid`]'s header and
         // [`crate::debug_draw`]'s carry the two halves of that argument.
         //
         // **And after everything that reads the scene colour.** The reflection

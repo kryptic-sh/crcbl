@@ -132,7 +132,7 @@ pub struct Member {
 }
 
 /// What a translate drag moves: every selected entity with a `position`, by
-/// one delta — `docs/plan/08-editor.md`'s shared-pivot translate. See
+/// one delta — the shared-pivot translate of `docs/notes/editor.md`. See
 /// [`Drag::spread`].
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Group {

@@ -7,6 +7,8 @@ None of this is requested.
 - A body's axis has no viewport handle; it is an inspector row only. A joint is
   drawn and clicked at `JOINT_RADIUS` whatever the rig's size.
 - The listed-pairs drop-down holds every pair of bodies, long for a humanoid.
+- Nothing refuses a rig edit or Shift+G in play mode, where every scene edit is
+  refused (read off `apps/editor/src/app.rs`, not run).
 - Rig undo lasts as long as the editor, steps over edits made outside it, and
   its buttons appear a frame late.
 - The preview's solids stand still and are read when G is pressed. The selected

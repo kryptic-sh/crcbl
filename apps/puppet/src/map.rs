@@ -299,9 +299,9 @@ const BLOCKOUT_SUN_RON: &str = include_str!("../assets/scenes/blockout.scn/sys/s
 /// questions: `Serialize` is how a row reaches `sys/surfaces.ron`, `Reflect` is
 /// how it reaches an editor's property panel. This type is the one in the
 /// workspace that exercises the whole derive — a `String`, two arrays, and a
-/// nested enum whose rows change with the variant — which is why it is annotated
-/// here rather than only in a test fixture. `docs/plan/08-editor.md` feature 3
-/// is the panel that reads it.
+/// nested enum whose rows change with the variant — which is why it is
+/// annotated here rather than only in a test fixture. The editor's property
+/// panel (`docs/notes/editor.md`) is what reads it.
 #[derive(Clone, Debug, PartialEq, Reflect, Serialize, Deserialize)]
 #[reflect(crate = "crcbl::reflect")]
 #[serde(crate = "crcbl::serde")]
@@ -681,11 +681,11 @@ impl Default for Sun {
 /// files are spelled with.
 ///
 /// **The one place those three names are joined to their types.** [`Map::load`]
-/// uses it and so does any tool that opens this map, so the vocabulary the sample
-/// ships and the vocabulary an editor sees are the same list rather than two that
-/// agree today — `docs/plan/08-editor.md`'s component registry. Registered
-/// in this sample's [`Registry::group`], so a tool listing systems says whose
-/// they are.
+/// uses it and so does any tool that opens this map, so the vocabulary the
+/// sample ships and the vocabulary an editor sees are the same list rather than
+/// two that agree today — the editor's component registry
+/// (`docs/notes/editor.md`, _Shape_). Registered in this sample's
+/// [`Registry::group`], so a tool listing systems says whose they are.
 pub fn register_components(registry: &mut Registry) {
     registry.group(GROUP, |registry| {
         registry.register::<Surface>(SURFACES);
@@ -1432,12 +1432,12 @@ pub const SUN_ELEVATION: f32 = 0.78;
 
 /// How long the sun takes to come back round to where it started, in seconds.
 ///
-/// **It turns, and that is not decoration.** Milestone 1's whole subject is the
-/// map "with shadows already on", and a shadow that never moves is
-/// indistinguishable from a dark patch painted on the ground — which is the one
-/// thing an eyeball test for "does it read as grounded" must not be fooled by.
-/// A turn of a few degrees a second is slow enough to be weather and fast
-/// enough that every shadow on the map is visibly a shadow.
+/// **It turns, and that is not decoration.** The map is there to be seen "with
+/// shadows already on", and a shadow that never moves is indistinguishable from
+/// a dark patch painted on the ground — which is the one thing an eyeball test
+/// for "does it read as grounded" must not be fooled by. A turn of a few
+/// degrees a second is slow enough to be weather and fast enough that every
+/// shadow on the map is visibly a shadow.
 ///
 /// It is also the only thing in this sample that moves while nobody is playing
 /// and nothing is walking, which `web/tools/browser-e2e.mjs`'s "the canvas

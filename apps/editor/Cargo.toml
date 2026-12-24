@@ -10,10 +10,10 @@ authors.workspace = true
 publish = false
 
 # **A library with one front end**, unlike the samples: `src/main.rs` natively
-# and no `src/web.rs`. `docs/plan/08-editor.md`'s 2026-08-09 correction is that
-# the editor is a native target — the asset browser, OS drag-drop import and the
-# file watcher are all native-shaped and nobody has examined what a browser
-# would do with them.
+# and no `src/web.rs`. `docs/notes/editor.md`, _Shape_, records that the editor
+# is a native target — the asset browser, OS drag-drop import and the file
+# watcher are all native-shaped and nobody has examined what a browser would do
+# with them.
 #
 # It is still checked for `wasm32-unknown-unknown`, because the workspace's
 # wasm job is a deny-list and this crate is not on it. Nothing here needs a
@@ -55,14 +55,14 @@ crcbl = { workspace = true, features = ["greybox", "scn", "scene"] }
 # without the type its rows are of, so every tool that opens a scene carries a
 # vocabulary; `crcbl::registry` is what one is, and `src/scene.rs` builds this
 # build's out of four — the editor's own greybox block, and the three games
-# whose committed scenes the workspace wants edited
-# (`docs/plan/sample/07-towers.md`'s milestone 2 is the dogfood pass, and
-# towers' field is the scene it edits).
+# whose committed scenes the workspace wants edited (the dogfood pass in
+# `docs/notes/editor.md` authored towers' field, and that is the scene it
+# edits).
 #
-# Slice 1's arrow was different in kind: `src/board.rs` was a hand-written list
-# that could drift from the game's own, and `src/document.rs` was wired to it.
-# Nothing in `src/` outside `scene.rs` names a game now, and a build that wants
-# other scenes edits one function.
+# The arrow the editor first had was different in kind: `src/board.rs` was a
+# hand-written list that could drift from the game's own, and `src/document.rs`
+# was wired to it. Nothing in `src/` outside `scene.rs` names a game now, and a
+# build that wants other scenes edits one function.
 breakout = { workspace = true }
 puppet = { workspace = true }
 towers = { workspace = true }

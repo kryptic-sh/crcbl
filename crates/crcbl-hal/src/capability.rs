@@ -1752,10 +1752,10 @@ mod tests {
     /// The backends whose remaining work is parked rather than owed.
     ///
     /// `crcbl-mtl` and `crcbl-dx12` were deferred on 2026-08-21 —
-    /// `docs/plan/09-backends-metal-dx12.md` holds the state and
-    /// `docs/notes/backends.md` the `DEFERRED` records. The crates and their CI
-    /// jobs stay so a regression still shows; what stops is feature work on
-    /// them.
+    /// `docs/notes/backends.md` holds the state (_What the deleted
+    /// 09-backends-metal-dx12 plan left behind_) and the `DEFERRED` records.
+    /// The crates and their CI jobs stay so a regression still shows; what
+    /// stops is feature work on them.
     const DEFERRED_BACKENDS: &[BackendKind] = &[BackendKind::Metal, BackendKind::Dx12];
 
     /// The capabilities whose remaining work is parked on every backend at once.

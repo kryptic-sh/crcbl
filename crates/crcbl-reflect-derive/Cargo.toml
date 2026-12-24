@@ -22,11 +22,12 @@ proc-macro = true
 # workspace — `docs/notes/tooling.md` records the 2026-09-06 call that declined
 # `paste` for identifier concatenation, which is a different question: there is
 # no way to read a type's field names, types and attributes at compile time
-# other than a procedural macro, and `docs/plan/08-editor.md`'s property panel
-# needs exactly that. Every one is already in `Cargo.lock` transitively (through
-# `thiserror`, `serde` and `bytemuck`), so naming them adds no new crate to any
-# build; `syn` is taken at the 3.x line the workspace already resolves, rather
-# than at the 2.x `deny.toml` skips, so this creates no new duplicate.
+# other than a procedural macro, and the editor's property panel
+# (`docs/notes/editor.md`) needs exactly that. Every one is already in
+# `Cargo.lock` transitively (through `thiserror`, `serde` and `bytemuck`), so
+# naming them adds no new crate to any build; `syn` is taken at the 3.x line the
+# workspace already resolves, rather than at the 2.x `deny.toml` skips, so this
+# creates no new duplicate.
 [dependencies]
 # The parser. Default features only: `derive` is the `DeriveInput` half and
 # `parsing`/`printing` are what reading an attribute and writing an impl need.

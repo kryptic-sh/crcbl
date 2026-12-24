@@ -1,37 +1,37 @@
 //! `crcbl-mtl` — the engine's Metal backend, and macOS's only path to a GPU.
 //!
-//! `docs/plan/09-backends-metal-dx12.md` puts Metal first of the two P14
-//! backends because it is the mandatory one — there is no Vulkan on macOS
-//! without MoltenVK — and because the API distance from the Vulkan-flavoured
-//! seam is the larger of the two, so it is the backend that finds the seam's
-//! leaks.
+//! Metal came first of the two backends (`docs/notes/backends.md`, _What the
+//! deleted 09-backends-metal-dx12 plan left behind_) because it is the
+//! mandatory one — there is no Vulkan on macOS without MoltenVK — and because
+//! the API distance from the Vulkan-flavoured seam is the larger of the two, so
+//! it is the backend that finds the seam's leaks.
 //!
-//! # What this slice is
+//! # What is here
 //!
 //! **The first pixel.** `MetalInstance` enumerates adapters and opens devices,
-//! `MetalDevice` owns the resource tables, and — as of the command slice — it
-//! records, submits and reads back real GPU work: an `MTLCommandBuffer` behind
-//! every [`CommandEncoder`](crcbl_hal::CommandEncoder), a real
+//! `MetalDevice` owns the resource tables, and it records, submits and reads
+//! back real GPU work: an `MTLCommandBuffer` behind every
+//! [`CommandEncoder`](crcbl_hal::CommandEncoder), a real
 //! `MTLRenderCommandEncoder` behind every render pass, an
 //! `MTLBlitCommandEncoder` behind every copy, `MTLSharedEvent` behind every
-//! timeline semaphore, and `MTLCommandBuffer::status` behind
-//! `poll_readback`. (The types are named rather than linked, for the reason the
-//! next section gives: they do not exist in the build these docs are generated
-//! from.)
+//! timeline semaphore, and `MTLCommandBuffer::status` behind `poll_readback`.
+//! (The types are named rather than linked, for the reason the next section
+//! gives: they do not exist in the build these docs are generated from.)
 //!
-//! That was the plan's **clear** rung. **The pipeline slice reaches the
-//! triangle**: `create_shader_module` compiles the MSL `crcbl-shaders` now
-//! commits, `create_pipeline_layout` makes the empty layout, and
+//! That is the **clear** rung. **The pipelines reach the triangle**:
+//! `create_shader_module` compiles the MSL `crcbl-shaders` now commits,
+//! `create_pipeline_layout` makes the empty layout, and
 //! `create_graphics_pipeline` and `create_compute_pipeline` build real
 //! `MTLRenderPipelineState` and `MTLComputePipelineState` objects — so
 //! `bind_graphics_pipeline` and `draw` are calls rather than refusals, and
-//! `a_metal_triangle_draw_paints_the_centre_and_leaves_the_corners_clear` submits a
-//! draw, copies the image into a host-readable buffer and asserts that the
-//! centre carries the triangle's colour while every corner still carries the
-//! clear's. `crcbl_mtl::pipeline` is where that all lives, and where the split
-//! of Metal's pipeline state across the object and the encoder is argued.
+//! `a_metal_triangle_draw_paints_the_centre_and_leaves_the_corners_clear`
+//! submits a draw, copies the image into a host-readable buffer and asserts
+//! that the centre carries the triangle's colour while every corner still
+//! carries the clear's. `crcbl_mtl::pipeline` is where that all lives, and
+//! where the split of Metal's pipeline state across the object and the encoder
+//! is argued.
 //!
-//! **The surface slice is what makes macOS usable at all**, since the
+//! **The swapchain is what makes macOS usable at all**, since the
 //! 2026-08-05 decision (`docs/notes/backends.md`) leaves Apple platforms with
 //! no other GPU path. `Instance::create_surface` takes the shell's
 //! `CAMetalLayer` straight from
@@ -46,7 +46,7 @@
 //! of it lives, along with the sRGB argument, the extent rule and the reason a
 //! Metal acquire hands back no semaphores.
 //!
-//! **The binding slice is what lets the engine's own shaders run.** Bind group
+//! **Bind groups are what let the engine's own shaders run.** Bind group
 //! layouts, bind groups and pipeline layouts naming them are real, indexed
 //! draws are real, and the indirect path is real — so `triangle.slang`, which
 //! pulls its vertices from a `StructuredBuffer` and could previously be
@@ -88,16 +88,16 @@
 //! the hosted Paravirtual device still refuses by device capability.
 //!
 //! **Push constants arrived with `crcbl_mtl::argument`**, which answers the
-//! question the binding slice sharpened rather than closed. Metal has no push
+//! question bind groups sharpened rather than closed. Metal has no push
 //! constants, so Slang lowers the block to an ordinary buffer argument, and
-//! *which* index the committed MSL puts it at is now derived instead of guessed:
-//! the one after every binding, because `crcbl-shaders`' declaration-order lint
-//! requires a source to declare its push constant last —
+//! *which* index the committed MSL puts it at is now derived instead of
+//! guessed: the one after every binding, because `crcbl-shaders`'
+//! declaration-order lint requires a source to declare its push constant last —
 //! `msl/push_constant_probe.metal` has the block at `[[buffer(1)]]` behind its
-//! one storage buffer at `[[buffer(0)]]`. So `create_pipeline_layout` places it,
-//! `push_constants` sends it with `setBytes:length:atIndex:`, and the encoder
-//! keeps a shadow of the block because that selector replaces the whole argument
-//! rather than a range of it.
+//! one storage buffer at `[[buffer(0)]]`. So `create_pipeline_layout` places
+//! it, `push_constants` sends it with `setBytes:length:atIndex:`, and the
+//! encoder keeps a shadow of the block because that selector replaces the whole
+//! argument rather than a range of it.
 //!
 //! What is still refused, with `what` naming what is missing: **query sets**,
 //! **indirect-count draws**, a **word-wide buffer fill**, a
@@ -180,9 +180,9 @@
 //! # The instance now holds its `MTLDevice` objects, and a device holds the
 //! instance
 //!
-//! MTL1 read every answer the seam wanted off each `MTLDevice` in
-//! `MetalInstance::open` and dropped the objects, because nothing needed them.
-//! Device creation needs them: on Metal there is no `vkCreateDevice`, so the
+//! `MetalInstance::open` once read every answer the seam wanted off each
+//! `MTLDevice` and dropped the objects, because nothing needed them. Device
+//! creation needs them: on Metal there is no `vkCreateDevice`, so the
 //! `MTLDevice` enumeration produced **is** the device a caller opens. They are
 //! kept.
 //!
@@ -195,23 +195,22 @@
 //! `a_device_outlives_the_instance_that_made_it` exercises on this backend and
 //! every other, rather than asserting on paper.
 //!
-//! # The `Send + Sync` question — and the marker impl MTL1 said would not be
-//! needed
+//! # The `Send + Sync` question — and the marker impl once thought unneeded
 //!
 //! [`Instance`](crcbl_hal::Instance) and [`Device`](crcbl_hal::Device) require
 //! [`HalThreadSafe`](crcbl_hal::threading::HalThreadSafe), which is
-//! `Send + Sync` on native, and MTL1 established that an Objective-C `Retained`
-//! pointer can be both: `objc2-metal` declares
+//! `Send + Sync` on native, and an Objective-C `Retained` pointer can be both:
+//! `objc2-metal` declares
 //! `pub unsafe trait MTLDevice: NSObjectProtocol + Send + Sync`, so
 //! `Retained<ProtocolObject<dyn MTLDevice>>` picks the markers up upstream
 //! rather than each user asserting them. That is still true, and it is why
 //! `MetalInstance` — which held `MTLDevice` objects and owned `AdapterInfo` and
-//! nothing else — needed no `unsafe` of its own until the surface slice put a
-//! `CAMetalLayer` in its table. See below for that one, which is deliberately
-//! the narrowest of the three.
+//! nothing else — needed no `unsafe` of its own until its table held a
+//! `CAMetalLayer`. See below for that one, which is deliberately the narrowest
+//! of the three.
 //!
-//! **It does not extend to resources, and MTL1's guess that the device slice
-//! "will not need a marker impl" was wrong.** `MTLBuffer` and `MTLTexture` are
+//! **It does not extend to resources, and the early guess that devices "will
+//! not need a marker impl" was wrong.** `MTLBuffer` and `MTLTexture` are
 //! declared `pub unsafe trait MTLBuffer: MTLResource` — `MTLResource` inherits
 //! from `MTLAllocation`, which inherits from `NSObjectProtocol` alone — so
 //! neither carries `Send` or `Sync`. The binding is right to withhold them:
@@ -235,7 +234,7 @@
 //!
 //! ## The Core Animation one, which is narrower again
 //!
-//! The surface slice put a `CAMetalLayer` in the instance's surface table and a
+//! The swapchain put a `CAMetalLayer` in the instance's surface table and a
 //! `CAMetalDrawable` in the device's swapchain table, so `instance.rs` now
 //! carries a marker impl too. Exclusion is the same lock argument as above; the
 //! part that is *not* about exclusion is **thread affinity**, and it is
@@ -265,7 +264,7 @@
 //! handle's index, exactly as it does in `crcbl-vk`, which arrived at the same
 //! scheme from the same bug.
 //!
-//! The surface slice generalised that rather than copying it: obligation 3
+//! Surfaces generalised that rather than copying it: obligation 3
 //! checks a surface against the *instance* and everything else against the
 //! *device*, so `MetalInstance` now carries an id and a tag of its own and both
 //! owners share one lookup path. Two instances issue bit-identical surface
@@ -274,9 +273,8 @@
 //!
 //! # Paths: the binding model is earned, the geometry one is not
 //!
-//! `docs/plan/09-backends-metal-dx12.md` specs this backend as fully
-//! GPU-driven, and the hardware supports it.
-//! [`GeometryPath`](crcbl_hal::GeometryPath) and its siblings are *derived*
+//! This backend was specified as fully GPU-driven, and the hardware supports
+//! it. [`GeometryPath`](crcbl_hal::GeometryPath) and its siblings are *derived*
 //! from [`Features`](crcbl_hal::Features) precisely so that a backend cannot
 //! assert a path it has not earned. Which of the six
 //! [`GPU_DRIVEN`](crcbl_hal::Features::GPU_DRIVEN) features are off has moved
@@ -309,9 +307,9 @@
 //!   `crcbl_mtl::indirect_count`'s `MAX_DRAWS` is where the number and its cost
 //!   are argued.
 //! * [`DESCRIPTOR_INDEXING`](crcbl_hal::Features::DESCRIPTOR_INDEXING) is
-//!   **back on**, and the round trip is the part worth knowing about. MTL1
-//!   reported it from `argumentBuffersSupport`, which is a true statement about
-//!   the *hardware*; the binding slice made it a false one about this
+//!   **back on**, and the round trip is the part worth knowing about. The
+//!   adapter first reported it from `argumentBuffersSupport`, which is a true
+//!   statement about the *hardware*; bind groups made it a false one about this
 //!   *backend*, because bind groups were flat argument tables with no
 //!   runtime-sized array and `crcbl_hal::pipeline` says a backend that refuses
 //!   [`BindingFlags`](crcbl_hal::BindingFlags) must not report the feature. It
@@ -323,9 +321,8 @@
 //!
 //! [`COMPUTE`](crcbl_hal::Features::COMPUTE) stays on and now means the whole
 //! of it: pipelines build, a pass opens an encoder, and both dispatches are
-//! real calls.
-//! [`TIMELINE_SEMAPHORE`](crcbl_hal::Features::TIMELINE_SEMAPHORE) arrived with
-//! the command slice, on `MTLSharedEvent`.
+//! real calls. [`TIMELINE_SEMAPHORE`](crcbl_hal::Features::TIMELINE_SEMAPHORE)
+//! arrived with command encoding, on `MTLSharedEvent`.
 //!
 //! Those two are also exactly what
 //! [`DeviceDesc::for_adapter`](crcbl_hal::DeviceDesc::for_adapter) requires, so
@@ -346,20 +343,20 @@
 //! Metal has the capability in the abstract:
 //! [`SAMPLER_ANISOTROPY`](crcbl_hal::Features::SAMPLER_ANISOTROPY) arrived with
 //! sampler creation, `TIMELINE_SEMAPHORE` and
-//! [`DEBUG_MARKERS`](crcbl_hal::Features::DEBUG_MARKERS) with the command
-//! slice, and `COMPUTE`,
-//! [`DEPTH_CLAMP`](crcbl_hal::Features::DEPTH_CLAMP),
+//! [`DEBUG_MARKERS`](crcbl_hal::Features::DEBUG_MARKERS) with command encoding,
+//! and `COMPUTE`, [`DEPTH_CLAMP`](crcbl_hal::Features::DEPTH_CLAMP),
 //! [`DEPTH_BIAS_CLAMP`](crcbl_hal::Features::DEPTH_BIAS_CLAMP) and
 //! [`POLYGON_MODE_LINE`](crcbl_hal::Features::POLYGON_MODE_LINE) with the
-//! pipeline slice — each because `bind_graphics_pipeline` makes the call behind
-//! it — `MULTI_DRAW_INDIRECT` plus
+//! pipelines — each because `bind_graphics_pipeline` makes the call behind it —
+//! `MULTI_DRAW_INDIRECT` plus
 //! [`INDIRECT_FIRST_INSTANCE`](crcbl_hal::Features::INDIRECT_FIRST_INSTANCE)
-//! with the binding slice's indirect loop, and
+//! with the indirect loop, and
 //! [`PUSH_CONSTANTS`](crcbl_hal::Features::PUSH_CONSTANTS) with the
 //! `setBytes:length:atIndex:` behind `push_constants` — see
 //! `crcbl_mtl::argument` for the argument-table index that call is given, which
-//! is read off the committed MSL rather than chosen here. The full list, with a reason against
-//! every flag that is absent, is in this crate's `adapter` module.
+//! is read off the committed MSL rather than chosen here. The full list, with a
+//! reason against every flag that is absent, is in this crate's `adapter`
+//! module.
 //!
 //! **`DEPTH_CLAMP` carries one exception, and it is the only flag that does.**
 //! A call this crate makes is necessary and it turned out not to be sufficient:

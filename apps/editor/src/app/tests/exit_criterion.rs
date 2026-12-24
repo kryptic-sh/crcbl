@@ -1,9 +1,9 @@
-//! `docs/plan/08-editor.md`'s first exit criterion, end to end through the
-//! loop: create a scene from empty, place a mesh from the asset browser,
-//! transform it with a gizmo, edit a property, save, reopen, play and stop —
-//! every step a key, a click, a drag or typed text delivered through the
-//! headless shell, and no file written by anything but the editor's own
-//! commands.
+//! The editor's first exit criterion (`docs/notes/editor.md`, _Exit criteria_),
+//! end to end through the loop: create a scene from empty, place a mesh from
+//! the asset browser, transform it with a gizmo, edit a property, save, reopen,
+//! play and stop — every step a key, a click, a drag or typed text delivered
+//! through the headless shell, and no file written by anything but the editor's
+//! own commands.
 
 use super::*;
 

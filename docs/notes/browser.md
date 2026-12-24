@@ -707,7 +707,7 @@ backlog still uses:
   plan left behind_) and the WebRTC route deferred rather than refused.
 - **The editor is a native target.** Its asset browser, OS drag-drop and polled
   file watch (`crcbl_assets::watch`, absent on `wasm32`) are native-shaped; see
-  `docs/plan/08-editor.md`.
+  [the editor notes](editor.md).
 - **The sequencing lesson.** The browser work finished the platform half (page,
   shim, deploy, export checks) while the graphics half still had no shader a
   browser would accept. A platform track can be finished and demonstrate

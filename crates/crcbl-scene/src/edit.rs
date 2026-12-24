@@ -1,7 +1,7 @@
 //! Every edit the editor makes, as a value — and the log that walks them back.
 //!
 //! **This is the decision of 2026-09-16**, recorded in
-//! `docs/plan/08-editor.md`: the command enum and the undo log exist from day
+//! `docs/notes/editor.md`: the command enum and the undo log exist from day
 //! one, applied in-process, and are routed over the transport later. So no edit
 //! in the editor is a component field written at the call site: a key press
 //! builds an [`EditCommand`], hands it to the editor's `Document::apply`, and
@@ -146,15 +146,13 @@
 //! its id; a **duplicate** carries none, because a name says which entity this
 //! is and the copy is another one (the editor's `Document::duplicate`).
 //!
-//! # What task 4 does not have yet
+//! # What the command set does not have yet
 //!
-//! The plan's task 4 lists about ten commands for the MVP. One waits on
-//! something outside this crate, and an arm nothing could apply would be an
-//! inverse nothing could show was right: **scene load and save markers** — the
-//! log already remembers which entry the last save was taken at, which is the
-//! dirty marker ([`UndoLog::is_saved`]), and a load replaces the document and
-//! its log wholesale, so there is nothing in between for a marker entry to mean
-//! yet.
+//! **There is no scene load or save marker**, and an arm nothing could apply
+//! would be an inverse nothing could show was right: the log already remembers
+//! which entry the last save was taken at, which is the dirty marker
+//! ([`UndoLog::is_saved`]), and a load replaces the document and its log
+//! wholesale, so there is nothing in between for a marker entry to mean yet.
 //!
 //! A **transform** command is not a second variant either, and that is not an
 //! omission: a brick's placement *is* `position`, a field its `#[derive(Reflect)]`
@@ -518,10 +516,11 @@ pub fn set_variant(
 /// The document's history: what was done, what puts each one back, and where in
 /// the list the world currently stands.
 ///
-/// **One log, not one per client** — `docs/plan/08-editor.md`'s 2026-07-27
-/// correction fixes that for the multi-client case, and starting with anything
-/// else would be a shape to undo later. There is nothing to attribute yet
-/// because there is one author; the author column arrives with the transport.
+/// **One log, not one per client** — `docs/notes/editor.md`, _Commands, the
+/// undo log and the dirty marker_, fixes that for the multi-client case, and
+/// starting with anything else would be a shape to undo later. An edit notice
+/// names its author (`crcbl::scene_edit`'s `serve` module); the log records
+/// none.
 ///
 /// # Position, and why it is not a stack
 ///

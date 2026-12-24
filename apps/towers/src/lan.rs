@@ -99,7 +99,7 @@ use crate::replica::{self, Decoded};
 use event::{Event, EventError};
 
 /// The most players a towers session holds, the host's own among them: the
-/// "1–4 players co-op" of `docs/plan/sample/07-towers.md`.
+/// "one to four players" of towers' scope (`docs/notes/samples.md`).
 pub const MAX_PLAYERS: u16 = 4;
 
 /// What towers' printed lines start with.

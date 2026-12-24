@@ -2,8 +2,9 @@
 
 Written 2026-09-15, from a survey of the tree and three research briefs on how
 shipped games and engines draw and simulate water. Rung 1's engine half is built
-(_Where this is_); the later rungs are not. Its place in the set is
-[18-render-features.md](18-render-features.md)'s index for the render half and
+(_Where this is_); the later rungs are not. Its place in the set is the index in
+[the rendering notes](../notes/rendering.md) (_What the deleted
+18-render-features plan left behind_) for the render half and
 [buoyancy and drag](../backlog/phys-buoyancy-and-wind-drag.md) for the buoyancy
 half; the wind it reads is [56-wind.md](56-wind.md)'s; the fixture that proves
 it is [sample/21-tide.md](sample/21-tide.md).

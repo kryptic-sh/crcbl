@@ -2,14 +2,14 @@
 //!
 //! # The job, and only the job
 //!
-//! `docs/plan/08-editor.md`'s missing-pieces list asks for "a reflection-style
-//! property hook per component", and UI rung 8 asked
-//! for "a reflection-driven property inspector with per-type overrides". That is
-//! the whole of what this crate is for, and it is a much smaller thing than
-//! general-purpose reflection: a panel **shows a value, edits it, and reports
-//! the change as an edit command**. So there is no type registry, no
-//! construct-from-nothing, no dynamic call, and no serialisation — the scene
-//! format already has one and this crate does not duplicate it (see below).
+//! The editor (`docs/notes/editor.md`) asked for "a reflection-style property
+//! hook per component", and UI rung 8 asked for "a reflection-driven property
+//! inspector with per-type overrides". That is the whole of what this crate is
+//! for, and it is a much smaller thing than general-purpose reflection: a panel
+//! **shows a value, edits it, and reports the change as an edit command**. So
+//! there is no type registry, no construct-from-nothing, no dynamic call, and
+//! no serialisation — the scene format already has one and this crate does not
+//! duplicate it (see below).
 //!
 //! Three pieces:
 //!

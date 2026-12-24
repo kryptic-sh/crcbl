@@ -11,13 +11,13 @@
 //! # Solo is the same game over a loopback, and rule 2 has no exemption
 //!
 //! `docs/notes/samples.md` rule 2 is server-authoritative always, and this
-//! sample's own document says the co-op build and the solo build are one
-//! binary: `PlaceTower`, `UpgradeTower` and `StartWave` are
-//! **commands** the client seals into bytes, the transport carries and the
-//! server validates. So they are exactly that here, over `InMemoryTransport`,
-//! and the validation — is that plot free, is there gold for it, has that tower
-//! already been stepped up, is a wave already running — happens on the server's
-//! side of the wire in `Stage::place_tower`, `Stage::upgrade_tower` and
+//! sample's notes say the co-op build and the solo build are one binary:
+//! `PlaceTower`, `UpgradeTower` and `StartWave` are **commands** the client
+//! seals into bytes, the transport carries and the server validates. So they
+//! are exactly that here, over `InMemoryTransport`, and the validation — is
+//! that plot free, is there gold for it, has that tower already been stepped
+//! up, is a wave already running — happens on the server's side of the wire in
+//! `Stage::place_tower`, `Stage::upgrade_tower` and
 //! [`crate::wave::Waves::start_now`]. A refused command is **counted**, so "the
 //! server said no" is a number a run reports rather than something it swallows,
 //! and it is **told** to the player who sent it, naming the rule — a
@@ -85,14 +85,14 @@ use crate::wave::{self, MAX_CREEPS, Outcome, STARTING_GOLD, STARTING_LIVES, Wave
 /// client built for one must not hand-shake with a server running another. The
 /// low half of the schema spells `TWR`.
 ///
-/// **`protocol_version` is 2 because the command frame grew.** Slice 3 added the
-/// kind a `PlaceTower` names and the `UpgradeTower` command beside it, so
-/// [`INTENT_BYTES`] went from two bytes to four and the flag byte gained a
-/// meaning — a breaking wire change, which is what that field is documented to
-/// count. A slice 1 client hand-shaking with this server would have every
-/// command read as a frame of the wrong length and silently dropped; the bump is
-/// what turns that into a refused handshake. The schema hash is this sample's
-/// identity and does not move with it.
+/// **`protocol_version` is 2 because the command frame grew.** A `PlaceTower`
+/// names a kind and `UpgradeTower` sits beside it, so [`INTENT_BYTES`] went
+/// from two bytes to four and the flag byte gained a meaning — a breaking wire
+/// change, which is what that field is documented to count. A client of the
+/// older frame hand-shaking with this server would have every command read as a
+/// frame of the wrong length and silently dropped; the bump is what turns that
+/// into a refused handshake. The schema hash is this sample's identity and does
+/// not move with it.
 ///
 /// **And 3 because the snapshot started carrying the field.** The server's
 /// world replicates the stage as [`crate::replica::SYSTEM`] since co-op over a
@@ -217,8 +217,8 @@ const PLOT_NONE: u8 = u8::MAX;
 /// How many bytes one sealed command is: a flag byte, the plot to build on, the
 /// kind to build there, and the plot to step up.
 ///
-/// **Four since slice 3**, which is why [`COMPATIBILITY`]'s protocol version
-/// moved with it.
+/// **Four since towers had kinds**, which is why [`COMPATIBILITY`]'s protocol
+/// version moved with it.
 const INTENT_BYTES: usize = 4;
 
 impl Intent {
@@ -633,7 +633,7 @@ impl Stage {
     /// problem: the run is over, the plot is not a plot, the plot is taken, or
     /// the purse is short. A client that predicted the build would have to
     /// predict all four — and the price it would have to predict is the kind's,
-    /// which is the fifth thing slice 3 put on the server's side of the wire.
+    /// which is a fifth thing on the server's side of the wire.
     fn place_tower(&mut self, plot: u8, kind: tower::Kind) -> Result<(), Refusal> {
         let plot = plot as usize;
         let cost = kind.spec(Tier::Base).cost;
@@ -2232,8 +2232,8 @@ mod tests {
     ///
     /// Four refusals and one success, because the four are what the server is
     /// for: a build that trusted its client passes the success and leaves
-    /// `refused` at zero. The price is the **kind's**, which is the half slice 3
-    /// added: a splash tower the purse cannot reach is refused where a bolt
+    /// `refused` at zero. The price is the **kind's**, which is the half a kind
+    /// adds: a splash tower the purse cannot reach is refused where a bolt
     /// tower would have gone up.
     #[test]
     fn a_tower_is_built_only_when_the_rules_allow_it() {
@@ -2643,10 +2643,10 @@ mod tests {
     /// **The last row needs a splash tower *and* a slow tower**, and four plans
     /// played out are what says so.
     ///
-    /// `docs/plan/sample/07-towers.md`'s scope line asks for three tower kinds,
-    /// and three kinds are three kinds only if one of them is not enough. So this
-    /// plays the whole table four ways on the same five plots, each upgraded as
-    /// the purse allows:
+    /// The scope (`docs/notes/samples.md`, towers) asks for three tower kinds,
+    /// and three kinds are three kinds only if one of them is not enough. So
+    /// this plays the whole table four ways on the same five plots, each
+    /// upgraded as the purse allows:
     ///
     /// | plan | outcome |
     /// | --- | --- |
@@ -2714,7 +2714,7 @@ mod tests {
     /// pay for them: the run opens with three bolt towers' worth of gold and buys
     /// the rest out of bounties.
     ///
-    /// The end-to-end claim for everything slice 3a added — three tower kinds,
+    /// The end-to-end claim for the combat content — three tower kinds,
     /// the upgrade command, three creep kinds and ten waves — and the plan
     /// `neither_a_splash_nor_a_slow_tower_alone_can_hold_the_last_row` is the
     /// control for. **Where they stand is part of the plan**: the splash tower is

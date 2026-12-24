@@ -138,6 +138,7 @@ device without present feedback, which four other samples had a test against
 | asteroids (02) | Entity churn, generational ids, broadphase churn, segment CCD, first forces                                          |
 | horde (03)     | The GPU-driven renderer at scale, the flat-CPU-cost claim, ten thousand bodies queried                               |
 | viewer (05)    | The asset pipeline as a usable tool, camera, inspector panels                                                        |
+| towers (07)    | Every pillar in one game: co-op over a real transport, an editor-authored map, a full game UI                        |
 | flappy (12)    | No breakout-shaped assumptions in the engine; procedural churn, one-input latency, seeded determinism                |
 | lantern (13)   | Lighting acceptance: one scene under `RayTraced` and `Rasterised`, every effect, both paths side by side             |
 | quarry (14)    | Geometry acceptance: meshlet clusters, QEM cluster LOD and all three `GeometryPath` values on one scene              |
@@ -1101,6 +1102,42 @@ matches, not crowds.
   The timer is CPU frame time — page, menu and instance preparation,
   acquisition, submission and frame-ring waits, excluding start-up and stepping
   — not isolated GPU time. Hashes and visible hash rows matched throughout.
+
+## What the deleted sample plan 07 left behind (2026-12-24)
+
+Towers (07), the flagship, is built: the solo loop, the editor-authored map and
+LAN co-op. What it still owes is in [play gaps](../backlog/towers-play-gaps.md)
+and [LAN and save gaps](../backlog/towers-lan-save-gaps.md). The simulation is a
+`Stage`, not ECS systems
+([the editor's play gaps](../backlog/editor-play-and-physics-gaps.md)).
+
+### towers (07): the rules its plan set
+
+- **Why tower defense:** its commands tolerate latency, so interpolation-only
+  netcode is fully sufficient and multiplayer is first-class without prediction.
+  The same build plays solo over the in-memory transport and co-op over a LAN,
+  with `PlaceTower`, `UpgradeTower` and `StartWave` validated by the server.
+- **It is the integration test the small samples cannot be:** every engine
+  pillar in one game, its maps authored in the editor, its ECS meant as the
+  documentation of system-owned arrays.
+- **Scope is a hard cap:** one map with a fixed creep path (dynamic pathfinding
+  and maze building are the RTS trap), three tower types with one upgrade each,
+  three creep types, ten scripted waves, shared lives and gold, one to four
+  players, restart and a light lobby, save between waves. **Not wanted:** PvP, a
+  campaign, difficulty modes, cosmetics, or matchmaking beyond a direct connect.
+- **A player may join a run under way** (decided 2026-10-01). A session with
+  nobody in it holds still, and one whose last player left for good starts a
+  fresh run.
+- **No wasm client.** A browser cannot host, discover LAN hosts or reach a LAN
+  server from an HTTPS page; the web build is single player, the LAN decision
+  under _What the deleted 23-netcode plan left behind_ in
+  [the simulation notes](simulation.md).
+- **Exit criteria.** Met: the web build ships and is single player, and the map
+  is authored wholly in the editor (2026-10-04, [editor notes](editor.md), _The
+  dogfood pass_). Open: a recorded four-player LAN run of ten waves on a
+  dedicated server found through the lobby, a new tower type added in one
+  sitting from the sample's own docs (`apps/towers/src/tower.rs`, _Adding a
+  tower kind_), and a session friends find fun.
 
 ## shard's doused zone was never lifted, and the numbers if it should be (2026-09-04)
 

@@ -36,13 +36,14 @@
 //!
 //! # Pre-tonemap, in HDR
 //!
-//! `docs/plan/18-render-features.md`'s interaction rule fixed this before the
-//! layer existed: "Debug overlays (debug draw, gizmos) render pre-tonemap in HDR
-//! (they're in the world) except UI-space panels." So a colour appended here is
-//! linear radiance and is exposed and tonemapped like geometry — which is what
-//! makes a debug line read as *being in the scene* rather than painted over it,
-//! and it is the opposite of [`crate::grid`]'s decision, whose own header says
-//! why reference chrome goes the other way.
+//! The rule was fixed before the layer existed (`docs/notes/rendering.md`,
+//! _What the deleted 18-render-features plan left behind_): debug overlays
+//! render before the tonemap, in HDR, since they are in the world; UI-space
+//! panels do not. So a colour appended here is linear radiance and is exposed
+//! and tonemapped like geometry — which is what makes a debug line read as
+//! *being in the scene* rather than painted over it, and it is the opposite of
+//! [`crate::grid`]'s decision, whose own header says why reference chrome goes
+//! the other way.
 //!
 //! [`crate::forward`] is what puts the pass in the frame, and it lands
 //! immediately before the tonemap: after the reflection composite, the bloom

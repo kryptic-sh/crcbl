@@ -10,16 +10,15 @@
 //!
 //! # Why the editor owns a component at all
 //!
-//! Slice 1's answer was to depend on `apps/breakout` and open its board, which
-//! `docs/plan/08-editor.md` and `docs/backlog/editor-scene-model-gaps.md` both
-//! record as the only arrow in the workspace pointing at a sample. The registry
+//! The editor's first answer was to depend on `apps/breakout` and open its
+//! board, the only arrow in the workspace pointing at a sample. The registry
 //! removes the *need* for that arrow — this crate's
 //! [`document`](crate::document) and [`app`](crate::app) name no game — but a
 //! tool still has to have something to open. A greybox block is the smallest
-//! thing that is honestly the editor's own: it is what
-//! `docs/plan/08-editor.md`'s exit criterion "create scene from empty → place
-//! meshes" starts from, and it is what [`crate::app`] draws every entity that
-//! is not a mesh as.
+//! thing that is honestly the editor's own: it is what the exit criterion
+//! "create scene from empty → place meshes" (`docs/notes/editor.md`) starts
+//! from, and it is what [`crate::app`] draws every entity that is not a mesh
+//! as.
 //!
 //! A build of this editor that should open some other game's scene registers
 //! that game's components in [`vocabulary`] beside these — one line each, and
@@ -203,9 +202,9 @@ pub fn vocabulary() -> Registry {
     // it from the asset browser.
     crcbl::scene_mesh::register(&mut registry);
     // The games the workspace wants edited, through the call each one's own
-    // loader makes: `docs/plan/sample/07-towers.md`'s milestone 2 is an editor
-    // dogfood pass, and an editor that could not open a sample's committed
-    // scene could not be dogfooded at all.
+    // loader makes: the dogfood pass (`docs/notes/editor.md`) is an editor
+    // pass, and an editor that could not open a sample's committed scene could
+    // not be dogfooded at all.
     crcbl_breakout::register_components(&mut registry);
     crcbl_puppet::map::register_components(&mut registry);
     crcbl_towers::register_components(&mut registry);
@@ -292,10 +291,10 @@ mod tests {
         }
     }
 
-    /// **The shipped vocabulary is this build's own component and every game's**,
-    /// so the editor opens the scenes the workspace wants edited — the dogfood
-    /// pass `docs/plan/sample/07-towers.md`'s milestone 2 asks for — and the
-    /// registry resolves each name to the type whose chunk it is.
+    /// **The shipped vocabulary is this build's own component and every
+    /// game's**, so the editor opens the scenes the workspace wants edited —
+    /// the dogfood pass of `docs/notes/editor.md` — and the registry resolves
+    /// each name to the type whose chunk it is.
     #[test]
     fn the_vocabulary_is_this_builds_block_and_every_games_components() {
         let registry = vocabulary();
@@ -332,9 +331,9 @@ mod tests {
     }
 
     /// **A game's committed scene opens through the shipped vocabulary.** The
-    /// capability claim: `apps/breakout`'s board is what slice 1 opened, and a
-    /// registry that did not carry the game's components would refuse it by
-    /// name rather than open it.
+    /// capability claim: `apps/breakout`'s board is what the editor first
+    /// opened, and a registry that did not carry the game's components would
+    /// refuse it by name rather than open it.
     #[test]
     fn the_shipped_vocabulary_opens_breakouts_committed_board() {
         let mut document = crate::Document::open(
@@ -461,9 +460,9 @@ mod tests {
 
     /// **Towers' committed field opens through the shipped vocabulary**, with
     /// every corner of the path and every plot the game itself reads out of it.
-    /// The dogfood claim `docs/plan/sample/07-towers.md`'s milestone 2 makes: a
-    /// registry that did not carry towers' components would refuse the field by
-    /// name rather than open it, and the map could not be edited at all.
+    /// The dogfood claim of `docs/notes/editor.md`: a registry that did not
+    /// carry towers' components would refuse the field by name rather than open
+    /// it, and the map could not be edited at all.
     #[test]
     fn the_shipped_vocabulary_opens_towers_committed_field() {
         let mut document = crate::Document::open(

@@ -272,12 +272,11 @@ const SLUG = DEMO.replace(/^demos\//, '').replace(/\/$/, '');
  * asserts on ought to be written out in this file.
  *
  * **It wears the rig because the page no longer opens on one.** The tab opens
- * the shelf's Suzanne — the viewer's milestone 4 — and
- * Suzanne is one static mesh, so this is the only rigged document a browser run
- * ever sees and the `playing` and `deforming` checks read it after the drop.
- * The rig is `apps/viewer/src/demo_model.rs`'s, reduced to what those two
- * checks need: two joints, a rigid split of the vertices by the sign of their
- * `y`, and one channel swinging the upper joint.
+ * the shelf's Suzanne, and Suzanne is one static mesh, so this is the only
+ * rigged document a browser run ever sees and the `playing` and `deforming`
+ * checks read it after the drop. The rig is `apps/viewer/src/demo_model.rs`'s,
+ * reduced to what those two checks need: two joints, a rigid split of the
+ * vertices by the sign of their `y`, and one channel swinging the upper joint.
  *
  * Two nodes and a skin, so the `[HUD]` line reads `instances: 2  …  joints: 2`
  * where Suzanne reads `instances: 1  …  joints: 0`. Neither number can be
@@ -1244,11 +1243,11 @@ const EXPECTATIONS = {
     },
   },
   // **The water acceptance fixture**, and another demo whose controls are HTML
-  // rather than keys. `apps/tide` is a gallery of four scenes of which
-  // milestone 1 builds the courtyard — a still pool over a deep end and a
-  // shallow end — and the page switches the scene, the medium preset and the
-  // camera through `apps/tide/src/web.rs`'s own exports, because natively they
-  // are `N`, `M` and `C` and a phone has none of them.
+  // rather than keys. `apps/tide` is a gallery of scenes, this one the
+  // courtyard — a still pool over a deep end and a shallow end — and the page
+  // switches the scene, the medium preset and the camera through
+  // `apps/tide/src/web.rs`'s own exports, because natively they are `N`, `M`
+  // and `C` and a phone has none of them.
   //
   // **No start key, and nothing moves**, on alcove's ground: the water is
   // still, the sun is fixed and the page opens on the fixed camera, so `still`
@@ -1358,10 +1357,10 @@ const EXPECTATIONS = {
     movingLabel: 'the dolly keeps running down the face under its own steam',
     // **The engine's debug console, typed at through a real keyboard**, which
     // is the one place in this gate where characters a visitor pressed reach a
-    // text field rather than a binding. Debug-console slice 7
-    // (`docs/notes/tooling.md`): until the web backend emitted
-    // `ShellEvent::TextCommit` the console opened in a browser and could not be
-    // typed at, so nothing here could press a debug view.
+    // text field rather than a binding. Until the web backend emitted
+    // `ShellEvent::TextCommit` (`docs/notes/tooling.md`) the console opened in a
+    // browser and could not be typed at, so nothing here could press a debug
+    // view.
     //
     // **quarry carries it**, for the reason it carries the native console
     // check in `apps/quarry/tests/device/console.rs`: `Quarry::log_heartbeat`
@@ -1476,10 +1475,10 @@ const EXPECTATIONS = {
     // closed one while the hand is holding it — which group C asserts mid-drag.
     cursor: 'grab',
     // **THE DOCUMENT IS THE SHELF'S SUZANNE NOW, NOT THE ONE THE MODULE
-    // GENERATES.** The viewer's milestone 4 makes Suzanne
-    // what opens when nothing is asked for on both hosts, and
-    // `web/demos/viewer/assets/manifest.json` names its four files so the shim
-    // has them resident before `boot()`. So these numbers are that file's.
+    // GENERATES.** Suzanne is what opens when nothing is asked for on both
+    // hosts, and `web/demos/viewer/assets/manifest.json` names its four files
+    // so the shim has them resident before `boot()`. So these numbers are that
+    // file's.
     //
     // `instances: 1` is Suzanne's one mesh in its one node, and it is what
     // distinguishes the shelf from the fallback: a site that shipped no shelf
@@ -1638,10 +1637,10 @@ const EXPECTATIONS = {
       // by `apps/puppet`'s `the_browser_gates_step_heights_are_this_maps`.
       lowStep: 0.3,
       highStep: 0.9,
-      // **And the animation, which is milestone 2.** These three come
-      // off a `[POSE]` line rather than the `[HUD]` one, because
-      // `apps/puppet/src/app.rs` logs them on the frame's clock and the
-      // heartbeat above is logged on the simulation's — that file argues it.
+      // **And the animation.** These three come off a `[POSE]` line rather than
+      // the `[HUD]` one, because `apps/puppet/src/app.rs` logs them on the
+      // frame's clock and the heartbeat above is logged on the simulation's —
+      // that file argues it.
       //
       // * `blend` — how far the character is out of its idle stance, 0 in
       //   idle and 1 running (`apps/puppet/src/anim.rs`'s `Animator::blend`).
@@ -1843,10 +1842,10 @@ const EXPECTATIONS = {
       // land on rather than reaching its range in mid-air.
       offTarget: 'range',
     },
-    // **AND THE OTHER MAP**, which is milestone 0's other half: the bot
-    // practice map. `apps/breach` is the only demo on the site with two of
-    // them, and the only one a query string chooses between — see
-    // `web/demos/breach/main.js` and `apps/breach/src/web.rs`.
+    // **AND THE OTHER MAP**, the bot practice map. `apps/breach` is the only
+    // demo on the site with two of them, and the only one a query string
+    // chooses between — see `web/demos/breach/main.js` and
+    // `apps/breach/src/web.rs`.
     //
     // Every pattern here is a field of the `[HUD]` line
     // `apps/breach/src/app.rs` logs on that map, and that file argues why each
@@ -1898,7 +1897,7 @@ const EXPECTATIONS = {
   },
   // **The demo whose subject is the fallback paths carrying real content**, and
   // the site's first 3D one that is a *game* rather than a fixture.
-  // `docs/plan/sample/15-shard.md`'s milestone 1 exists to put a lit interior
+  // `docs/plan/sample/15-shard.md` has it put a lit interior
   // through `IndirectPerBatch`, `ArrayPages` and `LightingPath::Rasterised`,
   // which are the arms a browser resolves to by construction — so the `waiting`
   // line below is the same rule-12 claim breach makes, asked of a scene with
@@ -1977,7 +1976,7 @@ const EXPECTATIONS = {
       // keystroke the driver merely dispatched.
       torches: /\btorches: (lit|out)/,
     },
-    // **AND THE ZONE BEING FOUGHT IN**, which is slice 2 and the second of
+    // **AND THE ZONE BEING FOUGHT IN**, the second of
     // `docs/plan/sample/15-shard.md`'s six verbs. Every pattern here is a field
     // of the `[HUD]` line `apps/shard/src/app.rs` logs, and that file argues why
     // each is on it.
@@ -2096,7 +2095,7 @@ const EXPECTATIONS = {
       // gap against when a pickup does not land.
       reach: 2.5,
     },
-    // **AND THE CHARACTER COMING BACK**, which is slice 3 and the last two of
+    // **AND THE CHARACTER COMING BACK**, the last two of
     // `docs/plan/sample/15-shard.md`'s six verbs. Every pattern here is a field
     // of the `[HUD]` line `apps/shard/src/app.rs` logs.
     //
@@ -2178,7 +2177,7 @@ const EXPECTATIONS = {
     // `[MEM]` line whenever the linear memory grows and once on the last frame,
     // and that file argues why it is shard's page that prints it and not
     // `web/engine/demo.js`: this is the sample
-    // `docs/plan/sample/15-shard.md`'s milestone 1 asks the address-space
+    // `docs/plan/sample/15-shard.md` asks the address-space
     // question of. A flag rather than a per-demo ceiling, because the ceiling
     // is a property of wasm32 and of what the engine puts in it rather than of
     // a page — `WASM_HEAP_CEILING` is where it is stated and argued.
@@ -2290,9 +2289,9 @@ const EXPECTATIONS = {
     },
   },
   // **The demo whose subject is a server saying no.** towers is the ladder's
-  // flagship — `docs/plan/sample/07-towers.md` — and the one sample here that
-  // is a client and a server in one wasm module: `PlaceTower` and `StartWave`
-  // are sealed into bytes, handed to a server over `crcbl-net`'s loopback, and
+  // flagship — `docs/notes/samples.md` — and the one sample here that is a
+  // client and a server in one wasm module: `PlaceTower` and `StartWave` are
+  // sealed into bytes, handed to a server over `crcbl-net`'s loopback, and
   // validated there. Every other demo's input path ends at its own simulation,
   // so nothing else on this site can go wrong the way this one can, and nothing
   // else on this site can prove that a browser has not quietly grown a
@@ -2368,8 +2367,9 @@ const EXPECTATIONS = {
       send: { code: 'KeyN', key: 'n', text: 'n', virtualKeyCode: 78 },
       // `U` steps the tower under the cursor up a tier, and `2` picks the kind
       // the next build is of — `apps/towers/src/app.rs`'s `ACTION_UPGRADE` and
-      // the second of its `ACTION_KINDS`. Slice 3a's two new commands, and the
-      // only two keys on this page whose effect the server can refuse outright.
+      // the second of its `ACTION_KINDS`. An upgrade is a command the server can
+      // refuse, as a build is; a picked kind stays on the client and only rides
+      // on the next build.
       upgrade: { code: 'KeyU', key: 'u', text: 'u', virtualKeyCode: 85 },
       pickKind: { code: 'Digit2', key: '2', text: '2', virtualKeyCode: 50 },
       // Which plot the cursor is on, by `map::Plot::label`. The client's own
@@ -3524,7 +3524,7 @@ const HEAP_LINE = /\[MEM\] wasm heap: (\d+) bytes/;
  * **And it is a budget rather than the limit.** A wasm32 module's address
  * space ends at 4 GiB, which is 128 times this and therefore says nothing about
  * a build that has quietly grown tenfold — which is the reading
- * `docs/plan/sample/15-shard.md`'s milestone 1 asks for. A ceiling worth
+ * `docs/plan/sample/15-shard.md` asks for. A ceiling worth
  * failing on is one the current build is within an order of magnitude of.
  */
 const WASM_HEAP_CEILING = 32 * 1024 * 1024;
@@ -7243,8 +7243,8 @@ try {
     // **The two verbs of the six that nothing on this page has played.** The
     // blocks above walk a room, put a light out, fell a foe and reload the
     // document; all of it passes on a build where a corpse leaves nothing and a
-    // character learns nothing, and `docs/plan/sample/15-shard.md`'s milestone 1
-    // asks for a session that plays all six through.
+    // character learns nothing, and `docs/plan/sample/15-shard.md` asks for a
+    // session that plays all six through.
     //
     // It runs here rather than in a block of its own because a stack only
     // exists once something has fallen: this is the same session, the same
@@ -8587,13 +8587,13 @@ try {
       );
 
       // ---- and the same commands, through a button ----------------------
-      // **The page's own half of slice 3a.** A phone has no keyboard and this
-      // demo's whole subject is a command, so `web/demos/towers/main.js` puts a
-      // row of buttons under the field that synthesise the very `keydown`/`keyup`
-      // pair `web/engine/shell.js` listens for. A list of buttons is not the
-      // claim, though — a row of dead buttons renders identically — so this
-      // reads the list and then **clicks one** and watches the `[HUD]` line say
-      // the game took it.
+      // **The page's own half of those commands.** A phone has no keyboard and
+      // this demo's whole subject is a command, so `web/demos/towers/main.js`
+      // puts a row of buttons under the field that synthesise the very
+      // `keydown`/`keyup` pair `web/engine/shell.js` listens for. A list of
+      // buttons is not the claim, though — a row of dead buttons renders
+      // identically — so this reads the list and then **clicks one** and
+      // watches the `[HUD]` line say the game took it.
       const buttonKeys = await evaluate(
         page,
         `[...document.querySelectorAll('${loop.buttonRow} button')].map((b) => b.dataset.key)`
@@ -11653,11 +11653,11 @@ try {
       new Map((held ?? []).map(({ kind, count }) => [kind, count]));
     const heldSamples = [heldRunning];
     // **WHAT A FRAME OF THIS DEMO COSTS, ON THIS ADAPTER, IN WALL CLOCK.** A
-    // reading rather than a check: `docs/plan/sample/15-shard.md`'s milestone 1
-    // asks for a recorded browser budget, and the windows below are the only
-    // stretch of a run where the demo is doing nothing but drawing — the groups
-    // before them are dispatching input and waiting on the simulation, so their
-    // elapsed says more about the driver than about the frame.
+    // reading rather than a check: `docs/plan/sample/15-shard.md` asks for a
+    // recorded browser budget, and the windows below are the only stretch of a
+    // run where the demo is doing nothing but drawing — the groups before them
+    // are dispatching input and waiting on the simulation, so their elapsed
+    // says more about the driver than about the frame.
     //
     // It is the page loop's wall clock and not the engine's own accounting: the
     // per-pass `p50 / p95` table `crcbl::engine` prints at exit is the finer

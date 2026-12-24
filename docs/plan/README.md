@@ -9,8 +9,7 @@ build order: 53 comes before ray tracing, and 62 orders the splits. Samples have
 - 01 Foundations: done; record in [backends](../notes/backends.md)
 - 06 Assets and scenes: done; record in [tooling](../notes/tooling.md)
 - 07 UI and debug tools: done; record in [tooling](../notes/tooling.md)
-- [08 Editor](08-editor.md): slices, play, protocol and CLI built; gaps in the
-  backlog
+- 08 Editor: done; record in [editor](../notes/editor.md)
 - 11 CLI and headless: done; record in [tooling](../notes/tooling.md)
 - 12 Testing: done; record in [process](../notes/process.md)
 - [16 Wasm game modules](16-wasm-modules.md): static `GameModule` built; wasm
@@ -29,8 +28,7 @@ build order: 53 comes before ray tracing, and 62 orders the splits. Samples have
 ## Rendering
 
 - 03 GPU-driven rendering: done; record in [rendering](../notes/rendering.md)
-- [18 Render features index](18-render-features.md): raster path built; ray
-  tracing, TAA and MSAA open
+- 18 Render features: done; record in [rendering](../notes/rendering.md)
 - 25 LOD: done; record in [rendering](../notes/rendering.md)
 - [29 First-person rendering](29-fp-rendering.md): only the secondary camera
   view built
@@ -57,8 +55,7 @@ build order: 53 comes before ray tracing, and 62 orders the splits. Samples have
 ## GPU backends and platforms
 
 - 02 Vulkan backend: done; record in [backends](../notes/backends.md)
-- [09 Metal and DX12](09-backends-metal-dx12.md): built with gaps; new work
-  deferred, D3D12 defect fixes resumed
+- 09 Metal and DX12: done; record in [backends](../notes/backends.md)
 - 10 Wasm and WebGPU: done; record in [browser](../notes/browser.md)
 - 15 Windowing: done; record in [backends](../notes/backends.md)
 - 39 Capabilities: done; record in [backends](../notes/backends.md)

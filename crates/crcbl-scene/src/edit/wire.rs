@@ -3,10 +3,10 @@
 //!
 //! **The vocabulary is [`EditCommand`], and this is only its spelling.** An
 //! [`EditOp`] is a command to apply, or a step of the server's history — an
-//! undo or a redo of whatever was done last, by anyone, which is the plan's
-//! one global undo log (`docs/plan/08-editor.md`'s 2026-07-27 correction). The
-//! server applies a decoded op exactly as the editor applies one a key built,
-//! so nothing here is a second set of rules.
+//! undo or a redo of whatever was done last, by anyone, which is the one global
+//! undo log of `docs/notes/editor.md`. The server applies a decoded op exactly
+//! as the editor applies one a key built, so nothing here is a second set of
+//! rules.
 //!
 //! **Hand-written, not serde.** The commands carry [`Value`]s and rows that are
 //! already text, every field has a length the decoder checks against the bytes

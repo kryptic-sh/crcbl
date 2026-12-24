@@ -514,8 +514,8 @@ The frame's checks. In this area as well:
   wait for this plan's moves. L44's `UiState::interact` has no direct caller in
   an app, but `shard`'s panel reaches it through the drag grid: L44 goes after
   A28, so A28's draw lists are compared over one `crcbl-ui`.
-- The open editor slices of [plan 08](08-editor.md) add to `app.rs` and
-  `panel.rs`: A4 and A5 go first, or wait for the slice in flight.
+- Open editor work in [the backlog](../backlog/README.md) adds to `app.rs` and
+  `panel.rs`: A4 and A5 go first, or wait for a slice in flight.
 - A feature from `docs/plan/sample/` or a topic plan that edits a file here goes
   after that file's move slice.
 - The open pull requests on 2026-12-23 (45, 46 and 49) change manifests, the

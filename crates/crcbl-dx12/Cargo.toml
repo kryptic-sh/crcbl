@@ -32,10 +32,11 @@ workspace = true
 [target.'cfg(target_os = "windows")'.dependencies.crcbl-dcomp]
 workspace = true
 
-# The Win32 bindings, and only on the platform that has the ABI behind them.
-# `docs/plan/09-backends-metal-dx12.md`'s FFI correction is the rule this
-# satisfies: *bindings, not frameworks* — `windows-rs` is a thin binding to an
-# ABI the OS requires, in the same class as `ash` and `objc2`.
+# The Win32 bindings, and only on the platform that has the ABI behind them. The
+# rule this satisfies, in `docs/notes/backends.md` (_What the deleted
+# 15-windowing plan left behind_): *bindings, not frameworks* — `windows-rs` is
+# a thin binding to an ABI the OS requires, in the same class as `ash` and
+# `objc2`.
 #
 # Pinning it here rather than in the workspace table is what keeps the crate
 # building on Linux, macOS and wasm32 at all: off Windows the whole backend is

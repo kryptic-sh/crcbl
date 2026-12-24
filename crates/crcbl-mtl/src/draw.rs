@@ -22,10 +22,10 @@
 //!
 //! # The indirect path is a **loop**, not an indirect command buffer
 //!
-//! `docs/plan/09-backends-metal-dx12.md`'s mapping table offers "ICBs or
-//! indirect command encoding — closest-fit chosen during implementation" for
-//! draw-indirect-count. This slice splits that question in two, because the two
-//! seam calls behind it are not equally hard.
+//! The backend's design left "ICBs or indirect command encoding — closest-fit
+//! chosen during implementation" open for draw-indirect-count. This slice
+//! splits that question in two, because the two seam calls behind it are not
+//! equally hard.
 //!
 //! * [`draw_indirect`](crcbl_hal::CommandEncoder::draw_indirect) and
 //!   [`draw_indexed_indirect`](crcbl_hal::CommandEncoder::draw_indexed_indirect)

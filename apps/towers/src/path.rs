@@ -7,13 +7,12 @@
 //!
 //! # This is a polyline follower and not a spline follower
 //!
-//! `docs/plan/sample/07-towers.md` asks for creeps that "walk spline", and the
-//! engine has no spline type to walk: `crcbl-phys` and `crcbl-scene` offer
-//! none, and the only splines in the workspace are `crcbl-anim`'s clip
-//! interpolation and the glTF importer's, neither of which is a curve a game
-//! can put a body on. So this module measures **straight legs between
-//! waypoints**, which is sample code over kinematic bodies exactly as that
-//! document predicted. The gap is recorded in
+//! Towers' creeps were meant to "walk spline", and the engine has no spline
+//! type to walk: `crcbl-phys` and `crcbl-scene` offer none, and the only
+//! splines in the workspace are `crcbl-anim`'s clip interpolation and the glTF
+//! importer's, neither of which is a curve a game can put a body on. So this
+//! module measures **straight legs between waypoints**, which is sample code
+//! over kinematic bodies. The gap is recorded in
 //! `docs/backlog/towers-play-gaps.md` rather than papered over here; what a
 //! spline would change is the corners, where a creep currently turns in one
 //! tick.

@@ -23,11 +23,11 @@
 //!
 //! `LEFT` and `RIGHT` move [`Towers::selected`], `1`/`2`/`3` move
 //! [`Towers::kind`], and neither crosses the wire on its own. `B` seals **that
-//! plot number and that kind** into a command and `U` seals the plot to step up,
-//! and `crate::game::Stage::place_tower` and `Stage::upgrade_tower` are what
-//! decide whether anything happens. So the two highlighted rows are a local
-//! convenience and both commands are authoritative, which is the split
-//! `docs/plan/sample/07-towers.md` needs for co-op: four players each have their
+//! plot number and that kind** into a command and `U` seals the plot to step
+//! up, and `crate::game::Stage::place_tower` and `Stage::upgrade_tower` are
+//! what decide whether anything happens. So the two highlighted rows are a
+//! local convenience and both commands are authoritative, which is the split
+//! co-op needs (`docs/notes/samples.md`, towers): four players each have their
 //! own cursor and one server has the purse.
 //!
 //! # The keyboard, or a click on a plot
@@ -423,7 +423,7 @@ impl Towers {
     /// brought forward from one that was arriving anyway, and cannot tell a
     /// refusal from bad timing of its own.
     ///
-    /// **And the slice 3a content is on it for the same reason.** `kind` is which
+    /// **And the tower kinds are on it for the same reason.** `kind` is which
     /// kind the client has picked, the one field beside `plot` that never crosses
     /// the wire — so a gate pressing `2` can see the key arrive before it asks
     /// what a build did with it. `bolt`, `splash` and `slow` are how many of each
@@ -1393,13 +1393,12 @@ impl HostedGame for Towers {
     /// The "lan" section is `crcbl::lan`'s: the port, the players and the
     /// snapshot's size against a datagram on a host, the session and the last
     /// applied tick on a joiner. Beside it the "net" section, the netgraph
-    /// `docs/plan/sample/07-towers.md` wants, is `crcbl::lan::netgraph`'s: a
-    /// row per peer on a host, the one link on a joiner — round trip,
-    /// jitter, loss, resends, bytes each way and the snapshot's size — with
-    /// a graph of the round trip and the snapshot. Solo has no connection to
-    /// report on, so it has neither. The "audio" section is there when the
-    /// run plays sound — never headless, where there is no [`Audio`] for it
-    /// to report on.
+    /// towers wants (sample rule 4), is `crcbl::lan::netgraph`'s: a row per
+    /// peer on a host, the one link on a joiner — round trip, jitter, loss,
+    /// resends, bytes each way and the snapshot's size — with a graph of the
+    /// round trip and the snapshot. Solo has no connection to report on, so it
+    /// has neither. The "audio" section is there when the run plays sound —
+    /// never headless, where there is no [`Audio`] for it to report on.
     fn debug_sections(&self, panel: &mut crcbl::ui::DebugPanel) {
         panel.add(&self.stats);
         panel.add(&self.paths);

@@ -18,5 +18,7 @@
 - Nothing measures a scene of thousands of entities.
 - `scene.rs`'s games' components have no rotation, on purpose: add the field,
   `Placement` turning and the loader together.
+- **No fly camera:** the pane has the orbit camera alone, where the design asked
+  for orbit and fly (`crcbl_render::fly::Flyer` exists).
 - **No orthographic views:** `OrbitCamera::new` panics on an orthographic
   projection. Front, side and top need a zoom that scales `half_height`.

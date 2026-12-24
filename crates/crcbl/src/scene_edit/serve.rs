@@ -2,25 +2,26 @@
 //! every client of it — the GUI, the CLI, a script — edits one scene through
 //! one history.
 //!
-//! `docs/plan/08-editor.md`'s architecture: the editor is a client+server
-//! pair, and every edit is a command through the transport. This is the
-//! server: it takes each [`EditRequest`](crate::net::EditRequest) a peer
-//! sends, decodes its operation ([`decode_op`]), and applies it **through
-//! [`Document::apply`], [`Document::undo`] and [`Document::redo`]** — the
-//! path a key press in the editor takes, with its validation, its refusal in
-//! play mode and its undo log. Nothing here is a second set of rules.
+//! A served scene is a client and server pair, and every edit to it is a
+//! command through the transport (`docs/notes/editor.md`, _Served scenes and
+//! the CLI_). This is the server: it takes each
+//! [`EditRequest`](crate::net::EditRequest) a peer sends, decodes its operation
+//! ([`decode_op`]), and applies it **through [`Document::apply`],
+//! [`Document::undo`] and [`Document::redo`]** — the path a key press in the
+//! editor takes, with its validation, its refusal in play mode and its undo
+//! log. Nothing here is a second set of rules.
 //!
 //! # The decisions it carries (2026-10-04)
 //!
-//! * **Any admitted peer may edit.** The plan's 2026-07-27 correction has a GUI
-//!   and a CLI editing one scene at once, with one global history and
-//!   last-writer-wins; a headless server adds no host player, so restricting
-//!   edits to one — as console sets of simulation variables are — would leave
-//!   the CLI nothing to edit. Admission is the handshake's: the compatibility
-//!   identifiers, and a session key every request is sealed under.
+//! * **Any admitted peer may edit.** A GUI and a CLI edit one scene at once,
+//!   with one global history and last-writer-wins (decided 2026-07-27); a
+//!   headless server adds no host player, so restricting edits to one — as
+//!   console sets of simulation variables are — would leave the CLI nothing to
+//!   edit. Admission is the handshake's: the compatibility identifiers, and a
+//!   session key every request is sealed under.
 //! * **Undo and redo are part of the protocol**, as [`EditOp::Undo`] and
 //!   [`EditOp::Redo`], and they step the server's one history — the most
-//!   recent entry, whoever made it, which is the correction's rule. A client
+//!   recent entry, whoever made it, which is the one-history rule. A client
 //!   keeps no history of its own to undo.
 //! * **Every applied operation is announced to every client, its author
 //!   included**, as an [`EditNotice`] carrying the operation as it applied

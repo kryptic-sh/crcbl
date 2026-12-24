@@ -94,13 +94,13 @@ png = "0.18"
 proptest = "1.12"
 # The proc-macro trio, behind `crcbl-reflect-derive` and `crcbl-error`. Added by
 # the slice that first needs to read a type's fields at compile time —
-# `#[derive(Reflect)]`, for `docs/plan/08-editor.md`'s property panel — and every
-# one of them was already in `Cargo.lock` transitively, under `thiserror`,
-# `serde` and `bytemuck`. `syn` is pinned to the 3.x line the workspace already
-# resolves rather than the 2.x `deny.toml` skips as a transitive leftover, so no
-# second copy joins the tree. Default features throughout: `syn`'s `full` — the
-# expression grammar — is not on, because each derive parses attributes and
-# writes impls and nothing else.
+# `#[derive(Reflect)]`, for the editor's property panel (`docs/notes/editor.md`)
+# — and every one of them was already in `Cargo.lock` transitively, under
+# `thiserror`, `serde` and `bytemuck`. `syn` is pinned to the 3.x line the
+# workspace already resolves rather than the 2.x `deny.toml` skips as a
+# transitive leftover, so no second copy joins the tree. Default features
+# throughout: `syn`'s `full` — the expression grammar — is not on, because each
+# derive parses attributes and writes impls and nothing else.
 proc-macro2 = "1.0.107"
 quote = "1.0.47"
 syn = "3.0.10"

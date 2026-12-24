@@ -11,8 +11,8 @@
 //!
 //! [`WAVES`] is written out row by row. A generated curve is what a game does
 //! once it has been played enough to know what the curve should be, and a table
-//! is the thing a reviewer can read and disagree with.
-//! `docs/plan/sample/07-towers.md` asks for ten waves and these are the ten.
+//! is the thing a reviewer can read and disagree with. Towers' scope
+//! (`docs/notes/samples.md`) asks for ten waves and these are the ten.
 //!
 //! # A row says what it sends and how fast, and nothing else
 //!
@@ -170,13 +170,13 @@ const CREEP_BOUNTY: [u32; KINDS] = [
 
 /// The ten waves, in the order they are released.
 ///
-/// Read the `mix` as `[fast, tanky, swarm]`. The first three rows are the counts
-/// slice 1 opened with — fast creeps, and more of them each time — and the seven
-/// after them are where the other two archetypes arrive: a press of swarm creeps
-/// in `rush`, the first tanky ones in `heavy`, then both together and more of
-/// both every row after. `heavy` is the one row whose gap *lengthens*, because
-/// what it sends is two tanky creeps rather than a crowd; from `mixed` on the
-/// gap shortens every row.
+/// Read the `mix` as `[fast, tanky, swarm]`. The first three rows are fast
+/// creeps alone, more of them each time, and the seven after them are where the
+/// other two archetypes arrive: a press of swarm creeps in `rush`, the first
+/// tanky ones in `heavy`, then both together and more of both every row after.
+/// `heavy` is the one row whose gap *lengthens*, because what it sends is two
+/// tanky creeps rather than a crowd; from `mixed` on the gap shortens every
+/// row.
 ///
 /// **The last two rows are what the other two tower kinds exist for.**
 /// `crate::game`'s `neither_a_splash_nor_a_slow_tower_alone_can_hold_the_last_row`

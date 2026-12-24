@@ -1,7 +1,7 @@
-//! **The dogfood pass** — `docs/plan/08-editor.md`'s task 8, and
-//! `docs/plan/sample/07-towers.md`'s milestone 2: towers' whole field
-//! authored from an empty scene through the editor's own entry points, saved
-//! by the editor's save-as, and then byte for byte the committed
+//! **The dogfood pass** — `docs/notes/editor.md`, _The dogfood pass_, and the
+//! editor-built map towers' scope asks for: towers' whole field authored from
+//! an empty scene through the editor's own entry points, saved by the editor's
+//! save-as, and then byte for byte the committed
 //! `apps/towers/assets/scenes/field.scn/` — which towers loads and plays.
 //!
 //! Every step is a key, a click or typed text delivered through the headless

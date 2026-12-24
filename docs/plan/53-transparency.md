@@ -1,10 +1,12 @@
 # Topic 53 — Blended transparency: the sorted pass and its keys
 
 Written 2026-09-06, when the five decisions this rung was held on were taken.
-Its place in the set is [18-render-features.md](18-render-features.md)'s index;
-what a current engine ships and where this one stands against it was the gap
-survey's §3, whose rule is in the [rendering notes](../notes/rendering.md)
-(_What the deleted 43-render-standards plan left behind_).
+Its place in the set is the index in
+[the rendering notes](../notes/rendering.md) (_What the deleted
+18-render-features plan left behind_); what a current engine ships and where
+this one stands against it was the gap survey's §3, whose rule is in the
+[rendering notes](../notes/rendering.md) (_What the deleted 43-render-standards
+plan left behind_).
 
 It is the last rung of the raster ladder, and the first that touches the
 **structure** of the frame rather than what a pass computes: every other rung so

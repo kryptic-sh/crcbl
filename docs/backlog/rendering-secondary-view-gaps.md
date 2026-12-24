@@ -23,6 +23,9 @@
 - **Lantern's security monitor is still a second `ForwardRenderer`**
   (`apps/lantern/src/gpu.rs`): porting it to `create_view` would drop a second
   residency of the scene.
+- A UI rectangle sampling a view (`DrawList::texture`) has drawn on Vulkan,
+  D3D12 and Metal (`forward_e2e`'s `views::ui`), never in a browser: no web demo
+  uses it.
 - `OffscreenSetup` holds one view per run, so no screenshot path draws a
   secondary view.
 - Lantern's two renderers import their pages under one label

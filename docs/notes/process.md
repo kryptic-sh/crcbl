@@ -585,12 +585,13 @@ Stated plainly. "Not reviewed" is the honest line.
   measured_) is likewise carried forward.** The 233-pixel figure, the cluster
   counts, the cone-rejection result: all read, none re-run.
 - **I did not read** `ROADMAP.md` (deleted since), any of `docs/plan/*.md`
-  outside the sample directory beyond spot checks (`08-editor.md` existence, the
-  LOD plan named by `simplify.rs`, `26-prediction.md`, `24-navigation.md`,
-  `20-particles.md`), or the backlog (then one file) in full — it is very large
-  and I read only the passages my greps landed in. So an entry here may
-  duplicate one already in the backlog; the bracket transport entry is the one I
-  checked and it does duplicate, deliberately, because it needed re-verifying.
+  outside the sample directory beyond spot checks (`08-editor.md` existence,
+  since folded into `docs/notes/editor.md`; the LOD plan named by `simplify.rs`,
+  `26-prediction.md`, `24-navigation.md`, `20-particles.md`), or the backlog
+  (then one file) in full — it is very large and I read only the passages my
+  greps landed in. So an entry here may duplicate one already in the backlog;
+  the bracket transport entry is the one I checked and it does duplicate,
+  deliberately, because it needed re-verifying.
 - **I did not read most app source.** For each of the fourteen shipping samples
   I read the `src/lib.rs` module header in full and spot-checked the specific
   symbols I cite (`debug_sections` in breakout and flappy, `DEFAULT_MAX_ENEMIES`
@@ -693,8 +694,9 @@ Stated plainly, so the next session does not mistake silence for coverage.
 
 - **Only seven docs were read against the tree**: `01-foundations` (since folded
   into `docs/notes/backends.md`), `02-vulkan-backend` (since folded into
-  `docs/notes/backends.md`), `09-backends-metal-dx12.md`, `10-wasm-webgpu`
-  (since folded into `docs/notes/browser.md`), `15-windowing` (since folded into
+  `docs/notes/backends.md`), `09-backends-metal-dx12.md` (since folded into
+  `docs/notes/backends.md`), `10-wasm-webgpu` (since folded into
+  `docs/notes/browser.md`), `15-windowing` (since folded into
   `docs/notes/backends.md`), `39-capabilities` (since folded into
   `docs/notes/backends.md`), `41-webgpu-stream` (since folded into
   `docs/notes/browser.md`). Everything else in `docs/plan/` was untouched and
@@ -1122,15 +1124,16 @@ exists.
 
 A second pass on 2026-09-02 took options' sample plan, horde's sample plan (both
 since deleted), the irradiance-probe plan (since folded into
-`docs/notes/rendering.md`) and `18-render-features.md`, and found seventeen
-more. **The plan for a shipped sample was the worst document audited anywhere**
-— options' plan still carried the heading "the audio half is built, the video
-half is not" over a screen that has laid out the whole video catalogue since
-2026-08-28, and two self-corrections whose referents no longer existed: one
-correcting a paragraph that had itself been corrected, and one warning about a
-claim below it that appears nowhere in the file. A plan written to describe work
-that does not exist yet is the highest-risk document there is, because every
-sentence in it is a candidate the day the work lands.
+`docs/notes/rendering.md`) and `18-render-features.md` (since folded into
+`docs/notes/rendering.md`), and found seventeen more. **The plan for a shipped
+sample was the worst document audited anywhere** — options' plan still carried
+the heading "the audio half is built, the video half is not" over a screen that
+has laid out the whole video catalogue since 2026-08-28, and two
+self-corrections whose referents no longer existed: one correcting a paragraph
+that had itself been corrected, and one warning about a claim below it that
+appears nowhere in the file. A plan written to describe work that does not exist
+yet is the highest-risk document there is, because every sentence in it is a
+candidate the day the work lands.
 
 Still unaudited among the plans: `00`-`17`, `20`, `22`-`49`, `51`, `52`, and the
 seventeen remaining `docs/plan/sample/` files — over 18,000 lines. The input

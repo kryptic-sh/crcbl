@@ -1,13 +1,14 @@
 //! The component registry: what a tool needs to know to open a scene it did not
 //! write.
 //!
-//! A `.scn/` chunk file holds one system's component array, and reading it needs
-//! the **type** its rows are of —
+//! A `.scn/` chunk file holds one system's component array, and reading it
+//! needs the **type** its rows are of —
 //! [`chunk_of::<T>`](crcbl_scene::scn::chunk_of) is bounded on it. So a tool
 //! that opens a scene has to be told, per manifest entry, what that entry is
-//! made of. Slice 1 of `docs/plan/08-editor.md` told `apps/editor` by hand, in a
-//! module with one entry and a dependency on the game that owned it; this is
-//! that module generalised, and the arrow it replaces is gone.
+//! made of. The editor's first slice (`docs/notes/editor.md`) told
+//! `apps/editor` by hand, in a module with one entry and a dependency on the
+//! game that owned it; this is that module generalised, and the arrow it
+//! replaces is gone.
 //!
 //! ```text
 //!     a game ──▶ Registry::register::<Brick>("bricks")

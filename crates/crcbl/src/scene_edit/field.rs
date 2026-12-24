@@ -1,5 +1,5 @@
-//! One field on the clipboard: `docs/plan/08-editor.md` feature 8's field
-//! half.
+//! One field on the clipboard: the field half of the editor's copy and
+//! paste.
 //!
 //! A field is one **leaf** of an entity's component — the value one inspector
 //! widget edits, named by the [`crate::reflect`] path an

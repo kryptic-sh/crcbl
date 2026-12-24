@@ -21,8 +21,9 @@ whole shadow path and GTAO with traced ones, keeping one material table, BRDF
 and tonemap (rules in [rendering notes](../notes/rendering.md), the 44-lighting
 and 45-shadows records). A BLAS per mesh at bake or load, a TLAS refit per frame
 from the cull pass's instances, `GpuInstance::CASTS_NO_SHADOW` masked from
-shadow rays. Tests owed: a golden per path for every scene, and a human pairwise
-comparison, not a tolerance.
+shadow rays, and a `crcbl as stats` readout of the structures. Tests owed: a
+golden per path for every scene, and a human pairwise comparison, not a
+tolerance.
 
 Waiting on it: P7C, sundial milestone 5, alcove's ray-traced rung, a ray-traced
 mirrors rung, lantern's both-paths comparison, and the

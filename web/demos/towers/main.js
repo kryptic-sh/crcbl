@@ -20,8 +20,8 @@
 //
 // `savedLabel` is "Nothing" and that is literal: the status bar says "Nothing
 // saved." when the demo stops, which is the truth about a field that keeps no
-// score between visits. Save and resume are milestone 1's slice 5 —
-// `docs/plan/sample/07-towers.md`.
+// score between visits. Save and resume between waves are
+// `apps/towers/src/save.rs`'s.
 
 import init from './crcbl_towers.js';
 import { bootDemo } from '../../engine/demo.js';

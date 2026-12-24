@@ -2,11 +2,12 @@
 
 Written 2026-09-15, from a survey of the tree and a research brief on how
 shipped engines tessellate now that the hardware stage is on its way out.
-Nothing in this document is built. Its place in the set is
-[18-render-features.md](18-render-features.md)'s index; the geometry system it
-extends is topic 25's cluster DAG and stage 3's GPU-driven renderer (the rules
-of both in [rendering notes](../notes/rendering.md)); the fixture that proves it
-is [sample/25-relief.md](sample/25-relief.md).
+Nothing in this document is built. Its place in the set is the index in
+[the rendering notes](../notes/rendering.md) (_What the deleted
+18-render-features plan left behind_); the geometry system it extends is topic
+25's cluster DAG and stage 3's GPU-driven renderer (the rules of both in
+[rendering notes](../notes/rendering.md)); the fixture that proves it is
+[sample/25-relief.md](sample/25-relief.md).
 
 **Tessellation here is not a shader stage.** WebGPU has no hull, domain,
 geometry or mesh stage, and its vertex stage may bind only uniforms and

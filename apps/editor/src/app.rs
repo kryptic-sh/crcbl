@@ -15,10 +15,10 @@
 //! A click becomes a ray, the ray becomes [`Document::pick_ray`]; a key becomes
 //! an [`EditCommand`], the command becomes [`Document::apply`]; a frame of the
 //! panels is [`Panels::frame`]. Nothing in this file writes a component field
-//! or lays out a widget, which is the plan's "nothing editor-side may be
-//! implemented GUI-only" kept by construction — the headless tests in
-//! [`crate::document`] and [`crate::panel`] exercise the same calls with no
-//! device at all.
+//! or lays out a widget, so a scene edit made here is one the CLI and a joined
+//! editor have the same command for (`docs/notes/editor.md`, _Shape_) — the
+//! headless tests in [`crate::document`] and [`crate::panel`] exercise the same
+//! calls with no device at all.
 //!
 //! # The picture
 //!
@@ -41,15 +41,15 @@
 //! barrier between the two. The window itself is cleared and then covered by
 //! the panels and the pane.
 //!
-//! **The primary camera, not a second view.** `docs/plan/08-editor.md` decided
-//! on "a secondary view rendered to a texture a UI rect samples", and
-//! [`ForwardRenderer::create_view`] is the renderer half it named. A renderer
-//! always draws its primary camera, though, so a view of its own would leave
-//! the primary drawing a picture nobody sees; the editor has one camera, and
-//! drawing that camera into a target of the pane's size is the same picture
-//! without the wasted frame — a default view draws the primary camera's
-//! picture byte for byte, which `forward_e2e`'s `views` suite holds. A second
-//! pane would be a `create_view` target sampled the same way.
+//! **The primary camera, not a second view** (`docs/notes/editor.md`, _The
+//! viewport, picking and gizmos_). [`ForwardRenderer::create_view`] can render
+//! a secondary view to a texture. A renderer always draws its primary camera,
+//! though, so a view of its own would leave the primary drawing a picture
+//! nobody sees; the editor has one camera, and drawing that camera into a
+//! target of the pane's size is the same picture without the wasted frame — a
+//! default view draws the primary camera's picture byte for byte, which
+//! `forward_e2e`'s `views` suite holds. A second pane would be a `create_view`
+//! target sampled the same way.
 //!
 //! A click is picked through that same camera: the ray goes through the
 //! click's position **inside the pane**, against the pane's extent, which is

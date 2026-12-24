@@ -290,7 +290,7 @@ pub extern "C" fn __crcbl_sundial_normal_offset_ceiling() -> f32 {
 ///
 /// # What it is for
 ///
-/// Sundial's milestone 1 diagnostic. The plaza's sun
+/// A diagnostic of the shadow atlas. The plaza's sun
 /// and its three punctual lights all ask `crcbl::render::shadow` for a run of
 /// tiles, and a light that was refused one still lights — so the frame looks the
 /// same either way and the atlas is the only place the answer is written down.
@@ -315,13 +315,12 @@ pub extern "C" fn __crcbl_sundial_atlas_view(toggle: i32) -> i32 {
 ///
 /// # What it is for
 ///
-/// Sundial's milestone 1 diagnostic, and the one
-/// `docs/plan/18-render-features.md` had been owed since P7. The sun's cascades
-/// are spheres about the eye and the switch between two of them is a band rather
-/// than an edge — topic 45's eighth decision — and neither the
-/// spheres nor the band is visible in a shaded frame at all. This is the picture
-/// they are visible in: the shaded frame multiplied by a tint per cascade,
-/// blended across the band exactly as the shadow answer is.
+/// The cascade diagnostic, owed since P7. The sun's cascades are spheres about
+/// the eye and the switch between two of them is a band rather than an edge —
+/// topic 45's eighth decision — and neither the spheres nor the band is visible
+/// in a shaded frame at all. This is the picture they are visible in: the
+/// shaded frame multiplied by a tint per cascade, blended across the band
+/// exactly as the shadow answer is.
 #[unsafe(no_mangle)]
 pub extern "C" fn __crcbl_sundial_cascades(toggle: i32) -> i32 {
     if toggle != 0 {

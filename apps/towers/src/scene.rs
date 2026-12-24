@@ -3,11 +3,10 @@
 //! `assets/scenes/field.scn/` is towers' map: a header, an environment and two
 //! chunk files, one holding a [`Waypoint`] per corner of the path and one a
 //! [`Plot`] per place a tower can be built. It is read through
-//! [`crcbl::scene::scn`], the engine's own scene format — the directory of chunk
-//! files `docs/notes/tooling.md` records under _What the deleted
-//! 06-assets-scenes plan left behind_ — and it is what
-//! `docs/plan/sample/07-towers.md`'s milestone 2 means by a map the editor
-//! authors: `apps/editor` registers these two components and opens this
+//! [`crcbl::scene::scn`], the engine's own scene format — the directory of
+//! chunk files `docs/notes/tooling.md` records under _What the deleted
+//! 06-assets-scenes plan left behind_ — and it is what makes this a map the
+//! editor authors: `apps/editor` registers these two components and opens this
 //! directory.
 //!
 //! ```text
@@ -41,7 +40,7 @@
 //!
 //! Two tests, because they answer different questions.
 //! `the_committed_field_is_what_the_writer_writes` builds the scene from the
-//! milestone 1 table `crate::map` used to hold, writes it with [`Scene::save`],
+//! first map's table `crate::map` used to hold, writes it with [`Scene::save`],
 //! and asserts the result is byte-for-byte the four committed files — so the
 //! file is that table and not a retyping of it.
 //! `saving_the_loaded_field_reproduces_the_committed_files` loads the committed
@@ -235,8 +234,8 @@ impl Validate for Plot {
 /// **The one place `waypoints` and `plots` are joined to their types.**
 /// [`Map::load`] uses it and so does any tool that opens this game's field, so
 /// the vocabulary the game ships and the vocabulary an editor sees are the same
-/// list rather than two that agree today — `docs/plan/08-editor.md`'s component
-/// registry.
+/// list rather than two that agree today — the editor's component registry
+/// (`docs/notes/editor.md`, _Shape_).
 ///
 /// The module is registered under `waypoints` alone, so it is built once per
 /// play and only for a scene that holds a path; `crate::game`'s `play` module
@@ -424,7 +423,7 @@ mod tests {
     use crcbl::reflect::{Kind, Value, get_path, set_path};
     use crcbl::scene::scn::{Env, EnvCamera};
 
-    /// The corners of the path, spawn first — the milestone 1 table
+    /// The corners of the path, spawn first — the first map's table
     /// `crate::map` held as a constant before the map was a file, and so what
     /// the committed `sys/waypoints.ron` was written from.
     const TABLE_PATH: [[f64; 3]; 4] = [
@@ -466,7 +465,7 @@ mod tests {
         }
     }
 
-    /// The milestone 1 table, in a world of its own, ready to be written out:
+    /// The first map's table, in a world of its own, ready to be written out:
     /// the waypoints first and numbered in walking order, then the plots.
     fn generated() -> (Scene, IdMap, World) {
         let mut world = World::new();
@@ -559,7 +558,7 @@ mod tests {
     }
 
     /// **The committed field is exactly what the writer writes** from the
-    /// milestone 1 table, which is what lets the layout live in a file without
+    /// first map's table, which is what lets the layout live in a file without
     /// a second copy of it in the game.
     ///
     /// Generated once by [`Scene::save`] and maintained that way — see the

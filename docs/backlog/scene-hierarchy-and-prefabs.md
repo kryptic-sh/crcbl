@@ -9,4 +9,4 @@
 - Nothing spawns a reusable bundle (components and children) with per-instance
   overrides; `.scn/` holds flat rows. Builds on `scn::Scene`, `crcbl::registry`,
   Reflect and the editor's id-reminting paste. Excluded from the MVP editor
-  ([plan 08](../plan/08-editor.md)). P2.
+  ([editor notes](../notes/editor.md)). P2.

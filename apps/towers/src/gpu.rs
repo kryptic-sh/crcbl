@@ -16,9 +16,9 @@
 //! [`Paths`] is that answer read once off [`DeviceCaps`], so the panel, the
 //! `[HUD]` heartbeat and the summary line all print the same three words rather
 //! than three readings that could disagree. `apps/breach` and `apps/shard`
-//! carry the same type; this one has no `Forced` beside it because slice 1
-//! ships no flag to hold a path down, and `docs/plan/sample/07-towers.md`
-//! records that as owed.
+//! carry the same type; this one has no `Forced` beside it because towers ships
+//! no flag to hold a path down, and `docs/backlog/towers-play-gaps.md` records
+//! that as owed.
 //!
 //! # Pass order is declaration order
 //!

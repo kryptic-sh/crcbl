@@ -3,10 +3,12 @@
 Written 2026-09-15, from a survey of the tree and a research brief on how
 shipped games and Acerola's grass and fur series draw vegetation. **Rungs G1
 (2026-09-16), G2 and G3 (2026-09-17) are built; nothing else in this document
-is.** Its place in the set is [18-render-features.md](18-render-features.md)'s
-index; the wind every rung reads is [56-wind.md](56-wind.md)'s; the shell
-technique it shares with fur is [58-hair.md](58-hair.md)'s; the fixture that
-proves it is [sample/22-meadow.md](sample/22-meadow.md).
+is.** Its place in the set is the index in
+[the rendering notes](../notes/rendering.md) (_What the deleted
+18-render-features plan left behind_); the wind every rung reads is
+[56-wind.md](56-wind.md)'s; the shell technique it shares with fur is
+[58-hair.md](58-hair.md)'s; the fixture that proves it is
+[sample/22-meadow.md](sample/22-meadow.md).
 
 **One grass system with three looks, not three grass systems.** Card grass, mesh
 blades and stylised shells differ in the geometry a blade is drawn with; they

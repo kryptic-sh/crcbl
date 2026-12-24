@@ -2,11 +2,11 @@
 //!
 //! # The decision: **flat argument-table slots, not argument buffers**
 //!
-//! `docs/plan/09-backends-metal-dx12.md`'s mapping table offers "argument
-//! buffers (tier 2) — resource heaps + `useResource` residency management (the
-//! real work)" for bindless, and MTL1 reported
+//! The backend's design offered "argument buffers (tier 2) — resource heaps +
+//! `useResource` residency management (the real work)" for bindless, and the
+//! adapter first reported
 //! [`DESCRIPTOR_INDEXING`](crcbl_hal::Features::DESCRIPTOR_INDEXING) off the
-//! back of `argumentBuffersSupport`. This slice takes the *other* option —
+//! back of `argumentBuffersSupport`. This module takes the *other* option —
 //! `setVertexBuffer:offset:atIndex:` and its five siblings — and the reason is
 //! not a preference. It is what the engine's own shaders are compiled to.
 //!

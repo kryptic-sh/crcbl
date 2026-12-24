@@ -46,11 +46,11 @@
 //! # Rule 11 is half met, and not by this panel
 //!
 //! The build menu a click opens on a plot draws `.crpix` icons
-//! (`crate::build_menu`, `crate::art`), but these lists, the creep icons and the
-//! wave banner are still untextured rectangles and the engine's built-in font.
-//! This sample is not claiming rule 11's exemption — a tower defense is exactly
-//! the kind of game that should have pixel art — and
-//! `docs/plan/sample/07-towers.md`'s status section says what is left.
+//! (`crate::build_menu`, `crate::art`), but these lists, the creep icons and
+//! the wave banner are still untextured rectangles and the engine's built-in
+//! font. This sample is not claiming rule 11's exemption — a tower defense is
+//! exactly the kind of game that should have pixel art — and
+//! `docs/backlog/towers-play-gaps.md` says what is left.
 //!
 //! # One column, because the debug panel owns the other one
 //!
@@ -123,13 +123,13 @@ const MAXED: &str = "MAX";
 
 /// The control hint, which is the whole of what a first-time visitor needs.
 ///
-/// `concat!` rather than a literal wrapped with a trailing `\`: slice 3a's two
-/// new controls take the line past `rustfmt.toml`'s width, and rustfmt joins a
+/// `concat!` rather than a literal wrapped with a trailing `\`: the two build
+/// controls take the line past `rustfmt.toml`'s width, and rustfmt joins a
 /// continued literal back onto one line **keeping the continuation's
 /// indentation inside the string** — which is the hole
-/// `tools/check-wrapped-strings.sh` exists to catch, arriving from the formatter
-/// rather than from an author. A macro the formatter lays out normally cannot do
-/// that.
+/// `tools/check-wrapped-strings.sh` exists to catch, arriving from the
+/// formatter rather than from an author. A macro the formatter lays out
+/// normally cannot do that.
 const HINT: &str = concat!(
     "LEFT/RIGHT a plot   1/2/3 a kind   B builds   U upgrades   ",
     "N sends a wave   R restarts",
@@ -644,7 +644,7 @@ mod tests {
     ///
     /// [`ReadoutPanel::hint`] centres one line and neither wraps nor scales it,
     /// so a hint that outgrew the surface is drawn with both ends off the
-    /// screen — which is what slice 3a's two extra controls did, and what only a
+    /// screen — which is what two extra controls once did, and what only a
     /// screenshot caught. Measured with the atlas the UI pass draws with, at the
     /// default `--size`, against the same [`ReadoutPanel::inset`] the panels keep.
     #[test]

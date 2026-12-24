@@ -20,15 +20,14 @@
 //!
 //! # This page is the sample's web exit criterion, and nothing more than it
 //!
-//! `docs/plan/sample/07-towers.md` asks for a web build that "ships and is
-//! single player, like every other sample's — same game over
-//! `InMemoryTransport`, so the wasm target cannot rot". That is exactly what
-//! this is: the page runs [`crate::game`]'s client and server in the one wasm
-//! module, `PlaceTower` and `StartWave` are sealed into bytes and validated on
-//! the way through, and a refused command is counted on the `[HUD]` line where
-//! a browser gate can read it. **A browser cannot be the other half of a co-op
-//! session** — `crcbl-net` ships no transport but the loopback, and that
-//! document's milestone 3 is where a wire arrives.
+//! Towers' exit criteria (`docs/notes/samples.md`) ask for a web build that
+//! ships and is single player: the same game over `InMemoryTransport`, so the
+//! wasm target cannot rot. That is exactly what this is: the page runs
+//! [`crate::game`]'s client and server in the one wasm module, `PlaceTower` and
+//! `StartWave` are sealed into bytes and validated on the way through, and a
+//! refused command is counted on the `[HUD]` line where a browser gate can read
+//! it. **A browser cannot be the other half of a co-op session**: the LAN
+//! rule rules out a wasm client (`docs/notes/samples.md`, towers).
 //!
 //! **What this sample does not add to the macro.** There is no `asset_source`
 //! accessor here, because towers has nothing to read out of one: the map is the

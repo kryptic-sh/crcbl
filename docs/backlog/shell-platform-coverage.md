@@ -7,7 +7,8 @@
   cover it.
 - **macOS window half:** `appkit_session` covers the seam, not what a sample
   does with it: F11, drag and drop and the pasteboard prompt. That target takes
-  the desktop while it runs.
+  the desktop while it runs. No run is recorded of a sample or the editor in a
+  window on Metal.
 - AltGr in the web shell is unverified on a real keyboard.
 - Monitor hot-plug and panel focus on Win32 and AppKit have no test.
 - No test types an AppKit dead key (`appkit_session` marks the accent itself).

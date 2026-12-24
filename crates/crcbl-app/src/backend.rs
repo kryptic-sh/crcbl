@@ -88,15 +88,15 @@
 //! to be a `webgpu` feature here choosing between `wgpu` and `webgpu` in the
 //! browser; it went when the choice did.
 //!
-//! The other is **Metal, and only Metal, on macOS**. `docs/plan/09-backends-
-//! metal-dx12.md`'s 2026-08-05 correction settles the platform question: Apple
-//! platforms are Metal only, `crcbl-vk` is not expected to reach a device there,
-//! and a Mac without MoltenVK installed has no `libvulkan.dylib` to `dlopen` at
-//! all. So the Vulkan entry is registered on macOS but **not automatic**: an
-//! `open()` there tries Metal and stops, while `CRCBL_GPU=vk` still reaches the
-//! Vulkan backend by name for whoever has a loader and means it. Elsewhere on
-//! native Vulkan comes first, and on Linux and FreeBSD it is the only automatic
-//! entry.
+//! The other is **Metal, and only Metal, on macOS**. `docs/notes/backends.md`,
+//! _Considered and declined: Vulkan on macOS and iOS_, settles the platform
+//! question: Apple platforms are Metal only, `crcbl-vk` is not expected to
+//! reach a device there, and a Mac without MoltenVK installed has no
+//! `libvulkan.dylib` to `dlopen` at all. So the Vulkan entry is registered on
+//! macOS but **not automatic**: an `open()` there tries Metal and stops, while
+//! `CRCBL_GPU=vk` still reaches the Vulkan backend by name for whoever has a
+//! loader and means it. Elsewhere on native Vulkan comes first, and on Linux
+//! and FreeBSD it is the only automatic entry.
 //!
 //! **Windows is the case where two backends are registered and neither
 //! displaces the other.** `crcbl-dx12`'s own crate docs say D3D12 is not a
@@ -395,10 +395,10 @@ static REGISTRY: &[Registration] = &[
     Registration {
         backend: GpuBackend::Vulkan,
         // Registered on macOS and not automatic there: Apple platforms are
-        // Metal only per `docs/plan/09-backends-metal-dx12.md`, and a Mac
-        // without MoltenVK has no `libvulkan.dylib` for `ash` to `dlopen`, so
-        // auto-selecting it would spend every start-up failing a load before
-        // reaching the backend that works. `CRCBL_GPU=vk` still gets it.
+        // Metal only per `docs/notes/backends.md`, and a Mac without MoltenVK
+        // has no `libvulkan.dylib` for `ash` to `dlopen`, so auto-selecting it
+        // would spend every start-up failing a load before reaching the backend
+        // that works. `CRCBL_GPU=vk` still gets it.
         auto: !cfg!(target_os = "macos"),
         open: || {
             ready(

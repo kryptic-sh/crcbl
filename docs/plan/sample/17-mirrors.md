@@ -80,11 +80,8 @@ which replaced the fixed stride rather than joining it as a second selectable
 technique — and a comparison demo with one technique in it is `apps/lantern`
 with extra steps.
 
-**The ladder was topic 47's, not
-[18-render-features.md](../18-render-features.md)'s** (corrected 2026-09-06; the
-old build order said 18 and 18 is the index). Topic 47 was deleted on 2026-09-24
-with the Hi-Z march built: its rules are in
-[rendering notes](../../notes/rendering.md) and
+**The ladder is topic 47's.** Topic 47 was deleted on 2026-09-24 with the Hi-Z
+march built: its rules are in [rendering notes](../../notes/rendering.md) and
 [the unbuilt rungs](../../backlog/rendering-reflection-rungs.md) are in the
 backlog. **The second rung this sample waits on is planar reflections**, which
 is the industry answer for a mirror and for water — Unreal's planar reflection

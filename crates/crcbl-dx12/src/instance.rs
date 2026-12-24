@@ -52,7 +52,7 @@ pub(crate) fn next_owner_id() -> u64 {
 /// One enumerated adapter: who it is, the DXGI interface it was read through,
 /// and — once something asked — what it can do.
 ///
-/// DX1 kept no `IDXGIAdapter1`, because nothing needed it.
+/// This once kept no `IDXGIAdapter1`, because nothing needed it.
 /// [`Instance::request_device`] needs it — `D3D12CreateDevice` takes an
 /// `IDXGIAdapter1` and there is no way to name an adapter without one — so it
 /// is kept now that there is a caller. `crcbl-mtl` made and reversed exactly
@@ -1101,8 +1101,9 @@ pub(crate) mod tests {
     /// Every test below goes through this rather than tolerating `None`: a run
     /// on a machine where D3D12 opens nothing must fail the suite, because a
     /// suite that skips itself into green is how "compile-verified only"
-    /// backends happen — the trap `docs/plan/09-backends-metal-dx12.md` names in
-    /// its risk list. WARP ships in Windows, so there is always something.
+    /// backends happen — the trap `docs/notes/backends.md` names under _What
+    /// the deleted 09-backends-metal-dx12 plan left behind_. WARP ships in
+    /// Windows, so there is always something.
     ///
     /// It is also where the process gets a logger, for the reason
     /// `crcbl-vk`'s `vk_e2e::harness::instance` carries one: this crate routes

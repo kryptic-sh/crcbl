@@ -11,8 +11,7 @@ rules for all.
   themes open
 - 05 viewer: done
 - [06 orbit](06-orbit.md): milestones 1 and 2 built; moon transfer, 3D view open
-- [07 towers](07-towers.md): solo, editor map, LAN co-op built; minimap, two
-  machines open
+- 07 towers: done
 - [08 arena](08-arena.md): unbuilt
 - [09 puppet](09-puppet.md): walk, run, jump, pad, web built; root motion, touch
   open
