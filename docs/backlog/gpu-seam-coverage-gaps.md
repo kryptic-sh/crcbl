@@ -52,3 +52,6 @@
   run on no device: the seam suite leaves `MeshShading` unexercised.
 - The null surface's `current_extent` is always `None`. The engine only logs a
   disagreement with the shell's size, so it waits for something that branches.
+- **No RenderDoc capture has been looked at:** every object and pass carries a
+  debug label and `Features::DEBUG_MARKERS` is requested, and nobody has checked
+  by hand what a capture shows.

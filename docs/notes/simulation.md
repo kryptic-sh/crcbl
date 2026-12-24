@@ -874,9 +874,9 @@ time is built (`Schedule::set_clock`, `SystemStats::tick_time`). The
   transport is a message-oriented, async-agnostic trait with no UDP assumption
   in it, carrying reliable-ordered and unreliable semantics; only the transport
   differs between one process and a network. Sample rule 2
-  (`docs/plan/sample/00-samples-overview.md`) made the split compulsory for
-  every sample, which is a stronger proof than the one sandbox the plan meant to
-  convert.
+  ([samples notes](samples.md#rules-every-sample-inherits)) made the split
+  compulsory for every sample, which is a stronger proof than the one sandbox
+  the plan meant to convert.
 - **Interest management is per sector, and per sector only.** `SectorId`
   envelopes scope every snapshot, with a baseline store and ack cursor per
   sector. The plan said finer per-client visibility would cost nothing later
@@ -1080,7 +1080,7 @@ _orbit_.
   wasm** is bounded by bubbles keeping live-body counts small: profile before
   optimising.
 
-The slices, as the ROADMAP's physics phases map them to samples:
+The slices, as the build order's physics phases mapped them to samples:
 
 | Slice                                                           | Demanded by | Layer    |
 | --------------------------------------------------------------- | ----------- | -------- |

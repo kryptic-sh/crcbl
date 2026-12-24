@@ -1456,10 +1456,9 @@ jobs:
         run: CRCBL_E2E_X11_WM=openbox crates/crcbl/tests/run-windowed-e2e.sh
 
   # The only job that runs the Win32 backend end to end, and the P5C W4
-  # deliverable. `docs/plan/ROADMAP.md`'s 2026-08-04 correction is the reason it
-  # can exist at all: `windows-latest` is a desktop, so the shell is reachable
-  # from a test process that never draws anything, exactly as the X11 backend was
-  # from its first slice.
+  # deliverable. It can exist at all because `windows-latest` is a desktop, so
+  # the shell is reachable from a test process that never draws anything,
+  # exactly as the X11 backend was from its first slice.
   #
   # **Its own job rather than a step in `windows`**, and not for tidiness.
   # `docs/notes/process.md` calls a silently-skipped e2e job a known trap, and

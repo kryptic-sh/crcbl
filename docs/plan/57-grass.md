@@ -16,8 +16,8 @@ nothing else, and that is the test of whether the system is first class.
 
 ## Where this is
 
-Absent, and the tree has a few pieces to build on and a few constraints that
-decide the shape:
+G1 to G3 are built (above). The survey that preceded them, for the pieces the
+system builds on and the constraints that decide its shape:
 
 - **Alpha-mask materials exist** (`GpuMaterial::ALPHA_MODE_MASK`,
   `crates/crcbl-shaders/src/mesh.rs`), landed for foliage in

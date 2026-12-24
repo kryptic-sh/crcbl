@@ -32,7 +32,6 @@
 //! `create_surface` and then `surface_caps` on the next line with no frame
 //! between them, so a query at call time could not answer and an `Err` meaning
 //! "not yet" would send that caller to an adapter a browser does not have.
-//! `docs/plan/ROADMAP.md`'s slice 4i carries the whole argument.
 //!
 //! [`SurfaceCapsProbe`] is what that fetching became: the canvas format the
 //! browser prefers is a fact only the browser has, and the instance holds its

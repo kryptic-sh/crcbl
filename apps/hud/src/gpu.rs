@@ -11,8 +11,8 @@
 //! `.crpix` art and an orthographic camera fitted to its world. This one has no
 //! world: the page is measured in pixels against the surface, which is what the
 //! UI pass has always drawn in, so there is nothing for a camera to project and
-//! nothing for a sprite to be. `docs/plan/sample/00-samples-overview.md` rule 11
-//! exempts this sample by name, and its own plan doc says why.
+//! nothing for a sprite to be. `docs/notes/samples.md` rule 11 exempts this
+//! sample by name, and its own plan doc says why.
 //!
 //! # The frame is [`crcbl::engine::PageBundle`]'s
 //!

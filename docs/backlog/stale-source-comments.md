@@ -64,6 +64,13 @@ Comments that no longer hold:
   capsule's sweep meets a box's edge square; `swept_capsule_vs_aabb` rounds it
   since 0d3af780.
 
+- `sprite.slang` and `tonemap.slang` point at the old `ROADMAP.md`, which is
+  gone. The first's reason (a sprite path beside a forward renderer that drew
+  one instance) is in `sprite_pass.rs`' module docs; the second's (an
+  `Rgba16Float` target from the first lit mesh) is the order contract in
+  [the rendering notes](../notes/rendering.md). Fix with the next artifact
+  rebuild, and drop their lines from `tools/check-doc-citations.sh`.
+
 With that rebuild, also rename `FRAME_UNIFORMS_SIZE` to `FRAME_UNIFORMS_BYTES`:
 comments in `mesh.slang` and `grass.slang` name it.
 
@@ -89,6 +96,8 @@ comments in `mesh.slang` and `grass.slang` name it.
 - `web/tools/probe-groups.mjs` says the timestamp quantisation on CI's runners
   is unmeasured; [the backends notes](../notes/backends.md) record the Windows
   runner's.
+- `crates/crcbl-phys/src/wind.rs`'s header says rigid-body rotation does not
+  exist; bodies rotate. Per-body medium properties are still missing.
 - Comments, `expect` strings and test names still say Tier A and Tier B
   (`crcbl-vk`, `crcbl-frame`, `crcbl-render`, `crcbl-app`, `crcbl-hal`,
   `crcbl-mtl`); that type is gone. `crcbl-dx12`'s `ResourceBindingTier` is real.

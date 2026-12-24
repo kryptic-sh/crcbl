@@ -28,9 +28,9 @@
 //! of the two directions was meant, and a row that guessed would be a control a
 //! reviewer has to hold down nineteen times to undo.
 //!
-//! `docs/plan/sample/00-samples-overview.md` rule 4 is why there is a panel at
-//! all, and the debug overlay's `occlusion` section — [`crate::occlusion::Knobs`]
-//! — carries the same readings for a run nobody has paused.
+//! `docs/notes/samples.md` rule 4 is why there is a panel at all, and the debug
+//! overlay's `occlusion` section — [`crate::occlusion::Knobs`] — carries the
+//! same readings for a run nobody has paused.
 
 use crcbl::engine::FIRST_GAME_ID;
 use crcbl::render::{DebugView, EffectRequest, RenderEffects};

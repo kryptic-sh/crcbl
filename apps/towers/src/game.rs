@@ -10,9 +10,9 @@
 //!
 //! # Solo is the same game over a loopback, and rule 2 has no exemption
 //!
-//! `docs/plan/sample/00-samples-overview.md` rule 2 is server-authoritative
-//! always, and this sample's own document says the co-op build and the solo
-//! build are one binary: `PlaceTower`, `UpgradeTower` and `StartWave` are
+//! `docs/notes/samples.md` rule 2 is server-authoritative always, and this
+//! sample's own document says the co-op build and the solo build are one
+//! binary: `PlaceTower`, `UpgradeTower` and `StartWave` are
 //! **commands** the client seals into bytes, the transport carries and the
 //! server validates. So they are exactly that here, over `InMemoryTransport`,
 //! and the validation — is that plot free, is there gold for it, has that tower

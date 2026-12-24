@@ -7,9 +7,9 @@
 //! The first row it does have is the camera. A lighting fixture is looked at
 //! from two places — wherever the reviewer walked to, and the pose the golden
 //! was taken from — and getting back to the second is a thing a reviewer wants
-//! to do constantly. `docs/plan/sample/00-samples-overview.md` rule 4 is why
-//! there is a panel at all, and it is the same reason there is this: a sample
-//! that cannot show the engine's menu is a finding about the menu.
+//! to do constantly. `docs/notes/samples.md` rule 4 is why there is a panel at
+//! all, and it is the same reason there is this: a sample that cannot show the
+//! engine's menu is a finding about the menu.
 //!
 //! The rest are the render effects, one row each, which
 //! is the charter's milestone 4: the three switches `--no-shadows`, `--no-ao`

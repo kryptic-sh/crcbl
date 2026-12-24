@@ -325,10 +325,14 @@ For repositories that have them.
 ## This project
 
 Crucible (`crcbl`), a from-scratch Rust game engine. README's _Layout_ maps the
-crates. Plans differ from the org rule: `docs/plan/00-overview.md` lists them
-(no `00-index.md`) and `docs/plan/sample/00-samples-overview.md` the sample
-plans, a number names a topic, and `docs/plan/ROADMAP.md` holds the build order.
-The backlog is `docs/backlog/`; `docs/backlog/README.md` lists it.
+crates. A plan's number differs from the org rule: it names a topic, not a place
+in the build order. `docs/plan/README.md` lists the plans and
+`docs/plan/sample/README.md` the sample plans. The backlog is `docs/backlog/`;
+`docs/backlog/README.md` lists it.
+
+Read `docs/notes/design.md` before changing the architecture,
+`docs/notes/samples.md` before adding or changing a sample, and
+`docs/notes/process.md` before writing a test or a harness.
 
 Before a push (CI adds `RUSTFLAGS='-D warnings'` and more steps and jobs):
 

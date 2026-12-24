@@ -7,9 +7,10 @@ simulation (AI movement is gameplay), deterministic like everything else.
 Post-MVP wave 2; **arena's bots are the forcing function** (they're already
 planned as headless load-test clients — this is how they walk).
 
-**Almost nothing here is built.** `crcbl-nav` exists, but holds only `grid`:
-EW's deterministic four-neighbour router and bounded flood fill over
-caller-authored walkable and blocked cells, ported 2026-09-27. That is the rung
+**The navmesh is unbuilt.** `crcbl-nav` holds two grids, EW's four-neighbour
+router and flood fill: `grid` over caller-authored cells on one floor
+(2026-09-27), and `spans` over each column's walkable floors, as a probe of the
+collision world found them, with `follow` for walking a route. That is the rung
 below this document's navmesh, not a replacement for it. The navmesh, the bake
 step, the query API and the arena sample are all still unbuilt. One dependency
 is worth stating before the work is scheduled, because it is not obvious from

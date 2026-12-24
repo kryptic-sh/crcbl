@@ -56,10 +56,10 @@
 //!
 //! # It is a real client/server sample
 //!
-//! `docs/plan/sample/00-samples-overview.md` rule 2 has no exemption for a
-//! shooter: the walk and the shot are a [`crcbl::ecs::GameModule`] the
-//! authoritative server owns, stepped on the fixed timestep, with a client on
-//! the other end of an `InMemoryTransport`. The camera is the one thing that is
+//! `docs/notes/samples.md` rule 2 has no exemption for a shooter: the walk and
+//! the shot are a [`crcbl::ecs::GameModule`] the authoritative server owns,
+//! stepped on the fixed timestep, with a client on the other end of an
+//! `InMemoryTransport`. The camera is the one thing that is
 //! **not** on that side, because it is presentation — and what crosses the wire
 //! from it is the pair of angles the player was looking along when they walked
 //! and when they pulled the trigger.

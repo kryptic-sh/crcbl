@@ -137,7 +137,7 @@ fn setup(instance: &dyn Instance) -> Frame {
         })
         .expect("swapchain");
 
-    // HDR offscreen target — RGBA16F from P1, per the roadmap.
+    // HDR offscreen target: RGBA16F, as the engine draws.
     let color: ImageHandle = device
         .create_image(&ImageDesc {
             label: Some("hdr"),

@@ -6,7 +6,7 @@
 > stands is the **static binding**: `crcbl_ecs::game_module::GameModule` is the
 > game API every sample implements, and the browser build needs no runtime
 > because the browser is one. Everything below is the design as it was settled,
-> kept for when this is reopened; `docs/plan/ROADMAP.md`'s P6A row points here.
+> kept for when this is reopened.
 
 Game logic lives in **modules**: wasm binaries loaded by the engine host,
 talking through a flat FFI over linear memory. Any language that compiles to
@@ -209,9 +209,9 @@ Rules:
   a module needs per-entity host calls in a hot loop, the API is wrong — add a
   batch call.
 
-## Delivery (interleaved — see ROADMAP)
+## Delivery (interleaved)
 
-| Slice                                                                    | Roadmap phase                                        |
+| Slice                                                                    | Phase                                                |
 | ------------------------------------------------------------------------ | ---------------------------------------------------- |
 | Module API (trait) + static binding — samples use it from the start      | **Built** — `crcbl_ecs::game_module`'s `GameModule`. |
 | Component schema declaration + generic inspect/save/replicate            | P2–P4                                                |

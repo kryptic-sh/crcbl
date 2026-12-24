@@ -38,8 +38,8 @@ Record; the built part of the plan is `crcbl_render`'s `mesh_pool`,
 `instance_pool`, `material_table`, `cull`, `draw_gen`, `cluster_pool`,
 `occlusion_cull`, `timing`, `cull_stats` and `debug_draw`, with `cull.slang`,
 `draw_gen.slang` and `mesh_cluster.slang`, and `apps/quarry` rendering each
-`GeometryPath` against a golden. What it left open is in the RenderDoc line of
-`docs/plan/ROADMAP.md`; and in
+`GeometryPath` against a golden. What it left open is the unmade RenderDoc check
+in [the seam coverage gaps](../backlog/gpu-seam-coverage-gaps.md); and in
 [camera-relative rendering](../backlog/rendering-camera-relative.md),
 [the transparency plan](../plan/53-transparency.md) and, for the per-cluster
 occlusion, the
@@ -3592,7 +3592,7 @@ Record; what the API still owes is in
 `apps/lantern` could not be built because an application cannot describe a
 scene: `ForwardRenderer::begin_frame` takes the cube's transform as an argument,
 five `set_*` methods place instances of meshes the renderer holds the ids of,
-and there is no material call on the type. The roadmap already put P9's scene
+and there is no material call on the type. The build order had put P9's scene
 work before S4B while P7B's deliverable named lantern. **Resolved by pulling the
 scene work forward**, rather than by moving lantern.
 
@@ -4808,9 +4808,9 @@ never `DRAW_INDEX`. Lavapipe, radv without the extension and every other Vulkan
 device without mesh shaders take the indirect tails. On those paths the only
 change is the mode-major bucket order, which helps their ranges. Metal reports
 mesh and task stages on Metal 3 devices. It is deferred by the owner
-(`docs/plan/ROADMAP.md`, "Status"), and CI's Paravirtual device answers no, so
-the flat entry points must compile for MSL (the file's `// crcbl-targets:` line)
-but run on no Metal device here.
+([plan 09](../plan/09-backends-metal-dx12.md)), and CI's Paravirtual device
+answers no, so the flat entry points must compile for MSL (the file's
+`// crcbl-targets:` line) but run on no Metal device here.
 
 ### How to price it before building
 

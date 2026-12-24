@@ -31,7 +31,7 @@
 //!
 //! ## Read: pre-load, with request/poll underneath
 //!
-//! The roadmap's P5 row names a "`FetchSource`-lite", and the codebase already
+//! The browser track asked for a "`FetchSource`-lite", and the codebase already
 //! set two precedents for the async→sync problem: `Instance::request_device` →
 //! `PendingDevice::poll`, and `request_readback`/`poll_readback`. Both are
 //! request/poll. This module keeps request/poll as the *mechanism* but makes

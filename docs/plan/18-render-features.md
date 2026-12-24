@@ -89,10 +89,10 @@ name).
 | TAA (jitter and the resolve — ~~motion vectors~~ landed 2026-08-30); temporal SSR; ~~shadow atlases~~ (pulled forward 2026-08-30; rules in [rendering notes](../notes/rendering.md)) | post-MVP. Auto-exposure left this row on 2026-08-29 (post stack)                                                                                                                                                                                                                         |
 
 **P7B and P7C are new phases** carrying the raster twin and the ray-traced path
-respectively; the roadmap's phase table is authoritative for their ordering. The
-raster twin lands **first**, deliberately: it is the path macOS, iOS and every
-browser use, so it is the one whose absence would block more platforms than it
-unblocked, and it is the reference the ray-traced path is reviewed against.
+respectively. The raster twin lands **first**, deliberately: it is the path
+macOS, iOS and every browser use, so it is the one whose absence would block
+more platforms than it unblocked, and it is the reference the ray-traced path is
+reviewed against.
 
 Sample impact: horde (S3) onward renders shadowed + tonemapped; orbit's planet
 terminator and towers' map lighting are the showcase beneficiaries; **`lantern`

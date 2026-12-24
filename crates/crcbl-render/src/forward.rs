@@ -22129,10 +22129,11 @@ mod tests {
     fn every_pass_of_the_frame_gets_a_timing_row() {
         let _blurs = ssao_blur_switch();
         // And the comparison seam, so the frame this checks carries the
-        // occlusion chain's second march: `docs/plan/ROADMAP.md`'s S4D row asks
-        // for a *per-technique* cost, and what makes that true is this test's
-        // own claim — every pass that opens a scope gets a row — applied to a
-        // frame that compares. See `crate::ssao`'s `r_ssao_split`.
+        // occlusion chain's second march: `docs/notes/samples.md` asks the
+        // comparison fixtures for a *per-technique* cost, and what makes that
+        // true is this test's own claim — every pass that opens a scope gets a
+        // row — applied to a frame that compares. See `crate::ssao`'s
+        // `r_ssao_split`.
         let split = ssao_split_switch();
         split.set(0.5);
         let recorder = Recorder::new();

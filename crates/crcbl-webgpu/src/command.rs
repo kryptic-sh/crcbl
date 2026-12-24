@@ -1199,10 +1199,9 @@ pub enum Command {
     /// queue and inserts hazard barriers itself — the same reason a `Submit`'s
     /// `waits`/`signals` have no home (see [`Submit`](Self::Submit)) — so there is
     /// no transition for the encoder to record. `barrier()` was called out of
-    /// scope for exactly this on the seam's first rendered frame
-    /// (`docs/plan/ROADMAP.md`, group S), and this is where it lands: a faithful
-    /// transposition whose replay arm is empty on purpose. See
-    /// `web/engine/gpu-replay.js`.
+    /// scope for exactly this on the seam's first rendered frame, and this is
+    /// where it lands: a faithful transposition whose replay arm is empty on
+    /// purpose. See `web/engine/gpu-replay.js`.
     ///
     /// The [`Barriers`](crcbl_hal::Barriers) slices are owned as `Vec`s here, the
     /// way [`BeginRenderPass`](Self::BeginRenderPass) owns its `color_attachments`:

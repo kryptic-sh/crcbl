@@ -7,8 +7,8 @@ better than per-pass timestamps, hand-written mirrored-run scripts and guesses
 IndirectCount_). The owner's constraints: **crcbl's own profiler, no external
 tool** — it talks to the GPU through the driver itself, the way vendor profilers
 do — and it is built so the editor ([08-editor.md](08-editor.md)) can host it
-later. P1 is built on Vulkan and D3D12 (see _Where this is_); nothing else past
-that section is.
+later. P1 is built on Vulkan and D3D12, and of P2 the capture,
+`crcbl profile report` and the Chrome trace export (see _Where this is_).
 
 ## Where this is
 
@@ -41,15 +41,19 @@ decisions taken 2026-08-13_):
   how it is worked around is in
   [driver bugs](../backlog/driver-bugs-to-report.md).
 
-What is missing, each a gap this session hit:
+- **The capture** (part of P2): `profile_capture` in the console writes a
+  `.crcblprof` (`crcbl-profile`) of CPU spans and GPU passes,
+  `crcbl profile report` summarises it and `--chrome` exports it.
+  `crcbl profile run` is not built.
+
+What was missing on 2026-10-28, less what has been built since:
 
 1. **No hardware counters.** Nothing reads how busy a shader stage, a cache or
    the memory bus was. Which counters exist is per vendor and per API (below).
 2. **No sub-pass timing.** A pass is one span; which draw inside it costs is
    invisible.
-3. **No capture, no export, no viewer.** Spans go to a text summary
-   (`Snapshot::report`); nothing writes a trace a viewer opens (topic 40's piece
-   4), and there is no recorded capture to look at after the run.
+3. **No viewer of our own.** A capture is read as `crcbl profile report`'s text
+   or, through `--chrome`, by another program; nothing here draws it (P9).
 4. **A/B by hand.** Every comparison today is a scratch shell script running
    mirrored pairs and a Python fold of the logs. The method is settled (mirrored
    order, per-run p50s, ranges, "within spread" as a verdict); the tool is not.

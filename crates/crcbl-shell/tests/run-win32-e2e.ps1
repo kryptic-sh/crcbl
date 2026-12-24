@@ -19,8 +19,8 @@
 # each has to launch a window system, poll for its socket with a deadline, watch
 # the child for an early exit, and tear it all down. **Windows needs none of
 # that**: a `windows-latest` runner boots into a session with a window station, a
-# desktop and a cursor on it, which is precisely why P5C could move out of P14 in
-# the first place (`docs/plan/ROADMAP.md`, 2026-08-04).
+# desktop and a cursor on it, which is precisely why the Win32 backend could be
+# built as early as it was.
 #
 # So this script is the two things those two scripts do that are not about
 # starting a compositor — run the suite, and assert that it ran — and porting the

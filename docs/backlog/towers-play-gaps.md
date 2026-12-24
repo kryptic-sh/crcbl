@@ -13,6 +13,7 @@ criteria.
 - Nobody has followed `tower.rs`'s _Adding a tower kind_ checklist yet.
 - **`Map::new` does not refuse** overlapping plots, duplicate plot labels
   (ambiguous on the HUD and in the browser gate) or legs that cross.
+- **No minimap**, which milestone 4's polish pass names.
 - **Audio:** every sound is a `synth` sine or burst; no held sound for a slow
   tower's hold; no `[HUD]` row, so the gate cannot see a cue.
 - **Bars** neither scale with distance or DPI nor fade, and are not drawn in the

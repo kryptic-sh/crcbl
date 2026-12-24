@@ -100,7 +100,7 @@ What is not:
   (Wayland, X11, Win32 and AppKit), from a drop on the canvas in the browser,
   and from the shelf of Khronos CC0 models on its `ESC` panel.
 
-`docs/plan/ROADMAP.md` is the canonical build order and carries a fuller status;
+`docs/plan/README.md` lists the plans and the status of each;
 `docs/backlog/README.md` lists what was raised and not finished.
 
 ## Try it
@@ -324,7 +324,7 @@ crates/crcbl-rand       the one randomness seam
 crates/crcbl-cli        the `crcbl` binary
 apps/                   the samples
 web/                    the demo site and its hand-written ES modules
-docs/plan/              the design docs and the canonical roadmap
+docs/plan/              the plans, listed with their status
 docs/backlog/           what was raised and not finished: owed work, gaps, decisions
 docs/notes/             records kept so they are not re-derived, by topic
 ```

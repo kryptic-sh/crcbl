@@ -359,8 +359,8 @@ pub use ron;
 /// Re-exported for [`math`]'s reason: the derive has to name the one `serde`
 /// the loader's bound is spelled in, and a sample that adds its own `serde`
 /// line to do so is a sample with a dependency beside the engine — which
-/// `docs/plan/sample/00-samples-overview.md`'s first rule forbids. A deriving
-/// type points the macro here with `#[serde(crate = "crcbl::serde")]`.
+/// `docs/notes/samples.md`'s first rule forbids. A deriving type points the
+/// macro here with `#[serde(crate = "crcbl::serde")]`.
 pub use serde;
 
 /// [`crcbl-ui`](crcbl_ui): immediate-mode UI toolkit — draw lists, glyph atlas,

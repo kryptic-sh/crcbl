@@ -2289,7 +2289,7 @@ here is the measured value a caller receives instead, and that it is the one
 value that silently means the opposite of the truth.
 
 Nothing plans to use it: no document under `docs/plan/` schedules GPU occlusion
-queries or occlusion culling (the roadmap's "occlusion" is audio, and topic 31's
+queries or occlusion culling ("occlusion" there is audio, and topic 31's
 vis-culling rays are CPU/server side), and no caller outside the backends' own
 plumbing and tests constructs one.
 

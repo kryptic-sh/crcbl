@@ -72,8 +72,8 @@ the wind-pushed bodies are server state.
    three looks; the three-way selector.
 4. **Trees.** T1 and T2 on the grove; the `_WIND_*` import.
 5. **Wind in physics.** W3 and W4: motors and wind drag on the crates and the
-   tumbleweed, with the rotation and per-body medium prerequisites
-   [55-water.md](../55-water.md) names.
+   tumbleweed, with the per-body medium properties [55-water.md](../55-water.md)
+   names as a prerequisite.
 6. **Interaction.** G4, then G5: the walker's trail, then per-blade simulation.
 7. **The hero tree.** T3: bone wind on compute skinning.
 

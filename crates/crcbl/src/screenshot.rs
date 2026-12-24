@@ -6124,8 +6124,7 @@ fn ui_draw_list(extent: (u32, u32)) -> DrawList {
 /// renderer is the same offscreen path either way: the surface, the adapter
 /// pin, the ring, the barriers around the readback and the row unpadding are
 /// [`OffscreenSetup`]'s, and a sample rebuilding them for itself is
-/// `docs/plan/sample/00-samples-overview.md` rule 1's "reaching around the
-/// facade".
+/// `docs/notes/samples.md` rule 1's "reaching around the facade".
 ///
 /// The renderer is the application's because
 /// [`ForwardRenderer::with_scene`](crate::render::ForwardRenderer::with_scene)

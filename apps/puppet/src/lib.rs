@@ -73,10 +73,10 @@
 //!
 //! # It is a real client/server sample
 //!
-//! `docs/plan/sample/00-samples-overview.md` rule 2 has no exemption for a
-//! character demo: the walk is a [`crcbl::ecs::GameModule`] the authoritative
-//! server owns, stepped on the fixed timestep, with a client on the other end of
-//! an `InMemoryTransport`. The camera is the one thing that is **not** on that
+//! `docs/notes/samples.md` rule 2 has no exemption for a character demo: the
+//! walk is a [`crcbl::ecs::GameModule`] the authoritative server owns, stepped
+//! on the fixed timestep, with a client on the other end of an
+//! `InMemoryTransport`. The camera is the one thing that is **not** on that
 //! side, because it is presentation — and the single number that crosses the
 //! wire from it is the yaw the player was looking along when they asked to walk
 //! forward.

@@ -1,11 +1,12 @@
 # Topic 56 — Wind: the two-layer field, gusts, motors and every consumer
 
 Written 2026-09-15, from a survey of the tree and a research brief on how
-shipped games represent and consume wind. Nothing in this document is built. It
-is an engine service rather than a render feature: its consumers are
-[55-water.md](55-water.md), [57-grass.md](57-grass.md) (grass and trees),
-[58-hair.md](58-hair.md), cloth, particles and rigid bodies in `crcbl-phys`. The
-fixtures that prove it are [sample/22-meadow.md](sample/22-meadow.md) and
+shipped games represent and consume wind. W1 is built (_The rungs_); the later
+rungs are not. It is an engine service rather than a render feature: its
+consumers are [55-water.md](55-water.md), [57-grass.md](57-grass.md) (grass and
+trees), [58-hair.md](58-hair.md), cloth, particles and rigid bodies in
+`crcbl-phys`. The fixtures that prove it are
+[sample/22-meadow.md](sample/22-meadow.md) and
 [sample/23-mane.md](sample/23-mane.md), with
 [sample/21-tide.md](sample/21-tide.md) reading its speed for sea state.
 
@@ -17,18 +18,19 @@ for anything gameplay reads and on the GPU for anything only drawn.
 
 ## Where this is
 
-Absent. The nearest things in the tree:
+W1's field and the `WindQuery` seam are built (`crcbl-wind`) and grass sways in
+it; no physics provider reads it. For the other consumers, the nearest things in
+the tree:
 
 - **Physics drag assumes still air.** `DragForce`
   (`crates/crcbl-phys/src/forces.rs`) is `−k·v` and `AtmosphericDrag`
   (`crates/crcbl-phys/src/atmosphere.rs`) is quadratic drag against the body's
   own velocity through a density that falls with altitude. Neither has a medium
   velocity, so neither can be pushed by moving air.
-- **Physics has no per-body aerodynamic description and no rotation.**
-  `RigidBody` (`crates/crcbl-phys/src/components.rs`) holds mass, velocity and a
-  force accumulator; a provider is applied to every dynamic body alike, so a
-  drag coefficient lives on the provider. [55-water.md](55-water.md)'s decision
-  13 names both as prerequisites, and wind shares them.
+- **Physics has no per-body aerodynamic description.** A force provider is
+  applied to every dynamic body alike, so a drag coefficient lives on the
+  provider. [55-water.md](55-water.md)'s decision 13 names per-body medium
+  properties as a prerequisite, and wind shares it.
 - **Particles are CPU-simulated** (`ParticleSystem`,
   `crates/crcbl-vfx/src/system.rs`), which makes them a CPU wind consumer with
   no GPU half to agree with.

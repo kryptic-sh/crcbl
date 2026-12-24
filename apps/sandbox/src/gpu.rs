@@ -51,8 +51,8 @@
 //!
 //! The mesh is drawn into a transient `Rgba16Float` target with a `D32Float`
 //! reversed-Z depth buffer, and a second pass tonemaps that into the swapchain.
-//! `docs/plan/ROADMAP.md`'s correction asks for exactly that from the first lit
-//! mesh, "even with no HDR content", so P7's real stack does not re-bless every
+//! `docs/notes/rendering.md`'s post-stack order contract asks for exactly that,
+//! lit in linear from the start, so a later stack does not re-bless every
 //! golden image in the repository. Both targets are graph transients: this file
 //! never names an image, a view or a size for either.
 //!
@@ -154,8 +154,8 @@ pub struct Gpu {
     ///
     /// The sandbox has no game HUD and is not getting one — it is a milestone
     /// harness, not a game. It has a UI pass because
-    /// `docs/plan/sample/00-samples-overview.md` rule 4 applies to it too, and
-    /// a sample that cannot turn the panel on is a finding about the panel.
+    /// `docs/notes/samples.md` rule 4 applies to it too, and a sample that
+    /// cannot turn the panel on is a finding about the panel.
     ui: UiRenderer,
     atlas: FontAtlas,
     draw_list: DrawList,

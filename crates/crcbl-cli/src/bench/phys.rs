@@ -2,12 +2,13 @@
 //!
 //! # Why this scenario exists, and what it refuses to report
 //!
-//! `docs/plan/ROADMAP.md`'s P8 proposes adopting the physics broadphase onto
-//! `crcbl-jobs`, and before this scenario nothing had ever timed it: the
-//! allocations `overlap_sphere_into` removed "are justified by the count,
-//! not by a measurement, and anybody quoting it as a speed-up is quoting
-//! something nobody ran". This is the harness that stops that being true, and
-//! the numbers it produces are what P8 gets to design against.
+//! Adopting the physics broadphase onto `crcbl-jobs` was proposed
+//! (`docs/backlog/phys-world-plan-gaps.md`), and before this scenario nothing
+//! had ever timed it: the allocations `overlap_sphere_into` removed "are
+//! justified by the count, not by a measurement, and anybody quoting it as a
+//! speed-up is quoting something nobody ran". This is the harness that stops
+//! that being true, and the numbers it produces are what P8 gets to design
+//! against.
 //!
 //! The same record fixes the shape of the fixture: **"a broadphase query
 //! costs what its *answer* costs, so the tick's cost tracks local density rather

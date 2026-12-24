@@ -6,17 +6,20 @@ cue grammar). World voice obeys the `competitive_integrity` gate exactly like
 footsteps: when the gate is on, **no positional data reaches the wire**.
 FPS-era, with breach; the capture seam is useful earlier.
 
-> **Status, 2026-08-27 (re-checked 2026-09-24): nothing in this document is
-> built, and most of the things it builds on are not built either.** Stated
+> **Status, 2026-08-27 (re-checked 2026-12-24): the engine's voice path is
+> unbuilt, and most of the things it builds on are too.** A Steam build has
+> Valve's: `crcbl_steam`'s `VoiceCapture` (push-to-talk packets the game sends
+> itself) and `Voice::decompress` (mono `f32` at the mixer's rate). Stated
 > plainly because the delivery table below reads like a schedule rather than a
 > to-do list:
 >
-> - **No capture.** There is no `AudioCapture` anywhere; `crcbl-audio` opens
->   output only (`AudioStream::open` takes an `AudioSource`), and nothing in the
->   workspace asks `cpal` for an input device or calls `getUserMedia`.
-> - **No codec seam and no Opus.** No manifest depends on an Opus crate; the
->   only mention of Opus in the tree is a line in `crcbl-audio`'s QOA module
->   saying Vorbis and Opus will sit behind a decoder seam one day.
+> - **No engine capture.** There is no `AudioCapture` anywhere; `crcbl-audio`
+>   opens output only (`AudioStream::open` takes an `AudioSource`), and nothing
+>   in the workspace asks `cpal` for an input device or calls `getUserMedia`.
+> - **No codec seam and no Opus** of the engine's own. No manifest depends on an
+>   Opus crate; the only mention of Opus in the tree is a line in
+>   `crcbl-audio`'s QOA module saying Vorbis and Opus will sit behind a decoder
+>   seam one day.
 > - **The mixer voice bus exists; ducking does not.** "Team/direct routing +
 >   PTT/VAD actions + mixer voice bus/ducking" needs the buses the audio rules
 >   in the [simulation notes](../notes/simulation.md) specify.

@@ -159,6 +159,9 @@ monetization anything.
 6. **Spectator + casting**: observer POV switching, kill review with rewind viz;
    match replays archived.
 
+The native game, milestone 1 onward, starts only after [arena](08-arena.md) has
+proven prediction and lag compensation.
+
 ## Where this stands
 
 **Milestone 0 is built and shipped.** `apps/breach` is the firing range **and**

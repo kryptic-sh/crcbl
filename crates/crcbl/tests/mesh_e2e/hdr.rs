@@ -176,11 +176,12 @@ fn the_directional_light_actually_shades_the_mesh() {
 
 /// **HDR from P1 is real**, not a format enum.
 ///
-/// `docs/plan/ROADMAP.md`'s correction asks for an `Rgba16Float` scene target
-/// and a trivial tonemap from the first lit mesh. This reads the scene target
-/// back and asserts it carries a value above 1.0 — which an `Rgba8` attachment
-/// could not have held — and that the tonemapped swapchain pixel underneath it
-/// is at the top of its range, which is the tonemap doing the one thing it does.
+/// `docs/notes/rendering.md`'s post-stack order contract asks for an
+/// `Rgba16Float` scene target and a tonemap from the start. This reads the
+/// scene target back and asserts it carries a value above 1.0 — which an
+/// `Rgba8` attachment could not have held — and that the tonemapped swapchain
+/// pixel underneath it is at the top of its range, which is the tonemap doing
+/// the one thing it does.
 #[test]
 #[ignore = "needs a real GPU; run crates/crcbl/tests/run-mesh-e2e.sh"]
 fn the_hdr_target_carries_values_an_eight_bit_target_could_not() {

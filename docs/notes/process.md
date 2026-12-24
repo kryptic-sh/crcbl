@@ -4,6 +4,92 @@ Records kept so they are not re-derived: measurements, investigations, ideas
 considered and declined, and lessons. Open work lives in
 [the backlog](../backlog/README.md).
 
+## How work proceeds
+
+Work goes in pulls: build the components, then the system on them, then ship the
+sample that proves it, which is the pull's exit criterion. What every sample
+owes is in [the samples notes](samples.md#rules-every-sample-inherits).
+
+Work is cut into slices small enough to review in one sitting. Each is verified
+in full, fast-forwarded into `main`, pushed and watched through CI before the
+next starts; the gates are `AGENTS.md`'s _Before a push_. The device suites need
+a display server or a GPU, so they are feature-gated and `#[ignore]`d, and each
+has a script that sets the environment up and fails if zero tests ran
+(`find . -name 'run-*.sh' -not -path './target/*'` lists them; no test count is
+written down, since each script prints its own). A seam gap found mid-slice is
+recorded in the crate's docs rather than worked around silently.
+
+Two runs beside the gates are not optional, because each has caught bugs a
+normal run could not:
+
+```sh
+# No Vulkan driver at all.
+VK_ICD_FILENAMES=/nonexistent.json cargo nextest run --workspace --all-features --locked
+
+# Under contention: a shared CI runner is far slower than a dev box.
+for i in $(seq 1 32); do (while :; do :; done) & done
+./crates/crcbl-shell/tests/run-x11-e2e.sh
+jobs -p | xargs -r kill
+```
+
+Lessons already paid for, each a real CI failure a green local run had reported
+as fine:
+
+- **The dev machine is the unusual one.** A long uptime hid a signed-arithmetic
+  bug in the X11 event clock, a local GPU hid a missing-ICD failure and a Linux
+  checkout hid a CRLF hash mismatch on Windows. A test that can only fail on a
+  machine unlike this one is not yet a test.
+- **A check that cannot run is not a check.** Sync validation was enabled for
+  two phases without being on, a golden gate conditional on an optional shader
+  compiler would have run nowhere, and a test-count guard matched nothing
+  because CI colours its output. Break the thing deliberately and confirm the
+  check notices.
+
+## Phase labels
+
+The build order that was deleted on 2026-12-24 named its phases and sample
+slots, and code, notes and backlog items still cite the names. This is what each
+meant. New text does not use them: it names the topic, the plan or the sample.
+
+- **MVP**: stages 1 to 8 with slices of topics 11 to 14, the first complete
+  engine; "post-MVP" work came after it, in waves, then the "FPS era".
+- **P0**: workspace, CI, test infrastructure, CLI scaffold, `crcbl-core`, the
+  HAL seam and the shell.
+- **P1**: the Vulkan backend, the render graph and golden screenshots.
+- **P2**: ECS, the server and client loop, the transport seam and replication.
+- **P3**: physics queries (colliders, BVH, ray and sweep).
+- **P4**: the first UI slice and the replay ring; **P4A** audio, **P4B**
+  sprites.
+- **P5**: the browser backend; **P5B** jobs, **P5C** the Win32 and AppKit
+  shells.
+- **P6**: physics churn (BVH insert and remove, overlaps); **P6A** the wasm
+  module host.
+- **P7**: GPU-driven rendering and the capability seam; **P7B** raster lighting,
+  **P7C** ray tracing, **P7D** to **P7H** wind, water, grass, hair and
+  tessellation.
+- **P8**: physics queries at scale and the parallel ECS; **P8B** the contact
+  solver.
+- **P9**: assets, glTF import and hot reload.
+- **P10**: the second UI slice and the debug tools.
+- **P11**: orbital physics; **P11C** the `.scn/` scene directory.
+- **P12**: the editor.
+- **P13**: UDP transport and its reliability layer.
+- **P14**: the Metal and D3D12 backends.
+- **P15**: Android.
+- **P16**: Steamworks.
+- **S1**: the breakout sample; **S1B** flappy.
+- **S2**: asteroids.
+- **S3**: horde.
+- **S4**: hud and viewer; **S4B** lantern, **S4C** quarry, **S4D** mirrors,
+  sundial and alcove, **S4E** options, **S4F** to **S4J** tide, meadow, mane,
+  tumble and relief.
+- **S5**: orbit.
+- **S6**: towers; **S6B** shard, **S6+** towers co-op.
+- **S7**: bracket.
+
+A backlog item's P1 to P3 priority, and the profiler's rungs
+([plan 60](../plan/60-profiler.md)), are other numberings.
+
 ## What the deleted 12-testing plan left behind (2026-09-24)
 
 Record, and a standing rule set: topic 12 was the test-infrastructure plan, and
@@ -498,9 +584,9 @@ Stated plainly. "Not reviewed" is the honest line.
 - **Quarry's Measured section (now in `docs/notes/samples.md`, _quarry (14):
   measured_) is likewise carried forward.** The 233-pixel figure, the cluster
   counts, the cone-rejection result: all read, none re-run.
-- **I did not read** `docs/plan/ROADMAP.md`, any of `docs/plan/*.md` outside the
-  sample directory beyond spot checks (`08-editor.md` existence, the LOD plan
-  named by `simplify.rs`, `26-prediction.md`, `24-navigation.md`,
+- **I did not read** `ROADMAP.md` (deleted since), any of `docs/plan/*.md`
+  outside the sample directory beyond spot checks (`08-editor.md` existence, the
+  LOD plan named by `simplify.rs`, `26-prediction.md`, `24-navigation.md`,
   `20-particles.md`), or the backlog (then one file) in full — it is very large
   and I read only the passages my greps landed in. So an entry here may
   duplicate one already in the backlog; the bracket transport entry is the one I
@@ -827,9 +913,9 @@ either real window creation or e2e suites whose point is a real window.
 
 ### Two audits' worth of doc drift is fixed; the mechanism that produced it is not
 
-The 2026-08-15 sweep corrected `docs/plan/ROADMAP.md` and most of the numbered
-stage docs, and the pattern behind the drift was uniform: a doc says work is
-missing, the work lands, and nothing connects the two. Three modules
+The 2026-08-15 sweep corrected `ROADMAP.md` (deleted since) and most of the
+numbered stage docs, and the pattern behind the drift was uniform: a doc says
+work is missing, the work lands, and nothing connects the two. Three modules
 (`crcbl_render::counters`, `crcbl_render::cull_stats`,
 `crcbl_shaders::declaration_order`) already quote the sentence they close, in
 their own headers — which is what made them findable — and that convention is

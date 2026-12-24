@@ -178,9 +178,9 @@ pub struct Gpu {
     ///
     /// The viewer has no HUD and is not getting one — what it draws on top of
     /// the user's document is asked for and off by default. It has a UI pass
-    /// because `docs/plan/sample/00-samples-overview.md` rule 4 applies to it
-    /// too, and while this application owned its loop it could not honour that
-    /// at all: `--debug-overlay` parsed and reached nothing. See [`crate::app`].
+    /// because `docs/notes/samples.md` rule 4 applies to it too, and while this
+    /// application owned its loop it could not honour that at all:
+    /// `--debug-overlay` parsed and reached nothing. See [`crate::app`].
     ui: UiRenderer,
     atlas: FontAtlas,
     draw_list: DrawList,

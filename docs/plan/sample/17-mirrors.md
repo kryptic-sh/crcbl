@@ -81,8 +81,8 @@ technique — and a comparison demo with one technique in it is `apps/lantern`
 with extra steps.
 
 **The ladder was topic 47's, not
-[18-render-features.md](../18-render-features.md)'s** (corrected 2026-09-06;
-`ROADMAP.md` said 18 and 18 is the index). Topic 47 was deleted on 2026-09-24
+[18-render-features.md](../18-render-features.md)'s** (corrected 2026-09-06; the
+old build order said 18 and 18 is the index). Topic 47 was deleted on 2026-09-24
 with the Hi-Z march built: its rules are in
 [rendering notes](../../notes/rendering.md) and
 [the unbuilt rungs](../../backlog/rendering-reflection-rungs.md) are in the

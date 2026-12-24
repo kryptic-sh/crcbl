@@ -847,9 +847,9 @@ impl From<GpuOptions> for GpuContextDesc<'_> {
 /// preferred geometry path. Binding only limits negotiated capabilities and
 /// does not select a binding implementation in the forward renderer.
 ///
-/// `docs/plan/sample/00-samples-overview.md` rule 12's "every sample accepts a
-/// flag forcing a lesser path" is what asks for this, and the flags themselves
-/// are [`crate::args::geometry_from_name`] and [`crate::args::binding_from_name`].
+/// `docs/notes/samples.md` rule 12's "a flag forces a lesser one" is what asks
+/// for this, and the flags themselves are [`crate::args::geometry_from_name`]
+/// and [`crate::args::binding_from_name`].
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct ForcedPaths {
     /// The exact geometry path, or `None` for the device performance preference.

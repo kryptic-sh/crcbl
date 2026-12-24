@@ -415,8 +415,7 @@ scn = ["dep:crcbl-scene"]
 # its map is ground, mounds and steps built out of `primitives`, with the
 # colliders beside them — and it is why this is a feature rather than a fourth
 # workspace path in a sample's manifest: rule 1 of
-# `docs/plan/sample/00-samples-overview.md` is that a sample names the engine
-# and nothing else.
+# `docs/notes/samples.md` is that a sample names the engine and nothing else.
 #
 # It reaches `crcbl-greybox` with that crate's default features off — the
 # workspace entry is where that is set — so the `.crpix` sprites and the sheet
@@ -429,8 +428,7 @@ greybox = ["dep:crcbl-greybox"]
 # the `greybox` feature's terms: a game with no effects links no pool for them.
 # `apps/sparks` is the sample that turns it on, and it turns `greybox` on too —
 # the scene the effects play in is blockout primitives, which is rule 1 of
-# `docs/plan/sample/00-samples-overview.md` again: a sample names the engine
-# and nothing else.
+# `docs/notes/samples.md` again: a sample names the engine and nothing else.
 vfx = ["dep:crcbl-vfx"]
 
 # `crcbl::inventory` — `crcbl-inventory`, the grid-inventory kit. **Off by
@@ -438,8 +436,8 @@ vfx = ["dep:crcbl-vfx"]
 # links no container model. Nothing turns it on yet; `apps/shard` is the sample
 # that will, when its loot loop lands, and this is a feature rather than a
 # fourth workspace path in that manifest for the same reason the three above
-# are: rule 1 of `docs/plan/sample/00-samples-overview.md` is that a sample
-# names the engine and nothing else.
+# are: rule 1 of `docs/notes/samples.md` is that a sample names the engine and
+# nothing else.
 inventory = ["dep:crcbl-inventory"]
 
 # `crcbl::steam` — `crcbl-steam`, Steamworks. **Off by default**, on the
@@ -447,8 +445,7 @@ inventory = ["dep:crcbl-inventory"]
 # it. `apps/sandbox`'s own `steam` feature is the sample that turns it on, and
 # this is a feature rather than a second workspace path in that manifest for
 # the reason the four above are: rule 1 of
-# `docs/plan/sample/00-samples-overview.md` is that a sample names the engine
-# and nothing else.
+# `docs/notes/samples.md` is that a sample names the engine and nothing else.
 steam = ["dep:crcbl-steam"]
 
 # THERE IS NO `webgpu` FEATURE ANY MORE, AND ITS ABSENCE IS THE POINT.

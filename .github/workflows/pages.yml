@@ -2,15 +2,15 @@ name: Pages
 
 # The demo site: https://crcbl.kryptic.sh/
 #
-# `docs/plan/ROADMAP.md`'s "Demo site (GitHub Pages)" section asks for two
-# things, and they are split into two jobs here rather than one:
+# `docs/notes/browser.md`'s "The demo site" section asks for two things, and
+# they are split into two jobs here rather than one:
 #
-#   * "Broken wasm build = broken CI = blocked merge — the browser target can't
-#     rot." That is `build`, and it runs on **pull requests too**. A PR that
-#     breaks the shim, the export contract or the wasm build fails here before
-#     anything reaches main.
-#   * "on main push, build all wasm-ready samples, assemble static site, deploy".
-#     That is `deploy`, which runs only on a push to main.
+#   * A broken wasm build blocks the merge, so the browser target can't rot. That
+#     is `build`, and it runs on **pull requests too**. A PR that breaks the
+#     shim, the export contract or the wasm build fails here before anything
+#     reaches main.
+#   * A push to main builds every sample, assembles the static site and deploys
+#     it. That is `deploy`, which runs only on a push to main.
 #
 # PERMISSIONS. The workflow default is `contents: read`, the same as `ci.yml`.
 # `pages: write` and `id-token: write` are granted to the **deploy job only** —

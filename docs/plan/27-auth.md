@@ -247,8 +247,9 @@ right and cheap to keep on paper, and because the token layer in topic 23 is
 already the seam it would arrive through.
 
 **What would change it:** a decision to host anything. That decision was taken
-deliberately in the other direction — see the samples overview — and reversing
-it is a product call rather than a technical one.
+deliberately in the other direction — see the LAN rule in
+[the simulation notes](../notes/simulation.md) — and reversing it is a product
+call rather than a technical one.
 
 ### The honest note
 

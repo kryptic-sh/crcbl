@@ -178,10 +178,10 @@
 //!
 //! # Stability
 //!
-//! This seam is **provisional**, not frozen. Per `docs/plan/ROADMAP.md` it
-//! freezes at **P5 exit**, when two backends (`crcbl-vk` and `crcbl-webgpu`) have
-//! implemented it — not at P0, and not at P1. Changes before then are expected
-//! and cheap; changes after need justification.
+//! The seam was **provisional** until two backends (`crcbl-vk` and
+//! `crcbl-webgpu`) had implemented it, and `docs/notes/backends.md` records it
+//! as frozen from that point: a change to it needs justification, though nothing
+//! in this project is locked before 1.0.
 //!
 //! # Example
 //!

@@ -18,8 +18,8 @@
 //! So the shape here is different on purpose: continuous forward motion instead
 //! of a fixed field, procedural spawning instead of a static grid, one button
 //! instead of two axes, instant loss instead of three lives. Any place the
-//! engine resists that is a **finding**, recorded in `docs/plan/ROADMAP.md`
-//! rather than worked around here. The rules the sample settled are in
+//! engine resists that is a **finding**, recorded in `docs/backlog/` rather
+//! than worked around here. The rules the sample settled are in
 //! `docs/notes/samples.md`.
 //!
 //! # Two front ends, one loop

@@ -559,20 +559,19 @@ The rules, each with its _why_:
   nothing in a direction, focus stays put or wraps under `nav-wrap`.
 - **One debug panel, assembled from modules, that every sample switches on** — a
   standing requirement (sample rule 4 in
-  `docs/plan/sample/00-samples-overview.md`), not a feature a sample opts into.
-  What its perf rows measure is the 40-profiling section's; here they are
-  ordinary `DebugModule`/`DebugSection` rows. **Frame timing is unconditional**:
-  every sample has a frame, so the first module has no precondition. **Every
-  other module is contributed by the system it reports on**, and appears because
-  that system is present: `crcbl-render`'s `FrameTimings` and `FrameCounters`
-  are the precedent. The netgraph, which needs a session's host and client
-  halves both, lives where they meet, in the umbrella's `crcbl::lan`
-  (2026-10-04), so neither `crcbl-client` nor `crcbl-server` depends on
-  `crcbl-ui`. Breakout and flappy, both on `InMemoryTransport`, are the check
-  that the composition is real — a panel that cannot render without a network
-  module is broken. **Switching it on is one thing**; a sample needing more is a
-  finding about the panel, the failure being a per-sample surface written once
-  per game.
+  [the samples notes](samples.md#rules-every-sample-inherits)), not a feature a
+  sample opts into. What its perf rows measure is the 40-profiling section's;
+  here they are ordinary `DebugModule`/`DebugSection` rows. **Frame timing is
+  unconditional**: every sample has a frame, so the first module has no
+  precondition. **Every other module is contributed by the system it reports
+  on**, and appears because that system is present: `crcbl-render`'s
+  `FrameTimings` and `FrameCounters` are the precedent. The netgraph, which
+  needs a session's host and client halves both, lives where they meet, in the
+  umbrella's `crcbl::lan` (2026-10-04), so neither `crcbl-client` nor
+  `crcbl-server` depends on `crcbl-ui`. A panel that cannot render without a
+  network module is broken (rule 4 names the samples that check it). **Switching
+  it on is one thing**; a sample needing more is a finding about the panel, the
+  failure being a per-sample surface written once per game.
 - **The inspector is generic; systems describe themselves.** Selecting an entity
   has each system that owns it show its data — as data, not as a debug-UI
   callback, so `crcbl-ecs` names no UI (decided 2026-10-03):
@@ -1240,8 +1239,8 @@ made the same choice (`data::ACTION_COPY`) and would need the same change.
 
 ### The phys bench's default is a debug-build size, and its guard is quadratic
 
-`--bodies` defaults to 2000, far below the scale `docs/plan/ROADMAP.md` talks
-about, because the run's correctness guard is an `O(bodies²)` scan and the
+`--bodies` defaults to 2000, far below the ten thousand bodies the scale work
+aims at, because the run's correctness guard is an `O(bodies²)` scan and the
 default has to finish in a couple of seconds in a checked build. At
 `--bodies 10000` that scan is ~100M predicate calls. Anyone sweeping upward
 should use `--release`.
@@ -1517,10 +1516,10 @@ starts:
   case where a within-arm spread was wider than the between-arm difference being
   claimed, which is the same failure in miniature.
 - **CI publishes benchmark numbers and does not gate on them.** A shared runner
-  is far slower and noisier than a dev box — the roadmap says so already — so CI
-  proves the benchmark _runs_ and stores the output as an artifact; comparison
-  happens against a baseline from a known machine. A perf gate that fails for
-  reasons unrelated to the commit is a gate people learn to ignore.
+  is far slower and noisier than a dev box, so CI proves the benchmark _runs_
+  and stores the output as an artifact; comparison happens against a baseline
+  from a known machine. A perf gate that fails for reasons unrelated to the
+  commit is a gate people learn to ignore.
 - **A benchmark's output carries its environment or it is not comparable**:
   adapter, driver, backend, the three capability selectors, build profile,
   commit. A comparison against a baseline from different hardware should be

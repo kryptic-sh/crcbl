@@ -72,8 +72,9 @@
 // rendered frame as blank. That is a harness that fails a working engine, which
 // is worse than no harness — so group A runs that known-colour clear first, in
 // this same browser with these same flags, and refuses to interpret group D
-// unless the control comes back with the colour it drew. `docs/plan/ROADMAP.md`
-// puts it as "verify the checker, not just the code".
+// unless the control comes back with the colour it drew.
+// `docs/notes/process.md` puts it as "break the thing deliberately and confirm
+// the check notices".
 //
 // That control has since earned its keep. On Chromium 151 it went red under
 // every adapter mode, and what it had caught was not a readback quirk: the

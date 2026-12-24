@@ -5,9 +5,9 @@
 //! has is the three knobs milestone 1 asks to be legible — which scene, which
 //! medium and which camera — each a row `ENTER` moves on, and a reset.
 //!
-//! `docs/plan/sample/00-samples-overview.md` rule 4 is why there is a panel at
-//! all; the debug overlay's `water` section carries the same readings for a run
-//! nobody has paused.
+//! `docs/notes/samples.md` rule 4 is why there is a panel at all; the debug
+//! overlay's `water` section carries the same readings for a run nobody has
+//! paused.
 
 use crcbl::engine::FIRST_GAME_ID;
 use crcbl::ui::menu::{Menu, MenuItem, MenuSet};

@@ -38,13 +38,12 @@
 //!
 //! # It simulates nothing, and that is the charter exception
 //!
-//! `docs/plan/sample/00-samples-overview.md` rule 2 makes every sample
-//! client/server authoritative. `docs/notes/samples.md` records this
-//! sample as the one sanctioned exception: rule 2 exists so a *game*'s state
-//! lives on the server, and there is no state here — the file is on disk, the
-//! camera is the user's, and nothing else changes. So [`Viewer::tick`] is empty
-//! and there is no `GameModule` below, and their absence is the exception rather
-//! than an oversight.
+//! `docs/notes/samples.md` rule 2 makes every sample client/server
+//! authoritative, and the same note records this sample as the one sanctioned
+//! exception: rule 2 exists so a *game*'s state lives on the server, and there
+//! is no state here — the file is on disk, the camera is the user's, and nothing
+//! else changes. So [`Viewer::tick`] is empty and there is no `GameModule`
+//! below, and their absence is the exception rather than an oversight.
 
 use std::path::{Path, PathBuf};
 use std::rc::Rc;

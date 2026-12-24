@@ -4,6 +4,24 @@ Records kept so they are not re-derived: measurements, investigations, ideas
 considered and declined, and lessons. Open work lives in
 [the backlog](../backlog/README.md).
 
+## The demo site
+
+The site at `crcbl.kryptic.sh` is the engine's public face and its continuous
+cross-backend regression test: every wasm sample is a demo on it from the moment
+it exists, and hud, lantern and the other fixtures are there beside the games.
+`.github/workflows/pages.yml` builds it on every pull request, so a broken wasm
+build blocks a merge, and deploys it on a push to `main` that changes more than
+Markdown. How a demo is added is `web/README.md`'s _Adding a demo_.
+
+- **A subdomain, not a path under the organisation's site**, deliberately:
+  `www.kryptic.sh` is prose built from one template by a Python script, while
+  this is build output (`cargo build` for `wasm32`, committed shader artifacts,
+  a headless-Chromium gate). Folding it in would put that toolchain into the
+  website's CI and make every demo change wait on a second repository's deploy.
+  `www.kryptic.sh/crcbl/` stays the project's landing page and links here.
+- **`web/CNAME` carries the domain into the artifact, and the deploy fails
+  without it**: a missing `CNAME` would silently revert the custom domain.
+
 ## What the atmosphere shipped without (2026-09-05)
 
 What is left is in [atmosphere gaps](../backlog/rendering-atmosphere-gaps.md).

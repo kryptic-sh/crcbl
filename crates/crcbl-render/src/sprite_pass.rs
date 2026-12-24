@@ -20,7 +20,7 @@
 //!
 //! # Why this exists
 //!
-//! `docs/plan/ROADMAP.md`'s S1B finding 1: **`ForwardRenderer` draws exactly one
+//! The second game's first finding: **`ForwardRenderer` drew exactly one
 //! instance**, so both samples put their world through [`crate::ui_pass`] — a
 //! path that takes screen pixels, merges every quad into one vertex buffer and
 //! re-triangulates all of it on the CPU every frame. Breakout did it for forty

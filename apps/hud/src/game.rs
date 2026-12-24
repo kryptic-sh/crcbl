@@ -9,14 +9,14 @@
 //!
 //! # Why a pure UI demo runs a server at all
 //!
-//! `docs/plan/sample/00-samples-overview.md` rule 2 — restated by this sample's
-//! own doc as "still runs the standard client/server shape; the ticker is a
-//! server system" — is that **no sample gets a simple mode that bypasses the
-//! architecture**, because the architecture is what is being proven. A HUD demo
-//! is the strongest case for an exemption and therefore the best place to
-//! refuse one: the numbers the page draws are produced on the authoritative
-//! side, on the fixed timestep, by a [`GameModule`] the server owns, exactly
-//! like breakout's bricks and flappy's pipes.
+//! `docs/notes/samples.md` rule 2 — restated by this sample's own doc as "still
+//! runs the standard client/server shape; the ticker is a server system" — is
+//! that **no sample gets a simple mode that bypasses the architecture**,
+//! because the architecture is what is being proven. A HUD demo is the
+//! strongest case for an exemption and therefore the best place to refuse one:
+//! the numbers the page draws are produced on the authoritative side, on the
+//! fixed timestep, by a [`GameModule`] the server owns, exactly like breakout's
+//! bricks and flappy's pipes.
 //!
 //! What it is *not* is a game. There is no player, no input and no ECS
 //! component: the module owns a `Ticker` and advances it, which is the

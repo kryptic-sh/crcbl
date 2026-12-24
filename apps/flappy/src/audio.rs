@@ -193,9 +193,8 @@ impl Audio {
 /// **This is what [`Audio::plays`] was for.** It has been counted since the
 /// counter landed and nothing read it outside this file's tests — a monotonic
 /// record of every cue emitted, which is the only thing that can answer "the
-/// death cue did not play" after the voice has been reaped. `ROADMAP.md`'s
-/// standing requirement 1 names it by name as flappy's contribution to the
-/// modular panel.
+/// death cue did not play" after the voice has been reaped. It is flappy's
+/// contribution to the modular panel (`docs/notes/samples.md`, sample rule 4).
 ///
 /// [`Audio::voices`] sits beside it because the two disagree in the case that
 /// matters: a cue that was emitted and is already silent reads as one play and

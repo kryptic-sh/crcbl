@@ -16,12 +16,11 @@
 //!
 //! # It is a real client/server sample
 //!
-//! `docs/plan/sample/00-samples-overview.md` rule 2 has no exemption for a
-//! physics demo: the flight is a [`crcbl::ecs::GameModule`] the authoritative
-//! server owns, stepped on the fixed timestep, with a client on the other end
-//! of an `InMemoryTransport`. Timewarp is a control the client sends like any
-//! other, which is what makes it a server command rather than a rendering
-//! trick.
+//! `docs/notes/samples.md` rule 2 has no exemption for a physics demo: the
+//! flight is a [`crcbl::ecs::GameModule`] the authoritative server owns,
+//! stepped on the fixed timestep, with a client on the other end of an
+//! `InMemoryTransport`. Timewarp is a control the client sends like any other,
+//! which is what makes it a server command rather than a rendering trick.
 //!
 //! # It flies itself until you take the controls
 //!

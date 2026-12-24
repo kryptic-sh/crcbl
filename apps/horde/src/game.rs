@@ -834,12 +834,12 @@ const SPAWN_BURST_CAP: u32 = 64;
 ///
 /// **1500, not the plan's 10,000, and that is a decision rather than an
 /// oversight.** The plan's exit criterion was 10k at 60 fps and 60 Hz. Both
-/// phases the roadmap put that behind have since moved: P7's GPU-driven half
-/// landed, and `crcbl-jobs` ships — this file's own `steer_enemies` runs on its
-/// pool. What has not happened is the sub-slice that raises this number and
-/// measures where it breaks, so the ceiling stays where it was last measured
-/// rather than where the plan wants it. `--max-enemies` is here so raising it
-/// needs no rebuild.
+/// things it was put behind have since moved: the GPU-driven renderer landed,
+/// and `crcbl-jobs` ships — this file's own `steer_enemies` runs on its pool.
+/// What has not happened is the sub-slice that raises this number and measures
+/// where it breaks, so the ceiling stays where it was last measured rather than
+/// where the plan wants it. `--max-enemies` is here so raising it needs no
+/// rebuild.
 pub const DEFAULT_MAX_ENEMIES: usize = 1_500;
 
 /// The gap between spawns after `elapsed` seconds of a run.

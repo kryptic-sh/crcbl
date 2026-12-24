@@ -743,9 +743,9 @@ export async function evaluate(page, expression) {
 /**
  * Polls `probe` until it returns something truthy, or the deadline passes.
  *
- * `docs/plan/ROADMAP.md`: "Poll for the condition, never sleep." The interval is
- * one frame at 60 Hz, so a condition that becomes true on a rAF tick is seen on
- * the next one.
+ * `docs/notes/process.md`: "poll for the condition with deadline, never fixed
+ * sleeps". The interval is one frame at 60 Hz, so a condition that becomes true
+ * on a rAF tick is seen on the next one.
  *
  * `timeout` has no default here on purpose: the two gates that poll take theirs
  * from their own `--timeout`, and a default in this file would be a third

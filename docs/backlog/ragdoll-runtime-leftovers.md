@@ -13,6 +13,8 @@ For EW's corpses, the owner's highest EW priority.
   the server's joint velocity would need the snapshot to carry it. Not asked; EW
   has no networked detail clients yet. Above about 45 Hz a stiffer tether does
   worse even with current targets, cause unchecked.
+- **No hitbox handoff** (plan 35's delivery step 2): nothing turns the server's
+  ragdoll into hitboxes.
 - **The awake cap settles the longest-awake ragdolls**, not plan 35's canned
   pose for excess deaths; no canned pose exists.
 - **`Ragdoll::rise_point`'s reach ray** is one line at hip height: it misses a

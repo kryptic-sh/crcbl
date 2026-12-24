@@ -4,9 +4,9 @@
 
 `crcbl-hal` has `Features::RAY_QUERY` and `ACCELERATION_STRUCTURE` and nothing
 else: no structure resource, no build or refit verb, no `Capability::RayQuery`,
-no BLAS bake or TLAS refit, no ray-tracing shader. `docs/plan/ROADMAP.md` marks
-P7C paused. Whether it is worth building next is open: with `crcbl-dx12` and
-`crcbl-mtl` deferred it would reach Vulkan hardware only.
+no BLAS bake or TLAS refit, no ray-tracing shader. P7C is paused. Whether it is
+worth building next is open: with `crcbl-dx12` and `crcbl-mtl` deferred it would
+reach Vulkan hardware only.
 
 **The seam, as outlined 2026-09-06** (what `VK_KHR_ray_query`, DXR 1.1 and
 Metal's `intersection_query` share): a two-level acceleration-structure resource

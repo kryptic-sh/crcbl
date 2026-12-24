@@ -131,10 +131,9 @@ pub struct Summary {
     /// **Which of the three selectors the frames were drawn through**, and
     /// whether the run forced any of them.
     ///
-    /// `docs/plan/sample/00-samples-overview.md` rule 12: the selected paths
-    /// appear in the debug panel *and* in the headless summary line. This is the
-    /// second of those — the panel is a windowed run's answer, and a CI job has
-    /// no window.
+    /// `docs/notes/samples.md` rule 12: the selected paths appear in the debug
+    /// panel *and* in the headless summary line. This is the second of those —
+    /// the panel is a windowed run's answer, and a CI job has no window.
     pub paths: Paths,
     /// Which camera the run ended on.
     pub camera: CameraMode,
@@ -1064,9 +1063,8 @@ mod tests {
     ///
     /// Three zeroes are a claim — "every cluster was tested and every one of
     /// them survived nothing" — about a frame that has no per-cluster cull at
-    /// all. `docs/plan/sample/00-samples-overview.md` rule 12 is what this row
-    /// answers, and answering it with a fabricated number is worse than not
-    /// answering it.
+    /// all. `docs/notes/samples.md` rule 12 is what this row answers, and
+    /// answering it with a fabricated number is worse than not answering it.
     #[test]
     fn the_cull_row_says_there_is_no_cluster_stage_rather_than_printing_zeroes() {
         let row = cull_row(Some(CullStats {

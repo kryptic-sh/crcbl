@@ -63,14 +63,23 @@ allowed() {
         crates/crcbl-vk/tests/vk_e2e/mesh_shader.rs) return 0 ;;
       esac
       ;;
-    # The org rules' names for a plan index and a plan file, cited inside the
-    # `org-rules` block of `AGENTS.md`. This repository has neither under those
-    # names: `docs/plan/00-overview.md` lists its plans.
-    'docs/plan/00-index.md' | 'docs/plan/NN-kebab-name.md') return 0 ;;
-    # The same block's names for a plan list and two docs this repository does
-    # not have. The change that adds one of them takes it off this line, or a
-    # wrong citation of it passes.
-    'docs/plan/README.md' | 'docs/README.md' | 'docs/declined.md') return 0 ;;
+    # Shader comments that still name the deleted build order, until the next
+    # artifact rebuild: `docs/backlog/stale-source-comments.md` reports them.
+    'docs/plan/ROADMAP.md')
+      case "$2" in
+        crates/crcbl-shaders/shaders/sprite.slang) return 0 ;;
+        crates/crcbl-shaders/shaders/tonemap.slang) return 0 ;;
+      esac
+      ;;
+    # Names the `org-rules` block of `AGENTS.md` uses for files this repository
+    # does not have: the old-layout plan index, the pattern for a plan file,
+    # and two docs. The change that adds one of the docs takes it off here.
+    'docs/plan/00-index.md' | 'docs/plan/NN-kebab-name.md' | \
+      'docs/README.md' | 'docs/declined.md')
+      case "$2" in
+        AGENTS.md) return 0 ;;
+      esac
+      ;;
   esac
   return 1
 }

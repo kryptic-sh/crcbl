@@ -884,10 +884,11 @@ pub enum BenchScenario {
     Jobs,
     /// `crcbl_phys`'s broadphase — build, refit and overlap — on one thread.
     ///
-    /// The second one because `docs/plan/ROADMAP.md`'s P8 proposes adopting
-    /// that broadphase onto `crcbl-jobs`, and nothing has ever timed it. See
-    /// `crate::bench::phys` for what the fixture is and why density is a
-    /// parameter of it rather than a detail.
+    /// The second one because adopting that broadphase onto `crcbl-jobs` was
+    /// proposed before anything had timed it
+    /// (`docs/backlog/phys-world-plan-gaps.md`). See `crate::bench::phys` for
+    /// what the fixture is and why density is a parameter of it rather than a
+    /// detail.
     Phys,
     /// One `crcbl_ecs` schedule of systems with mixed access declarations,
     /// ticked over a fixed world.

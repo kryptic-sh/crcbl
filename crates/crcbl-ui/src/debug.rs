@@ -1,8 +1,7 @@
 //! The modular debug overlay: one panel, assembled from sections that the
 //! systems being reported on contribute.
 //!
-//! `docs/plan/ROADMAP.md`'s standing requirement 1 and
-//! `docs/plan/sample/00-samples-overview.md` rule 4 both say the same thing:
+//! `docs/notes/samples.md`'s sample rule 4 says it:
 //! **one** panel that every sample switches on, where frame timing and FPS are
 //! always present and every other module appears because the system it reports
 //! on is present, not because the sample asked for it. That is what this module

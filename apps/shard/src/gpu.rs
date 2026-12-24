@@ -11,11 +11,11 @@
 //!
 //! # Rule 12, as a value rather than a log line
 //!
-//! `docs/plan/sample/00-samples-overview.md` rule 12 asks every sample to say
-//! which of topic 39's selectors its frames took, in the
-//! debug panel **and** in the summary. [`Paths`] is that answer read once off
-//! [`DeviceCaps`], so the panel, the `[HUD]` heartbeat and the summary line all
-//! print the same words rather than three readings that could disagree.
+//! `docs/notes/samples.md` rule 12 asks every sample to say which of topic 39's
+//! selectors its frames took, in the debug panel **and** in the summary.
+//! [`Paths`] is that answer read once off [`DeviceCaps`], so the panel, the
+//! `[HUD]` heartbeat and the summary line all print the same words rather than
+//! three readings that could disagree.
 //!
 //! **This sample is where that matters most, and `docs/plan/sample/15-shard.md`
 //! says so**: it is the one where the fallback paths carry real content. A wasm

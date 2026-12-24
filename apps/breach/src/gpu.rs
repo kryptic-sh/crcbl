@@ -12,15 +12,15 @@
 //!
 //! # Rule 12, as a value rather than a log line
 //!
-//! `docs/plan/sample/00-samples-overview.md` rule 12 asks every sample to say
-//! which of topic 39's selectors its frames took, in the
-//! debug panel **and** in the summary. [`Paths`] is that answer read once off
-//! [`DeviceCaps`], so the panel, the `[HUD]` heartbeat and the summary line all
-//! print the same three words rather than three readings that could disagree.
-//! `apps/lantern` and `apps/quarry` carry richer versions of the same type;
-//! this one has no `Forced` beside it because slice 1 ships no flag to hold a
-//! path down — `docs/backlog/breach-milestone-0-gaps.md` carries what rule 12
-//! is still owed here.
+//! `docs/notes/samples.md` rule 12 asks every sample to say which of topic 39's
+//! selectors its frames took, in the debug panel **and** in the summary.
+//! [`Paths`] is that answer read once off [`DeviceCaps`], so the panel, the
+//! `[HUD]` heartbeat and the summary line all print the same three words rather
+//! than three readings that could disagree. `apps/lantern` and `apps/quarry`
+//! carry richer versions of the same type; this one has no `Forced` beside it
+//! because slice 1 ships no flag to hold a path down —
+//! `docs/backlog/breach-milestone-0-gaps.md` carries what rule 12 is still owed
+//! here.
 //!
 //! **The browser is the reason it is on the heartbeat.** A wasm build has no
 //! ray query, no mesh stage and no bindless, so `IndirectPerBatch`,

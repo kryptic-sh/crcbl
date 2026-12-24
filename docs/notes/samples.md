@@ -4,6 +4,149 @@ Records kept so they are not re-derived: measurements, investigations, ideas
 considered and declined, and lessons. Open work lives in
 [the backlog](../backlog/README.md).
 
+## What samples are for
+
+Small, complete, playable projects built on the engine, each the proof artifact
+for the engine work it depends on: a topic is not done when its sandbox demo
+runs, but when the sample that depends on it ships. They live in `apps/` beside
+apps that are not samples (`bare`, `sandbox`, `render-harness`,
+`crcbl-sample-test`, `editor`), are kept building in CI, and are kept small: one
+that grows past its charter gets its scope cut, not the engine bent around it.
+Each plan, and the status of each, is in
+[the sample plans' list](../plan/sample/README.md).
+
+Many small samples rather than one big one: a big game exercises systems
+together and hides which one is weak, where a small sample isolates it; each
+doubles as documentation that compiles; and the ladder gives every stage a
+playable milestone. Some are acceptance fixtures rather than games. Lantern owns
+lighting and quarry geometry, proving that every path renders before a game
+depends on it. Mirrors, sundial and alcove ask a different question, which of
+several algorithms for one effect is better and at what cost, so each needs two
+techniques resolved from the same frame, a split screen and a per-technique
+timer. Options closes the settings round trip, and bracket is matchmaking with
+no game, the only way to evaluate a matchmaker without a playerbase. Tide,
+meadow and mane each prove an engine system, the agreement between the readers
+of one field (the renderer drawing a wave, a gust or a strand, and the physics
+or animation that moves with it), and each is a gallery, because its scenes
+share the system under test.
+
+A sample starts only when all its engine dependencies exist.
+
+## Rules every sample inherits
+
+Code and plans cite these as "sample rule N". They are properties a sample is
+expected to have, so one that lacks one is incomplete rather than pending.
+
+1. **Engine API only.** A sample never links `crcbl-vk` or `crcbl-webgpu`
+   directly and never reaches around the facade. A sample needing a backdoor is
+   an engine API gap, filed and fixed in the engine.
+2. **Server-authoritative always.** Even breakout runs client and server over
+   the in-memory transport. No sample gets a "simple mode" that bypasses the
+   architecture, which is what is being proven. Exemptions are argued in the
+   sample's own doc or record.
+3. **Scenes from files.** A sample with a scene loads a `.scn/` directory and
+   maintains it in the editor; a hand-edited scene file after that is a smell.
+4. **Debug overlay on by default in dev builds, and switching it on is one
+   thing.** One modular panel (`crcbl-ui`'s `debug` module), not a HUD each
+   sample writes: frame timing and FPS always, network stats because the sample
+   has a connection, and each further system contributing its own module rather
+   than the panel knowing about it. `HostedGame::debug_sections` is the hook a
+   sample adds its own through. Breakout and flappy are the check that this is
+   real: both run over `InMemoryTransport`, so neither has a network module, and
+   each sample's `the_overlay_is_composed_of_exactly_the_modules_*_has` asserts
+   its exact section list. A sample that cannot turn the panel on is a finding
+   about the panel.
+5. **CI-built, clippy-clean, the same bar as engine crates**, with input-script
+   determinism runs where feasible.
+6. **Scope charters are hard caps.** Each sample doc lists non-goals; an idea
+   beyond them goes to the flagship (towers) or dies.
+7. **A browser demo for every game sample**, part of its exit criteria; a sample
+   that breaks the wasm build breaks CI. The viewer's exemption was taken and
+   then given back. The two later flagships, breach and shard, are built as a
+   reduced single-player web slice first, because the browser runs the fallback
+   paths (rasterised lighting, `IndirectPerBatch`, `ArrayPages`) and a fallback
+   proven after the fact is one nobody proved; the native milestone layers on
+   top as a capability upgrade. breach's competitive game is native only, a
+   scope decision its own doc argues: anti-cheat, raw mouse input and an
+   unreliable channel are things a browser cannot honestly provide. No other
+   sample gets that without the same kind of argument.
+8. **Sound through `crcbl-audio`, spatial by default.** Positional game events
+   use the cue grammar; samples are how players and we learn it. No sample ships
+   silent.
+9. **All collision and motion through `crcbl-phys`.** No game-code collision
+   math, even for breakout's ball. Physics is built interleaved with the
+   samples, demand-driven: each sample doc names the slice it drives, and a
+   physics feature no sample demands is built too early.
+10. **Game logic through the module API.** Gameplay code implements
+    `GameModule`, statically bound while the wasm host is deferred
+    ([plan 16](../plan/16-wasm-modules.md)). Engine-internal systems stay
+    native; sample code is module code.
+11. **Pixel art through the sprite system, for every sample that should have
+    any**: `.crpix` text under the sample's `assets/`, baked by its `build.rs`
+    to PNG and sidecar and drawn through `SpriteRenderer` with
+    `SampleMode::Pixel`. Nothing baked is committed, so the text a reviewer
+    reads is the picture that loads ([the format](../specs/crcbl/pix.md)).
+    "Untextured quads for now" is not an answer: breakout and flappy both gave
+    it, and unwinding it twice cost a phase. The exemption is narrow, a sample
+    whose subject is not pictures (hud is a widget gallery, viewer opens any
+    glTF, sparks is a particle workbench), and it says so and why in its own
+    doc.
+12. **Every sample runs on every path the device offers, and says which it
+    took.** `GeometryPath`, `BindingModel` and `LightingPath`
+    ([backends notes](backends.md)) degrade downward from device capability. The
+    selected paths appear in the debug panel and the headless summary line, a
+    flag forces a lesser one, and CI runs at least the runner's path plus one
+    below. The browser has no ray tracing, mesh shaders or bindless, so the
+    lesser paths are what every browser visitor and every Apple machine runs.
+13. **Between them, the samples cover every engine feature.** When a topic
+    lands, an existing sample adopts it, named in that sample's doc, or the
+    topic says which new sample proves it. A topic that can name neither is not
+    ready to be built.
+
+Multiplayer is LAN, and every web build is single player without exception: a
+decision, recorded with its reasons and the deferred WebRTC route under _What
+the deleted 23-netcode plan left behind_ in
+[the simulation notes](simulation.md).
+
+## What the games are asked to find
+
+Every sample after breakout carried the exit criterion of _a findings note
+listing every place the engine's API resisted a game that was not the last one,
+even if the list is empty, because empty is itself the result_. The lists of the
+second, third and fourth games were none of them empty, and each asked a
+different question: whether a seam had been designed or merely fitted to
+breakout, whether the gaps already found were being closed, and what a
+duplication left open costs by the next game. That method is what is worth
+keeping; a finding is closed in the tree or becomes a backlog item. The seams
+themselves (the action map, the render graph, the shell, the polled browser
+start-up, `crcbl-store`'s atomic write, the cue grammar, the sprite pass, the
+layer stack and the menu) took the fourth game unchanged: every gap was in the
+convenience layer or in something never built.
+
+The same holds between samples, as a standing sweep: when two carry the same
+machinery it belongs behind an engine seam, and when they carry the same
+_content_ it does not. A copy in every sample is a bug that can be present in
+only some of them: a hand-copied capability list once left `apps/hud` opening a
+device without present feedback, which four other samples had a test against
+([what is left](../backlog/samples-soak-and-harness-gaps.md)).
+
+## What each retired plan's sample proves
+
+| Sample         | Proves                                                                                                               |
+| -------------- | -------------------------------------------------------------------------------------------------------------------- |
+| breakout (01)  | 2D path, minimal ECS, in-memory server loop, game UI, swept-sphere CCD, panning audio                                |
+| asteroids (02) | Entity churn, generational ids, broadphase churn, segment CCD, first forces                                          |
+| horde (03)     | The GPU-driven renderer at scale, the flat-CPU-cost claim, ten thousand bodies queried                               |
+| viewer (05)    | The asset pipeline as a usable tool, camera, inspector panels                                                        |
+| flappy (12)    | No breakout-shaped assumptions in the engine; procedural churn, one-input latency, seeded determinism                |
+| lantern (13)   | Lighting acceptance: one scene under `RayTraced` and `Rasterised`, every effect, both paths side by side             |
+| quarry (14)    | Geometry acceptance: meshlet clusters, QEM cluster LOD and all three `GeometryPath` values on one scene              |
+| bracket (16)   | Matchmaking, rating and ranked auth as a service with no game attached                                               |
+| sundial (18)   | The shadow ladder: every filter, a moving sun and somewhere for each named shadow artefact to appear                 |
+| alcove (19)    | The AO ladder: every occlusion technique, an AO-only view and flat surfaces that hide nothing                        |
+| options (20)   | Settings acceptance: the whole catalogue on a screen, saved and reloaded, on desktop and in a browser                |
+| tumble (24)    | Physics acceptance and benchmark: the obstacle wall, the ball pit, stacks, bullets, joints, each scene a solver rung |
+
 ## What the deleted sample plans 01, 02, 03 and 12 left behind (2026-09-24)
 
 The plans for breakout (01), asteroids (02), horde (03) and flappy (12) were
@@ -13,10 +156,9 @@ two design decisions — is in
 [soaks and harnesses](../backlog/samples-soak-and-harness-gaps.md) and
 [horde's scale](../backlog/horde-scale-gaps.md), with horde's arena-size
 decision still open in
-[its play gaps](../backlog/samples-horde-and-asteroids-play-gaps.md). Each
-sample's gate and what it proves stay in the ladder table of
-`docs/plan/sample/00-samples-overview.md`. What follows is what still binds: the
-decisions, their reasons and, for horde, the only copy of its scale measurement.
+[its play gaps](../backlog/samples-horde-and-asteroids-play-gaps.md). What each
+proves is in the table above. What follows is what still binds: the decisions,
+their reasons and, for horde, the only copy of its scale measurement.
 
 ### flappy (12): why a second game, and what it settled
 
@@ -25,9 +167,9 @@ decisions, their reasons and, for horde, the only copy of its scale measurement.
   into it — the same argument the project paid for with the seam that looked
   complete until `crcbl-wgpu` implemented it and the shader that compiled until
   Dawn read it. Its shape is deliberately unlike breakout's: continuous
-  scrolling, procedural spawning, one input, instant loss. The findings it
-  existed to produce are `docs/plan/ROADMAP.md`'s _What the second, third and
-  fourth games found_; the next sample is judged against this argument.
+  scrolling, procedural spawning, one input, instant loss. What it found is
+  closed in the tree or in the backlog (_What the games are asked to find_), and
+  the next sample is judged against this argument.
 - **No new engine subsystem.** A game this small appearing to need one is a
   finding to record, not a reason to grow the engine.
 - **The ceiling stops the bird rather than killing it**, because a lid that
@@ -300,8 +442,8 @@ met by `par_for` alone, without a parallel ECS schedule.
   was no display.
 - **P7 buys this sample almost nothing.** GPU culling would replace a 28 µs CPU
   cull at ten thousand and the whole render path is 0.12 ms, so P7's ceiling
-  here is 0.7 % of the budget. The roadmap put horde behind P7 and P8; it needed
-  neither to be built, and P8 was the phase it was waiting on.
+  here is 0.7 % of the budget. The build order put horde behind P7 and P8; it
+  needed neither to be built, and P8 was the phase it was waiting on.
 
 ## What the deleted sample plans 05, 14, 18, 19 and 20 left behind (2026-09-24)
 
@@ -313,11 +455,10 @@ is in [viewer's exit criteria](../backlog/viewer-exit-criteria.md), quarry's in
 [the AO tests](../backlog/rendering-ao-test-gaps.md); options' under
 _`apps/options` — what the first slice left_. Sundial's and alcove's ray-traced
 rungs are one engine gap with lantern's, in
-[ray tracing](../backlog/rendering-ray-tracing.md). Each sample's gate and what
-it proves stay in the ladder table of `docs/plan/sample/00-samples-overview.md`.
-What follows is what still binds. **Every figure below was moved from the plans
-as written and was not re-measured on 2026-09-24**; each names the test that
-reproduces it.
+[ray tracing](../backlog/rendering-ray-tracing.md). What each proves is in the
+table above. What follows is what still binds. **Every figure below was moved
+from the plans as written and was not re-measured on 2026-09-24**; each names
+the test that reproduces it.
 
 ### viewer (05): the rules its plan set
 
@@ -710,11 +851,10 @@ the backlog: lantern's in [ray tracing](../backlog/rendering-ray-tracing.md),
 bracket's in [its unbuilt scope](../backlog/bracket-unbuilt-scope.md); tumble's
 in `docs/backlog/tumble-unbuilt-scope.md`, with the solver rungs its last two
 rooms wait on in [rung 6](../backlog/phys-contact-rung6.md) and
-[buoyancy](../backlog/phys-buoyancy-and-wind-drag.md). Each sample's gate and
-what it proves stay in the ladder table of
-`docs/plan/sample/00-samples-overview.md`. What follows is what still binds.
-**Every figure below was moved from the plans as written and was not re-measured
-on 2026-09-25**; each names the test or command that reproduces it.
+[buoyancy](../backlog/phys-buoyancy-and-wind-drag.md). What each proves is in
+the table above. What follows is what still binds. **Every figure below was
+moved from the plans as written and was not re-measured on 2026-09-25**; each
+names the test or command that reproduces it.
 
 ### lantern (13): the rules its plan set
 

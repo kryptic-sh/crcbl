@@ -319,8 +319,8 @@ pub struct Common {
     /// Whether the debug overlay starts visible, or `None` for the default.
     ///
     /// Three-valued because the default is not a constant:
-    /// `docs/plan/sample/00-samples-overview.md` rule 4 is "on by default in
-    /// dev builds", so `None` means [`Common::debug_overlay_visible`]'s
+    /// `docs/notes/samples.md` rule 4 is "on by default in dev builds", so
+    /// `None` means [`Common::debug_overlay_visible`]'s
     /// `cfg!(debug_assertions)` and either flag overrides it.
     pub debug_overlay: Option<bool>,
     /// How presented frames are paced against the display.

@@ -12,9 +12,9 @@ use crate::transient::TransientImageDesc;
 
 /// The HDR scene target: `Rgba16Float`, rendered into and then sampled.
 ///
-/// **HDR from P1**, per `docs/plan/ROADMAP.md`'s correction. `Rgba16Float`
-/// rather than the swapchain's format is the entire structural commitment;
-/// the tonemap pass that resolves it is the other half.
+/// **HDR from the start**, per `docs/notes/rendering.md`. `Rgba16Float` rather
+/// than the swapchain's format is the entire structural commitment; the tonemap
+/// pass that resolves it is the other half.
 #[must_use]
 pub const fn scene_color(extent: (u32, u32)) -> TransientImageDesc {
     TransientImageDesc {

@@ -26,11 +26,10 @@ Absent. What it builds on, and what constrains it:
   `ForwardRenderer::reserve_skinned` and `add_skinned_instance`. Nothing runs
   between the pose and the palette, which is exactly where secondary motion
   goes.
-- **Physics has no constraint solver for chains.** `crcbl-phys` integrates point
-  masses under force providers and does not rotate bodies (see
-  [55-water.md](55-water.md)'s "Where this is"). Hair does not need rigid-body
-  rotation — a chain is particles and constraints — but it needs a solver, and
-  none exists.
+- **Physics has no constraint solver for particle chains.** `crcbl-phys`'s
+  contact solver works on rigid bodies and their joints; a hair chain is
+  particles and constraints and needs an XPBD solver (decision 2), which does
+  not exist.
 - **Alpha-to-coverage needs MSAA, which is off by default**
   ([rendering notes](../notes/rendering.md)), and temporal accumulation is
   refused. Every strand renderer in the research that is not opaque relies on

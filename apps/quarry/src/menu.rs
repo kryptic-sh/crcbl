@@ -16,9 +16,9 @@
 //! eye that chose it is a cut nobody can find a fault in — that is what a
 //! screen-space error budget promises.
 //!
-//! `docs/plan/sample/00-samples-overview.md` rule 4 is why there is a panel at
-//! all, and it is the same reason there is this: a sample that cannot show the
-//! engine's menu is a finding about the menu.
+//! `docs/notes/samples.md` rule 4 is why there is a panel at all, and it is the
+//! same reason there is this: a sample that cannot show the engine's menu is a
+//! finding about the menu.
 
 use crcbl::engine::FIRST_GAME_ID;
 use crcbl::render::DebugView;
