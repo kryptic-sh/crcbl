@@ -37,4 +37,4 @@
 - The halo check reads `Scene::Cube` at fixed pixel coordinates
   (`PYRAMID_UNDERSIDE_RIM_AT`), so a camera or mesh change reads as a halo.
 - Nothing holds that each of the two marches reads its own uniform block: the
-  seam test in `forward.rs` still passes with both pointed at one buffer.
+  seam test in `forward/tests.rs` still passes with both pointed at one buffer.
