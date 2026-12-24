@@ -27,7 +27,7 @@
 //! up, and `crate::game::Stage::place_tower` and `Stage::upgrade_tower` are
 //! what decide whether anything happens. So the two highlighted rows are a
 //! local convenience and both commands are authoritative, which is the split
-//! co-op needs (`docs/notes/samples.md`, towers): four players each have their
+//! co-op needs (`docs/samples.md`, towers): four players each have their
 //! own cursor and one server has the purse.
 //!
 //! # The keyboard, or a click on a plot

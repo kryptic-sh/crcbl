@@ -31,7 +31,7 @@
 # the holder's process id, meaningless once that process ends.
 .crcbl-lock
 
-# Steamworks (`crates/crcbl-steam`; rules in `docs/notes/backends.md`). The SDK's
+# Steamworks (`crates/crcbl-steam`; rules in `docs/backends.md`). The SDK's
 # licence
 # forbids publishing it, so an unzipped SDK dropped into the checkout must not
 # be committable, and `steam_appid.txt` — the development app-id file Steam

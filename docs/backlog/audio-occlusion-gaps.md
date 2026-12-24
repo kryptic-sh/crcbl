@@ -4,7 +4,7 @@
 
 `crcbl_audio::occlusion` and `crcbl::occlusion` are built, with `apps/puppet`'s
 two beacons as the consumer; the decisions are in their module docs and
-[the simulation notes](../notes/simulation.md).
+[the simulation notes](../simulation.md).
 
 - **Nobody has listened**: every check is headless.
 - **`AcousticMaterial::density` is not read.** A mass-law loss needs a

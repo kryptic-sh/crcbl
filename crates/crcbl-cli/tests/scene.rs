@@ -209,7 +209,7 @@ fn set(entity: SceneEntityId, system: &str, path: &str, value: Value) -> EditCom
 /// **A move through the CLI writes what the editor's document writes**, and
 /// an undo run as another process puts every byte back; a redo puts the move
 /// back. The towers half of the editor's exit criterion
-/// (`docs/notes/editor.md`): the map changed from the CLI with its history
+/// (`docs/editor.md`): the map changed from the CLI with its history
 /// intact.
 #[test]
 fn a_plot_moved_from_the_cli_undoes_byte_for_byte_in_another_run() {

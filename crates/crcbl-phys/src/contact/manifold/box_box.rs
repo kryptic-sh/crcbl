@@ -1,4 +1,4 @@
-//! Box against box: contact-solver rung 2 (`docs/notes/simulation.md`),
+//! Box against box: contact-solver rung 2 (`docs/simulation.md`),
 //! decision 2's separating axis test with clipping, reduced to four points,
 //! with flip-invariant feature ids.
 //!

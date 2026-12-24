@@ -8,7 +8,7 @@
 //! * **Continuous**: cues interpolate smoothly across the sphere.
 //! * **Learnable**: fixed, exaggerated cues that a skilled player can read.
 //!
-//! The four rules of the cue grammar (`docs/notes/simulation.md`, _What the
+//! The four rules of the cue grammar (`docs/simulation.md`, _What the
 //! deleted 13-audio plan left behind_):
 //!
 //! | # | Direction     | Cue                                                                     |

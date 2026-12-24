@@ -38,7 +38,7 @@
 // moves Dawn to SwiftShader while Chromium's shared-image device stays on
 // D3D11, and a canvas handed between two different devices reads back as
 // uninitialised memory rather than as black — the two-device mismatch
-// `docs/notes/browser.md` records from Chrome 151, and the reason the gates run
+// `docs/browser.md` records from Chrome 151, and the reason the gates run
 // Windows in `hardware` mode.
 
 import { spawn, spawnSync } from 'node:child_process';
@@ -743,7 +743,7 @@ export async function evaluate(page, expression) {
 /**
  * Polls `probe` until it returns something truthy, or the deadline passes.
  *
- * `docs/notes/process.md`: "poll for the condition with deadline, never fixed
+ * `docs/process.md`: "poll for the condition with deadline, never fixed
  * sleeps". The interval is one frame at 60 Hz, so a condition that becomes true
  * on a rAF tick is seen on the next one.
  *

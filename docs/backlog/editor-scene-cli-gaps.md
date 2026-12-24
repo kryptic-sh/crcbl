@@ -15,7 +15,7 @@ Decisions are in the module docs of `scene_args.rs`, `serve_cmd.rs`,
   unlist, duplicate, variant switch, environment.
 - **No ragdoll rig editing:** `<asset>.ragdoll.ron` is written by the editor
   alone (its inspector and Shift+G); `crates/crcbl-cli` names no `RagdollDesc`,
-  against rule 7 of [the design notes](../notes/design.md).
+  against rule 7 of [the design notes](../design.md).
 - **Only the editor's vocabulary**: a `crcbl new` game's components are unknown;
   it takes the game's binary serving the verbs.
 - **The scripted zero-GUI session** waits on `import --out`

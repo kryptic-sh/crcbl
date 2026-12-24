@@ -2,32 +2,32 @@
 
 Records kept so they are not re-derived: measurements, investigations, ideas
 considered and declined, and lessons. Open work lives in
-[the backlog](../backlog/README.md).
+[the backlog](backlog/README.md).
 
 ### Cross-target determinism: the CPU side takes `libm` (2026-08-27, decided 2026-09-06)
 
 Decision record; **re-decided 2026-09-17**: CPU determinism-bearing maths is
 constructed in-engine (`crcbl_core::trig`), not taken from the `libm` crate.
-What is left is [constructed maths](../backlog/phys-constructed-maths.md).
+What is left is [constructed maths](backlog/phys-constructed-maths.md).
 
 This supersedes the 2026-08-30 "no libm on either side" reading recorded below,
 which was about shaders; the decision above splits the two sides.
 
 **DECIDED 2026-08-30 — no `libm`.** The policy is the gap survey's §4 rule
-(`docs/notes/rendering.md`, _What the deleted 43-render-standards plan left
-behind_): a transcendental is cooked into a table on the host or built from
-multiplies (`fog::exp_neg`), and never reaches a colour in a shader. Closed
-together with the transcendental-policy entry below. **Open, and it is a
-decision rather than a task.** The physics plan's 2026-07-27 correction routes
-determinism-bearing math through the **`libm` crate**; the audio plan's
-correction requires **own polynomial approximations plus a CI deny** on std
-transcendentals. They are not interchangeable and neither is built. No workspace
-crate names `libm` — it reaches `Cargo.lock` only through `naga` and
-`num-traits`, neither of which is in a sim path — and there is no deny anywhere.
+(`docs/rendering.md`, _What the deleted 43-render-standards plan left behind_):
+a transcendental is cooked into a table on the host or built from multiplies
+(`fog::exp_neg`), and never reaches a colour in a shader. Closed together with
+the transcendental-policy entry below. **Open, and it is a decision rather than
+a task.** The physics plan's 2026-07-27 correction routes determinism-bearing
+math through the **`libm` crate**; the audio plan's correction requires **own
+polynomial approximations plus a CI deny** on std transcendentals. They are not
+interchangeable and neither is built. No workspace crate names `libm` — it
+reaches `Cargo.lock` only through `naga` and `num-traits`, neither of which is
+in a sim path — and there is no deny anywhere.
 
 **The question to answer:** take the new dependency (`libm`, the user's call per
 the dependency rule), or hand-roll approximations with golden values from the
-specification. Either way the test conventions in `docs/notes/process.md` apply.
+specification. Either way the test conventions in `docs/process.md` apply.
 
 ### The transcendental policy is decided; the deny mechanism is not built (2026-08-27, decided 2026-09-06)
 
@@ -37,9 +37,9 @@ The text below was written while the policy was open; it is kept for the
 argument, not for its verdict.
 
 **DECIDED 2026-08-30 — one policy, the cooked-table rule.** Topic 43 §4's rule
-(now in `docs/notes/rendering.md`) is the workspace policy: tables cooked on the
-host, multiplies in the shader, no libm on either side. The conflict is resolved
-by choosing this side; nothing further to build. **Not built, and it needs a
+(now in `docs/rendering.md`) is the workspace policy: tables cooked on the host,
+multiplies in the shader, no libm on either side. The conflict is resolved by
+choosing this side; nothing further to build. **Not built, and it needs a
 decision.** The audio plan required own polynomial approximations plus a CI deny
 on std float transcendentals; the physics plan required the `libm` crate.
 Neither exists: no `libm` in any manifest, no polynomial approximations, and
@@ -70,8 +70,7 @@ demonstrates a trust model where the host is adversarial.
 
 ### Nothing in this document is built, and most of its prerequisites are missing too (2026-08-27)
 
-Record; what voice still owes is in [plan 32](../plan/32-voip.md)'s status
-block.
+Record; what voice still owes is in [plan 32](plan/32-voip.md)'s status block.
 
 **Decisions already taken, kept so they are not re-argued:** acoustic echo
 cancellation is out of scope (research-grade DSP; ship a noise gate and ducking,
@@ -144,7 +143,7 @@ criterion, and it held — no line of `crcbl-inventory`, `crcbl-ui` or `crcbl`
 changed for this slice. What shard wanted and worked around: a typed drag-drop
 capability (since built, `crcbl_ui::grid_drag`), a `PointerUpdate::pixels` to
 match `TouchUpdate::pixels` (since built), and the `Grid::relink` question, in
-[the kit's gaps](../backlog/inventory-kit-gaps.md).
+[the kit's gaps](backlog/inventory-kit-gaps.md).
 
 **The floor is derived, not saved.** An instance is on the floor exactly when
 the foe that left it is down and its stack is not in the character's grid, so
@@ -157,10 +156,10 @@ brings the looted stack back on the floor _and_ in the grid.
 
 **The save writes placements and replays them through `Grid::place`** rather
 than serialising a `Grid`. That sidesteps
-[the kit's](../backlog/inventory-kit-gaps.md) un-re-derived occupancy map: the
-kit paints the map itself and refuses an overlap, so a payload's grid is one
-that was actually placeable. Nothing about that closes the entry — a consumer
-using serde still needs `relink` — but it is the shape a consumer can use today.
+[the kit's](backlog/inventory-kit-gaps.md) un-re-derived occupancy map: the kit
+paints the map itself and refuses an overlap, so a payload's grid is one that
+was actually placeable. Nothing about that closes the entry — a consumer using
+serde still needs `relink` — but it is the shape a consumer can use today.
 
 **Measured: the loot reach is 2.5 m, and 2.0 was wrong.** A living foe's
 collider stops the walk, so the character is held about 2.14 m from its centre
@@ -299,7 +298,7 @@ milestone 1 can be built around it.
 bit-for-bit identical, over every array. That holds on one machine. It does
 **not** hold across platforms, because `particle::direction` goes through
 `f32::sin_cos` for both shapes and libm differs between glibc, Apple and MSVC —
-the same limit [constructed maths](../backlog/phys-constructed-maths.md) records
+the same limit [constructed maths](backlog/phys-constructed-maths.md) records
 for the engine's other float output.
 
 Everything else in the step is exactly-rounded: the hash is integer arithmetic,
@@ -320,7 +319,7 @@ and the debug check — then a parallel run (2026-10-06), after
 written: nothing is opt-in per system and nothing rests on an unchecked promise.
 The schedule groups systems into stages by their checked declarations and ticks
 a stage across a job pool the host hands it, opt-in per world. What is left is
-in [ECS storage](../backlog/ecs-storage-and-queries.md).
+in [ECS storage](backlog/ecs-storage-and-queries.md).
 
 Decided 2026-10-05 and 2026-10-06: declaring access is required, with no default
 (a default of "touches nothing" is the vacuous graph again); asked once, at
@@ -369,7 +368,7 @@ profiling plan gives about numbers that cannot be compared.
 Decision record. **Decided 2026-09-06:** option 3, fattened AABBs with reinsert
 on exit and a rebuild on an SAH threshold, the margin swept with
 `crcbl bench --scenario phys`
-([what is built](../backlog/phys-world-plan-gaps.md)).
+([what is built](backlog/phys-world-plan-gaps.md)).
 
 `Bvh::update_aabb` never re-picks a leaf's place: it writes the new box into the
 leaf and grows the ancestors it walks back through. Its own doc says callers
@@ -509,11 +508,11 @@ format (`event.rs`); the `[engine.audio]` bus keys, read by
 and one golden buffer, `crates/crcbl-audio/tests/burst-reference.wav`.
 
 What it left unbuilt is in the audio items of `docs/backlog/`:
-[the mixer](../backlog/audio-mixer-gaps.md),
-[occlusion](../backlog/audio-occlusion-gaps.md),
-[tests and tools](../backlog/audio-tests-and-tools.md),
-[`AudioEvent`](../backlog/audio-event-has-no-bus.md) and
-[the constructed maths](../backlog/phys-constructed-maths.md).
+[the mixer](backlog/audio-mixer-gaps.md),
+[occlusion](backlog/audio-occlusion-gaps.md),
+[tests and tools](backlog/audio-tests-and-tools.md),
+[`AudioEvent`](backlog/audio-event-has-no-bus.md) and
+[the constructed maths](backlog/phys-constructed-maths.md).
 
 Code cites the plan as "topic 13" and by rule, section and slice. Those resolve
 here:
@@ -677,11 +676,11 @@ migration chain and its engine-version and scene-reference header fields, with
 saves from outside the game through `SaveReader`; `apps/options`, the settings
 screen; and `apps/shard`, whose save loads natively and in a browser.
 
-What it left unbuilt is in [saves](../backlog/save-format-and-verbs-gaps.md),
-[settings](../backlog/settings-layers-and-confirm-gaps.md),
-[browser storage](../backlog/web-persistence-gaps.md),
-[rebinding](../backlog/input-inspector-and-rebind-tools.md) and
-[accessibility settings](../backlog/ui-accessibility-settings.md).
+What it left unbuilt is in [saves](backlog/save-format-and-verbs-gaps.md),
+[settings](backlog/settings-layers-and-confirm-gaps.md),
+[browser storage](backlog/web-persistence-gaps.md),
+[rebinding](backlog/input-inspector-and-rebind-tools.md) and
+[accessibility settings](backlog/ui-accessibility-settings.md).
 
 Code cites the plan as "topic 14". Those resolve here:
 
@@ -785,8 +784,8 @@ The rules, each with its _why_:
   and the settings screen's row identity and the file on disk are what churn if
   it is named late. An unread key is exactly an absent key, so naming costs
   nothing. Catalogues are written whole with a status per row. Rule 1, the
-  downward clamp, is in `docs/notes/backends.md` (_What the deleted
-  39-capabilities plan left behind_).
+  downward clamp, is in `docs/backends.md` (_What the deleted 39-capabilities
+  plan left behind_).
 - **Keys are bare snake_case nouns, never negated, one section per namespace**:
   adopted from `crcbl_store::settings`' own example (`vsync`,
   `resolution = [1920, 1080]`, `master_volume`), not invented. A negated key
@@ -810,8 +809,8 @@ The rules, each with its _why_:
 - **Declined:** a settings migration format, because a clamp-only layer already
   answers every skew (so renaming a key is a break to avoid, not a migration to
   write); and per-monitor or per-adapter profiles, whose reason is in
-  `docs/notes/backends.md` (_What the deleted 15-windowing plan left behind_)
-  and which, if ever wanted, are a profile mechanism, not a second key axis.
+  `docs/backends.md` (_What the deleted 15-windowing plan left behind_) and
+  which, if ever wanted, are a profile mechanism, not a second key axis.
 
 ## What the deleted 04-ecs-server-client plan left behind (2026-09-24)
 
@@ -829,9 +828,8 @@ the netcode section below records; `crcbl-client`'s interpolation and
 "smooth at mismatched tick and render rates" exit criterion at any `--tick-hz`.
 
 What it left unbuilt: a client id for `replicate`
-([vis culling](../plan/31-vis-culling.md)) and the input script for the
-determinism test
-([physics against its plan](../backlog/phys-world-plan-gaps.md)). The headless
+([vis culling](plan/31-vis-culling.md)) and the input script for the determinism
+test ([physics against its plan](backlog/phys-world-plan-gaps.md)). The headless
 server it owed is `towers --serve` and `crcbl edit --serve`. Per-system tick
 time is built (`Schedule::set_clock`, `SystemStats::tick_time`). The
 `cargo tree` guard is built: `tools/check-no-renderer-deps.sh`, run by
@@ -913,7 +911,7 @@ time is built (`Schedule::set_clock`, `SystemStats::tick_time`). The
   `MAX_INPUT_LEAD` is refused and counted, and each target tick holds
   `MAX_CLIENT_INPUTS_PER_TICK`. So a module's `ClientInputs` is the input for
   its tick, in tick order. What is left is in
-  [playout and input lead](../backlog/net-playout-and-input-lead.md).
+  [playout and input lead](backlog/net-playout-and-input-lead.md).
 - **Considered and declined for the clocks:** a whole-tick input margin (it held
   every input a tick on a loopback and 105 tests failed), a ±0.5% slew bound
   (inputs late for seconds), anchoring playback to the fastest arrival, keeping
@@ -950,7 +948,7 @@ time is built (`Schedule::set_clock`, `SystemStats::tick_time`). The
   module, live or replayed — and `Host::resimulate` re-runs a fresh host from
   them and names the first tick whose hash it does not reproduce. A game's own
   reactions to `Host::events` happen outside the module and are not replayed
-  ([replay recording's gaps](../backlog/net-replay-recording-gaps.md)).
+  ([replay recording's gaps](backlog/net-replay-recording-gaps.md)).
 
 Other documents cite the plan as "stage 4". Those resolve here:
 
@@ -982,12 +980,12 @@ controller over steps and slopes.
 
 What it left unbuilt is in the backlog: bubbles, heightfields, design-speed
 bullets, substeps and `crcbl sim` in
-[physics against its plan](../backlog/phys-world-plan-gaps.md),
-[buoyancy and wind](../backlog/phys-buoyancy-and-wind-drag.md),
-[the debug suite](../backlog/phys-debug-view.md),
-[camera-relative upload](../backlog/rendering-camera-relative.md),
-[constructed maths](../backlog/phys-constructed-maths.md) and
-[the client query world](../backlog/phys-query-world-gaps.md). Orbit's moon
+[physics against its plan](backlog/phys-world-plan-gaps.md),
+[buoyancy and wind](backlog/phys-buoyancy-and-wind-drag.md),
+[the debug suite](backlog/phys-debug-view.md),
+[camera-relative upload](backlog/rendering-camera-relative.md),
+[constructed maths](backlog/phys-constructed-maths.md) and
+[the client query world](backlog/phys-query-world-gaps.md). Orbit's moon
 transfer and 3D view, which the stage's acceptance test needs, are under
 _orbit_.
 
@@ -1125,16 +1123,16 @@ ack-baseline deltas with removals, keyframe recovery and sector keys
 conformance suite (`conformance.rs`). Since then `crcbl-steam`'s
 `SteamTransport` implements `Transport` and runs that suite, and
 `crcbl_server::Host` serves several sessions over `Box<dyn Transport>` peers
-(`docs/notes/backends.md`, _What the deleted 42-steam plan left behind_) — so a
+(`docs/backends.md`, _What the deleted 42-steam plan left behind_) — so a
 network transport exists, but it is Valve's relay, not this plan's UDP layer.
 
 What it left unbuilt is in
-[the UDP transport](../backlog/net-udp-transport-gaps.md),
-[the snapshot budget](../backlog/net-snapshot-budget-gaps.md),
-[LAN discovery](../backlog/net-lan-real-network.md),
-[the netgraph](../backlog/ui-debug-tools-gaps.md),
-[sector subscription](../backlog/net-sector-subscription.md) and
-[player identity](../backlog/net-player-identity-gaps.md).
+[the UDP transport](backlog/net-udp-transport-gaps.md),
+[the snapshot budget](backlog/net-snapshot-budget-gaps.md),
+[LAN discovery](backlog/net-lan-real-network.md),
+[the netgraph](backlog/ui-debug-tools-gaps.md),
+[sector subscription](backlog/net-sector-subscription.md) and
+[player identity](backlog/net-player-identity-gaps.md).
 
 - **Every packet on every network transport is AEAD-sealed (LOCKED).** No
   plaintext mode on the wire and no "disable crypto" flag. `InMemoryTransport`
@@ -1272,12 +1270,12 @@ per-group substeps (`joint.rs`, `contact/joint/`, `contact/group.rs`), and
 beside the ladder compound bodies (`compound_shape.rs`), query layers and
 `PhysicsSystem::put_to_sleep`; `apps/tumble` has a room for each rung. What it
 left open is in the backlog:
-[the solver's leftovers](../backlog/phys-contact-solver-leftovers.md),
-[rung 6 and `phys stack --check`](../backlog/phys-contact-rung6.md),
-[the debug suite](../backlog/phys-debug-view.md) and
-[buoyancy](../backlog/phys-buoyancy-and-wind-drag.md) (rung 7). It specified
-topic 5's L2 (contacts) and L3 (constraints), which ragdolls, grenades, dropped
-loot and vehicles need.
+[the solver's leftovers](backlog/phys-contact-solver-leftovers.md),
+[rung 6 and `phys stack --check`](backlog/phys-contact-rung6.md),
+[the debug suite](backlog/phys-debug-view.md) and
+[buoyancy](backlog/phys-buoyancy-and-wind-drag.md) (rung 7). It specified topic
+5's L2 (contacts) and L3 (constraints), which ragdolls, grenades, dropped loot
+and vehicles need.
 
 Code cites the plan as "contact-solver rung 3", "contact-solver decision 4" or
 by a section's name. Those resolve here:
@@ -1526,11 +1524,11 @@ state machine with animation events and root motion (`crcbl_anim::machine`,
 GPU skinning (`crates/crcbl-render/src/skinning.rs` over
 `crates/crcbl-shaders/shaders/skinning.slang`) with the double-buffered region
 feeding the motion target; and viewer's skeleton overlay. The rest is in the
-backlog: [the cook and golden poses](../backlog/anim-cook-and-golden-poses.md),
-[the state machine](../backlog/anim-state-machine-gaps.md) and
-[the skinning prepass](../backlog/skinning-prepass-gaps.md). Skinning's rules
-are here rather than in `docs/notes/rendering.md` so the pose side and the GPU
-side of one pipeline read together; the rendering notes point here.
+backlog: [the cook and golden poses](backlog/anim-cook-and-golden-poses.md),
+[the state machine](backlog/anim-state-machine-gaps.md) and
+[the skinning prepass](backlog/skinning-prepass-gaps.md). Skinning's rules are
+here rather than in `docs/rendering.md` so the pose side and the GPU side of one
+pipeline read together; the rendering notes point here.
 
 Code and docs cite the plan by its evaluation-stack steps, its delivery steps,
 its "GPU skinning" section and its 2026-07-27 correction. Those resolve here:
@@ -1667,10 +1665,10 @@ loads its controls from; `ActionMap::last_device`; the in-memory
 `ActionMap::rebind`; the `GamepadEvent` seam (`gamepad.rs`) with the evdev,
 XInput, GameController and Web Gamepad backends; and `ActionMap::virtual_stick`,
 driven by `crcbl_ui::touch`'s `TouchStick` in `apps/horde`. The rest is in the
-backlog: [bindings and hints](../backlog/input-binding-and-hint-gaps.md),
-[gamepads](../backlog/input-gamepad-gaps.md),
-[the inspector and tools](../backlog/input-inspector-and-rebind-tools.md) and
-[the unbuilt topology](../backlog/jobs-unbuilt-topology.md). Since then:
+backlog: [bindings and hints](backlog/input-binding-and-hint-gaps.md),
+[gamepads](backlog/input-gamepad-gaps.md),
+[the inspector and tools](backlog/input-inspector-and-rebind-tools.md) and
+[the unbuilt topology](backlog/jobs-unbuilt-topology.md). Since then:
 `ActionMap::last_device` stays one notion, any activity; a second "last device
 that drove an action" was declined (2026-10-06), since a mouse over a menu must
 show hover though nothing binds motion.
@@ -1769,8 +1767,7 @@ is the widget's own; `TouchStick` floats where the finger lands.
   in `crates/crcbl-shell/src/wayland/mod.rs`.
 - **Steam Input as the action mapper.** `ISteamInput` competes with `ActionMap`
   (_Steamworks: four decisions_ below); Steam Input arrived instead as
-  `crcbl_steam::SteamPads`, one more `GamepadEvent` source
-  (`docs/notes/backends.md`).
+  `crcbl_steam::SteamPads`, one more `GamepadEvent` source (`docs/backends.md`).
 - **Other shapes for an outranking pad chord** (`context.rs`): moving gameplay
   actions into the global context or disabling menu actions while a chord is
   held weaken modal isolation; a map-wide or per-context switch is coarser than
@@ -1780,8 +1777,8 @@ is the widget's own; `TouchStick` floats where the finger lands.
 ## Steamworks: four decisions, all taken (2026-08-22, settled 2026-09-23)
 
 Decision record, as the options stood on 2026-08-22; the answers are in the
-table in `docs/notes/backends.md`, and the rules that came of them there under
-_What the deleted 42-steam plan left behind_.
+table in `docs/backends.md`, and the rules that came of them there under _What
+the deleted 42-steam plan left behind_.
 
 - **The binding route, and whether this MIT repo publishes our own flat-API
   declarations.** (a) hand-write `extern "C"` declarations and `repr(C)` structs
@@ -1841,8 +1838,8 @@ Records lifted out of the old backlog's `Owed` list.
 
 ## P5B — the job system, and the two decisions in front of it
 
-Record; the owed work is in [jobs](../backlog/jobs-unbuilt-topology.md) and
-[threaded builds](../backlog/web-threaded-site-gaps.md).
+Record; the owed work is in [jobs](backlog/jobs-unbuilt-topology.md) and
+[threaded builds](backlog/web-threaded-site-gaps.md).
 
 - **Every read-only query has the shared form, and one caller runs it in
   parallel.** `OverlapQueries` and `EntityOverlapQueries` carry
@@ -2069,7 +2066,7 @@ Data channels with **manually exchanged connection codes**: peer A creates the
 connection, waits for ICE gathering to complete so candidates are embedded in
 the SDP, and the compressed base64 of that is a "code" pasted to peer B, who
 answers with one of their own. No signalling server. It maps onto the netcode
-channel semantics ([the UDP transport](../backlog/net-udp-transport-gaps.md))
+channel semantics ([the UDP transport](backlog/net-udp-transport-gaps.md))
 **better than WebSocket would have** — DataChannel offers both ordered-reliable
 and unordered-unreliable, so the unreliable channel survives.
 
@@ -2089,7 +2086,7 @@ the transport seam over a third transport shape.
 ## Narrow matchmaking stretches an Elo ladder (2026-08-24)
 
 Decision record: bracket moved to Glicko-2 (the next section), and what is left
-is in [its backlog item](../backlog/bracket-unbuilt-scope.md).
+is in [its backlog item](backlog/bracket-unbuilt-scope.md).
 
 Found while building `apps/bracket`, and it needs a decision before the sample
 can claim a rating system that converges.

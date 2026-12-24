@@ -3,7 +3,7 @@
 //!
 //! `#[ignore]`d, and it changes the server it runs against: defaults, volumes,
 //! mutes, a stream's sink. So it refuses to run unless `PULSE_SERVER` names the
-//! server, never the session's own. `docs/notes/tooling.md` has the recipe for
+//! server, never the session's own. `docs/tooling.md` has the recipe for
 //! a disposable daemon in a container, with two null sinks and a null source:
 //! run with `PULSE_SERVER=unix:… PULSE_COOKIE=…
 //! CRCBL_MIXER_BACKEND=pulse cargo test -p crcbl-mixer --test pulse_live --

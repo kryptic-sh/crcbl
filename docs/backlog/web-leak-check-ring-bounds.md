@@ -7,8 +7,8 @@ live count is higher in every one of `WINDOWS` readings, taken `FRAMES_WATCHED`
 frames apart. A bounded resource still filling its ring across those readings
 looks the same, and it has failed green code more than once: lantern's on-demand
 readbacks went 2, 4, 5, 6 on 2026-09-02. The history is in
-[the browser notes](../notes/browser.md) (_The browser leak check watches
-occupancy, not just totals_).
+[the browser notes](../browser.md) (_The browser leak check watches occupancy,
+not just totals_).
 
 Adding a reading is not the fix: each new window only moves the race, and
 `WINDOWS` is already one larger than the demos should need.

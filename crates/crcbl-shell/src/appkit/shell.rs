@@ -1002,7 +1002,7 @@ impl Shell for AppKitShell {
     ///   reason. This backend answers differently and says why: clearing the bit
     ///   would oblige `raw_delta: None`, which — with `abs` also `None` under
     ///   [`Locked`](PointerMode::Locked) — makes mouselook *impossible* on macOS
-    ///   rather than merely accelerated. `docs/notes/backends.md` records the
+    ///   rather than merely accelerated. `docs/backends.md` records the
     ///   gap.
     /// * [`TEXT_COMPOSE`](ShellCaps::TEXT_COMPOSE) — the view conforms to
     ///   `NSTextInputClient` and every key event goes through
@@ -1058,7 +1058,7 @@ impl Shell for AppKitShell {
     ///   Wayland's `wp_viewport` buys. **The seam has no way to ask for it
     ///   yet** — nothing in [`Shell`] says "present a smaller buffer" — so
     ///   setting the bit would be a claim with no mechanism behind it and no
-    ///   test. `docs/notes/backends.md` records it.
+    ///   test. `docs/backends.md` records it.
     /// * [`POINTER_CONFINE`](ShellCaps::POINTER_CONFINE) — **macOS cannot
     ///   confine a pointer.** There is no `ClipCursor`, no
     ///   `XGrabPointer(confine_to)` and no `zwp_confined_pointer_v1`; the only
@@ -2078,7 +2078,7 @@ impl Drop for AppKitShell {
 /// `macos` CI job.
 ///
 /// **Nothing here is `#[ignore]`d**, on the same terms as the Win32 suite:
-/// `docs/notes/process.md` calls a silently-skipped suite a known trap, and a
+/// `docs/process.md` calls a silently-skipped suite a known trap, and a
 /// failure here is the runner's answer rather than a gap in the schedule.
 ///
 /// # What this suite deliberately does **not** do, and why

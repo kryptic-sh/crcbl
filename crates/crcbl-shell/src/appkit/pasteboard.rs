@@ -70,7 +70,7 @@
 //!   version-dependent and reaches nothing this one does not.
 //!
 //! Offering both at once is the caller's job and the reader picks, which is
-//! what the windowing rules in `docs/notes/backends.md` specify.
+//! what the windowing rules in `docs/backends.md` specify.
 //!
 //! # Decision: drag-and-drop lives here, and on Win32 it does not
 //!

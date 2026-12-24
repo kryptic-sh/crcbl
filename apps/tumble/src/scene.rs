@@ -168,7 +168,7 @@ pub trait Room {
 }
 
 /// A room's contact counters, over its run: the contact solver's rung 1 row,
-/// rung 2's, rung 3's, rung 4's and rung 5's (`docs/notes/simulation.md`).
+/// rung 2's, rung 3's, rung 4's and rung 5's (`docs/simulation.md`).
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Tally {
     /// Bodies that step: the awake ones.

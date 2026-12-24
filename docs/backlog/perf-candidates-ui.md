@@ -4,7 +4,7 @@
 
 [Parked](perf-review-parked.md). What kept layouts left has
 [its own item](ui-text-shaping-cost.md); retained geometry was declined
-([notes](../notes/rendering.md)).
+([notes](../rendering.md)).
 
 - `Ui::layout` collects root indices, and `place` a temporary per-node vector,
   on every layout.

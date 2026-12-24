@@ -178,7 +178,7 @@ pub struct Gpu {
     ///
     /// The viewer has no HUD and is not getting one — what it draws on top of
     /// the user's document is asked for and off by default. It has a UI pass
-    /// because `docs/notes/samples.md` rule 4 applies to it too, and while this
+    /// because `docs/samples.md` rule 4 applies to it too, and while this
     /// application owned its loop it could not honour that at all:
     /// `--debug-overlay` parsed and reached nothing. See [`crate::app`].
     ui: UiRenderer,
@@ -1383,7 +1383,7 @@ impl crcbl::engine::PolledGpu for Gpu {
 /// A second inherent block rather than lines inside the one above, so the
 /// forward `crcbl::impl_game_gpu!(Gpu, with_renderer)` picks up sits beside the
 /// invocation that needs it. Debug-console decision 3 in
-/// `docs/notes/tooling.md` is where the pair comes from, and `crcbl::settings`
+/// `docs/tooling.md` is where the pair comes from, and `crcbl::settings`
 /// holds both bodies — every bundle with a `ForwardRenderer` writes exactly
 /// these two lines.
 impl Gpu {

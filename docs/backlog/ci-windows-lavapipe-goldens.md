@@ -12,4 +12,4 @@ lavapipe, never between two, so whether the other goldens hold there is unknown
 To close it, run the three suites in that job once and read the diffs. If they
 hold, keep them as steps. If not, the standing rule is to flatten the fixture or
 drop the golden, never to widen the tolerance or bless per driver
-([the rendering notes](../notes/rendering.md)).
+([the rendering notes](../rendering.md)).

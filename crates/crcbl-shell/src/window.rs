@@ -4,7 +4,7 @@
 //! # Two display modes, and no third
 //!
 //! [`DisplayMode`] has exactly two variants because
-//! the windowing rules in `docs/notes/backends.md` lock it at two. Exclusive/true fullscreen — the
+//! the windowing rules in `docs/backends.md` lock it at two. Exclusive/true fullscreen — the
 //! mode that changes the display's video timing — is **dropped by decision**,
 //! not deferred:
 //!

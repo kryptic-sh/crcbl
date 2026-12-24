@@ -2,7 +2,7 @@
 
 Records kept so they are not re-derived: measurements, investigations, ideas
 considered and declined, and lessons. Open work lives in
-[the backlog](../backlog/README.md).
+[the backlog](backlog/README.md).
 
 ## What the deleted 15-windowing plan left behind (2026-09-24)
 
@@ -21,8 +21,8 @@ which `frame_limit` and `render_scale` are read; and end-to-end suites against
 real desktops for every native backend.
 
 What it left unbuilt is
-[letterboxing and the X11 soak](../backlog/shell-letterbox-and-soak.md),
-[the settings keys with no reader](../backlog/rendering-quality-preset-rows.md),
+[letterboxing and the X11 soak](backlog/shell-letterbox-and-soak.md),
+[the settings keys with no reader](backlog/rendering-quality-preset-rows.md),
 `docs/backlog/rendering-hdr-display-output.md`,
 `docs/backlog/rendering-upscale-pass.md` (render scale), and the IME and
 pre-edit bullets of `docs/backlog/shell-input-method-gaps.md`.
@@ -30,21 +30,21 @@ pre-edit bullets of `docs/backlog/shell-input-method-gaps.md`.
 Code cites the plan as "topic 15" and by section, row and slice. Those resolve
 here:
 
-| Citation                                                | What it specified                                                                                                                                                           |
-| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The dependency line; "the Linux policy"; the WSI note   | **Bindings, not frameworks** and **The Linux exception is forced by the WSI ABI**                                                                                           |
-| The backend table; "the Windows row", "the macOS row"   | The backend table below                                                                                                                                                     |
-| The display-mode table; "two modes"                     | **Two display modes, windowed and borderless**                                                                                                                              |
-| Aspect lock per backend; the letterbox fallback         | **Aspect lock is native where it exists, and letterboxing always works**                                                                                                    |
-| The display catalogue; rule 1; rule 2                   | **The display catalogue**; rule 1 is the 39-capabilities section's clamp rule, rule 2 is in `docs/notes/simulation.md` (_What the deleted 14-persistence plan left behind_) |
-| The seam sketch; `ShellEvent`'s variant list            | **No platform type crosses the seam** and **The event set**                                                                                                                 |
-| `ShellCaps`; "caps, never platform sniffing"            | **Capabilities, never platform sniffing**                                                                                                                                   |
-| The clipboard notes; "one implementation, two triggers" | **The clipboard is mime-typed** and **Drag and drop is files in**                                                                                                           |
-| `HeadlessShell` "is not a stub"                         | **`HeadlessShell` is a first-class backend**                                                                                                                                |
-| The DPI matrix; the event-injection harness             | **Tested against real desktops**; the owed suites are in the backlog                                                                                                        |
-| "Keymap handling (XKB parsing)"; subset discipline      | **Protocol work is ours, and scoped to what we use**                                                                                                                        |
-| Slices P0, P0.5b/c, P0.6, P5, P5C                       | The backend table below                                                                                                                                                     |
-| The 2026-08-09 corrections                              | **The engine owns scaling**; **`crcbl-dx12` defends the two-mode rule**; `CF_HDROP`                                                                                         |
+| Citation                                                | What it specified                                                                                                                                                     |
+| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The dependency line; "the Linux policy"; the WSI note   | **Bindings, not frameworks** and **The Linux exception is forced by the WSI ABI**                                                                                     |
+| The backend table; "the Windows row", "the macOS row"   | The backend table below                                                                                                                                               |
+| The display-mode table; "two modes"                     | **Two display modes, windowed and borderless**                                                                                                                        |
+| Aspect lock per backend; the letterbox fallback         | **Aspect lock is native where it exists, and letterboxing always works**                                                                                              |
+| The display catalogue; rule 1; rule 2                   | **The display catalogue**; rule 1 is the 39-capabilities section's clamp rule, rule 2 is in `docs/simulation.md` (_What the deleted 14-persistence plan left behind_) |
+| The seam sketch; `ShellEvent`'s variant list            | **No platform type crosses the seam** and **The event set**                                                                                                           |
+| `ShellCaps`; "caps, never platform sniffing"            | **Capabilities, never platform sniffing**                                                                                                                             |
+| The clipboard notes; "one implementation, two triggers" | **The clipboard is mime-typed** and **Drag and drop is files in**                                                                                                     |
+| `HeadlessShell` "is not a stub"                         | **`HeadlessShell` is a first-class backend**                                                                                                                          |
+| The DPI matrix; the event-injection harness             | **Tested against real desktops**; the owed suites are in the backlog                                                                                                  |
+| "Keymap handling (XKB parsing)"; subset discipline      | **Protocol work is ours, and scoped to what we use**                                                                                                                  |
+| Slices P0, P0.5b/c, P0.6, P5, P5C                       | The backend table below                                                                                                                                               |
+| The 2026-08-09 corrections                              | **The engine owns scaling**; **`crcbl-dx12` defends the two-mode rule**; `CF_HDROP`                                                                                   |
 
 The rules, each with its _why_:
 
@@ -191,7 +191,7 @@ The rules, each with its _why_:
   cost, contained by implementing only the messages we send and receive. Windows
   and macOS FFI is written by hand, dozens of functions audited by use. The web
   backend is a hand-rolled JS shim of plain wasm imports, never `wasm-bindgen`
-  (the no-`wasm-bindgen` rule is in `docs/notes/browser.md`).
+  (the no-`wasm-bindgen` rule is in `docs/browser.md`).
 - **Tested against real desktops, not behind a GPU backend.** Win32 and AppKit
   were first scheduled with the Metal and DX12 backends on the grounds that they
   would otherwise be compile-verified only. That was the HAL's reasoning: P0.6
@@ -227,9 +227,9 @@ four-layer effect resolution (`crcbl_render::EffectRequest::resolve`,
 `crcbl_render::stack::CameraStack`, `crcbl::settings`), and the quality presets
 (`crcbl::settings::presets`). `TIER_A`, `TIER_B` and `RendererTier` are gone.
 What it left open is in
-[quality settings](../backlog/rendering-quality-preset-rows.md) and, for the
-camera stack's pass parameters, in
-[colour grading and lens](../backlog/rendering-colour-grading-and-lens.md).
+[quality settings](backlog/rendering-quality-preset-rows.md) and, for the camera
+stack's pass parameters, in
+[colour grading and lens](backlog/rendering-colour-grading-and-lens.md).
 
 Code cites the plan as "topic 39", "topic 39's rule", "topic 39's order" and the
 like. Those resolve here:
@@ -321,8 +321,8 @@ The rules, each with its _why_:
   warns naming the key; `off` is simply the lowest rung, so a boolean is the
   two-rung case. **`antialiasing` is the one key that replaces rather than
   clamps**, because its rungs are one resolve slot rather than an amount (the
-  antialiasing ladder's eighth decision, in `docs/notes/rendering.md`); ask of
-  each new enumerated key which of the two it is.
+  antialiasing ladder's eighth decision, in `docs/rendering.md`); ask of each
+  new enumerated key which of the two it is.
 - **The catalogue is split three ways.** The display half (mode, monitor,
   extent, present mode) belongs with windowing, the quality half with this
   resolution order, and the file and its spelling with persistence, whose own
@@ -363,13 +363,12 @@ The rules, each with its _why_:
   drift undetectably. Do not revisit without a Metal compiler that runs off
   macOS or a differential gate on real Apple hardware.
 - **Every selector value is executed by something.** A path no device in CI
-  selects compiles and never runs; name it in
-  [the backlog](../backlog/README.md) as a coverage gap. Subtraction is the
-  mechanism when no local adapter selects the lesser path:
-  `crates/crcbl-vk/tests/vk_e2e/draw_gen.rs` opens a device without
-  `DRAW_INDIRECT_COUNT` or without `MESH_SHADER` and asserts it is on the
-  intended path before comparing frames. **`required` must be shown to fail**
-  against the null backend, and **goldens are per
+  selects compiles and never runs; name it in [the backlog](backlog/README.md)
+  as a coverage gap. Subtraction is the mechanism when no local adapter selects
+  the lesser path: `crates/crcbl-vk/tests/vk_e2e/draw_gen.rs` opens a device
+  without `DRAW_INDIRECT_COUNT` or without `MESH_SHADER` and asserts it is on
+  the intended path before comparing frames. **`required` must be shown to
+  fail** against the null backend, and **goldens are per
   `(GeometryPath, BindingModel, LightingPath)` combination a backend selects**,
   not per backend. Untested fallbacks are the risk most likely to be realised.
 
@@ -380,7 +379,7 @@ frame must fit on the browser tier at 60 Hz; Medium is what a device with no ray
 tracing shows, High what an RT-capable desktop opens on, and Potato (added
 2026-10-26, on the user's ask) is every covered key at or near its cheapest
 rung. The built columns are `presets::QualityValues`; the other rows are
-[not built](../backlog/rendering-quality-preset-rows.md).
+[not built](backlog/rendering-quality-preset-rows.md).
 
 | Item                    | Potato                   | Low (browser, lavapipe, integrated)          | Medium                             | High (desktop, RT where present)           |
 | ----------------------- | ------------------------ | -------------------------------------------- | ---------------------------------- | ------------------------------------------ |
@@ -431,8 +430,8 @@ camera's effects that players most reliably want off).
 
 Record; the built part of the plan is `crcbl-vk` and the render graph in
 `crcbl-render`, and what it left open is in the backlog
-([the Vulkan suballocator](../backlog/gpu-vulkan-suballocator.md), and
-[D3D12's golden-only check](../backlog/gpu-dx12-golden-only.md), its DXIL
+([the Vulkan suballocator](backlog/gpu-vulkan-suballocator.md), and
+[D3D12's golden-only check](backlog/gpu-dx12-golden-only.md), its DXIL
 included). The pipeline cache was declined (below). It specified stage 2: the
 HAL implemented on Vulkan 1.3 with `ash`, the render graph above the seam that
 everything draws through, a frames-in-flight loop, and a milestone ladder ending
@@ -541,13 +540,12 @@ typed tokens for asynchronous calls — and every slice but two is built and
 merged to `main` (`13999937`, "merge steam-sdk: Steamworks support"). **Nothing
 has run against a real Steam client**, and the drift gate has never read an SDK
 zip from Valve, only the Steamworks.NET mirror of the 1.65 headers. The open
-work is in the backlog
-([real-client runs](../backlog/steam-real-client-runs.md),
-[unused features](../backlog/steam-unused-features.md),
-[review findings](../backlog/steam-review-findings.md),
-[game server and shipping](../backlog/steam-server-and-shipping.md)); the
-decisions that shaped it are below, and their first option trees in
-`docs/notes/simulation.md` under _Steamworks: four decisions, all taken_.
+work is in the backlog ([real-client runs](backlog/steam-real-client-runs.md),
+[unused features](backlog/steam-unused-features.md),
+[review findings](backlog/steam-review-findings.md),
+[game server and shipping](backlog/steam-server-and-shipping.md)); the decisions
+that shaped it are below, and their first option trees in `docs/simulation.md`
+under _Steamworks: four decisions, all taken_.
 
 **App 480 (Spacewar) is the testing app id, permanently** (the user,
 2026-09-23). crcbl is an engine and the owner does not plan to publish it on
@@ -837,7 +835,7 @@ owner (now `AlreadyInLobby`); `EndReason::from_code` overflowed near `i32::MIN`;
 `Voice::decompress` grew to any size a remote packet named; and
 `crcbl_net::conformance` passed a transport that never returned reliable
 messages. What it recorded and did not fix is in
-[the Steam review findings](../backlog/steam-review-findings.md).
+[the Steam review findings](backlog/steam-review-findings.md).
 
 ## What the deleted 01-foundations plan left behind (2026-09-24)
 
@@ -911,14 +909,14 @@ Record; the plan was fully built, so it left nothing open in the backlog.
 Topic 9 was the frozen HAL implemented on Metal (`crcbl-mtl`, through `objc2`)
 and Direct3D 12 (`crcbl-dx12`, through `windows-rs`). Both are built, and CI
 runs `crcbl-mtl` on hosted macOS and `crcbl-dx12` on WARP. What is left open is
-in [parity blockers](../backlog/gpu-parity-blockers.md),
-[Metal leftovers](../backlog/gpu-metal-leftovers.md),
-[D3D12 backend gaps](../backlog/gpu-d3d12-backend-gaps.md),
-[D3D12 on hardware](../backlog/gpu-d3d12-hardware-gaps.md) and
-[D3D12's golden-only gate](../backlog/gpu-dx12-golden-only.md). Why the two
-exist, their order and what was declined are under _Considered and declined:
-Vulkan on macOS and iOS_ and _Confirmed: DX12 stays_ below, and ray tracing on
-Apple under _What the deleted 39-capabilities plan left behind_ above.
+in [parity blockers](backlog/gpu-parity-blockers.md),
+[Metal leftovers](backlog/gpu-metal-leftovers.md),
+[D3D12 backend gaps](backlog/gpu-d3d12-backend-gaps.md),
+[D3D12 on hardware](backlog/gpu-d3d12-hardware-gaps.md) and
+[D3D12's golden-only gate](backlog/gpu-dx12-golden-only.md). Why the two exist,
+their order and what was declined are under _Considered and declined: Vulkan on
+macOS and iOS_ and _Confirmed: DX12 stays_ below, and ray tracing on Apple under
+_What the deleted 39-capabilities plan left behind_ above.
 
 ### Work on both was deferred, and D3D12 defect fixes resumed
 
@@ -948,7 +946,7 @@ Apple under _What the deleted 39-capabilities plan left behind_ above.
   `#[cfg]` in the renderer.
 - **Compile-verified-only backends are a known trap**, so Metal's API validation
   and the D3D12 debug layer are to be on and to gate
-  ([where Metal's does not yet](../backlog/gpu-metal-leftovers.md)).
+  ([where Metal's does not yet](backlog/gpu-metal-leftovers.md)).
 - **No lesser D3D12 path** for old integrated GPUs (2026-07-27): the backend was
   specced around SM6.6 dynamic resources, which they lack, and its committed
   DXIL is compiled at shader model 6.6. D3D12 is for the Xbox door and Windows
@@ -1114,7 +1112,7 @@ cross-target clippy pass.
 Half (1) of "Metal's debug layer warns on every bind, and the mesh suite pays
 for it", built 2026-09-06. The other half — the "unused binding" class, which is
 a bind-layout question, is answered by the reflection this section describes;
-what is left is in [Metal leftovers](../backlog/gpu-metal-leftovers.md).
+what is left is in [Metal leftovers](backlog/gpu-metal-leftovers.md).
 
 **What is in the tree now.** `crates/crcbl-mtl/src/bind_cache.rs` is a plain
 Rust mirror of one encoder's argument tables: a `Stage` (vertex, fragment,
@@ -1498,7 +1496,7 @@ mesh path, and none on the raster path.
 ## DEFERRED — dx12 mesh shading: WARP needs a pixel shader, one AMD driver culls everything
 
 Record; D3D12 has reported mesh shading since 2026-10-28, and what is left is
-[the mesh path's cost](../backlog/rendering-mesh-path-cost.md).
+[the mesh path's cost](backlog/rendering-mesh-path-cost.md).
 
 **Answered 2026-09-22: WARP removes the device on a mesh pipeline with no pixel
 shader, and render targets have nothing to do with it.** On the OS WARP
@@ -2112,16 +2110,16 @@ duplicated knowledge.
 ### MEASURED — what deleting `crcbl-wgpu` does to the parity mechanism
 
 Record; the coverage it cost is in
-[seam coverage gaps](../backlog/gpu-seam-coverage-gaps.md).
+[seam coverage gaps](backlog/gpu-seam-coverage-gaps.md).
 
 Re-derived from the tree on 2026-08-19, so the deletion is a reviewed change
 rather than a grep. Two halves: what actually references the crate, and what its
 removal does to `parity_blockers`.
 
 **One question the deletion foreclosed, and it was not on the bar.** See
-"DECIDED — the browser has no WebGL2 fallback" in `docs/notes/browser.md`. Every
-other item gating this deletion could be revisited afterwards; that one could
-not, because deleting the crate deleted the only WebGL2 path there was to build.
+"DECIDED — the browser has no WebGL2 fallback" in `docs/browser.md`. Every other
+item gating this deletion could be revisited afterwards; that one could not,
+because deleting the crate deleted the only WebGL2 path there was to build.
 
 **The code surface is five files and two manifests.** Everything else that names
 `wgpu` names it in prose. Counting only lines that are not comments:
@@ -2210,7 +2208,7 @@ been wrong in this file twice. `REVIEWED_BLOCKERS` in
 ### What the withheld-features pass still reports, and on which backends
 
 Record; what is still owed is in
-[seam coverage gaps](../backlog/gpu-seam-coverage-gaps.md).
+[seam coverage gaps](backlog/gpu-seam-coverage-gaps.md).
 
 **`crcbl-dx12` and `crcbl-mtl` had vk's exact inconsistency and it is fixed.**
 Both declared `Capability::TimelineWaitBeforeSignal => Support::Yes`
@@ -2415,7 +2413,7 @@ what follows still binds occlusion and the resolve.
 ### `DivergenceKind::Unclassified` is gone, and can come back
 
 Record; the Metal rows it left are in
-[parity blockers](../backlog/gpu-parity-blockers.md).
+[parity blockers](backlog/gpu-parity-blockers.md).
 
 Removed on 2026-08-19. It held exactly two rows — Metal's `TimestampQuery` and
 `PipelineStatisticsQuery` — and its whole meaning was "which of the other three
@@ -2519,9 +2517,8 @@ read and falls into one of four healthy shapes:
 
 ### Five Metal divergence reasons that are wrong
 
-Record; the live rows are in
-[parity blockers](../backlog/gpu-parity-blockers.md). What follows is the
-original text of the two items that have since closed.
+Record; the live rows are in [parity blockers](backlog/gpu-parity-blockers.md).
+What follows is the original text of the two items that have since closed.
 
 1. ~~`PushConstants`~~ — **closed.** The obstacle never existed, and it was
    written down three times. Measured from the artifact the block lands at
@@ -2573,7 +2570,7 @@ every pass.
 ### Three WebGPU divergence reasons that are wrong
 
 Record; the claims still resting on nothing are in
-[the WebGPU seam gaps](../backlog/web-webgpu-seam-gaps.md). The `TimestampQuery`
+[the WebGPU seam gaps](backlog/web-webgpu-seam-gaps.md). The `TimestampQuery`
 entry that used to sit here — "there is no arbitrary-point write to narrow,
 implement rather than narrow" — was half right and the half it got wrong is the
 interesting half. It reasoned that because every `write_timestamp` in the
@@ -2591,7 +2588,7 @@ the way it asked — by implementing.
 Decision record. **Decided 2026-09-06:** a seam check in `ImageDesc::check`
 refuses the mismatched usage as `InvalidDescriptor`, and both usage flags stay
 because Vulkan and D3D12 need them (wgpu-core validates the same way); the work
-is [filed](../backlog/gpu-seam-decided-checks.md). Found on 2026-08-20 by the
+is [filed](backlog/gpu-seam-decided-checks.md). Found on 2026-08-20 by the
 impossible case in `a_created_image_is_one_the_device_can_serve`: ask for
 `Format::Rgba8Unorm` with `ImageUsage::DEPTH_STENCIL_ATTACHMENT` and
 
@@ -2709,7 +2706,7 @@ expensive. Worth deciding rather than reaching for the first shape.
 
 Decision record. **Decided 2026-09-06:** `DeviceCaps::format_features`, a
 bitflags answer per format, the shape wgpu, Vulkan, D3D12 and Metal already
-have; the work is [filed](../backlog/gpu-seam-decided-checks.md). Found while
+have; the work is [filed](backlog/gpu-seam-decided-checks.md). Found while
 building the seam suite's raster fixture, which needed a depth-stencil
 attachment and hit it:
 
@@ -2782,7 +2779,7 @@ have to reinvent, which is the argument for the query.
 Record. **Decided 2026-09-25:** an explicit "implemented but unproven here"
 state, accepted once per row with this output as evidence; a hardware macOS
 runner is the owner's money to spend
-([parity blockers](../backlog/gpu-parity-blockers.md)). The mesh rows have since
+([parity blockers](backlog/gpu-parity-blockers.md)). The mesh rows have since
 closed on an M3 Pro. The counter probe ran. `Apple Paravirtual device`, macOS
 26.5.2, and the answers settle three open questions at once:
 
@@ -2898,7 +2895,7 @@ bound buffer rather than ahead of it.
 ### Slang cannot write a Metal ICB, and what the render-pass deferral left
 
 Record; what the deferral left untested is in
-[Metal leftovers](../backlog/gpu-metal-leftovers.md).
+[Metal leftovers](backlog/gpu-metal-leftovers.md).
 **`Capability::DrawIndirectCount` on Metal is closed** — `crcbl_mtl::adapter`
 reports `Features::DRAW_INDIRECT_COUNT` unconditionally, `crcbl_mtl::command`
 implements both indirect-count draws, and the `(DrawIndirectCount, Metal)` row
@@ -3018,7 +3015,7 @@ this view-format rule diverged exactly there.
 ## Two deferred backends keep their own copy of the image rules (2026-08-24)
 
 Record; the coverage gap it leaves is in
-[seam coverage gaps](../backlog/gpu-seam-coverage-gaps.md). `ImageDesc::check`
+[seam coverage gaps](backlog/gpu-seam-coverage-gaps.md). `ImageDesc::check`
 lives on the seam (`crcbl-hal/src/resource.rs`), lifted verbatim out of the null
 backend, and is now called by the null backend, by `crcbl-webgpu` and by
 `crcbl-vk`. `crcbl-mtl` (`device.rs`) and `crcbl-dx12` (`validate.rs`) still
@@ -3075,8 +3072,8 @@ their own `src/`. That is why the gap survived on three backends at once.
 ## What the AppKit backend has and has not been run against
 
 Record; what is uncovered is in
-[AppKit's unverified paths](../backlog/shell-appkit-unverified.md) and
-[platform coverage](../backlog/shell-platform-coverage.md).
+[AppKit's unverified paths](backlog/shell-appkit-unverified.md) and
+[platform coverage](backlog/shell-platform-coverage.md).
 
 ### Considered and declined
 
@@ -3135,8 +3132,8 @@ Record; what is uncovered is in
 ## This machine's validation layer cannot see the two-submission hazard
 
 Record; the measurement and what it costs are in
-[CI's sync-validation reach](../backlog/ci-vulkan-cross-submission-reach.md).
-What stands in for it locally is
+[CI's sync-validation reach](backlog/ci-vulkan-cross-submission-reach.md). What
+stands in for it locally is
 `reusing_an_offscreen_vulkan_ring_image_is_ordered_against_the_frame_that_had_it`
 in `crates/crcbl-vk/tests/vk_e2e/swapchain.rs`, which provokes the same missing
 dependency at record-time distance — a one-image ring, both trips recorded into
@@ -3373,8 +3370,8 @@ speculative machinery this codebase deletes rather than keeps.
 
 Decision record. Decided 2026-09-06: option 1, with `render_area` scissoring and
 `LoadOp::Clear` whole-attachment on every backend; the work is in
-[seam decisions not built](../backlog/gpu-seam-decided-checks.md). The options
-as they stood:
+[seam decisions not built](backlog/gpu-seam-decided-checks.md). The options as
+they stood:
 
 1. Document `render_area` as affecting rasterisation only, and require a caller
    wanting a partial clear to draw one. Cheapest; makes the seam honest about
@@ -3390,9 +3387,8 @@ backends must then be re-verified.
 ## WARP clears the bindless bar — measured, 2026-08-05
 
 Record; what is left of the two rows deferred inside DX4 is in
-[D3D12 backend gaps](../backlog/gpu-d3d12-backend-gaps.md). The question this
-file told the DX12 phase to settle is settled: the `windows-latest` runner
-reports
+[D3D12 backend gaps](backlog/gpu-d3d12-backend-gaps.md). The question this file
+told the DX12 phase to settle is settled: the `windows-latest` runner reports
 `ResourceBindingTier=3  HighestShaderModel=6.8 sm66-dynamic-resources=yes` for
 both the DXGI lists and `EnumWarpAdapter`, and `crcbl_dx12::device`'s
 `a_pulled_triangle_is_drawn_by_d3d12_and_read_back_texel_by_texel` has since
@@ -3590,9 +3586,9 @@ construction.
 ### What WARP has actually proven
 
 Record; what is still unproven is in
-[D3D12 backend gaps](../backlog/gpu-d3d12-backend-gaps.md). Worth separating
-from what is merely implemented, because this backend is written blind and only
-CI ever executes it.
+[D3D12 backend gaps](backlog/gpu-d3d12-backend-gaps.md). Worth separating from
+what is merely implemented, because this backend is written blind and only CI
+ever executes it.
 
 Proven on hardware:
 
@@ -3722,9 +3718,9 @@ A floor would catch that, and it is **not** being added: any threshold below the
 real number is arbitrary, and a threshold equal to it fails CI every time a
 device test is added, which trains people to bump it without reading. The counts
 are printed by both harnesses and visible in the run log, and the classification
-that produces them is now documented in `docs/notes/process.md`. Revisit if a
-collapse ever actually happens — at that point the floor has evidence behind it
-instead of a guess.
+that produces them is now documented in `docs/process.md`. Revisit if a collapse
+ever actually happens — at that point the floor has evidence behind it instead
+of a guess.
 
 ### `crcbl-dx12` has no timeline-semaphore test because it has no timeline semaphore
 
@@ -3920,7 +3916,7 @@ number. `BindingModel::Bindless` stays a seam capability with no renderer path,
 since the browser could never take it; the long-term answer to "any texture" is
 sparse virtual texturing (a page cache and an indirection table), recorded and
 not scheduled. Unbuilt:
-[material pages](../backlog/rendering-material-pages-gaps.md).
+[material pages](backlog/rendering-material-pages-gaps.md).
 
 **Option A — implement `BindingModel::Bindless` as a second, Vulkan-only path.**
 Selected by `caps.binding_model()`, so a WebGPU run keeps `ArrayPages`. Cost: a
@@ -4008,7 +4004,7 @@ checked and how; there is nothing owed.
 ## The command stream's contract, read from the other side
 
 Record; the `MEMORY_*` naming is in
-[the cleanup list](../backlog/cleanup-review-low-findings.md).
+[the cleanup list](backlog/cleanup-review-low-findings.md).
 
 `crates/crcbl-webgpu` encodes the browser command stream and
 `web/engine/gpu-stream.js` decodes it. Writing the second implementation against
@@ -4043,7 +4039,7 @@ the two tables start being edited in separate sessions.
 ## `webgpu` is a refusal on native, and the browser's only backend
 
 Record; the one coverage gap left, the environment-variable path, is in
-[the cleanup list](../backlog/cleanup-review-low-findings.md).
+[the cleanup list](backlog/cleanup-review-low-findings.md).
 
 `crcbl::backend::REGISTRY`'s `GpuBackend::WebGpu` entry returns
 `WEBGPU_NOT_IMPLEMENTED` on native. On `wasm32` it does not: its `open` starts a
@@ -4071,8 +4067,8 @@ nothing fails if they lag.
 ## The adapter reply is not filtered, though the mapping is now gated
 
 Record; the unfiltered `Instance::adapters` is in
-[the WebGPU seam gaps](../backlog/web-webgpu-seam-gaps.md) and the probe gate's
-better fix in [the web gate coverage](../backlog/web-demo-gate-coverage.md).
+[the WebGPU seam gaps](backlog/web-webgpu-seam-gaps.md) and the probe gate's
+better fix in [the web gate coverage](backlog/web-demo-gate-coverage.md).
 
 `web/engine/gpu-replay.js` maps a browser's `adapter.features` onto
 `crcbl_hal::Features` and reports what the browser said. Two different things
@@ -4225,7 +4221,7 @@ there is nothing to hold the capability to — is written and unrun.
 
 Not a defect and not obviously fixable: the branch exists because the capability
 is optional, and no runner here lacks it. It is recorded because an untaken
-branch that always passes is the shape `docs/notes/process.md` warns about, and
+branch that always passes is the shape `docs/process.md` warns about, and
 because the same branch in group AF **is** taken — the macOS runner opens a
 device without `timestamp-query` — which shows the machinery works in general
 while saying nothing about AI's copy of it. If a runner ever loses the feature,
@@ -4234,7 +4230,7 @@ this is the entry that says the path was never proven.
 ## An acquire is not exclusive, and the seam does not say so yet
 
 Decision record. **Decided 2026-09-06: an acquire is not exclusive**; unbuilt,
-in [the seam decisions](../backlog/gpu-seam-decided-checks.md).
+in [the seam decisions](backlog/gpu-seam-decided-checks.md).
 
 Found while fixing dx12's missing acquire tracking; not a dx12 bug, and not
 something to fix on one backend alone.
@@ -4311,7 +4307,7 @@ slice deliberately did not do.
 
 Decision record. **Decided 2026-09-06: option B**, a handle on the device's
 tables for the encoder; unbuilt, in
-[the WebGPU seam gaps](../backlog/web-webgpu-seam-gaps.md). It superseded the
+[the WebGPU seam gaps](backlog/web-webgpu-seam-gaps.md). It superseded the
 2026-08-30 answer below.
 
 **DECIDED 2026-08-30 — option A, leave it:** the browser validates the range and

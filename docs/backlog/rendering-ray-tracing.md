@@ -18,8 +18,8 @@ binding table. It comes after
 
 **P7C** (`LightingPath::RayTraced`) replaces the raster GI probes, SSR, the
 whole shadow path and GTAO with traced ones, keeping one material table, BRDF
-and tonemap (rules in [rendering notes](../notes/rendering.md), the 44-lighting
-and 45-shadows records). A BLAS per mesh at bake or load, a TLAS refit per frame
+and tonemap (rules in [rendering notes](../rendering.md), the 44-lighting and
+45-shadows records). A BLAS per mesh at bake or load, a TLAS refit per frame
 from the cull pass's instances, `GpuInstance::CASTS_NO_SHADOW` masked from
 shadow rays, and a `crcbl as stats` readout of the structures. Tests owed: a
 golden per path for every scene, and a human pairwise comparison, not a
@@ -33,10 +33,10 @@ mirrors rung, lantern's both-paths comparison, and the
 and GI with side-by-side and A/B-flip modes): BLAS built at bake and TLAS refit
 per frame from the cull pass's instances, with both costs on the panel; a golden
 per topic 18 effect per lighting path; a human pairwise comparison recorded in
-[the samples notes](../notes/samples.md) with its goldens; a material edited
-once correct on both paths; the web demo showing the complete raster picture;
-and a recorded frame budget for both paths and the browser (none is recorded,
-for the raster path either).
+[the samples notes](../samples.md) with its goldens; a material edited once
+correct on both paths; the web demo showing the complete raster picture; and a
+recorded frame budget for both paths and the browser (none is recorded, for the
+raster path either).
 
 **Sundial's and alcove's rungs** each need the rung selectable beside the raster
 ones (`r_shadow_filter` and `r_shadow_split`; `r_ssao_technique` and

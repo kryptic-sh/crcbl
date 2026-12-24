@@ -3,7 +3,7 @@
 2026-09-24
 
 Sector-scoped envelopes and (client, sector) baselines are built; the rules are
-in [the simulation notes](../notes/simulation.md) (23-netcode).
+in [the simulation notes](../simulation.md) (23-netcode).
 
 - **No subscription:** a client subscribed to its bubble plus a margin,
   server-controlled; subscribe sends full sector state through the join

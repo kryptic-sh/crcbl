@@ -2,7 +2,7 @@
 
 2026-08-12
 
-The locked rules are in [the rendering notes](../notes/rendering.md) (the 25-lod
+The locked rules are in [the rendering notes](../rendering.md) (the 25-lod
 record).
 
 - **Hand-authored levels are resolved and never drawn.** `resolve_lod` and

@@ -412,8 +412,8 @@ within CI's tolerance, which `Tolerance::RASTERISER` sets.
 - **Intra-doc links** such as `[SHADOW_LOD_BIAS]` stop resolving when items
   part. The `cargo doc` gate finds them, private items included.
 - **"Above" and "below" in comments**, which `forward.rs` uses often.
-- `docs/notes/` cites several of these files. The paths stay valid; a sentence
-  about where a symbol lives goes stale, so each slice greps its symbols.
+- `docs/` cites several of these files. The paths stay valid; a sentence about
+  where a symbol lives goes stale, so each slice greps its symbols.
 - Log targets follow the module. A filter on `crcbl_render::forward` still
   matches its children.
 

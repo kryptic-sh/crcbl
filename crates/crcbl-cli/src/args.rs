@@ -894,7 +894,7 @@ pub enum BenchScenario {
     /// ticked over a fixed world.
     ///
     /// The third one because an ECS bench was decided ahead of any parallel
-    /// schedule (`docs/notes/simulation.md`): a tick of a realistic schedule is
+    /// schedule (`docs/simulation.md`): a tick of a realistic schedule is
     /// the number such a runner has to improve on. See `crate::bench::ecs`.
     Ecs,
 }
@@ -1013,7 +1013,7 @@ pub const DEFAULT_BENCH_EXTENT: usize = 48;
 /// and a default that moved would silently reprice every number already
 /// recorded against it. It is the *uninteresting* value: the tree a one-tick
 /// run queries is as tight as the build left it, and
-/// `docs/notes/simulation.md`'s question — what a refit-only tree costs once
+/// `docs/simulation.md`'s question — what a refit-only tree costs once
 /// its elements have travelled — only has an answer above it.
 pub const DEFAULT_BENCH_TICKS: usize = 1;
 

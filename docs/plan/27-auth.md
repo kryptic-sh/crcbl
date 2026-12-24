@@ -76,9 +76,8 @@ The flow that keeps game servers backend-independent at connect time:
 > carried in every `Hello` and **self-asserted** — anyone who learns an id can
 > present it. The server-local denylist exists (`crcbl_server::Denylist`,
 > towers' `--serve` console); `crcbl admin` does not. The decisions are in
-> [the simulation notes](../notes/simulation.md) and `crcbl_core::player`'s
-> docs; what is left is in
-> [player identity](../backlog/net-player-identity-gaps.md).
+> [the simulation notes](../simulation.md) and `crcbl_core::player`'s docs; what
+> is left is in [player identity](../backlog/net-player-identity-gaps.md).
 
 ## Ranked-integrity chain (what tier 3 buys)
 
@@ -222,10 +221,10 @@ what changes is which parts have a consumer.
   `apps/bracket`'s own `queue::PlayerId`, a `u32` index into its simulated
   population — a sample type, not the engine one this section means.
 - **Signed results survive, at the tier a local host can back.** bracket
-  (`apps/bracket`; its rules in [the samples notes](../notes/samples.md)) is the
-  named consumer: the host signs a match result so a client cannot forge one,
-  and a forged or unsigned result must be rejected by a test that fails when the
-  check is removed. That is the useful half of the ranked chain and it needs no
+  (`apps/bracket`; its rules in [the samples notes](../samples.md)) is the named
+  consumer: the host signs a match result so a client cannot forge one, and a
+  forged or unsigned result must be rejected by a test that fails when the check
+  is removed. That is the useful half of the ranked chain and it needs no
   service.
 
   **`apps/bracket` shipped without it** (2026-08-27), and the reason is worth
@@ -248,8 +247,8 @@ already the seam it would arrive through.
 
 **What would change it:** a decision to host anything. That decision was taken
 deliberately in the other direction — see the LAN rule in
-[the simulation notes](../notes/simulation.md) — and reversing it is a product
-call rather than a technical one.
+[the simulation notes](../simulation.md) — and reversing it is a product call
+rather than a technical one.
 
 ### The honest note
 

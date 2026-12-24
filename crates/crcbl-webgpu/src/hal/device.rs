@@ -1214,7 +1214,7 @@ impl Device for WebGpuDevice {
     /// every anisotropy above one and make anisotropic filtering permanently
     /// unreachable on this backend; `webgpuMaxAnisotropyFor` passes the ask to
     /// `createSampler` and lets the device clamp instead.
-    /// `docs/notes/browser.md`, under "Anisotropy: the limit says one, the
+    /// `docs/browser.md`, under "Anisotropy: the limit says one, the
     /// replayer passes more through", records that refusal as considered and
     /// declined.
     ///

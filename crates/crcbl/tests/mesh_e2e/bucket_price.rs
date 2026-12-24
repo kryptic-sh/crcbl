@@ -1,6 +1,6 @@
 //! **What recording one call per bucket costs the CPU** — the price of the
 //! per-bucket bind and indirect call every geometry pass records for every view
-//! (`docs/notes/rendering.md`, _Flat task dispatch per pass, as built_).
+//! (`docs/rendering.md`, _Flat task dispatch per pass, as built_).
 //!
 //! Two renderers over the same instances, the same lights and the same camera,
 //! interleaved a frame each per turn: one whose instances are spread over

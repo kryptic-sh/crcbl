@@ -19,7 +19,7 @@
 //! Nothing compares this sample's output across platforms: the browser gate
 //! reads that `error:` is a number and that matches are being played, and every
 //! assertion in this crate is a bound rather than a value.
-//! `docs/notes/simulation.md` carries the workspace decision under
+//! `docs/simulation.md` carries the workspace decision under
 //! "Cross-target determinism: the CPU side takes `libm`"; bracket is not one of
 //! the crates it names.
 
@@ -452,7 +452,7 @@ mod tests {
     /// Far past [`CONVERGENCE_TICKS`], because the defect this guards against is
     /// slow: an Elo ladder over the same population read 978 points of spread at
     /// 2000 ticks and 2689 at 30000, growing the whole way. See
-    /// `docs/notes/simulation.md`.
+    /// `docs/simulation.md`.
     const LONG_RUN_TICKS: u64 = 30_000;
 
     #[test]

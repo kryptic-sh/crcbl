@@ -1,5 +1,5 @@
 //! [`PhysicsSystem`]'s joints and solver groups: rung 5 of
-//! the contact solver (`docs/notes/simulation.md`). See [`crate::joint`] for
+//! the contact solver (`docs/simulation.md`). See [`crate::joint`] for
 //! the joints and `crate::contact::group` for the groups.
 
 use crcbl_ecs::Entity;

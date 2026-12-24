@@ -36,7 +36,7 @@
   releasing the lock on a contact is the candidate fix).
 - No Windows or macOS CI run opens a sample in a window: F11 is pressed at the
   Linux sandbox only, and `tools/run-samples-windowed.ps1` runs by hand
-  ([why](../notes/ci.md)).
+  ([why](../ci.md)).
 - The hand-declared Win32 structure layouts are witnessed on x64 only, the one
   Windows target CI builds.
 - Win32 raw absolute input from a real absolute device (a tablet, remote

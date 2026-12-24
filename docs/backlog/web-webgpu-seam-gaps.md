@@ -6,8 +6,8 @@
   and stride but not the argument buffer's length, and no dynamic-offset
   alignment or count. Decided 2026-09-06: give the encoder a handle on the
   device's tables (`Arc`, read-locked per recorded call,
-  [backends notes](../notes/backends.md)), measuring that lock against the
-  browser gate's frame timing before the slice is accepted.
+  [backends notes](../backends.md)), measuring that lock against the browser
+  gate's frame timing before the slice is accepted.
 - `WebGpuInstance::adapters` returns the browser's replies unfiltered. That is
   sound only while the gate holds `FEATURE_MAP` honest: a bit mapped today and
   no longer served needs a filter on the reply.

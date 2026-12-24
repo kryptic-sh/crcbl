@@ -14,7 +14,7 @@
 //!                    the caller's mesh pass ◀┘  ShaderRead
 //! ```
 //!
-//! GPU skinning as the rules in `docs/notes/simulation.md` (_What the deleted
+//! GPU skinning as the rules in `docs/simulation.md` (_What the deleted
 //! 17-animation plan left behind_) set it out, and the host side of
 //! `crates/crcbl-shaders/shaders/skinning.slang`. The kernel is that file's;
 //! everything here is what it cannot do for itself — allocate the region it

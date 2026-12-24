@@ -3,7 +3,7 @@
 2026-08-27
 
 Breakout's and asteroids' plans are deleted; their rules are in
-[the samples notes](../notes/samples.md).
+[the samples notes](../samples.md).
 
 - **The 10-minute soak was never run** (breakout: no leak, drift or crash;
   asteroids: entity and pool counts back to baseline between waves). No harness

@@ -1,6 +1,6 @@
 //! `debug_view ambient occlusion`, in a sample that never had a row for it.
 //!
-//! Debug-console slice 6's exit criterion (`docs/notes/tooling.md`), on this
+//! Debug-console slice 6's exit criterion (`docs/tooling.md`), on this
 //! fixture because it is the one with a device suite of its own. **quarry has
 //! no ambient-occlusion control anywhere**: its pause panel has a `LOD VIEW`
 //! row and a `HEATMAP` row and nothing else, its command line has `--lod-tint`

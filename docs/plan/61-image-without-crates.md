@@ -18,9 +18,9 @@ here is built.
 `thiserror` was the fifth and is gone: the crate derives its errors with
 `crcbl-error`. Every other format the crate decodes (BMP, GIF, ICO, JPEG, WebP,
 XPM) is already written here, under the owner's direction of 2026-10-16 recorded
-in [the tooling notes](../notes/tooling.md). The GIF decoder (LZW) and WebP
-lossless (canonical Huffman codes, LZ77 back-references) are the nearest
-relatives of what PNG needs.
+in [the tooling notes](../tooling.md). The GIF decoder (LZW) and WebP lossless
+(canonical Huffman codes, LZ77 back-references) are the nearest relatives of
+what PNG needs.
 
 ## `png`: feasible, and the next step
 

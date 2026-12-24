@@ -172,7 +172,7 @@ pub struct Options {
     /// Whether the debug overlay starts visible, or `None` for the default.
     ///
     /// Three-valued because the default is not a constant:
-    /// `docs/notes/samples.md` rule 4 is "on by default in dev builds", so
+    /// `docs/samples.md` rule 4 is "on by default in dev builds", so
     /// `None` means [`Options::debug_overlay_visible`]'s
     /// `cfg!(debug_assertions)` and either flag overrides it.
     pub debug_overlay: Option<bool>,

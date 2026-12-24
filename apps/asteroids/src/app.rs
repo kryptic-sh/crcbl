@@ -895,7 +895,7 @@ mod tests {
 
     /// **A `bind` typed at the console moves the key the ship fires on.**
     ///
-    /// Debug-console slice 8's second follow-up (`docs/notes/tooling.md`), in a
+    /// Debug-console slice 8's second follow-up (`docs/tooling.md`), in a
     /// shipping demo rather than over the engine's fixture: the console line
     /// reaches `HostedGame::actions` — which for this game is
     /// [`Game::action_map_mut`](crate::game::Game::action_map_mut), a sibling

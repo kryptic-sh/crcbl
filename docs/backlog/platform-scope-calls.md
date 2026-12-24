@@ -2,9 +2,9 @@
 
 2026-10-16
 
-- **iOS is neither planned nor declined.** `docs/notes/backends.md` lists Metal
-  for "macOS, iOS"; `crcbl-shell` has no UIKit backend and no plan. Options:
-  plan it; decline it. Recommendation (not an answer): decline for now, so the
+- **iOS is neither planned nor declined.** `docs/backends.md` lists Metal for
+  "macOS, iOS"; `crcbl-shell` has no UIKit backend and no plan. Options: plan
+  it; decline it. Recommendation (not an answer): decline for now, so the
   platform table stops implying support.
 - **`shortcut_keysym` on the web still has Caps Lock applied** (asked for by
   dsplr), so `Ctrl+R` with Caps Lock reads as `R`. Options: the Keyboard Map

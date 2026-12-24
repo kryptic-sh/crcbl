@@ -11,10 +11,10 @@ GPU with `--run-ignored`.
 
 To close it, write a windowed `crcbl-vk` test, `#[ignore]`d for machines with a
 GPU. Running it in CI needs a paid GPU runner, which is the owner's to decide
-([the CI notes](../notes/ci.md)): lavapipe on Windows lacks the interop
-extensions and Mesa's dozen lacks `maintenance4` (not checked since 2026-11-05).
+([the CI notes](../ci.md)): lavapipe on Windows lacks the interop extensions and
+Mesa's dozen lacks `maintenance4` (not checked since 2026-11-05).
 
 Also unverified, and not checked since 2026-11-05: NVIDIA and Intel (only AMD
 was tried), a one-frame flash during a resize, and what the composed path's
 start-up time is made of. The measurements are in
-[the backends notes](../notes/backends.md).
+[the backends notes](../backends.md).

@@ -26,7 +26,7 @@
 //!
 //! # It is a real client/server sample
 //!
-//! `docs/notes/samples.md` rule 2 has no exemption for a UI demo, and this
+//! `docs/samples.md` rule 2 has no exemption for a UI demo, and this
 //! sample takes none: the ticker is a [`crcbl::ecs::GameModule`] the
 //! authoritative server owns, stepped on the fixed timestep, with a client on
 //! the other end of an `InMemoryTransport`. See [`game`].

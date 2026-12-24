@@ -16,7 +16,7 @@
 //! It is the first consumer of the dynamic broadphase at a scale where the
 //! broadphase is the point: `N` overlap queries a tick for separation, one for
 //! contact damage, one for aiming, and a swept sphere per bolt. Its rules and
-//! its scale measurement are in `docs/notes/samples.md`.
+//! its scale measurement are in `docs/samples.md`.
 //!
 //! # What is here, and what is not
 //!

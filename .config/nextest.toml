@@ -33,7 +33,7 @@ path = "junit.xml"
 # parallel processes, so without this they contend with *each other* — and the
 # clipboard suite includes a test whose whole job is to empty the clipboard,
 # which is what a sibling's round-trip read comes back `Empty` from. The class
-# is written up in `docs/notes/ci.md`; every instance so far has been on
+# is written up in `docs/ci.md`; every instance so far has been on
 # `windows-latest`.
 #
 # One at a time rather than a retry or a longer budget: a retry hides the race
@@ -69,7 +69,7 @@ test-group = 'windows-desktop'
 # 56 s at -j 4, 39 s at 8, 41-63 s at 16 and 47 s at 24 on Vulkan, so the GPU
 # is already the bottleneck at 8, and eight tests holding two devices each
 # would still be under twenty. CI's runners have four cores, so the cap
-# never binds there. The losses are written up in `docs/notes/ci.md`.
+# never binds there. The losses are written up in `docs/ci.md`.
 [[profile.default.overrides]]
 filter = 'binary_id(crcbl::*_e2e) | binary_id(crcbl-vk::vk_e2e) | binary_id(crcbl-cli::cli_e2e) | binary_id(quarry::device) | binary_id(*::golden)'
 test-group = 'gpu'

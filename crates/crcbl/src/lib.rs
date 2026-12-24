@@ -61,7 +61,7 @@
 //! * **No backend *type*.** `crcbl-vk` is a dependency as of P1.1 — something
 //!   has to be, or `backend::open` could not exist — but it is **not**
 //!   re-exported, and no `VkInstance` is reachable from this crate's public
-//!   API. Topic 11 (`docs/notes/tooling.md`) names "a sample linking `crcbl-vk`
+//!   API. Topic 11 (`docs/tooling.md`) names "a sample linking `crcbl-vk`
 //!   directly" as an architecture regression; the registry is what stops a
 //!   sample needing to. `apps/sandbox` asks for
 //!   [`GpuBackend::Vulkan`](backend::GpuBackend::Vulkan) by value and holds a
@@ -118,7 +118,7 @@ pub use crcbl_client as client;
 ///
 /// Re-exported because a game names the engine and nothing else, and a settings
 /// screen writing a key through [`settings::apply`] has to spell the [`Value`]
-/// it is writing. `docs/notes/tooling.md` records the design.
+/// it is writing. `docs/tooling.md` records the design.
 ///
 /// [`Value`]: crcbl_console::Value
 pub use crcbl_console as console;
@@ -359,7 +359,7 @@ pub use ron;
 /// Re-exported for [`math`]'s reason: the derive has to name the one `serde`
 /// the loader's bound is spelled in, and a sample that adds its own `serde`
 /// line to do so is a sample with a dependency beside the engine — which
-/// `docs/notes/samples.md`'s first rule forbids. A deriving type points the
+/// `docs/samples.md`'s first rule forbids. A deriving type points the
 /// macro here with `#[serde(crate = "crcbl::serde")]`.
 pub use serde;
 
@@ -406,7 +406,7 @@ pub mod input_inspector;
 pub mod knob;
 
 // Native only, as the UDP transport it wires is: web builds have no
-// networking, by the LOCKED rule in `docs/notes/simulation.md`.
+// networking, by the LOCKED rule in `docs/simulation.md`.
 #[cfg(not(target_arch = "wasm32"))]
 pub mod lan;
 
@@ -458,7 +458,7 @@ mod spawn_guard;
 /// Everything this crate exposes to the debug console.
 ///
 /// One list per crate, gathered by the engine at one seam — debug-console
-/// decision 2 in `docs/notes/tooling.md`. It holds the commands the engine
+/// decision 2 in `docs/tooling.md`. It holds the commands the engine
 /// itself owns — including [`settings::presets::quality`], which writes the
 /// `[engine.video]` keys of a tier rather than holding a value of its own —
 /// [`debug_view::r_debug_view`], the one view every host draws, and, through

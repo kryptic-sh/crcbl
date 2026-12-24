@@ -5,7 +5,7 @@
 //!
 //! # Why there is more than one scene
 //!
-//! Shader-portability rule 5 (`docs/notes/backends.md`): a shader can
+//! Shader-portability rule 5 (`docs/backends.md`): a shader can
 //! compile cleanly to SPIR-V, WGSL, MSL and DXIL and *mean something different*
 //! on each, and no lint can see it — `SV_InstanceID` lowers to
 //! `InstanceIndex - BaseInstance` on SPIR-V and to a bare
@@ -6124,7 +6124,7 @@ fn ui_draw_list(extent: (u32, u32)) -> DrawList {
 /// renderer is the same offscreen path either way: the surface, the adapter
 /// pin, the ring, the barriers around the readback and the row unpadding are
 /// [`OffscreenSetup`]'s, and a sample rebuilding them for itself is
-/// `docs/notes/samples.md` rule 1's "reaching around the facade".
+/// `docs/samples.md` rule 1's "reaching around the facade".
 ///
 /// The renderer is the application's because
 /// [`ForwardRenderer::with_scene`](crate::render::ForwardRenderer::with_scene)

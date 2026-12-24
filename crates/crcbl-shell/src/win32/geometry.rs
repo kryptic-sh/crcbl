@@ -80,7 +80,7 @@ pub struct Styles {
 /// # Borderless is a style change, not a mode the system has
 ///
 /// Windows has no "fullscreen" state to ask for — the windowing rules in
-/// `docs/notes/backends.md` drop exclusive fullscreen, and the *borderless* kind is simply a window
+/// `docs/backends.md` drop exclusive fullscreen, and the *borderless* kind is simply a window
 /// with `WS_POPUP` positioned over a monitor. That has a consequence the two
 /// Linux backends do not share and [`set_mode`](crate::Shell::set_mode) has to
 /// account for: there is no window manager to refuse, so the effective mode is

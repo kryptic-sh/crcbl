@@ -2,7 +2,7 @@
 //! built to prove it.
 //!
 //! Tumble's **milestone 7, rung 5 "Bridge"**, from
-//! the contact solver's rung table (`docs/notes/simulation.md`), over
+//! the contact solver's rung table (`docs/simulation.md`), over
 //! milestone 6's rung 4 "Bullets", milestone 5's rung 3 "Settle", milestone
 //! 4's rung 2 "Tower", milestone 3's rung 1 "Pachinko" and milestone 2's rung
 //! 0 "Spin": six rooms — the zero-g T-handle and a box that lands ([`spin`]),

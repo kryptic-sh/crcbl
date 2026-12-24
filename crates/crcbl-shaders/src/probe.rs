@@ -8,7 +8,7 @@
 //!
 //! # What a row holds, and why evaluating it is three dot products
 //!
-//! Topic 50's irradiance-probe design (`docs/notes/rendering.md`): a grid of
+//! Topic 50's irradiance-probe design (`docs/rendering.md`): a grid of
 //! **L1 spherical-harmonic** probes, trilinearly interpolated, added to the flat
 //! ambient term. Four coefficients per channel, packed so that the irradiance a
 //! normal receives is `dot(sh, float4(N, 1))` — no `pow` and no trigonometry,
@@ -259,7 +259,7 @@ impl GpuProbe {
     /// literature's alternative is [an ambient
     /// cube](https://web.archive.org/web/20200417075719/https://steamcdn-a.akamaihd.net/apps/valve/2004/GDC2004_Half-Life2_Shading.pdf),
     /// which never rings and costs six coefficients per channel to L1's four;
-    /// `docs/notes/rendering.md` (_Declined for the probe volume_) records it
+    /// `docs/rendering.md` (_Declined for the probe volume_) records it
     /// as the drop-in if one `max` ever stops being enough.
     #[must_use]
     pub fn irradiance(&self, normal: [f32; 3]) -> [f32; 3] {
@@ -392,7 +392,7 @@ pub type ProbeSteps = [[i32; 3]; PROBE_LEVELS];
 /// `struct FrameUniforms` in `shaders/mesh.slang`.
 ///
 /// A uniform grid rather than a 3D texture, and the reason is in
-/// `docs/notes/rendering.md` (_Declined for the probe volume_): hardware
+/// `docs/rendering.md` (_Declined for the probe volume_): hardware
 /// trilinear filter weights are
 /// vendor tables, which is the exact class of filtered read the occlusion and
 /// reflection designs spent their determinism arguments avoiding. An eight-tap
@@ -410,7 +410,7 @@ pub type ProbeSteps = [[i32; 3]; PROBE_LEVELS];
 /// shaders evaluate.
 ///
 /// **The rows stay one buffer.** The GI survey's constraint C1 in
-/// `docs/notes/rendering.md` is no ninth storage buffer, so a level is a *range* of it —
+/// `docs/rendering.md` is no ninth storage buffer, so a level is a *range* of it —
 /// [`level_row`](Self::level_row) is where each begins, and the visibility image
 /// keeps one layer per row across every level, so a capture covers the whole
 /// clipmap in the call it always made.

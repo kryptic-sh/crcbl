@@ -403,7 +403,7 @@ What no CI job runs:
 ## What breaks silently
 
 - **Comments and notes that name where a function lives.** Source comments in
-  all four backends, `docs/notes/backends.md` and the comments of
+  all four backends, `docs/backends.md` and the comments of
   `crates/crcbl-mtl/Cargo.toml` name functions and files of this area.
   [Plan 54](54-android.md) cites vk `device.rs` for a feature request that moves
   to `device/open`, and [plan 57](57-grass.md) cites hal `pipeline.rs` for
@@ -445,5 +445,5 @@ code.
 1. **Split the Metal files now, while Metal is deferred?** Recommended: yes.
    Nothing is in flight in them, and their proof is CI only now or later. The
    other choice is to leave N7, N8, N11, N13, N15, N23 and N25's mtl files until
-   Metal work resumes ([backends notes](../notes/backends.md), _What the deleted
+   Metal work resumes ([backends notes](../backends.md), _What the deleted
    09-backends-metal-dx12 plan left behind_).

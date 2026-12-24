@@ -62,7 +62,7 @@
 //! is wide: a test that asked "is the bolt inside a creep?" at the start of the
 //! tick and again at the end would answer no both times, on a tick the bolt
 //! passed clean through one. Time of impact against moving targets is the
-//! physics slice towers drives (`docs/notes/simulation.md`), and
+//! physics slice towers drives (`docs/simulation.md`), and
 //! `a_bolt_hits_a_creep_that_a_test_at_either_end_of_the_tick_would_miss` is
 //! that claim made against a creep that is **also moving** — the creep's sphere
 //! is written by [`crate::creep::Creep::advance`] earlier in the same tick, so
@@ -93,7 +93,7 @@
 //!
 //! # Adding a tower kind
 //!
-//! Towers' exit criteria (`docs/notes/samples.md`) ask that one developer can
+//! Towers' exit criteria (`docs/samples.md`) ask that one developer can
 //! add a tower kind in one sitting from this sample's own docs, so here is
 //! every place a kind is keyed, in the order to fill them.
 //! `crate::app::kind_tests`' `every_tower_kind_has_every_row` walks [`ALL`]
@@ -148,7 +148,7 @@ use crate::map::{BOLT_RADIUS, MUZZLE_Y};
 pub const KINDS: usize = 3;
 
 /// How many tiers a kind has: what it is built as, and the one upgrade
-/// towers' scope asks for (`docs/notes/samples.md`).
+/// towers' scope asks for (`docs/samples.md`).
 pub const TIERS: usize = 2;
 
 /// One row of [`TOWERS`]: everything one kind is at one tier.

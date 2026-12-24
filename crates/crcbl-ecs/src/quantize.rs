@@ -6,7 +6,7 @@
 //! [`SystemTrait::replicate`](crate::SystemTrait::replicate) writes each
 //! entity's component bytes, and the server diffs those bytes against the
 //! client's acked baseline — "changed" is compared in encoded space
-//! (`docs/notes/simulation.md`). Quantizing *inside* `replicate` is therefore
+//! (`docs/simulation.md`). Quantizing *inside* `replicate` is therefore
 //! quantizing before the diff: a change smaller than a field's quantum encodes
 //! to the same bytes and ships nothing, where quantizing after the diff would
 //! ship every sub-quantum wobble as a change. The server's determinism hash

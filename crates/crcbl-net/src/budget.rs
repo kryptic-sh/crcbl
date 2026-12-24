@@ -35,7 +35,7 @@
 //!
 //! # Why holding an update back loses nothing
 //!
-//! The ack-baseline rule in `docs/notes/simulation.md` (_What the deleted
+//! The ack-baseline rule in `docs/simulation.md` (_What the deleted
 //! 23-netcode plan left behind_) does the work: every snapshot is a diff
 //! against what the client has acknowledged, and a value the client does not
 //! hold still differs from its baseline, so it is included again next tick.
@@ -96,7 +96,7 @@
 //! seeded per map, so `fit` sorts every list by entity bits before choosing,
 //! and breaks ties in priority by entity bits, then system id. Without that,
 //! which entities a client sees fresh on a given tick would differ run to run
-//! for one server state. The determinism rules in `docs/notes/simulation.md`
+//! for one server state. The determinism rules in `docs/simulation.md`
 //! (same input, same hash) bind the simulation; holding its wire output to
 //! the same standard is what lets a test, or a recorded session, reproduce
 //! what a client was sent.

@@ -12,7 +12,7 @@
   still reset froxel counts and report overflow truthfully.
 - **An AO-shaped depth pyramid for SSAO** (`hiz`'s `max` chain is the wrong
   reduction): at most the 0.07 ms halving the radius removed, less its own build
-  pass, and it moves the AO goldens ([rendering notes](../notes/rendering.md)).
+  pass, and it moves the AO goldens ([rendering notes](../rendering.md)).
 - `bloom-composite` is a full-resolution copy.
 - **Volumetric fog dispatches at zero density.** A skip must not expose stale
   volume data and water reads the same effect bit.

@@ -3,8 +3,8 @@
 2026-08-27
 
 The rules and the numbered missing pieces code cites are in
-[the tooling notes](../notes/tooling.md) (the 40-profiling record).
-`crcbl bench` has `jobs`, `phys` and `ecs`.
+[the tooling notes](../tooling.md) (the 40-profiling record). `crcbl bench` has
+`jobs`, `phys` and `ecs`.
 
 - **Baselines and a failing gate** (P8, scheduled next on 2026-08-30):
   `crcbl bench` writes pass timings and scenario metrics to a per-machine file,

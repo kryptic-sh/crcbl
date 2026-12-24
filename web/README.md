@@ -2,9 +2,9 @@
 
 The browser half of P5. Everything here is hand-written ES modules loaded
 directly by the page: **no framework, no bundler, no npm, no `node_modules`.**
-That is the same policy `docs/notes/backends.md` records for the engine's
-platform bindings — thin bindings to an ABI the platform forces on us, never a
-framework that owns policy — and it applies here for the same reason.
+That is the same policy `docs/backends.md` records for the engine's platform
+bindings — thin bindings to an ABI the platform forces on us, never a framework
+that owns policy — and it applies here for the same reason.
 
 ## Layout
 
@@ -392,9 +392,9 @@ all runs here. What it cannot see, a black canvas included, is what
 
 - **No `SharedArrayBuffer` on Pages.** GitHub Pages cannot set COOP/COEP, so the
   published demos are single-threaded and the audio feed is `postMessage`-based
-  rather than a ring buffer. The rule is recorded in `docs/notes/browser.md`
-  (_What the deleted 10-wasm-webgpu plan left behind_). **Locally is
-  different**: `web/tools/serve.mjs` sends both headers, so a site served by
+  rather than a ring buffer. The rule is recorded in `docs/browser.md` (_What
+  the deleted 10-wasm-webgpu plan left behind_). **Locally is different**:
+  `web/tools/serve.mjs` sends both headers, so a site served by
   `build.sh --serve` or by the browser gate _is_ cross-origin isolated, and the
   gate asserts that rather than assuming it. That is what makes a threaded wasm
   build testable at all. **The build is here now**: `./web/build.sh --threads`

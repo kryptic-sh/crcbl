@@ -10,7 +10,7 @@
 //! Everything else is shared: the window frame, the button skin, the layout and
 //! the keyboard model are `crcbl::ui::menu` and `crcbl::render::menu`, the same
 //! three keys navigate it, and [`crcbl::engine::MenuAction`] turns a button into
-//! an effect. `docs/notes/samples.md`'s rule 4 is why the sandbox has a debug
+//! an effect. `docs/samples.md`'s rule 4 is why the sandbox has a debug
 //! overlay at all, and it is the same reason it has this: a sample that cannot
 //! show the engine's menu is a finding about the menu.
 //!

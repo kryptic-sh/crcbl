@@ -49,7 +49,7 @@
 //! [`console`] is the third: a bounded ring every sink pushes into, which is
 //! what the debug console draws. It holds records the filter refused, so the
 //! panel can show what the terminal did not — debug-console decision 4 in
-//! `docs/notes/tooling.md`.
+//! `docs/tooling.md`.
 //!
 //! A log file is the fourth, and the only one that is opt-in: [`attach_file`]
 //! sends every line stderr gets to a rotated file as well, for the build that

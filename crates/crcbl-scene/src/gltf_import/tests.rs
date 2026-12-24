@@ -1513,7 +1513,7 @@ fn an_emissive_material_imports_the_factor_times_the_strength() {
     );
 }
 
-/// Stage 6's import rule (`docs/notes/tooling.md`): unsupported features
+/// Stage 6's import rule (`docs/tooling.md`): unsupported features
 /// log and skip rather than failing the load.
 #[test]
 fn a_primitive_that_is_not_a_triangle_list_is_skipped_and_the_rest_still_loads() {

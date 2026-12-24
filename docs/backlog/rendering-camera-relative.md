@@ -7,4 +7,4 @@
 `mesh_cluster.slang` and `cull.slang` have no sector offset table, and cull
 AABBs would need the same space. Orbit subtracts `delta(ORIGIN)` instead. This
 blocks large worlds and 3D orbit. The design is in
-[rendering notes](../notes/rendering.md) (the sector offset table).
+[rendering notes](../rendering.md) (the sector offset table).

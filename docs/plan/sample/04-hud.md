@@ -112,11 +112,10 @@ Not built: the second theme and the switcher, the gallery page, the UI
 inspector, the rest of the page's port onto the tree, the headless before/after
 screenshot of a restyle, and per-theme golden frames. The styling system they
 use has landed in `crcbl-ui` (the tree, the CSS subset, polled reload, focus and
-the widgets — rules in [../../notes/tooling.md](../../notes/tooling.md)). **The
-UI inspector is the exception** (checked 2026-09-25): `Ui::inspector` is a
-reflection-driven _property_ inspector, and nothing in `crcbl-ui` shows an
-element's boxes, matched rules and computed values, so that half is engine work
-first.
+the widgets — rules in [../../tooling.md](../../tooling.md)). **The UI inspector
+is the exception** (checked 2026-09-25): `Ui::inspector` is a reflection-driven
+_property_ inspector, and nothing in `crcbl-ui` shows an element's boxes,
+matched rules and computed values, so that half is engine work first.
 
 **The wasm front end and the Pages demo are not among them, and this section
 used to say they were.** `apps/hud/src/web.rs` is the browser entry point,

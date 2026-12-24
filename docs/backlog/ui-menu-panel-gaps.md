@@ -3,7 +3,7 @@
 2026-09-25
 
 The narrowed menu keys and the two horizontal exceptions to the LOCKED focus
-rule are decided ([tooling notes](../notes/tooling.md), `menu_actions`).
+rule are decided ([tooling notes](../tooling.md), `menu_actions`).
 
 - **Menus are a model with a tree view, not tree widgets:** rows take no part in
   focus, so `:focus` never applies and a pad drives them through `MenuPump`.

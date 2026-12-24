@@ -1,6 +1,6 @@
 //! `crcbl` — headless control CLI for the Crucible game engine.
 //!
-//! Topic 11 (`docs/notes/tooling.md`) makes this a first-class pillar rather
+//! Topic 11 (`docs/tooling.md`) makes this a first-class pillar rather
 //! than a convenience: **everything the engine and the editor can do must be
 //! reachable without a window**, from a terminal, a script, a CI job or a
 //! coding agent. The invariant it protects is that no capability is implemented

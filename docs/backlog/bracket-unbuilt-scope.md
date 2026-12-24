@@ -3,7 +3,7 @@
 2026-08-27
 
 The queue, Glicko-2, the match stub, `bracket sim` and the web demo are built;
-rules and figures are in [the samples notes](../notes/samples.md).
+rules and figures are in [the samples notes](../samples.md).
 
 - **Transport:** the demo runs `bracket::sim::Sim` directly. The milestone (a
   native client queues, matches and sees the ladder against a server found by
@@ -25,7 +25,7 @@ rules and figures are in [the samples notes](../notes/samples.md).
   recorded under 40; tightening it is a call about flake margin.
 - **The ladder still stretches**, slower than under Elo and not scheduled.
   Routes: rating periods of 10 to 15 games (restructures `Sim::step`), or a
-  share of deliberately wide matches ([measured](../notes/simulation.md) on
-  Elo). Look at `rating::START_VOLATILITY` first; no test pins `rating::TAU`.
+  share of deliberately wide matches ([measured](../simulation.md) on Elo). Look
+  at `rating::START_VOLATILITY` first; no test pins `rating::TAU`.
 - **A visitor cannot see uncertainty:** `page.rs` draws no deviation whisker and
   nothing calls `is_provisional`.

@@ -61,7 +61,7 @@
 //! it the surface is, and not of where the eye happens to look, so the
 //! parameterisation loses nothing at scene scale; what it loses is the
 //! viewpoint's altitude moving between rebuilds, which the sky-view LUT
-//! already ignores. `docs/notes/rendering.md`'s "Aerial perspective" carries
+//! already ignores. `docs/rendering.md`'s "Aerial perspective" carries
 //! the argument and `crate::volumetric` the froxel column it is composed with.
 //!
 //! **The ground is black below the horizon.** A view ray that meets the planet
@@ -1111,7 +1111,7 @@ impl SkyView {
     ///
     /// **`ssr.slang` is that consumer**, and this is the least that keeps the
     /// reflection pass and the drawn sky agreeing — topic 43
-    /// §8 states the decision and `docs/notes/rendering.md` records what it
+    /// §8 states the decision and `docs/rendering.md` records what it
     /// leaves. The march's own poles are the two polar bands, and the horizon
     /// band is the LUT's azimuthal mean at `y = 0`, so a mirror pointed at the
     /// zenith, the horizon or straight down reflects what the background shows

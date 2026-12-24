@@ -17,8 +17,8 @@ Options:
 
 - **Run the Linux jobs that set `CRCBL_VK_SYNC_VALIDATION` on `ubuntu-24.04`**,
   which brings 1.3.275 and the Mesa that goes with it. The old layer alone on
-  26.04 is not enough: [it refuses a newer lavapipe's device](../notes/ci.md).
-  That runner image retires some day.
+  26.04 is not enough: [it refuses a newer lavapipe's device](../ci.md). That
+  runner image retires some day.
 - **Rely on the null-backend tests**
   (`a_reused_slot_barriers_against_the_frame_that_wrote_it_last`,
   `a_second_frame_barriers_against_what_the_first_one_left`): no CI change, but

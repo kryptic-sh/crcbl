@@ -29,7 +29,7 @@
 //! # There is no sprite pass
 //!
 //! `apps/hud/src/gpu.rs`'s shape, and its argument: rule 11's `.crpix` art
-//! would be showing the wrong system. `docs/notes/samples.md` records
+//! would be showing the wrong system. `docs/samples.md` records
 //! this sample's exemption by name.
 
 pub use crcbl::engine::{FrameOutcome, GpuError};
@@ -668,7 +668,7 @@ impl Gpu {
 /// A second inherent block rather than lines inside the one above, so the
 /// forward `crcbl::impl_game_gpu!(Gpu, with_renderer)` picks up sits beside the
 /// invocation that needs it. Debug-console decision 3 in
-/// `docs/notes/tooling.md` is where the pair comes from, and `crcbl::settings`
+/// `docs/tooling.md` is where the pair comes from, and `crcbl::settings`
 /// holds both bodies — every bundle with a `ForwardRenderer` writes exactly
 /// these two lines.
 impl Gpu {

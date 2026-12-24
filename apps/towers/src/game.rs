@@ -10,7 +10,7 @@
 //!
 //! # Solo is the same game over a loopback, and rule 2 has no exemption
 //!
-//! `docs/notes/samples.md` rule 2 is server-authoritative always, and this
+//! `docs/samples.md` rule 2 is server-authoritative always, and this
 //! sample's notes say the co-op build and the solo build are one binary:
 //! `PlaceTower`, `UpgradeTower` and `StartWave` are **commands** the client
 //! seals into bytes, the transport carries and the server validates. So they
@@ -2643,7 +2643,7 @@ mod tests {
     /// **The last row needs a splash tower *and* a slow tower**, and four plans
     /// played out are what says so.
     ///
-    /// The scope (`docs/notes/samples.md`, towers) asks for three tower kinds,
+    /// The scope (`docs/samples.md`, towers) asks for three tower kinds,
     /// and three kinds are three kinds only if one of them is not enough. So
     /// this plays the whole table four ways on the same five plots, each
     /// upgraded as the purse allows:

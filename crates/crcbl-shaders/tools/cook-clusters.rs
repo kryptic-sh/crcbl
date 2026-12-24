@@ -7,7 +7,7 @@
 //! # Why there is a generator at all
 //!
 //! Topic 25's "How a DAG reaches the renderer" (recorded in
-//! `docs/notes/rendering.md`): `crcbl-render` must not depend on `crcbl-scene`,
+//! `docs/rendering.md`): `crcbl-render` must not depend on `crcbl-scene`,
 //! because that pulls `gltf` into the renderer, and `crcbl-shaders` has no
 //! dependencies at all by design. So a DAG out of `build_cluster_dag` has no
 //! path to the renderer except as **cooked data**, and cooked data with no

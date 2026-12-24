@@ -2,8 +2,8 @@
 
 2026-09-15
 
-The rules are in [the simulation notes](../notes/simulation.md) (_What the
-deleted 05-physics plan left behind_).
+The rules are in [the simulation notes](../simulation.md) (_What the deleted
+05-physics plan left behind_).
 
 - The 120 to 240 Hz substeps are not the engine's: `PhysicsSystem::tick` steps
   once, and only `apps/orbit` (`SUBSTEPS`) or the contact solver substeps.
@@ -26,7 +26,7 @@ deleted 05-physics plan left behind_).
 - **The query BVH still refits only.** Decided 2026-09-06: fattened AABBs with
   reinsert on exit, the margin swept with `crcbl bench --scenario phys`. The
   rebuild backstop is built (`BROADPHASE_REBUILD_COST_RATIO`); the first half is
-  not ([the figures](../notes/simulation.md)).
+  not ([the figures](../simulation.md)).
 - **No engine batch query, and its trigger has fired:** it was to be extracted
   when a second consumer arrived, and `apps/sandbox/src/stress/simulation.rs`
   now repeats horde's pattern (thread-local scratch, `overlap_queries`,

@@ -12,7 +12,7 @@ use crate::transient::TransientImageDesc;
 
 /// The HDR scene target: `Rgba16Float`, rendered into and then sampled.
 ///
-/// **HDR from the start**, per `docs/notes/rendering.md`. `Rgba16Float` rather
+/// **HDR from the start**, per `docs/rendering.md`. `Rgba16Float` rather
 /// than the swapchain's format is the entire structural commitment; the tonemap
 /// pass that resolves it is the other half.
 #[must_use]
@@ -149,7 +149,7 @@ pub const fn hiz_level(extent: (u32, u32)) -> TransientImageDesc {
 ///
 /// **It was `R8Unorm` until the bent direction arrived**, and the three
 /// channels are the bandwidth the AO tier split is about, which
-/// `docs/notes/rendering.md` records.
+/// `docs/rendering.md` records.
 #[must_use]
 pub const fn ambient_occlusion(extent: (u32, u32)) -> TransientImageDesc {
     TransientImageDesc {

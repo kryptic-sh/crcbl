@@ -3,7 +3,7 @@
 //! # Why the registry lives here
 //!
 //! This crate's manifest used to say `crcbl-vk` "is deliberately absent and
-//! stays absent", citing topic 11's rule (now in `docs/notes/tooling.md`) that
+//! stays absent", citing topic 11's rule (now in `docs/tooling.md`) that
 //! **a sample linking `crcbl-vk` directly** is an architecture regression. P1.1
 //! is the slice that had to resolve that, and the resolution is the one
 //! `crcbl-shell` already uses for window-system backends:
@@ -88,7 +88,7 @@
 //! to be a `webgpu` feature here choosing between `wgpu` and `webgpu` in the
 //! browser; it went when the choice did.
 //!
-//! The other is **Metal, and only Metal, on macOS**. `docs/notes/backends.md`,
+//! The other is **Metal, and only Metal, on macOS**. `docs/backends.md`,
 //! _Considered and declined: Vulkan on macOS and iOS_, settles the platform
 //! question: Apple platforms are Metal only, `crcbl-vk` is not expected to
 //! reach a device there, and a Mac without MoltenVK installed has no
@@ -395,7 +395,7 @@ static REGISTRY: &[Registration] = &[
     Registration {
         backend: GpuBackend::Vulkan,
         // Registered on macOS and not automatic there: Apple platforms are
-        // Metal only per `docs/notes/backends.md`, and a Mac without MoltenVK
+        // Metal only per `docs/backends.md`, and a Mac without MoltenVK
         // has no `libvulkan.dylib` for `ash` to `dlopen`, so auto-selecting it
         // would spend every start-up failing a load before reaching the backend
         // that works. `CRCBL_GPU=vk` still gets it.

@@ -2,8 +2,8 @@
 
 2026-08-27
 
-Measurements are in [the samples notes](../notes/samples.md) (_horde (03): the
-scale push, measured_).
+Measurements are in [the samples notes](../samples.md) (_horde (03): the scale
+push, measured_).
 
 - **`DEFAULT_MAX_ENEMIES` is well under the plan's ten thousand.** The tick
   parallelises now; raising the ceiling and measuring where it breaks has not

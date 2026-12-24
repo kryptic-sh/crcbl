@@ -1,7 +1,7 @@
 //! Crucible's Wayland protocol code generator.
 //!
 //! Protocol XML in, Rust marshalling code out. This is the "our own build-time
-//! codegen" half of the windowing rules' Linux policy (`docs/notes/backends.md`):
+//! codegen" half of the windowing rules' Linux policy (`docs/backends.md`):
 //! libwayland-client
 //! owns the connection and the proxy objects because the Vulkan WSI ABI forces
 //! it, and **everything above `wl_proxy_marshal_array_flags` is ours** — no

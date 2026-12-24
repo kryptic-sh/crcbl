@@ -12,7 +12,7 @@
 //!
 //! What is **not** taken from libxcb is anything above the wire:
 //! `xcb-util`'s ICCCM and EWMH helpers are not loaded, because
-//! the windowing backend table (`docs/notes/backends.md`) puts "our
+//! the windowing backend table (`docs/backends.md`) puts "our
 //! request/event layer (core, EWMH atoms, RandR, XKB)" on our side of the line. [`super::atoms`] and
 //! [`super::selection`] are that layer.
 //!

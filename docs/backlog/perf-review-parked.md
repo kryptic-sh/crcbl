@@ -14,7 +14,7 @@ Candidates from the September review: [renderer](perf-candidates-renderer.md),
 [loading](perf-candidates-loading.md),
 [networking and storage](perf-candidates-net-storage.md),
 [simulation and samples](perf-candidates-sim-samples.md). Ideas declined:
-[rendering notes](../notes/rendering.md).
+[rendering notes](../rendering.md).
 
 Never measured, so no speed claim rests on them: browser performance, native
 presentation timing, the GPU execution gain from the retained preparation

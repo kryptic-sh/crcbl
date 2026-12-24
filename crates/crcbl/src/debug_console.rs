@@ -1,7 +1,7 @@
 //! The engine's half of the debug console: the state a loop keeps, the keys it
 //! reads, and the commands the engine itself owns.
 //!
-//! `docs/notes/tooling.md` records the design, decision by decision. The three
+//! `docs/tooling.md` records the design, decision by decision. The three
 //! pieces below it were built first and each knows nothing of the others —
 //! `crcbl_console` is the registry and the parser, `crcbl_core::log::console`
 //! is the ring every log record lands in, and `crcbl_ui::console` is a panel

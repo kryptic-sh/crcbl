@@ -61,7 +61,7 @@
 //!
 //! # It is a real client/server sample
 //!
-//! `docs/notes/samples.md` rule 2 has no exemption for a single-player slice:
+//! `docs/samples.md` rule 2 has no exemption for a single-player slice:
 //! the walk is a [`crcbl::ecs::GameModule`] the authoritative server owns,
 //! stepped on the fixed timestep, with a client on the other end of an
 //! `InMemoryTransport`. The camera is the one thing that is

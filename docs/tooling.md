@@ -2,7 +2,7 @@
 
 Records kept so they are not re-derived: measurements, investigations, ideas
 considered and declined, and lessons. Open work lives in
-[the backlog](../backlog/README.md).
+[the backlog](backlog/README.md).
 
 ## What the deleted 06-assets-scenes plan left behind (2026-09-25)
 
@@ -28,13 +28,13 @@ with its edit-history form `crcbl::scene_edit::Document::reload_chunk`, which
 watches the images beside the document.
 
 What it left unbuilt is shader reload in
-[hot reload](../backlog/assets-hot-reload-gaps.md); `crcbl bake` with
-`PackSource`, the cooked mesh and `import --out` in
-[the bake](../backlog/assets-bake-and-cooked-mesh.md); the scene format's editor
-leftovers in [scene format](../backlog/assets-scene-format-leftovers.md); the
-Sponza-class exit in [the glTF golden](../backlog/assets-gltf-golden.md); and
-the sidecar GUIDs, `FetchSource` and the `std::fs` gate in
-[the asset registry](../backlog/assets-registry-and-ids.md).
+[hot reload](backlog/assets-hot-reload-gaps.md); `crcbl bake` with `PackSource`,
+the cooked mesh and `import --out` in
+[the bake](backlog/assets-bake-and-cooked-mesh.md); the scene format's editor
+leftovers in [scene format](backlog/assets-scene-format-leftovers.md); the
+Sponza-class exit in [the glTF golden](backlog/assets-gltf-golden.md); and the
+sidecar GUIDs, `FetchSource` and the `std::fs` gate in
+[the asset registry](backlog/assets-registry-and-ids.md).
 
 Code cites the plan as "stage 6" or "topic 6", by task (also called step) and by
 section. Those resolve here:
@@ -158,7 +158,7 @@ The rules, each with its _why_:
 - **Asset keys are `[A-Za-z0-9._-]` and `/`, on native too.** `DirSource` runs
   `crcbl_store::web::canonical_key` first, so a tree that loads from a directory
   is one that can be served over HTTP; the rest is in
-  [non-ASCII keys](../backlog/assets-non-ascii-keys.md).
+  [non-ASCII keys](backlog/assets-non-ascii-keys.md).
 - **The importer validates the document itself.** `gltf` 1.4.1 panics on inputs
   its validation exists to reject (reproduced: an out-of-range `POSITION`
   accessor index, and a `.glb` declaring a length under 12), so
@@ -173,10 +173,10 @@ The rules, each with its _why_:
   missing (_how the glTF corpus becomes a gate_, below).
 - **Mips at import: on the host, in linear light** (corrected 2026-08-29). The
   chain is built at import and uploaded whole, for the reasons under _What the
-  deleted 43-render-standards plan left behind_ in `docs/notes/rendering.md`.
-  Vulkan has no sRGB storage-image format, so a mip chain the **frame itself**
-  produces for an sRGB image needs a `UNORM` view alias with the encode done in
-  the shader, or render-pass downsampling; no such texture exists yet.
+  deleted 43-render-standards plan left behind_ in `docs/rendering.md`. Vulkan
+  has no sRGB storage-image format, so a mip chain the **frame itself** produces
+  for an sRGB image needs a `UNORM` view alias with the encode done in the
+  shader, or render-pass downsampling; no such texture exists yet.
 - **Every format the engine owns is v0 until 1.0** (the user's rule,
   2026-08-30). A header carries `format: 0` from the first byte and the loader
   refuses a version it does not know; a stale file fails loudly and is
@@ -196,7 +196,7 @@ The rules, each with its _why_:
   names it, so no frame samples a half-written page (built 2026-10-06). The
   watch is polled, with no file-watcher dependency, until a directory of
   thousands of files needs one — the owner's decision. What it left is in
-  [hot reload](../backlog/assets-hot-reload-gaps.md).
+  [hot reload](backlog/assets-hot-reload-gaps.md).
 
 ## What the deleted 11-cli-headless plan left behind (2026-09-25)
 
@@ -212,13 +212,12 @@ and determinism hashes run through `crcbl screenshot` and `crcbl sim`.
 a running log, not one object.)
 
 What it left unbuilt: the rest of the scene verbs and the CLI client in
-[the CLI gaps](../backlog/editor-scene-cli-gaps.md), `crcbl phys --check` in
-[rung 6](../backlog/phys-contact-rung6.md), `sim`'s scene argument and input
-script in [physics against its plan](../backlog/phys-world-plan-gaps.md),
-`import --out` in [the bake](../backlog/assets-bake-and-cooked-mesh.md);
-`crcbl save restore` and payload decoding in
-[saves](../backlog/save-format-and-verbs-gaps.md); the device bench scenarios
-are in [the profiling gaps](../backlog/tooling-profiling-gaps.md).
+[the CLI gaps](backlog/editor-scene-cli-gaps.md), `crcbl phys --check` in
+[rung 6](backlog/phys-contact-rung6.md), `sim`'s scene argument and input script
+in [physics against its plan](backlog/phys-world-plan-gaps.md), `import --out`
+in [the bake](backlog/assets-bake-and-cooked-mesh.md); `crcbl save restore` and
+payload decoding in [saves](backlog/save-format-and-verbs-gaps.md); the device
+bench scenarios are in [the profiling gaps](backlog/tooling-profiling-gaps.md).
 
 Code cites the plan as "topic 11", by its invariant and by its design rules.
 Those resolve here:
@@ -287,7 +286,7 @@ and `crcbl_ui::budget`), to which `crcbl-render`'s `FrameTimings` and
 deleted, and `crcbl_ui::hud` keeps only `Anchor`.
 
 What it left unbuilt is in the `ui-*` items of `docs/backlog/`, and in
-[the netgraph and debug draw gaps](../backlog/ui-debug-tools-gaps.md).
+[the netgraph and debug draw gaps](backlog/ui-debug-tools-gaps.md).
 
 Code cites the plan as "stage 7" or "topic 7", and by rung, by architecture
 section and by debug-tool item. Those resolve here:
@@ -395,8 +394,8 @@ The rules, each with its _why_:
 - **One UI uber shader with an analytic rounded rectangle**: per-corner radii,
   border and optional shadow evaluated as a signed distance in the fragment
   stage, as GPUI and Bevy do. Unity tessellates corners and RmlUi assumes MSAA
-  for smooth ones; MSAA is off by default here (`docs/notes/rendering.md`), so
-  the distance field is what looks right on the default view.
+  for smooth ones; MSAA is off by default here (`docs/rendering.md`), so the
+  distance field is what looks right on the default view.
 - **A texture and a clip rectangle per command, and no stencil masks.**
   Rectangular clips are applied in the shader or on the CPU so a batch survives
   a scroll view, and GPU scissor only at a window or scroll-container boundary;
@@ -599,7 +598,7 @@ phases, `crcbl_core::stats`' percentiles, `crcbl_render::timing` and
 `crcbl_jobs::Pool::stats`, `crcbl bench --scenario jobs|phys`
 (`crates/crcbl-cli/src/bench/`) and the debug panel's Frame row
 (`crcbl_ui::budget`). What it left open is in
-[the profiling gaps](../backlog/tooling-profiling-gaps.md). The decisions of
+[the profiling gaps](backlog/tooling-profiling-gaps.md). The decisions of
 2026-08-13 are further down this file; this section holds the rest of what
 binds.
 
@@ -682,9 +681,9 @@ Record; the plan was built. It specified a Source-engine-style console
 (`ConVar`, `ConCommand`, `help`, `find`, tab completion) in every game and every
 build: opened with the backtick, drawn over the top of the frame, showing the
 lines the engine logs, with every setting a variable it prints and sets. What it
-left open is in [console gaps](../backlog/tooling-console-gaps.md),
-[the web clipboard](../backlog/web-clipboard.md) and
-[the touch item](../backlog/shell-touch-native.md).
+left open is in [console gaps](backlog/tooling-console-gaps.md),
+[the web clipboard](backlog/web-clipboard.md) and
+[the touch item](backlog/shell-touch-native.md).
 
 Code comments cite the plan's **decisions** and **delivery slices** by number —
 "debug-console decision 3", "debug-console slice 8". Both numberings are kept
@@ -810,7 +809,7 @@ built plan is deleted: the numbers live here, every citation outside
   tick (`Host::sim_record`) for `Host::replay_sim_record`. So the console works
   the same over a connection as offline: a set applies on the next tick boundary
   either way, and the answer is printed when it comes.
-  [Console gaps](../backlog/tooling-console-gaps.md) holds what is still owed.
+  [Console gaps](backlog/tooling-console-gaps.md) holds what is still owed.
 - **Decision 10 — the cost needs no per-tier pricing.** Closed, one ring push
   per log record on a path that already formats a string; open, a copy of at
   most `CONSOLE_RING_LINES` records and a draw list of the visible lines; no GPU
@@ -878,7 +877,7 @@ state before the restore.
 Every delivery slice in the table above landed, `Flags::SIM` last (2026-10-03).
 What follows is what those slices left as limits rather than fixed — each stated
 in the code as well as here. The open work they left is in
-[console gaps](../backlog/tooling-console-gaps.md).
+[console gaps](backlog/tooling-console-gaps.md).
 
 What slice 1 left as limits rather than fixed, each stated in the code:
 
@@ -1393,9 +1392,8 @@ see the entry below.
 ### A non-ASCII asset key is refused by the key rule, not by the importer
 
 Written 2026-09-06, while finishing the corpus gate above, because the decision
-recorded in [its item](../backlog/assets-non-ascii-keys.md) ("non-ASCII asset
-keys must load") names the importer and the importer is not where the refusal
-is.
+recorded in [its item](backlog/assets-non-ascii-keys.md) ("non-ASCII asset keys
+must load") names the importer and the importer is not where the refusal is.
 
 **Where it actually is.** `crcbl_store::web::is_key_byte` allows
 `[A-Za-z0-9._-]` and nothing else, and `canonical_key` applies it per component.
@@ -1456,7 +1454,7 @@ at all — a game's paddle does not care, a turntable in principle could.
 
 Decision record. **Decided 2026-09-06:** option (a), the `base64` crate with a
 decoded-length bound checked before allocation
-([importer gaps](../backlog/scene-gltf-import-gaps.md)).
+([importer gaps](backlog/scene-gltf-import-gaps.md)).
 
 as base64, and `git grep` finds no base64 decoder anywhere in the workspace and
 no such crate in `Cargo.lock`. CLAUDE.md's reach-outward rule puts a dependency
@@ -1489,7 +1487,7 @@ mildly for (a), since a maintained crate has already been made to care.
 ## Profiling and benchmarking: decisions taken 2026-08-13, before any code
 
 Decision record; the work these leave owed is in
-[the profiling gaps](../backlog/tooling-profiling-gaps.md). The profiling plan
+[the profiling gaps](backlog/tooling-profiling-gaps.md). The profiling plan
 these came from was deleted on 2026-09-24; the rest of its rules are under _What
 the deleted 40-profiling plan left behind_ at the top of this file. It was a
 cross-cutting track in the roadmap alongside CLI, testing, audio, persistence,
@@ -1671,7 +1669,7 @@ finds.
 ## `crcbl_scene::meshlet`: decisions taken, and what it does not do
 
 Record; what the builder does not do is in
-[the meshlet gaps](../backlog/rendering-meshlet-gaps.md).
+[the meshlet gaps](backlog/rendering-meshlet-gaps.md).
 
 The §3.5 bake step exists as `build_meshlets` and has no producer and no
 consumer. Decisions, so they are not re-argued:
@@ -1736,7 +1734,7 @@ and 3, the three remaining deletions being the comment it meant to replace.
   than `zune-jpeg`, `resvg` and `image`: safe Rust makes a hand-written
   decoder's worst case a refused file or a capped allocation, given the fuzz
   target and the limits. PNG stays on the `png` crate until
-  [plan 61](../plan/61-image-without-crates.md).
+  [plan 61](plan/61-image-without-crates.md).
 - **pikr's condition on the SVG renderer** (2026-10-16): real icon themes render
   correctly, and an unsupported element or attribute is a decode error, never a
   partial image. The themes cannot be committed (Papirus is GPL-3.0, Adwaita's

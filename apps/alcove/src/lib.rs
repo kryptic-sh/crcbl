@@ -2,7 +2,7 @@
 //!
 //! One walled court of nothing but occlusion geometry, rendered under whatever
 //! paths the device offers. **Not a game**: the occlusion is the content, and
-//! there is nothing to play. Its rules are in `docs/notes/samples.md`, and its
+//! there is nothing to play. Its rules are in `docs/samples.md`, and its
 //! non-goals are a hard cap.
 //!
 //! **No `World`, no system, no `GameModule`**, and their absence is the

@@ -4,7 +4,7 @@
 //! of what it serves ([`SceneFollower`]).
 //!
 //! Everything in this module runs **without a device and without a window**,
-//! which is `docs/notes/editor.md`'s "nothing editor-side may be GUI-only"
+//! which is `docs/editor.md`'s "nothing editor-side may be GUI-only"
 //! applied: the pick, the command, its inverse and the save are all methods
 //! here, and the editor's app (`apps/editor`) is a loop that calls them. The
 //! gates hold this half; the windowed harness holds the other.
@@ -214,7 +214,7 @@ pub enum EditError {
     /// Not a panic: a command is a value that can be recorded now and applied
     /// later, so an id that has gone away is a condition rather than a bug —
     /// and it is the reason a stale operation fails with
-    /// (`docs/notes/editor.md`).
+    /// (`docs/editor.md`).
     NoEntity(SceneEntityId),
 
     /// A command named a field the entity's component does not have, or handed
@@ -870,7 +870,7 @@ impl Document {
     /// where the nearest thing it hits is a [`Hit::Spawned`] entity standing
     /// in front, which [`hit`](Self::hit) tells apart.
     ///
-    /// **Only entities with a collider pick** (`docs/notes/editor.md`, _The
+    /// **Only entities with a collider pick** (`docs/editor.md`, _The
     /// viewport, picking and gizmos_), which is why this module's
     /// `sync_colliders` runs after a load and after every edit that moves
     /// something.
@@ -1973,7 +1973,7 @@ fn widen(value: Vec3) -> DVec3 {
 /// Render space's `f32`, from simulation space's `f64`.
 ///
 /// The lossy direction, and the safe one to be lossy in: this is what a picture
-/// is drawn from, and the engine's `WorldPos` rule (`docs/notes/backends.md`) is
+/// is drawn from, and the engine's `WorldPos` rule (`docs/backends.md`) is
 /// that plain `Vec3` is only ever camera-relative render space.
 #[allow(clippy::cast_possible_truncation)]
 fn narrow(value: DVec3) -> Vec3 {

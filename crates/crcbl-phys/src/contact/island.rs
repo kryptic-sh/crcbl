@@ -1,5 +1,5 @@
 //! Islands and sleep: contact-solver rung 3 and decision 4
-//! (`docs/notes/simulation.md`).
+//! (`docs/simulation.md`).
 //!
 //! ```text
 //!   a contact begins touching between two dynamic bodies ─▶ their islands merge

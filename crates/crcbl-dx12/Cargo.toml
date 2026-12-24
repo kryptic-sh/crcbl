@@ -33,7 +33,7 @@ workspace = true
 workspace = true
 
 # The Win32 bindings, and only on the platform that has the ABI behind them. The
-# rule this satisfies, in `docs/notes/backends.md` (_What the deleted
+# rule this satisfies, in `docs/backends.md` (_What the deleted
 # 15-windowing plan left behind_): *bindings, not frameworks* — `windows-rs` is
 # a thin binding to an ABI the OS requires, in the same class as `ash` and
 # `objc2`.

@@ -59,7 +59,7 @@
 //!
 //! `assets/scenes/blockout.scn/` is that map: a header, an environment and three
 //! chunk files, read through [`crcbl::scene::scn`] — the engine's own scene
-//! format, the directory of chunk files `docs/notes/tooling.md` records under
+//! format, the directory of chunk files `docs/tooling.md` records under
 //! _What the deleted 06-assets-scenes plan left behind_.
 //!
 //! ```text
@@ -301,7 +301,7 @@ const BLOCKOUT_SUN_RON: &str = include_str!("../assets/scenes/blockout.scn/sys/s
 /// workspace that exercises the whole derive — a `String`, two arrays, and a
 /// nested enum whose rows change with the variant — which is why it is
 /// annotated here rather than only in a test fixture. The editor's property
-/// panel (`docs/notes/editor.md`) is what reads it.
+/// panel (`docs/editor.md`) is what reads it.
 #[derive(Clone, Debug, PartialEq, Reflect, Serialize, Deserialize)]
 #[reflect(crate = "crcbl::reflect")]
 #[serde(crate = "crcbl::serde")]
@@ -684,7 +684,7 @@ impl Default for Sun {
 /// uses it and so does any tool that opens this map, so the vocabulary the
 /// sample ships and the vocabulary an editor sees are the same list rather than
 /// two that agree today — the editor's component registry
-/// (`docs/notes/editor.md`, _Shape_). Registered in this sample's
+/// (`docs/editor.md`, _Shape_). Registered in this sample's
 /// [`Registry::group`], so a tool listing systems says whose they are.
 pub fn register_components(registry: &mut Registry) {
     registry.group(GROUP, |registry| {

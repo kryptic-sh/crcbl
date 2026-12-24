@@ -1,7 +1,7 @@
 //! The per-cluster record `mesh_cluster.slang`'s amplification stage descends
 //! the DAG with, and the two budgets a group's expansion is judged against.
 //!
-//! Topic 25's "Runtime selection" (recorded in `docs/notes/rendering.md`) picks
+//! Topic 25's "Runtime selection" (recorded in `docs/rendering.md`) picks
 //! a **cut** through a mesh's [cluster DAG](crate::cluster_dag): the set of
 //! clusters covering the surface exactly once. Writing `E(G)` for "group `G` is
 //! expanded", a cluster is drawn exactly when

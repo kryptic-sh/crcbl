@@ -1179,7 +1179,7 @@ const VIEW_DIMENSION = Object.freeze({
 /**
  * `ImageSubresourceRange::ALL`, which is `u32::MAX` on the wire.
  *
- * `docs/notes/browser.md` fixes the rule this is half of: a sentinel
+ * `docs/browser.md` fixes the rule this is half of: a sentinel
  * meaning "all of it" crosses verbatim, because resolving one is answering a
  * question only the replayer has the information to answer.
  */
@@ -1730,7 +1730,7 @@ const BINDING_COUNT_DEVICE_MAX = 0xffff_ffff;
  *
  * **THE SENTINEL BECOMES AN ABSENCE, AND THIS TIME THAT IS THE RIGHT
  * RESOLUTION** — the opposite of `lod_max`, which is why the rule
- * `docs/notes/browser.md` sets is that the *encoder* never resolves and
+ * `docs/browser.md` sets is that the *encoder* never resolves and
  * the replayer works it out per field. WebGPU's absent `GPUBufferBinding.size`
  * means "to the end of the buffer", which is exactly what `WHOLE_BUFFER` means,
  * so omitting the member is the faithful translation. `lodMaxClamp` absent means
@@ -1946,7 +1946,7 @@ export function webgpuBindingLayoutFor(kind) {
  * caller who respects this limit never asks for more, and one who ignores it
  * gets what the device gives — but it only reads as deliberate from whichever
  * of the two you happen to open, so each names the other. The pass-through was
- * kept (decided 2026-09-06, `docs/notes/browser.md`): refusing above `1` would
+ * kept (decided 2026-09-06, `docs/browser.md`): refusing above `1` would
  * make anisotropic filtering permanently unreachable here.
  *
  * @param {{ limits?: object, features?: ReadonlySet<string> }} source An
@@ -2478,7 +2478,7 @@ function adapterName(adapter) {
  * One resource kind's live objects, keyed the way a `crcbl_core::Handle` is.
  *
  * ONE OF THESE PER KIND, NEVER ONE FOR ALL OF THEM. `crcbl-webgpu`'s crate docs
- * and `docs/notes/browser.md` both say why: a handle carries no kind, so
+ * and `docs/browser.md` both say why: a handle carries no kind, so
  * a buffer and a surface can hold the same eight bytes, and the opcode is the
  * only thing that says which table an id indexes. A single table keyed on handle
  * bits would let two kinds stand on each other.
@@ -4838,7 +4838,7 @@ export class Replayer {
    *
    * **`lod_max`'s SENTINEL RESOLVES HERE, AND IT RESOLVES TO ITSELF.**
    * `SamplerDesc::default` sets it to `f32::MAX` meaning "no limit", and the
-   * rule `docs/notes/browser.md` sets is that a sentinel crosses
+   * rule `docs/browser.md` sets is that a sentinel crosses
    * verbatim and the replayer resolves it. What it must **not** resolve to is an
    * absent member, which is how {@link subresourceCount} spells
    * `ImageSubresourceRange::ALL` and which is exactly wrong here: WebGPU's
@@ -7340,7 +7340,7 @@ export class Replayer {
         // is left alone — "by then" being the specification's order for "lose
         // the device", which resolves `lost` before it completes the steps that
         // wait on a loss, and what a real browser was watched doing under a real
-        // loss. `docs/notes/browser.md` records the one ordering that does not
+        // loss. `docs/browser.md` records the one ordering that does not
         // hold.
         if (this.#lost !== null) return;
         const reason = `${named} could not be mapped: ${String(error)}`;
@@ -7988,7 +7988,7 @@ export class Replayer {
    *
    * A rejection this replaces was pushed to the error queue when it landed and
    * cannot be taken back, so on that one path the queue reads the browser's
-   * sentence before this one. `docs/notes/browser.md` records what closing that
+   * sentence before this one. `docs/browser.md` records what closing that
    * would take.
    *
    * @param {{ reason?: string, message?: string }} info The `GPUDeviceLostInfo`

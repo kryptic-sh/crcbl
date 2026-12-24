@@ -1,6 +1,6 @@
 //! The froxel volume the medium is integrated in, and the pass that composites
 //! it over the frame — rungs 1 and 2 of the ladder whose rules are in
-//! `docs/notes/rendering.md`.
+//! `docs/rendering.md`.
 //!
 //! ```text
 //!  begin_frame ──▶ camera + medium + cascades ──▶ params[frame]

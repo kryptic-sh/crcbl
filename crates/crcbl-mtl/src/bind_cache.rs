@@ -11,7 +11,7 @@
 //! every write, so a pass that binds one material for a hundred draws makes a
 //! hundred identical calls — a message send each, and with
 //! `MTL_DEBUG_LAYER_WARNING_MODE=nslog` a paragraph of log each.
-//! `docs/notes/backends.md` carries the counts that were measured.
+//! `docs/backends.md` carries the counts that were measured.
 //!
 //! Every Metal backend carries this cache and for this reason: wgpu-hal's Metal
 //! `CommandState` and MoltenVK's `MVKResourcesCommandEncoderState` are the two

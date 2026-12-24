@@ -9,7 +9,7 @@
 //!
 //! # Shape: Vulkan-flavoured on purpose
 //!
-//! Per the HAL rules in `docs/notes/backends.md`, the lowest common denominator of
+//! Per the HAL rules in `docs/backends.md`, the lowest common denominator of
 //! Vulkan / Metal / DX12 is "Vulkan-flavoured", so the seam is explicit about
 //! the things those APIs are explicit about:
 //!
@@ -94,7 +94,7 @@
 //! [`null`] is a complete, recording implementation and is built
 //! unconditionally. A feature gate was considered and rejected: the backend is
 //! the substrate for the graph-compile suite that lands in *other* crates at P1
-//! (`docs/notes/process.md`), so the feature would have to be enabled from
+//! (`docs/process.md`), so the feature would have to be enabled from
 //! those crates' dev-dependencies — the classic unification footgun where
 //! `cargo test -p crcbl-render` passes and `cargo build -p crcbl-render` does
 //! not. It has no dependencies of its own and is dead-code eliminated when
@@ -179,7 +179,7 @@
 //! # Stability
 //!
 //! The seam was **provisional** until two backends (`crcbl-vk` and
-//! `crcbl-webgpu`) had implemented it, and `docs/notes/backends.md` records it
+//! `crcbl-webgpu`) had implemented it, and `docs/backends.md` records it
 //! as frozen from that point: a change to it needs justification, though nothing
 //! in this project is locked before 1.0.
 //!

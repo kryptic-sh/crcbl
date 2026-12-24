@@ -391,7 +391,7 @@ pub(crate) mod tests {
     /// Every test below goes through this rather than tolerating `None`: a run
     /// on a machine with no Metal device must fail the suite, because a suite
     /// that skips itself into green is how "compile-verified only" backends
-    /// happen — the trap `docs/notes/backends.md` names under _What the deleted
+    /// happen — the trap `docs/backends.md` names under _What the deleted
     /// 09-backends-metal-dx12 plan left behind_.
     ///
     /// It is also where the process gets a logger, for the reason

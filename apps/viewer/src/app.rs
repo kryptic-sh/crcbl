@@ -38,7 +38,7 @@
 //!
 //! # It simulates nothing, and that is the charter exception
 //!
-//! `docs/notes/samples.md` rule 2 makes every sample client/server
+//! `docs/samples.md` rule 2 makes every sample client/server
 //! authoritative, and the same note records this sample as the one sanctioned
 //! exception: rule 2 exists so a *game*'s state lives on the server, and there
 //! is no state here — the file is on disk, the camera is the user's, and nothing
@@ -731,7 +731,7 @@ impl<S: Shell + ?Sized> PendingLoop<S> {
 /// own and [`Viewer::draw`] pushed it at the renderer every frame; the key
 /// writes [`crcbl::debug_view`] now, so it and the console's
 /// `debug_view normals` are one value — debug-console decision 8 in
-/// `docs/notes/tooling.md` — and [`crcbl::engine::Loop`] is what puts it into
+/// `docs/tooling.md` — and [`crcbl::engine::Loop`] is what puts it into
 /// force.
 fn normals_view() -> bool {
     crcbl::debug_view::current() == DebugView::Normals

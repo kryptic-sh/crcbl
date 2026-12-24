@@ -62,7 +62,7 @@ pub struct Summary {
     /// **Which of the three selectors the frames were drawn through**, and
     /// whether the run forced any of them.
     ///
-    /// `docs/notes/samples.md` rule 12: the selected paths appear in the debug
+    /// `docs/samples.md` rule 12: the selected paths appear in the debug
     /// panel *and* in the headless summary line. This is the second of those —
     /// the panel is a windowed run's answer, and a CI job has no window.
     pub paths: Paths,

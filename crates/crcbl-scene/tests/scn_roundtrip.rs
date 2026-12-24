@@ -1,6 +1,6 @@
 //! The `.scn/` directory's three writer properties, over a two-system scene.
 //!
-//! The deterministic-writer rule in `docs/notes/tooling.md` names them:
+//! The deterministic-writer rule in `docs/tooling.md` names them:
 //! load → save is byte-identical, editing one entity moves only its own lines,
 //! and — the one a single-chunk scene cannot express — moving an entity between
 //! systems rewrites those two chunk files and nothing else.
@@ -155,7 +155,7 @@ fn load(source: &dyn AssetSource, dir: &str) -> (Scene, IdMap, World) {
     (scene, ids, world)
 }
 
-/// The determinism hash `docs/notes/process.md` asks the scene roundtrip to
+/// The determinism hash `docs/process.md` asks the scene roundtrip to
 /// end at: every system's component state, independent of registration and
 /// attach order.
 fn state_hash(world: &World) -> u64 {

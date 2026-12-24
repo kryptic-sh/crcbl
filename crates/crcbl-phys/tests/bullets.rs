@@ -1,5 +1,5 @@
 //! Continuous collision, run whole: rung 4 of
-//! the contact solver (`docs/notes/simulation.md`) — fast bodies swept against
+//! the contact solver (`docs/simulation.md`) — fast bodies swept against
 //! statics, the bullet flag, and the time a stopped body loses dropped.
 //!
 //! Speculative contacts already stop a body whose speed is known when the

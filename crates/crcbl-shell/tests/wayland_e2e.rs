@@ -6,7 +6,7 @@
 //! `cargo nextest run --workspace --all-features` stays green on a machine with
 //! no compositor, which is every CI runner except the one job that launches one.
 //! The harness fails when the suite reports zero tests run, which is the
-//! counter-measure to `docs/notes/process.md`'s "silently skipped e2e" trap.
+//! counter-measure to `docs/process.md`'s "silently skipped e2e" trap.
 //!
 //! # What these are for
 //!
@@ -182,7 +182,7 @@ impl Session {
 
     /// Pumps until `ready`, or fails naming what never happened.
     ///
-    /// A deadline and a poll, never a fixed sleep: `docs/notes/process.md`
+    /// A deadline and a poll, never a fixed sleep: `docs/process.md`
     /// makes that the rule for anything asynchronous, and a compositor
     /// handshake is the asynchronous case the rule was written for.
     fn pump_until(&mut self, what: &str, ready: impl Fn(&Self) -> bool) {
@@ -3519,7 +3519,7 @@ fn a_window_that_did_not_ask_for_drops_receives_none() {
 /// read that only a later pump could perform; the payload here is eight times
 /// the size of a pipe buffer, so both halves have to be interleaved for it to
 /// complete at all. The windowing rules' clipboard notes
-/// (`docs/notes/backends.md`) name the same hazard for X11, where the owner answering its own `ConvertSelection` is the
+/// (`docs/backends.md`) name the same hazard for X11, where the owner answering its own `ConvertSelection` is the
 /// textbook deadlock.
 #[test]
 #[ignore = "needs a Wayland compositor; run tests/run-wayland-e2e.sh"]

@@ -648,7 +648,7 @@ impl Screen {
     /// the stack and applies whatever this screen can apply.
     ///
     /// **The single place this screen writes a setting**, and the reason
-    /// debug-console decision 3 (`docs/notes/tooling.md`) moved the fan-out
+    /// debug-console decision 3 (`docs/tooling.md`) moved the fan-out
     /// into the engine: the per-key spelling, the clamp and the live
     /// application were this file's, and a console would have had to copy all
     /// three.
@@ -982,7 +982,7 @@ impl HostedGame for Screen {
 
     /// Nothing to simulate: a metronome, a counter and one line to log.
     ///
-    /// `docs/notes/samples.md` exempts this sample from rules 2 and 10
+    /// `docs/samples.md` exempts this sample from rules 2 and 10
     /// by name — no game state, no `World`, no `GameModule`, because the
     /// settings are the content — so what the tick does is keep the two clocks
     /// a settings screen still needs.

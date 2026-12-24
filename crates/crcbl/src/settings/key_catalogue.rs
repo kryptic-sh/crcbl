@@ -33,12 +33,12 @@ pub enum KeyStatus {
     /// A reader in this module answers it, so writing it changes a frame or a
     /// mix.
     Read,
-    /// Named by the display catalogue in `docs/notes/backends.md` and read by
+    /// Named by the display catalogue in `docs/backends.md` and read by
     /// nothing.
     ///
     /// Named anyway, and now rather than later, because a key named late is a
     /// file every existing player has already written — catalogue rule 2 in
-    /// `docs/notes/simulation.md`'s persistence rules.
+    /// `docs/simulation.md`'s persistence rules.
     Named,
 }
 
@@ -52,7 +52,7 @@ pub struct CatalogueKey {
     pub key: String,
     /// The name the console types, which is the key without its namespace.
     ///
-    /// The spelling debug-console decision 2 (`docs/notes/tooling.md`) fixes
+    /// The spelling debug-console decision 2 (`docs/tooling.md`) fixes
     /// for a settings-backed variable: `antialiasing`, not
     /// `engine.video.antialiasing` and not `r_antialiasing`, because a bare key
     /// is what the user typed in the example the console's plan was written
@@ -63,7 +63,7 @@ pub struct CatalogueKey {
     pub name: &'static str,
     /// What the key accepts, as the console's own domain type.
     ///
-    /// **Was prose until debug-console decision 3** (`docs/notes/tooling.md`).
+    /// **Was prose until debug-console decision 3** (`docs/tooling.md`).
     /// A string could say "1 to 16" while the setter clamped to something else,
     /// and nothing could tell; a [`Kind`] is what a value is coerced and
     /// range-checked through, so
@@ -156,7 +156,7 @@ pub(super) const NAMED_FLAGS: Flags = Flags::ARCHIVE.union(Flags::READ_ONLY);
 /// then edited once.
 ///
 /// **Each one opens with what the row's [`KeyStatus::Named`] means**, in the
-/// words debug-console decision 3 (`docs/notes/tooling.md`) asks the console to
+/// words debug-console decision 3 (`docs/tooling.md`) asks the console to
 /// print, because that is the fact a person reading `help` needs before the
 /// rest of the line is worth anything.
 pub(super) const NAMED_HELP: [&str; 5] = [
@@ -168,7 +168,7 @@ pub(super) const NAMED_HELP: [&str; 5] = [
 ];
 
 /// The `[engine.video]` rows nothing reads yet, with the kinds and the help
-/// the display catalogue (`docs/notes/backends.md`) fixed for them.
+/// the display catalogue (`docs/backends.md`) fixed for them.
 ///
 /// Literals, unlike the rows below them, because there is nothing in the tree
 /// to derive them from — that is exactly what makes them [`KeyStatus::Named`].

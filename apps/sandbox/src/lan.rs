@@ -34,7 +34,7 @@
 //! # Native only
 //!
 //! Web builds have no networking, by the LOCKED rule in
-//! `docs/notes/simulation.md`, and the transport is compiled out of them. On
+//! `docs/simulation.md`, and the transport is compiled out of them. On
 //! `wasm32` the three flags are not parsed at all and [`Lan`] is inert, as
 //! `crate::steam`'s link is without its feature.
 

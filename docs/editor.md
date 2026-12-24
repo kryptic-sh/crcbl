@@ -2,7 +2,7 @@
 
 Records kept so they are not re-derived: decisions and their reasons,
 measurements, and ideas considered and declined. Open work lives in
-[the backlog](../backlog/README.md).
+[the backlog](backlog/README.md).
 
 ## What the deleted 08-editor plan left behind (2026-12-24)
 
@@ -12,15 +12,15 @@ things, edits properties, saves and plays. It is built. The document it edits is
 server, and the commands and undo log are `crcbl_scene::edit`; those modules'
 docs carry the detail. What is left open is in the backlog:
 
-- [vocabulary, placement and multi-selection](../backlog/editor-scene-model-gaps.md)
-- [viewport, gizmo and layout](../backlog/editor-viewport-and-gizmo-gaps.md)
-- [paths, save-as and recovery](../backlog/editor-files-and-recovery-gaps.md)
-- [inspector fields, variants and the undo test](../backlog/editor-inspector-command-gaps.md)
-- [play mode and scene physics](../backlog/editor-play-and-physics-gaps.md)
-- [asset browser and meshes](../backlog/editor-asset-browser-gaps.md)
-- [served scenes](../backlog/editor-served-scene-gaps.md) and
-  [the CLI](../backlog/editor-scene-cli-gaps.md)
-- [ragdoll rigs and the drop preview](../backlog/editor-rig-and-drop-preview-gaps.md)
+- [vocabulary, placement and multi-selection](backlog/editor-scene-model-gaps.md)
+- [viewport, gizmo and layout](backlog/editor-viewport-and-gizmo-gaps.md)
+- [paths, save-as and recovery](backlog/editor-files-and-recovery-gaps.md)
+- [inspector fields, variants and the undo test](backlog/editor-inspector-command-gaps.md)
+- [play mode and scene physics](backlog/editor-play-and-physics-gaps.md)
+- [asset browser and meshes](backlog/editor-asset-browser-gaps.md)
+- [served scenes](backlog/editor-served-scene-gaps.md) and
+  [the CLI](backlog/editor-scene-cli-gaps.md)
+- [ragdoll rigs and the drop preview](backlog/editor-rig-and-drop-preview-gaps.md)
 
 Code still cites the plan's first slice (`apps/editor/src/keys.rs`,
 `apps/editor/tests/vocabularies.rs`): slice 1 was the first tool, which loaded
@@ -32,13 +32,13 @@ breakout's board, picked, nudged, undid and saved.
   in-process or routed over the transport. The command set is the editor's API,
   which the GUI, `crcbl scene` and a joined editor all drive, and what a carrier
   adds is transport, not a second vocabulary
-  ([the verbs the CLI lacks](../backlog/editor-scene-cli-gaps.md)). **Ragdoll
-  rig editing is the exception to "nothing editor-side may be GUI-only"**: it
+  ([the verbs the CLI lacks](backlog/editor-scene-cli-gaps.md)). **Ragdoll rig
+  editing is the exception to "nothing editor-side may be GUI-only"**: it
   rewrites the asset's `<asset>.ragdoll.ron` from the editor alone, outside the
   command set and the scene's history, and the CLI cannot do it
   ([tooling notes](tooling.md), _Editor rig editing: decided (2026-10-13)_).
 - **The editor is a native target.** A browser editor was never examined
-  ([why it is not a given](../backlog/editor-in-browser.md)).
+  ([why it is not a given](backlog/editor-in-browser.md)).
 - **It depends on the facade `crcbl` and on no backend crate**, which is the
   proof that the engine's API is enough to build a tool.
 - **Every editor need is met by engine commands and systems a game could use**;
@@ -237,7 +237,7 @@ All met, headlessly; nobody has looked at the editor on a device.
 - Empty scene to mesh, gizmo, property, save, reopen, play and stop with no text
   editor: `apps/editor/src/app/tests/exit_criterion.rs`.
 - Undo and redo correct across every command: the property test above
-  ([what it does not drive](../backlog/editor-inspector-command-gaps.md)).
+  ([what it does not drive](backlog/editor-inspector-command-gaps.md)).
 - A scene changed from the CLI opens in the editor with its history:
   `crates/crcbl-cli/tests/scene.rs` and `apps/editor/src/app/tests/history.rs`.
 

@@ -3,19 +3,19 @@
 Written 2026-10-28, at the owner's request, after a day spent finding out why
 the mesh-shader path is slower than IndirectCount on an RX 7900 XTX with nothing
 better than per-pass timestamps, hand-written mirrored-run scripts and guesses
-([rendering notes](../notes/rendering.md), _The mesh path against
-IndirectCount_). The owner's constraints: **crcbl's own profiler, no external
-tool** — it talks to the GPU through the driver itself, the way vendor profilers
-do — and it is built so the editor ([editor notes](../notes/editor.md)) can host
-it later. P1 is built on Vulkan and D3D12, and of P2 the capture,
-`crcbl profile report` and the Chrome trace export (see _Where this is_).
+([rendering notes](../rendering.md), _The mesh path against IndirectCount_). The
+owner's constraints: **crcbl's own profiler, no external tool** — it talks to
+the GPU through the driver itself, the way vendor profilers do — and it is built
+so the editor ([editor notes](../editor.md)) can host it later. P1 is built on
+Vulkan and D3D12, and of P2 the capture, `crcbl profile report` and the Chrome
+trace export (see _Where this is_).
 
 ## Where this is
 
 Built, and the profiler is built on it rather than beside it (the rules each
-piece was built under are in [tooling notes](../notes/tooling.md), _What the
-deleted 40-profiling plan left behind_ and _Profiling and benchmarking:
-decisions taken 2026-08-13_):
+piece was built under are in [tooling notes](../tooling.md), _What the deleted
+40-profiling plan left behind_ and _Profiling and benchmarking: decisions taken
+2026-08-13_):
 
 - **CPU spans**: `crcbl_core::trace`, runtime-gated by `CRCBL_TRACE`, with
   `crcbl::perf`'s vocabulary for the loop's phases; `crcbl_core::stats`'
@@ -273,6 +273,5 @@ Each rung is usable on its own and proved before the next starts.
   format is tested by round trip and by a fixture capture committed beside the
   reader.
 - The first real use is the open question that prompted this: the mesh path's
-  task stage on the RX 7900 XTX ([rendering notes](../notes/rendering.md), _Flat
-  task dispatch per pass_), answered with P1's invocation counts and P5's
-  counters.
+  task stage on the RX 7900 XTX ([rendering notes](../rendering.md), _Flat task
+  dispatch per pass_), answered with P1's invocation counts and P5's counters.

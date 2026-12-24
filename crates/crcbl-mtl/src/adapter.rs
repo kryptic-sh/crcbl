@@ -402,7 +402,7 @@ fn gpu_address_is_available() -> bool {
 ///   the same mistaken reasoning, but it is left alone deliberately: nothing on
 ///   this backend exercises `BufferUsage::DEVICE_ADDRESS`, so widening it would
 ///   turn on an unproven path rather than fix a measured defect. See
-///   `docs/notes/backends.md`.
+///   `docs/backends.md`.
 ///
 /// * [`Features::DRAW_INDIRECT_COUNT`] — **the entry that moved.** The count
 ///   comes from GPU memory and Metal has no draw that reads one, which is why
@@ -1080,7 +1080,7 @@ mod tests {
     /// packs the argument structures with a compute kernel and issues
     /// `max_draw_count` ordinary indirect draws, with no
     /// `MTLIndirectCommandBuffer` anywhere. The ICB design was written three
-    /// times and hung the GPU in a frame every time; `docs/notes/backends.md`
+    /// times and hung the GPU in a frame every time; `docs/backends.md`
     /// has the table.
     ///
     /// So this is a probe of **what the device can do**, not of what this

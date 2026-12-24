@@ -3,9 +3,9 @@
 //!
 //! # Why this is in `crcbl-core` and not in `crcbl-shell`
 //!
-//! The shell-boundary rule in `docs/notes/backends.md` puts "input event
+//! The shell-boundary rule in `docs/backends.md` puts "input event
 //! normalisation into engine types" in `crcbl-core::input`, and the input
-//! design (`docs/notes/simulation.md`, _What the deleted 19-input plan left
+//! design (`docs/simulation.md`, _What the deleted 19-input plan left
 //! behind_) explains why: the action layer (`crcbl-input`, P2), the profile
 //! store (topic 14, where user rebinds are serialized), the UI (glyph hints),
 //! and the editor all have to *name* a key. If [`KeyCode`] lived in the

@@ -30,7 +30,7 @@
 //!
 //! Where the path runs and where the plots stand is a `.scn/` directory, read
 //! by [`crate::scene`] — towers' map is one authored in the editor
-//! (`docs/notes/samples.md`), and a map that is data is one the editor can
+//! (`docs/samples.md`), and a map that is data is one the editor can
 //! open. What stays here is everything a layout is **measured against**: how
 //! big the field is, how wide the lane is drawn, what a tower needs around it,
 //! and the two caps the reserved pools and a frame's snapshot are sized for.

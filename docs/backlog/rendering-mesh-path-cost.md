@@ -5,8 +5,7 @@
 Lantern and the sandbox's stress grids are slower on the mesh path on Vulkan,
 level or slower on D3D12, mostly in the depth-only passes. The figures, what was
 tried and declined, and the reading so far are in
-[the rendering notes](../notes/rendering.md) (_The mesh path against
-IndirectCount_).
+[the rendering notes](../rendering.md) (_The mesh path against IndirectCount_).
 
 - On Vulkan the task stage is the cost; on D3D12 it pays.
 - **Not tried:** finding where the task stage's time goes (the

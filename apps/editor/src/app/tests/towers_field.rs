@@ -1,4 +1,4 @@
-//! **The dogfood pass** — `docs/notes/editor.md`, _The dogfood pass_, and the
+//! **The dogfood pass** — `docs/editor.md`, _The dogfood pass_, and the
 //! editor-built map towers' scope asks for: towers' whole field authored from
 //! an empty scene through the editor's own entry points, saved by the editor's
 //! save-as, and then byte for byte the committed

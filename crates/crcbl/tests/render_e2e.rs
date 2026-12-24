@@ -31,7 +31,7 @@
 //! * The golden is only trustworthy while something keeps re-deriving it, and
 //!   the Metal arm cannot (see `run-render-e2e.sh` and the `mtl-e2e` job). The
 //!   Vulkan arm is what stops it rotting.
-//! * Shader-portability rule 5 (`docs/notes/backends.md`) — a shader
+//! * Shader-portability rule 5 (`docs/backends.md`) — a shader
 //!   compiles to all four targets and *means something different on each* — has
 //!   already cost this repo two real bugs (`SV_InstanceID`, `SV_VertexID`), and
 //!   both were caught only by rendering one scene through two targets. MSL is a
@@ -5785,7 +5785,7 @@ fn the_cube_scene_draws_the_same_frame_on_every_pass_of_the_ring() {
     // the device cannot run, and a device with no amplification stage has to
     // decline rather than fail. It also keeps the run non-vacuous — the
     // unforced preference is the cheaper indirect tail even on a mesh device
-    // (see `docs/notes/metal-geometry-preference.md`), so a run that took the
+    // (see `docs/metal-geometry-preference.md`), so a run that took the
     // preference would never reach the per-cluster stage this test is about.
     let mesh_stage = Features::MESH_SHADER.union(Features::TASK_SHADER);
     let features = OffscreenSetup::probe()

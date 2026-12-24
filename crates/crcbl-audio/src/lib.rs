@@ -1,6 +1,6 @@
 //! Audio device seam and streaming thread.
 //!
-//! The audio rules in `docs/notes/simulation.md` make audio a first-class
+//! The audio rules in `docs/simulation.md` make audio a first-class
 //! pillar. This module
 //! builds the platform abstraction: open an output stream and drive a
 //! user-provided callback at the hardware sample rate. The mixer,
@@ -68,7 +68,7 @@ pub const CHANNELS: usize = 2;
 
 /// The engine's fixed internal sample rate, in Hz.
 ///
-/// The audio rules (`docs/notes/simulation.md`) fix it at 48 kHz: the mixer's
+/// The audio rules (`docs/simulation.md`) fix it at 48 kHz: the mixer's
 /// voices hold sample
 /// data authored for this rate, and the spatial cue grammar's ITD delays and
 /// pitch ratios are derived against it. A device that runs at some other rate
@@ -576,7 +576,7 @@ mod tests {
     /// and the source is reachable afterwards only because `Arc<T>` is itself
     /// an [`AudioSource`]. This used to sleep 20 ms and drop, which observed
     /// neither half — and a fixed sleep is what
-    /// `docs/notes/process.md` says not to wait with. Both waits below poll
+    /// `docs/process.md` says not to wait with. Both waits below poll
     /// for the condition against a deadline instead.
     #[test]
     fn the_null_stream_fills_its_source_until_it_is_dropped() {

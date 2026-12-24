@@ -2,7 +2,7 @@
 //!
 //! # Why this lives in `crcbl-core`
 //!
-//! The windowing rules in `docs/notes/backends.md` describe `SurfaceTarget` as
+//! The windowing rules in `docs/backends.md` describe `SurfaceTarget` as
 //! "the *single* sanctioned platform leak": the shell produces it, a HAL backend consumes it,
 //! and nothing in between is allowed to look inside. That makes it **shared
 //! vocabulary between two crates that must not depend on each other**:

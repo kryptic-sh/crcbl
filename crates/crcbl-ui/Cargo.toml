@@ -37,11 +37,11 @@ crcbl-font = { workspace = true, optional = true }
 # component can depend on it for free. It costs a browser build nothing new:
 # `crcbl-reflect` takes `glam` (already here) and two proc-macro crates built
 # for the host, its derive and `crcbl-error`. The exit criterion this crate is
-# checked against is that it names no **renderer** (`docs/notes/tooling.md`'s
+# checked against is that it names no **renderer** (`docs/tooling.md`'s
 # UI rules say so in as many words), and `crcbl-reflect` sits below everything.
 crcbl-reflect = { workspace = true }
 # Flexbox layout for `tree`, through Taffy's low-level traits rather than its
-# `TaffyTree` — UI section 2 in `docs/notes/tooling.md`, the user's decision of
+# `TaffyTree` — UI section 2 in `docs/tooling.md`, the user's decision of
 # 2026-09-15. `flexbox` is the one layout mode the subset has; `taffy_tree` and
 # `grid` stay off. `std` is load-bearing: with neither it nor `alloc`, Taffy
 # swaps its vectors for fixed-capacity arrays (`util::sys`'s heapless fallback),
@@ -51,13 +51,13 @@ crcbl-reflect = { workspace = true }
 # field to the layout output and moves no box.
 taffy = { version = "0.16.0", default-features = false, features = ["content_size", "flexbox", "std"] }
 # CSS tokenizing and rule-block parsing for `style` — UI section 3 in
-# `docs/notes/tooling.md`, the user's decision of 2026-09-15; selectors, values and the cascade
+# `docs/tooling.md`, the user's decision of 2026-09-15; selectors, values and the cascade
 # are this crate's. Default features off: `fast_match_byte` and
 # `fast_match_color` pull in two proc-macro crates (`cssparser-macros` and
 # `phf_macros`, with `syn`) for speed-ups to a parser that runs once per sheet.
 cssparser = { version = "0.38.0", default-features = false }
 # Font parsing and hinted outlines for `font` — the UI's font rule in
-# `docs/notes/tooling.md`, the user's decision of 2026-09-15. Rasterisation and the
+# `docs/tooling.md`, the user's decision of 2026-09-15. Rasterisation and the
 # glyph atlas are this crate's. `read-fonts` comes with it and is reached as
 # `skrifa::raw`, so the GPOS reader is always the version skrifa was built
 # against. The workspace entry turns off the automatic hinter: the committed

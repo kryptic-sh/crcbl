@@ -3,7 +3,7 @@
 //!
 //! # Decision: `dlopen`, not `#[link]`
 //!
-//! The windowing rules in `docs/notes/backends.md` accept "thin bindings to APIs
+//! The windowing rules in `docs/backends.md` accept "thin bindings to APIs
 //! the OS or driver requires by ABI", which is what this file is — the libwayland entry
 //! points plus `dlopen`'s three, declared by hand and audited by use. What it does **not** settle is how the library is
 //! reached, and the two options are not equivalent:
@@ -313,7 +313,7 @@ mod prototype {
 ///
 /// Fourteen functions. Each one is used; a function that stops being used is
 /// deleted from this struct in the same commit, which is what "audited by use"
-/// means in the windowing rules (`docs/notes/backends.md`).
+/// means in the windowing rules (`docs/backends.md`).
 pub struct Lib {
     pub display_connect: prototype::DisplayConnect,
     pub display_connect_to_fd: prototype::DisplayConnectToFd,

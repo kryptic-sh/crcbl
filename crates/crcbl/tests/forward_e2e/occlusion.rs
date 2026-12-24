@@ -2403,7 +2403,7 @@ fn the_tangential_occlusion_line_does_not_step() {
         "`r_ssao_slices` defaults to the shader's floor slice count, so the row this test \
          calls what ships is the row it calls `blurred_twice`, and the rung's own assertion \
          below would compare a measurement with itself. Either the default was reverted, or \
-         the rung the sweep in `docs/notes/rendering.md` was taken for no longer describes \
+         the rung the sweep in `docs/rendering.md` was taken for no longer describes \
          what a player gets."
     );
     assert!(
@@ -2732,7 +2732,7 @@ fn the_reconstruction_does_not_halo_a_silhouette_down_a_column() {
 ///
 /// `ssao_upsample.slang`'s `ao_intensity` is the last thing the occlusion chain
 /// does: the reconstructed visibility raised to `camera.params.z`, before
-/// `mesh.slang` tints it. `docs/notes/rendering.md` is where the knob is argued
+/// `mesh.slang` tints it. `docs/rendering.md` is where the knob is argued
 /// for — the multi-bounce tint narrowed the contrast of every occluded surface,
 /// and a power is what lets a frame ask for more occlusion than the horizon
 /// integral measured rather than only less.
@@ -2898,7 +2898,7 @@ fn the_ao_intensity_scales_the_reconstructed_occlusion() {
         "the curve runs the wrong way: intensity {min} moved the darkest column {a:+.0} levels \
          and {max} moved it {b:+.0}. The channel carries visibility, so an exponent over one must \
          darken it and one under it must lighten — a knob that can only lighten is the blend \
-         towards unoccluded `docs/notes/rendering.md` refuses.",
+         towards unoccluded `docs/rendering.md` refuses.",
         min = swings[0].0,
         max = swings[1].0,
         a = swings[0].1,

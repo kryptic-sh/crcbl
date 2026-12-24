@@ -1,7 +1,7 @@
 //! The `.scn/` scene directory: a header, an environment, and one RON file per
 //! system.
 //!
-//! Stage 6's scene rule (`docs/notes/tooling.md`: _A scene is a directory of
+//! Stage 6's scene rule (`docs/tooling.md`: _A scene is a directory of
 //! chunk files_) is the shape, and it is a directory rather than a document for
 //! two reasons that fight inside any single file: a save rewrites one system's
 //! chunk rather than the whole scene, and two people editing different systems
@@ -790,7 +790,7 @@ impl Scene {
     /// The only format version this build reads or writes.
     ///
     /// **0, and it stays 0 until 1.0** — the rule
-    /// `docs/notes/tooling.md` records for every format the engine owns.
+    /// `docs/tooling.md` records for every format the engine owns.
     /// The header exists so a stale file fails loudly, not so it can be carried
     /// forward: a `.scn/` that no longer loads is re-authored, and there is no
     /// migration machinery before 1.0.

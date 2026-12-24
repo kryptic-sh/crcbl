@@ -51,7 +51,7 @@
 //!
 //! The mesh is drawn into a transient `Rgba16Float` target with a `D32Float`
 //! reversed-Z depth buffer, and a second pass tonemaps that into the swapchain.
-//! `docs/notes/rendering.md`'s post-stack order contract asks for exactly that,
+//! `docs/rendering.md`'s post-stack order contract asks for exactly that,
 //! lit in linear from the start, so a later stack does not re-bless every
 //! golden image in the repository. Both targets are graph transients: this file
 //! never names an image, a view or a size for either.
@@ -68,7 +68,7 @@
 //! # What the join revealed
 //!
 //! P0.7 was the first time anything drove both seams at once, and neither seam
-//! was frozen at P0 (`docs/notes/backends.md` records when each froze). The
+//! was frozen at P0 (`docs/backends.md` records when each froze). The
 //! findings are kept here because this is where they were found.
 //!
 //! 1. **Two sources of truth for the swapchain extent, with no stated
@@ -154,7 +154,7 @@ pub struct Gpu {
     ///
     /// The sandbox has no game HUD and is not getting one — it is a milestone
     /// harness, not a game. It has a UI pass because
-    /// `docs/notes/samples.md` rule 4 applies to it too, and a sample that
+    /// `docs/samples.md` rule 4 applies to it too, and a sample that
     /// cannot turn the panel on is a finding about the panel.
     ui: UiRenderer,
     atlas: FontAtlas,
@@ -563,7 +563,7 @@ impl Gpu {
 /// One-line forwards. Every one before `apply_video` already existed for the
 /// loop that used to call them from `app.rs`; the trait is what lets the engine
 /// call them instead. `apply_video` and `set_debug_view` are debug-console
-/// decision 3's (`docs/notes/tooling.md`), `set_pacing` is the live seam of
+/// decision 3's (`docs/tooling.md`), `set_pacing` is the live seam of
 /// `[engine.video] present_mode`, and `presenting_context` is the context the
 /// loop paces presents through — written out here rather than through
 /// `crcbl::impl_game_gpu!(Gpu, with_renderer)` because this bundle writes its

@@ -2,8 +2,8 @@
 
 2026-09-24
 
-The rules are in [the simulation notes](../notes/simulation.md) (_What the
-deleted 13-audio plan left behind_).
+The rules are in [the simulation notes](../simulation.md) (_What the deleted
+13-audio plan left behind_).
 
 - **No limiter on master**, and so no mix snapshots (named sets of bus gains
   interpolated over time, which is what ducking is). A soft knee on master

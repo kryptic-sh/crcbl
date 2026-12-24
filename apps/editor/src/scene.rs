@@ -16,7 +16,7 @@
 //! [`document`](crate::document) and [`app`](crate::app) name no game — but a
 //! tool still has to have something to open. A greybox block is the smallest
 //! thing that is honestly the editor's own: it is what the exit criterion
-//! "create scene from empty → place meshes" (`docs/notes/editor.md`) starts
+//! "create scene from empty → place meshes" (`docs/editor.md`) starts
 //! from, and it is what [`crate::app`] draws every entity that is not a mesh
 //! as.
 //!
@@ -202,7 +202,7 @@ pub fn vocabulary() -> Registry {
     // it from the asset browser.
     crcbl::scene_mesh::register(&mut registry);
     // The games the workspace wants edited, through the call each one's own
-    // loader makes: the dogfood pass (`docs/notes/editor.md`) is an editor
+    // loader makes: the dogfood pass (`docs/editor.md`) is an editor
     // pass, and an editor that could not open a sample's committed scene could
     // not be dogfooded at all.
     crcbl_breakout::register_components(&mut registry);
@@ -293,7 +293,7 @@ mod tests {
 
     /// **The shipped vocabulary is this build's own component and every
     /// game's**, so the editor opens the scenes the workspace wants edited —
-    /// the dogfood pass of `docs/notes/editor.md` — and the registry resolves
+    /// the dogfood pass of `docs/editor.md` — and the registry resolves
     /// each name to the type whose chunk it is.
     #[test]
     fn the_vocabulary_is_this_builds_block_and_every_games_components() {
@@ -460,7 +460,7 @@ mod tests {
 
     /// **Towers' committed field opens through the shipped vocabulary**, with
     /// every corner of the path and every plot the game itself reads out of it.
-    /// The dogfood claim of `docs/notes/editor.md`: a registry that did not
+    /// The dogfood claim of `docs/editor.md`: a registry that did not
     /// carry towers' components would refuse the field by name rather than open
     /// it, and the map could not be edited at all.
     #[test]

@@ -12,7 +12,7 @@
 //! half of it that needs no window.
 //!
 //! macOS and Linux need nothing like it: there the swapchain's composite alpha
-//! is the whole of transparency. `docs/notes/backends.md` records why a
+//! is the whole of transparency. `docs/backends.md` records why a
 //! cross-backend composition seam was declined (_Declined: a cross-backend
 //! composition seam_).
 //!

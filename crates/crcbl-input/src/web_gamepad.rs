@@ -97,7 +97,7 @@
 //! it appears, for the caller to log. It is returned again only if it leaves
 //! and comes back. Chrome and Firefox standard-map the common Xbox,
 //! PlayStation and Switch pads; the input design scopes a quirk table for the
-//! rest out (`docs/notes/simulation.md`).
+//! rest out (`docs/simulation.md`).
 //!
 //! # Not on other targets
 //!

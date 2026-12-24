@@ -221,7 +221,7 @@ pub fn text_area(area: PhysicalRect, height: f64, scale: f64) -> NSRect {
 ///
 /// # Borderless is a style mask, not a mode the system has
 ///
-/// The windowing rules (`docs/notes/backends.md`) drop exclusive fullscreen and
+/// The windowing rules (`docs/backends.md`) drop exclusive fullscreen and
 /// keep two modes,
 /// and neither of them is macOS's *Spaces* fullscreen — `toggleFullScreen:`,
 /// which moves the window to a space of its own with an animation, a menu bar
@@ -417,7 +417,7 @@ pub fn content_limits(constraints: SizeConstraints) -> (NSSize, NSSize) {
 ///
 /// This is the macOS half of
 /// [`ASPECT_HINT_HONORED`](crate::ShellCaps::ASPECT_HINT_HONORED), and
-/// the windowing rules in `docs/notes/backends.md` name it exactly — "macOS
+/// the windowing rules in `docs/backends.md` name it exactly — "macOS
 /// `setContentAspectRatio`". Unlike the Win32 backend there is no rectangle
 /// algebra to write: AppKit enforces the ratio during the drag itself, and the
 /// terms go across as a size whose *proportion* is what is read.

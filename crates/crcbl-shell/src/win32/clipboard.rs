@@ -51,7 +51,7 @@
 //! published under `application/x-crcbl+ron` and read back losslessly, while
 //! [`MimeType::TextUtf8`] reaches Notepad. Offering both is the caller's job
 //! and the reader picks, which is what the windowing rules in
-//! `docs/notes/backends.md` specify.
+//! `docs/backends.md` specify.
 //!
 //! # `text/uri-list` is also read from `CF_HDROP`
 //!

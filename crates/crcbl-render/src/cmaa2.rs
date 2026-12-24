@@ -1,4 +1,4 @@
-//! The antialiasing ladder's second rung (`docs/notes/rendering.md`): Intel's
+//! The antialiasing ladder's second rung (`docs/rendering.md`): Intel's
 //! Conservative Morphological Anti-Aliasing 2, which resolves the tonemapped
 //! frame into the target.
 //!

@@ -1,7 +1,7 @@
 //! Play mode: the scene run by its games' modules, and put back exactly as it
 //! was when play stops.
 //!
-//! The decision of 2026-10-01, built (`docs/notes/editor.md`, _Play mode_):
+//! The decision of 2026-10-01, built (`docs/editor.md`, _Play mode_):
 //!
 //! ```text
 //!     play  ──▶ files() ─────────────────────────────▶ the snapshot (text)

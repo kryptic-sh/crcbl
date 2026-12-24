@@ -121,7 +121,7 @@ const GUARD_WORD: u32 = 0xC0DE_FACE;
 /// How far a read-back component may sit from the oracle's, relative to the
 /// larger of the expected magnitude and one.
 ///
-/// **Not bit equality.** `docs/notes/simulation.md` records that float output
+/// **Not bit equality.** `docs/simulation.md` records that float output
 /// is not bit-portable across implementations, and it is not portable across
 /// *sides* here either: the CPU oracle evaluates a 4×4 blend and a
 /// matrix-vector product in `glam`'s order, and the driver is free to contract

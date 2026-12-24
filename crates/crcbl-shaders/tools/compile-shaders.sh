@@ -65,7 +65,7 @@
 # the answer.
 #
 # The rule it enforces is the first shader portability rule
-# (`docs/notes/backends.md`) — a required target that will not take the shader must
+# (`docs/backends.md`) — a required target that will not take the shader must
 # **fail** here rather than emit a broken artifact. Two failure modes, both
 # real:
 #
@@ -677,7 +677,7 @@ for SOURCE in "${SHADERS[@]}"; do
             echo "crcbl shaders: $ARTIFACT does not match a fresh compile of $SOURCE." >&2
             echo "  Run crates/crcbl-shaders/tools/compile-shaders.sh and commit the result." >&2
             echo "  A rendering change that shifts output must also re-bless its golden" >&2
-            echo "  image (docs/notes/process.md)." >&2
+            echo "  image (docs/process.md)." >&2
             STATUS=1
         fi
         if declares wgsl && ! cmp -s "$FRESH_WGSL" "$WGSL_ARTIFACT"; then

@@ -1,7 +1,7 @@
 //! What is selected: an ordered set of entities, the last of them the
 //! **primary**.
 //!
-//! The decision of 2026-10-03 (`docs/notes/editor.md`, _Selection_). The set is
+//! The decision of 2026-10-03 (`docs/editor.md`, _Selection_). The set is
 //! the editor's state, not the scene's: nothing here is recorded in the undo
 //! log, and a save writes none of it. What the log does change is which
 //! entities exist, so every way an entity leaves the document — a delete, an

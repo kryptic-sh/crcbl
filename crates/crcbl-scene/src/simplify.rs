@@ -1,7 +1,7 @@
 //! Mesh decimation by quadric error metrics: iterative edge collapse.
 //!
 //! Topic 25's "Auto-LOD: QEM simplification" section (recorded in
-//! `docs/notes/rendering.md`) asks for "iterative edge collapse ordered by
+//! `docs/rendering.md`) asks for "iterative edge collapse ordered by
 //! quadric error", a recorded per-level max geometric error, determinism, and
 //! degenerate/flip rejection. This module is that decimator and nothing else.
 //!

@@ -1,4 +1,4 @@
-//! Joints in the Soft Step: contact-solver rung 5 (`docs/notes/simulation.md`),
+//! Joints in the Soft Step: contact-solver rung 5 (`docs/simulation.md`),
 //! L3's "a joint is a constraint with a different Jacobian".
 //!
 //! ```text

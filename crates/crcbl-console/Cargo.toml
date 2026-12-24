@@ -10,7 +10,7 @@ authors.workspace = true
 rust-version.workspace = true
 
 # **No dependencies at all**, on purpose and per debug-console decision 1 in
-# `docs/notes/tooling.md`: this crate is the vocabulary the UI, the engine and
+# `docs/tooling.md`: this crate is the vocabulary the UI, the engine and
 # the CLI all speak, so an arrow from any of them into it must cost nothing. It
 # draws nothing, it reads no settings file, and it names no vector type — a
 # variable whose storage lives elsewhere is a `Binding`, which is how the

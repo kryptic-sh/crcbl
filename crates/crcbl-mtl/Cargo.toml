@@ -29,7 +29,7 @@ crcbl-hal = { workspace = true }
 crcbl-shaders = { path = "../crcbl-shaders" }
 
 # The Objective-C bindings, and only on the platform that has the framework
-# behind them. `docs/notes/backends.md` (_What the deleted 15-windowing plan
+# behind them. `docs/backends.md` (_What the deleted 15-windowing plan
 # left behind_) has the rule they satisfy: *bindings, not frameworks* — `objc2`
 # is a thin binding to an ABI the OS requires, in the same class as `ash` and
 # `windows-rs`, and this is the only crate in the workspace that may name it.

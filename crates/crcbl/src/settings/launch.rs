@@ -51,7 +51,7 @@ pub fn installed() -> LaunchLayers {
 /// supplied defaults has said which keys it has: for one that did, a key its
 /// defaults do not hold is unknown too, and for one that did not, nothing
 /// here can tell. Unknown is a warning and never a refusal — the settings
-/// rules in `docs/notes/simulation.md` say unknown keys warn and never crash,
+/// rules in `docs/simulation.md` say unknown keys warn and never crash,
 /// and a key a newer build reads is one an older build does not know.
 #[must_use]
 pub fn unknown_overrides(layers: &LaunchLayers) -> Vec<String> {

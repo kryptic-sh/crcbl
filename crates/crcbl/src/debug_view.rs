@@ -1,6 +1,6 @@
 //! The debug view every game shares: one console variable, one application.
 //!
-//! Debug-console decision 8 in `docs/notes/tooling.md` — the AO view, and every
+//! Debug-console decision 8 in `docs/tooling.md` — the AO view, and every
 //! debug view, in every build. [`crcbl_render::ForwardRenderer`] has carried
 //! five independent switches and a precedence resolver for a long time, and
 //! until this module nothing engine-level set them: `apps/lantern` hand-wired
@@ -68,7 +68,7 @@ crcbl_console::concommand! {
     /// Draw a debug channel instead of the shaded frame — `debug_view ambient occlusion`.
     ///
     /// With no argument, prints the view in force. The spelling debug-console
-    /// decision 7 (`docs/notes/tooling.md`) promises; `r_debug_view` is the
+    /// decision 7 (`docs/tooling.md`) promises; `r_debug_view` is the
     /// variable underneath, and both reach the same cell.
     pub fn debug_view(cx, args) {
         if args.is_empty() {

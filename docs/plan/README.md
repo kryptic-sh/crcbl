@@ -6,20 +6,20 @@ build order: 53 comes before ray tracing, and 62 orders the splits. Samples have
 
 ## Core and tooling
 
-- 01 Foundations: done; record in [backends](../notes/backends.md)
-- 06 Assets and scenes: done; record in [tooling](../notes/tooling.md)
-- 07 UI and debug tools: done; record in [tooling](../notes/tooling.md)
-- 08 Editor: done; record in [editor](../notes/editor.md)
-- 11 CLI and headless: done; record in [tooling](../notes/tooling.md)
-- 12 Testing: done; record in [process](../notes/process.md)
+- 01 Foundations: done; record in [backends](../backends.md)
+- 06 Assets and scenes: done; record in [tooling](../tooling.md)
+- 07 UI and debug tools: done; record in [tooling](../tooling.md)
+- 08 Editor: done; record in [editor](../editor.md)
+- 11 CLI and headless: done; record in [tooling](../tooling.md)
+- 12 Testing: done; record in [process](../process.md)
 - [16 Wasm game modules](16-wasm-modules.md): static `GameModule` built; wasm
   host deferred by the owner
 - [21 Jobs and threading](21-jobs.md): pool, wasm workers, ring, mailbox built;
   pipeline threads, tick ring unbuilt
 - [22 Replay](22-replay.md): recording and re-simulation built; viewers and
   scrubbing unbuilt
-- 40 Profiling: done; record in [tooling](../notes/tooling.md)
-- 52 Debug console: done; record in [tooling](../notes/tooling.md)
+- 40 Profiling: done; record in [tooling](../tooling.md)
+- 52 Debug console: done; record in [tooling](../tooling.md)
 - [60 Profiler](60-profiler.md): P1, capture, report and trace export built;
   rest open
 - [61 crcbl-image without crates](61-image-without-crates.md): unbuilt; `png` is
@@ -27,23 +27,23 @@ build order: 53 comes before ray tracing, and 62 orders the splits. Samples have
 
 ## Rendering
 
-- 03 GPU-driven rendering: done; record in [rendering](../notes/rendering.md)
-- 18 Render features: done; record in [rendering](../notes/rendering.md)
-- 25 LOD: done; record in [rendering](../notes/rendering.md)
+- 03 GPU-driven rendering: done; record in [rendering](../rendering.md)
+- 18 Render features: done; record in [rendering](../rendering.md)
+- 25 LOD: done; record in [rendering](../rendering.md)
 - [29 First-person rendering](29-fp-rendering.md): only the secondary camera
   view built
 - [33 Decals and carving](33-decals.md): unbuilt
 - [37 Material authoring](37-materials.md): unbuilt; only `GpuMaterial` table
   and `SurfaceMaterial` exist
-- 43 Render standards: done; record in [rendering](../notes/rendering.md)
-- 44 Lighting: done; record in [rendering](../notes/rendering.md)
-- 45 Shadows: done; record in [rendering](../notes/rendering.md)
-- 46 Ambient occlusion: done; record in [rendering](../notes/rendering.md)
-- 47 Reflections: done; record in [rendering](../notes/rendering.md)
-- 48 Post-processing: done; record in [rendering](../notes/rendering.md)
-- 49 Antialiasing: done; record in [rendering](../notes/rendering.md)
-- 50 Irradiance probes: done; record in [rendering](../notes/rendering.md)
-- 51 Volumetrics: done; record in [rendering](../notes/rendering.md)
+- 43 Render standards: done; record in [rendering](../rendering.md)
+- 44 Lighting: done; record in [rendering](../rendering.md)
+- 45 Shadows: done; record in [rendering](../rendering.md)
+- 46 Ambient occlusion: done; record in [rendering](../rendering.md)
+- 47 Reflections: done; record in [rendering](../rendering.md)
+- 48 Post-processing: done; record in [rendering](../rendering.md)
+- 49 Antialiasing: done; record in [rendering](../rendering.md)
+- 50 Irradiance probes: done; record in [rendering](../rendering.md)
+- 51 Volumetrics: done; record in [rendering](../rendering.md)
 - [53 Transparency](53-transparency.md): alpha mask built; blended pass unbuilt
 - [55 Water](55-water.md): rung 1, the still pool, built; rest unbuilt
 - [56 Wind](56-wind.md): W1 built, grass reads it; W2 to W6 unbuilt
@@ -54,23 +54,23 @@ build order: 53 comes before ray tracing, and 62 orders the splits. Samples have
 
 ## GPU backends and platforms
 
-- 02 Vulkan backend: done; record in [backends](../notes/backends.md)
-- 09 Metal and DX12: done; record in [backends](../notes/backends.md)
-- 10 Wasm and WebGPU: done; record in [browser](../notes/browser.md)
-- 15 Windowing: done; record in [backends](../notes/backends.md)
-- 39 Capabilities: done; record in [backends](../notes/backends.md)
-- 41 WebGPU command stream: done; record in [browser](../notes/browser.md)
-- 42 Steam: done; record in [backends](../notes/backends.md)
+- 02 Vulkan backend: done; record in [backends](../backends.md)
+- 09 Metal and DX12: done; record in [backends](../backends.md)
+- 10 Wasm and WebGPU: done; record in [browser](../browser.md)
+- 15 Windowing: done; record in [backends](../backends.md)
+- 39 Capabilities: done; record in [backends](../backends.md)
+- 41 WebGPU command stream: done; record in [browser](../browser.md)
+- 42 Steam: done; record in [backends](../backends.md)
 - [54 Android](54-android.md): unbuilt: no Android shell backend or surface
 
 ## Simulation, physics and animation
 
-- 04 ECS, server, client: done; record in [simulation](../notes/simulation.md)
-- 05 Physics: done; record in [simulation](../notes/simulation.md)
-- 13 Audio: done; record in [simulation](../notes/simulation.md)
-- 14 Persistence: done; record in [simulation](../notes/simulation.md)
-- 17 Animation: done; record in [simulation](../notes/simulation.md)
-- 19 Input: done; record in [simulation](../notes/simulation.md)
+- 04 ECS, server, client: done; record in [simulation](../simulation.md)
+- 05 Physics: done; record in [simulation](../simulation.md)
+- 13 Audio: done; record in [simulation](../simulation.md)
+- 14 Persistence: done; record in [simulation](../simulation.md)
+- 17 Animation: done; record in [simulation](../simulation.md)
+- 19 Input: done; record in [simulation](../simulation.md)
 - [20 Particles](20-particles.md): CPU staging built; GPU-resident system
   unbuilt
 - [24 Navigation](24-navigation.md): grid and multi-floor routing built; navmesh
@@ -83,12 +83,12 @@ build order: 53 comes before ray tracing, and 62 orders the splits. Samples have
   protocol built; rest open
 - [35 Ragdolls](35-ragdolls.md): runtime, editor preview built; hitbox handoff,
   get-up open
-- 36 Contact solver: done; record in [simulation](../notes/simulation.md)
+- 36 Contact solver: done; record in [simulation](../simulation.md)
 - [38 Weapon kit](38-weapons.md): unbuilt
 
 ## Networking
 
-- 23 Netcode: done; record in [simulation](../notes/simulation.md)
+- 23 Netcode: done; record in [simulation](../simulation.md)
 - [26 Prediction and lag compensation](26-prediction.md): tick alignment built;
   prediction, rewind unbuilt
 - [27 Auth](27-auth.md): transport encryption and `PlayerId` built; no trust

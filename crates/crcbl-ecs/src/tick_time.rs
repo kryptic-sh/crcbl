@@ -22,7 +22,7 @@ const _: () = assert!(TICK_TIME_WINDOW as f64 * crate::World::DEFAULT_TICK_DT ==
 /// # Wall time, kept out of the simulation
 ///
 /// A tick time is the one number in this crate that comes from a real clock,
-/// which `docs/notes/process.md` forbids anywhere a simulation could read it.
+/// which `docs/process.md` forbids anywhere a simulation could read it.
 /// It is sound here because nothing that decides state can: the times live
 /// beside the systems in the schedule, are read back only through
 /// [`Inspector::collect`](crate::Inspector::collect), and never reach

@@ -1,7 +1,7 @@
 //! A mesh's cluster DAG, in the cooked form the renderer receives it in.
 //!
 //! Topic 25's "How a DAG reaches the renderer" decided this shape (the rule
-//! is recorded in `docs/notes/rendering.md`).
+//! is recorded in `docs/rendering.md`).
 //! The builder is `crcbl_scene::cluster_dag::build_cluster_dag`, and neither
 //! this crate nor `crcbl-render` can call it: `crcbl-scene` depends on this one,
 //! and the renderer must not depend on `crcbl-scene` at all — that would pull

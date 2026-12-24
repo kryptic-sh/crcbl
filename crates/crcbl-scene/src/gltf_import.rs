@@ -1,7 +1,7 @@
 //! glTF 2.0 import: bytes through [`AssetSource`], geometry, material factors
 //! and encoded images out.
 //!
-//! This is the first half of stage 6's step 3 (`docs/notes/tooling.md`). It
+//! This is the first half of stage 6's step 3 (`docs/tooling.md`). It
 //! ends at host memory: there is no GPU pool upload, no image *decode* and no
 //! mip generation here, and the types below are what the upload step consumes.
 //! [`crate::gltf_render`] is that step for the forward renderer.

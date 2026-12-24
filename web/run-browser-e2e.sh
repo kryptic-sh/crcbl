@@ -42,7 +42,7 @@
 # The same shape as `crates/crcbl-vk/tests/run-vk-e2e.sh` and
 # `crates/crcbl-shell/tests/run-x11-e2e.sh`: it brings its own environment up,
 # says what it needs and why, prints what it actually checked, and **fails when
-# zero checks ran** — `docs/notes/process.md` names a silently-skipped e2e job
+# zero checks ran** — `docs/process.md` names a silently-skipped e2e job
 # as a known trap and this is the guard against it.
 #
 # WHAT THIS IS THE ONLY GATE FOR
@@ -607,7 +607,7 @@ fi
 # on the browser path where a character a visitor pressed reaches a text field
 # rather than a binding. Every other check in the driver passes against a web
 # backend that emits no `ShellEvent::TextCommit` at all — that is what shipped
-# until debug-console slice 7 (`docs/notes/tooling.md`) — because every one of
+# until debug-console slice 7 (`docs/tooling.md`) — because every one of
 # them reads a key *edge*, and the panel opened on the backtick even then.
 # `quarry` alone, because it is the only demo whose heartbeat prints the debug
 # view the console line sets.

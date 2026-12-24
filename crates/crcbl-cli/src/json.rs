@@ -1,7 +1,7 @@
 //! A JSON writer, in eighty lines, because `--json` is a contract and
 //! `serde_json` is a dependency.
 //!
-//! Topic 11 (`docs/notes/tooling.md`) requires "`--json` on every subcommand"
+//! Topic 11 (`docs/tooling.md`) requires "`--json` on every subcommand"
 //! and "stable JSON schemas". What it does not require is a general-purpose
 //! serialization framework: this CLI emits objects whose shape is written out
 //! by hand a few lines away from the code that decides it, and never *parses*

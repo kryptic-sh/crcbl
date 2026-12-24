@@ -1,7 +1,7 @@
 //! `crcbl settings` — a game's `settings.toml`, from a terminal.
 //!
 //! The persistence plan scheduled `crcbl settings get|set|list` as "scriptable
-//! settings", and topic 11 (`docs/notes/tooling.md`) is the reason it has to
+//! settings", and topic 11 (`docs/tooling.md`) is the reason it has to
 //! exist at all: a capability the settings *screen* has and a script does not
 //! is a capability implemented GUI-side. The mechanism is
 //! [`crcbl_store::settings`] and was already built — layered TOML, dotted keys,
@@ -720,7 +720,7 @@ impl Row {
     ///
     /// # User keys are values here, never JSON keys
     ///
-    /// Topic 11 (`docs/notes/tooling.md`) asks for stable JSON schemas, and a
+    /// Topic 11 (`docs/tooling.md`) asks for stable JSON schemas, and a
     /// settings file's keys are whatever the player and the game put there.
     /// Rendering them as the object's own keys would make the schema a function
     /// of the file, so the record shape is fixed and the key travels inside it.

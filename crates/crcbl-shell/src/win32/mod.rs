@@ -12,7 +12,7 @@
 //! for that argument, which is the reverse of the one
 //! `crates/crcbl-x11/src/ffi.rs` makes.
 //!
-//! The windowing backend table's Windows row (`docs/notes/backends.md`), which
+//! The windowing backend table's Windows row (`docs/backends.md`), which
 //! reads in full: "hand-written
 //! Win32 FFI (`extern "system"` decls for the surface we use)". Every
 //! declaration in [`ffi`] is ours; there is no `windows-rs`, no `winapi`, no

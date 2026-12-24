@@ -211,7 +211,7 @@ impl QualityPreset {
             // half-res froxel grid is its own unbuilt rung, so the switch is all
             // this column can say. The AA cell says CMAA2 and CMAA2 is what it
             // gets: the antialiasing ladder's eighth decision put it and
-            // SMAA 1x in one tier (`docs/notes/rendering.md`), and the slice that built it retired SMAA in
+            // SMAA 1x in one tier (`docs/rendering.md`), and the slice that built it retired SMAA in
             // the same change.
             Self::Medium => QualityValues {
                 render_scale: 1.0,

@@ -16,7 +16,7 @@ rust-version.workspace = true
 bitflags = { workspace = true }
 # The console's vocabulary, for the one command this crate owns: `log`, which
 # sets the live `CRCBL_LOG` filter. Debug-console decision 2 in
-# `docs/notes/tooling.md` is the rule — a command is declared in the crate that
+# `docs/tooling.md` is the rule — a command is declared in the crate that
 # owns the behaviour — and this is the arrow it implies. No cycle:
 # `crcbl-console` depends on nothing at all, so this adds one `core`/`std`
 # compilation unit on every target and no transitive anything.

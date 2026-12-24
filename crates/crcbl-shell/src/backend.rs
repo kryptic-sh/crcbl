@@ -2,7 +2,7 @@
 //!
 //! # The decision: runtime selection, one registry, `Box<dyn Shell>`
 //!
-//! The windowing rules in `docs/notes/backends.md` require it in one sentence —
+//! The windowing rules in `docs/backends.md` require it in one sentence —
 //! "backend selection
 //! at runtime, not compile time, on Linux: try Wayland socket → fall back to
 //! X11 (both compiled in; `CRCBL_SHELL=x11` override)" — and that sentence has

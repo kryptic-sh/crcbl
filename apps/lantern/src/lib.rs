@@ -3,7 +3,7 @@
 //! One indoor room, chosen for lighting rather than for geometry, rendered under
 //! whatever paths the device offers. **Not a game**: the lighting is the
 //! content, and there is nothing to play.
-//! [`docs/notes/samples.md`](https://github.com/kryptic-sh/crcbl/blob/main/docs/notes/samples.md)
+//! [`docs/samples.md`](https://github.com/kryptic-sh/crcbl/blob/main/docs/samples.md)
 //! records the charter's rules, and its non-goals are a hard cap.
 //!
 //! **No `World`, no system, no `GameModule`**, and their absence is the
@@ -30,7 +30,7 @@
 //! `docs/backlog/rendering-ray-tracing.md`. One thing is visible in the picture
 //! rather than merely absent from it: **a fully metallic surface has no ambient
 //! term, so a reflection is the whole of what lights it**. Both halves of the
-//! probe design (`docs/notes/rendering.md`, _What the deleted
+//! probe design (`docs/rendering.md`, _What the deleted
 //! 50-irradiance-probes plan left behind_) are built now — the volume
 //! [`bounce`] places is the diffuse half, and a screen-space reflection that
 //! finds nothing returns that same volume as its environment — so neither metal
@@ -61,7 +61,7 @@
 //! the *view* asked for, and a frame with one view in it can never show that
 //! layer doing anything. [`room::View`] is the two views, [`room::MONITOR_STACK`]
 //! is what the monitor's asks for — every effect except the reflections, which
-//! `docs/notes/rendering.md` (_What the deleted 48-post-processing plan left
+//! `docs/rendering.md` (_What the deleted 48-post-processing plan left
 //! behind_) names as a thing a render-to-texture camera does not want — and the
 //! debug panel's `paths` section prints what each of them resolved to.
 //!

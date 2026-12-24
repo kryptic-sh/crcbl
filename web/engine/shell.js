@@ -97,7 +97,7 @@ const SWALLOWED = new Set([
  * debug console in every demo, and everything typed at that console arrives as
  * a `keydown` the page has no business acting on. Held with Ctrl or Meta it is
  * a browser shortcut instead, and the engine deliberately leaves it alone —
- * debug-console decision 5 in `docs/notes/tooling.md`, which is the same test
+ * debug-console decision 5 in `docs/tooling.md`, which is the same test
  * `Pending::observe` applies on the engine's own side. So the swallow has to
  * carry the same condition: unconditional would take the visitor's devtools
  * shortcut away, and none at all would let the page act on a keystroke the
@@ -363,7 +363,7 @@ export function attachShell({ exports, memory, canvas, canvasId }) {
    * the browser gate's touch group went red on the two demos that ask for the
    * lock. There is nothing to pin either: a finger has no cursor. A pen is
    * excluded for the same second reason, and that one is a decision rather
-   * than an oversight — `docs/notes/browser.md` carries it.
+   * than an oversight — `docs/browser.md` carries it.
    *
    * A gesture this declines leaves the listener **armed**, which is why the
    * arming is not `{ once: true }`: a one-shot is burned by the touch that

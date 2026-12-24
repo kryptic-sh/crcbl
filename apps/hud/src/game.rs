@@ -9,7 +9,7 @@
 //!
 //! # Why a pure UI demo runs a server at all
 //!
-//! `docs/notes/samples.md` rule 2 — restated by this sample's own doc as "still
+//! `docs/samples.md` rule 2 — restated by this sample's own doc as "still
 //! runs the standard client/server shape; the ticker is a server system" — is
 //! that **no sample gets a simple mode that bypasses the architecture**,
 //! because the architecture is what is being proven. A HUD demo is the

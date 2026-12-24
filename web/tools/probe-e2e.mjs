@@ -78,7 +78,7 @@
 //                                print; see EXIT STATUS.
 //
 // EXIT STATUS. Non-zero if any check fails *or* if zero checks ran. The second
-// half is not decoration: `docs/notes/process.md` names a silently-skipped e2e
+// half is not decoration: `docs/process.md` names a silently-skipped e2e
 // job as a known trap, and a gate whose browser never started would otherwise
 // print nothing and succeed.
 //
@@ -149,7 +149,7 @@ const TIMEOUT_MS = Number(
  *            SwiftShader is not a fallback; `macos-15` runners expose an Apple
  *            Paravirtual Metal device.
  *   Windows  hardware — SwiftShader moves Dawn while the shared-image device
- *            stays on D3D11, and `docs/notes/browser.md` records what that
+ *            stays on D3D11, and `docs/browser.md` records what that
  *            mismatch does. See `web/tools/browser-launch.mjs`.
  */
 const ADAPTER = args.adapter ?? process.env.CRCBL_WEB_E2E_ADAPTER ?? 'auto';
@@ -390,7 +390,7 @@ try {
   // rule out. Where the option is unimplemented the request rejects with
   // `NotSupportedError` and `takeLock` in `web/engine/shell.js` retries the
   // plain one — a lock with the desktop's acceleration curve on it, which
-  // `docs/notes/browser.md` records as a browser property nothing on our side
+  // `docs/browser.md` records as a browser property nothing on our side
   // can close.
   //
   // **Both branches assert, and neither is a skip.** "Not supported here,
@@ -542,7 +542,7 @@ const failed = checks.filter((c) => !c.ok);
 
 say('');
 if (checks.length === 0) {
-  // The trap `docs/notes/process.md` names: a harness that checked nothing and
+  // The trap `docs/process.md` names: a harness that checked nothing and
   // said so quietly is worse than no harness.
   warn('probe e2e: ZERO CHECKS RAN — the gate is not gating.');
   if (browser?.stderr.length) warn(browser.stderr.slice(-40).join('\n'));

@@ -11,7 +11,7 @@ Standing requests:
 - When a step lands, tell lyr, pikr and EW what their code would change to use
   it (asked by the owner).
 - Every feature built for lyr and pikr works on every backend, or fails loudly:
-  see [backend notes](../notes/backends.md).
+  see [backend notes](../backends.md).
 
 Left:
 

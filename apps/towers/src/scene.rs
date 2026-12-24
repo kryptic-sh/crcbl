@@ -4,7 +4,7 @@
 //! chunk files, one holding a [`Waypoint`] per corner of the path and one a
 //! [`Plot`] per place a tower can be built. It is read through
 //! [`crcbl::scene::scn`], the engine's own scene format — the directory of
-//! chunk files `docs/notes/tooling.md` records under _What the deleted
+//! chunk files `docs/tooling.md` records under _What the deleted
 //! 06-assets-scenes plan left behind_ — and it is what makes this a map the
 //! editor authors: `apps/editor` registers these two components and opens this
 //! directory.
@@ -235,7 +235,7 @@ impl Validate for Plot {
 /// [`Map::load`] uses it and so does any tool that opens this game's field, so
 /// the vocabulary the game ships and the vocabulary an editor sees are the same
 /// list rather than two that agree today — the editor's component registry
-/// (`docs/notes/editor.md`, _Shape_).
+/// (`docs/editor.md`, _Shape_).
 ///
 /// The module is registered under `waypoints` alone, so it is built once per
 /// play and only for a scene that holds a path; `crate::game`'s `play` module

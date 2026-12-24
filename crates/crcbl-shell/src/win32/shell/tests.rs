@@ -141,7 +141,7 @@ fn is_foreground(hwnd: Handle) -> bool {
 ///
 /// [`send_focus`] delivers `WM_SETFOCUS` synchronously, so the message
 /// itself always arrives. Holding the focus is the part that can fail: the
-/// Windows runner is a real, non-idle desktop — `docs/notes/ci.md` records
+/// Windows runner is a real, non-idle desktop — `docs/ci.md` records
 /// the unbidden messages that proved it — and anything on it may take the
 /// foreground straight back. The theft arrives as a `WM_KILLFOCUS` that the *same* pump then
 /// processes, so granting focus and pumping once can leave the window
@@ -294,7 +294,7 @@ fn confined_to_client(hwnd: Handle) -> Rect {
 /// asking. Every caller wanted "did our own guard give it back", and the
 /// broad form answers that wrongly whenever a foreign process on a shared
 /// desktop happens to hold the clipboard, which says nothing about our
-/// code. That is a real CI flake, recorded in `docs/notes/ci.md`.
+/// code. That is a real CI flake, recorded in `docs/ci.md`.
 fn clipboard_held_by(hwnd: *mut core::ffi::c_void) -> bool {
     // SAFETY: as above — a read of window-station state, no arguments.
     core::ptr::eq(unsafe { ffi::GetOpenClipboardWindow() }, hwnd)

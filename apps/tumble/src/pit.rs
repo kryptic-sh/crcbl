@@ -321,7 +321,7 @@ mod tests {
     }
 
     /// **The pit's cost, stage by stage, once it is full and at rest** — the
-    /// benchmark contact-solver rung 1 asks for (`docs/notes/simulation.md`).
+    /// benchmark contact-solver rung 1 asks for (`docs/simulation.md`).
     /// Ignored, because a timing means nothing in a debug build or on a loaded
     /// machine:
     ///

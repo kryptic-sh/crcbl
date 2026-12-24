@@ -714,7 +714,7 @@ pub fn state_masks(state: ResourceState) -> StateMasks {
         // source scope and could not order against that store. Since
         // [`depth_store_op`] answers `VK_ATTACHMENT_STORE_OP_NONE` there is no
         // store and Vulkan writes nothing, so the bit only bought barrier
-        // strength on every depth-test-only pass — `docs/notes/backends.md`
+        // strength on every depth-test-only pass — `docs/backends.md`
         // carries the run that measured it.
         //
         // It could not go alone: `write_states_expand_to_write_accesses`

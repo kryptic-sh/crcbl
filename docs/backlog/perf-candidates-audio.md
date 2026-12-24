@@ -19,4 +19,4 @@
 - QOA decoding builds a temporary per encoded frame (asset loading only; no
   production caller found).
 
-Declined ideas are in [the rendering notes](../notes/rendering.md).
+Declined ideas are in [the rendering notes](../rendering.md).

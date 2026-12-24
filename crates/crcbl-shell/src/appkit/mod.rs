@@ -15,7 +15,7 @@
 //! `src/win32/ffi.rs` does and the reverse of
 //! `crates/crcbl-x11/src/ffi.rs`'s.
 //!
-//! The windowing backend table's macOS row (`docs/notes/backends.md`), which
+//! The windowing backend table's macOS row (`docs/backends.md`), which
 //! reads in full: "hand-written
 //! Objective-C runtime FFI (`objc_msgSend`) to AppKit". Every declaration in
 //! [`ffi`] is ours; there is no `objc2`, no `cocoa`, no `core-foundation`, no
@@ -49,7 +49,7 @@
 //! | Event timestamps rebased onto the engine clock | complete — [`TimeBase`] |
 //! | `NSPasteboard`, both directions, `public.utf8-plain-text` beside the engine's own format | complete — [`CLIPBOARD`](crate::ShellCaps::CLIPBOARD), see [`pasteboard`] |
 //! | File drops in: `registerForDraggedTypes:`, `NSDraggingDestination`, the `accept_drops` gate | complete — [`DRAG_DROP`](crate::ShellCaps::DRAG_DROP), see [`view`] |
-//! | Drag and drop **out** — starting a drag from a window | **never in this plan** — the windowing rules in `docs/notes/backends.md` scope drag-and-drop to "file paths in (viewer/editor import)", which is what every other backend implements too |
+//! | Drag and drop **out** — starting a drag from a window | **never in this plan** — the windowing rules in `docs/backends.md` scope drag-and-drop to "file paths in (viewer/editor import)", which is what every other backend implements too |
 //! | Lazily provided pasteboard data (`pasteboard:provideDataForType:`) | **never** — structurally unavailable to a shell whose callbacks record rather than act; [`pasteboard`] argues it in full |
 //! | Spaces fullscreen (`toggleFullScreen:`) | **never** — the windowing rules keep two display modes, and borderless here is a frameless window at screen size |
 //!
@@ -91,7 +91,7 @@
 //!    undefined behaviour rather than an error. This is the concrete reason
 //!    [`Shell`](crate::Shell) is not `Send`, and [`AppKitShell::open`] refuses
 //!    off the main thread instead of finding out. It has a consequence for the
-//!    test suite that is written up in [`app`] and in `docs/notes/process.md`,
+//!    test suite that is written up in [`app`] and in `docs/process.md`,
 //!    and it is a stronger rule than Win32's thread affinity: there, *any*
 //!    thread may own a window as long as it is the one pumping.
 //! 6. **A plain binary is not a bundled `.app`**, and starts as a background
@@ -102,7 +102,7 @@
 //!    platform has an equivalent: a Win32 process is an application by existing.
 //!    (This backend does not build a menu bar. An unbundled application with the
 //!    Regular policy gets the system's default one, which is enough for a window
-//!    to be focusable and is not enough to ship; `docs/notes/backends.md`
+//!    to be focusable and is not enough to ship; `docs/backends.md`
 //!    records it.)
 //! 7. **The menu bar and the Dock are process-wide state a borderless window has
 //!    to take.** `NSApplicationPresentationOptions` is not a window property, so

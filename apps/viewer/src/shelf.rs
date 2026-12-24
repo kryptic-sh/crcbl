@@ -12,7 +12,7 @@
 //! ```
 //!
 //! The viewer's milestone 4, second item. The models are the CC0 set the
-//! licence table in `docs/notes/samples.md` names, in the `glTF/` form — a
+//! licence table in `docs/samples.md` names, in the `glTF/` form — a
 //! `.gltf` with its `.bin` and its images beside it — because that is the arrangement
 //! every exporter produces and the one [`crate::model::load`] is written for.
 //! The alternative, a single `.glb`, would exercise none of the sibling-key
@@ -162,7 +162,7 @@ impl ShelfModel {
 ///
 /// Every one is CC0-1.0, read on 2026-08-30 from each model's own `README.md`
 /// at [`UPSTREAM_COMMIT`]. `AntiqueCamera` is the one candidate from
-/// `docs/notes/samples.md`'s table that is **not** here: its geometry
+/// `docs/samples.md`'s table that is **not** here: its geometry
 /// and textures are CC0, but a UX3D trademark is baked into one texture under a
 /// separate licence reference whose own text says UX3D "reserves the right to
 /// remove the Mark or unilaterally change the terms of use" — which is exactly

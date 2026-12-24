@@ -2,8 +2,7 @@
 
 2026-08-11
 
-The decisions are in [the tooling notes](../notes/tooling.md) (the meshlet
-record).
+The decisions are in [the tooling notes](../tooling.md) (the meshlet record).
 
 - **No spatial pre-sort:** the walk follows index order, so an incoherent mesh
   gets loose spheres and wide cones that cull almost nothing. Decided

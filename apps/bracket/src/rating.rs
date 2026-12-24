@@ -35,7 +35,7 @@
 //! points, that step lands within a few percent of the K-factor it replaced and
 //! the ladder stretches exactly as it did; run at one that settles near 32 and
 //! the stretch nearly stops. `START_VOLATILITY` is where that is chosen, and
-//! `docs/notes/simulation.md` has all three measurements.
+//! `docs/simulation.md` has all three measurements.
 //!
 //! # A rating period is one match
 //!
@@ -103,7 +103,7 @@ const START_DEVIATION: f64 = 350.0;
 /// takes is that deviation squared. At the paper's 0.06 over one-game periods
 /// the deviation settles near 60 points and the step lands within a few percent
 /// of the Elo K-factor this replaced — which is measurable: the ladder stretched
-/// exactly as it did before. See `docs/notes/simulation.md`.
+/// exactly as it did before. See `docs/simulation.md`.
 const START_VOLATILITY: f64 = 0.017_320_508;
 
 /// The system constant τ, which constrains how fast a volatility may move.

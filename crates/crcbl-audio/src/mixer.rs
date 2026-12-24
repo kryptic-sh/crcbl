@@ -138,7 +138,7 @@ impl PlayOutcome {
 
 /// Which of the mixer's six fixed gain stages a voice passes through.
 ///
-/// The six-bus decision in `docs/notes/simulation.md`, and the set is **fixed and not
+/// The six-bus decision in `docs/simulation.md`, and the set is **fixed and not
 /// game-extensible**: a game wanting a seventh category uses the closest of
 /// these six. That is what lets a settings screen lay the list out without
 /// scrolling, gives `[engine.audio]` a fixed key list, and keeps a game's choice
@@ -205,7 +205,7 @@ impl Bus {
 
     /// The `[engine.audio]` key holding this bus's gain.
     ///
-    /// The audio key table in `docs/notes/simulation.md`, spelled here so a settings reader
+    /// The audio key table in `docs/simulation.md`, spelled here so a settings reader
     /// takes the names from the enum rather than writing them out a second time.
     #[must_use]
     pub const fn settings_key(self) -> &'static str {

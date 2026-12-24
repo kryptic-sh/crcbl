@@ -16,7 +16,7 @@
 //! # `[engine.audio]`: two layers, and the key **is** the value
 //!
 //! A bus gain resolves through the player's file and the game's programmatic
-//! control, and that is all — the audio rules in `docs/notes/simulation.md`
+//! control, and that is all — the audio rules in `docs/simulation.md`
 //! spell out why the other two layers are missing rather than unbuilt. There is no per-camera layer
 //! because there is one listener and one mix; there is no device-capability
 //! layer because no audio device removes the ability to multiply a sample by a

@@ -11,9 +11,9 @@ Asked by EW; `move_and_slide_into`, `move_lying_into`, `sweep_sphere_all` and
 - **No exits, and no second touch of one collider.**
 - **Curved paths: entry only.** `sweep_capsule_arc` and `_where` answer contact
   on a constant-acceleration path since 2026-10-06 (EW uses them;
-  [simulation notes](../notes/simulation.md)), for a capsule only. Open: exits,
-  and moving walls, which need the collider's own motion in the query; tilted
-  and curved walls are not validated against game fixtures. A slide loop that
+  [simulation notes](../simulation.md)), for a capsule only. Open: exits, and
+  moving walls, which need the collider's own motion in the query; tilted and
+  curved walls are not validated against game fixtures. A slide loop that
   re-integrates after each clip would change movement; nobody has asked.
 - `query::ray_vs_aabb` given a zero direction, which `Ray` rules out but does
   not refuse, from inside a box returns a NaN point; a NaN box corner into

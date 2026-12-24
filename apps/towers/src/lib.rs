@@ -1,11 +1,11 @@
 //! Towers — co-op tower defense, and the ladder's flagship.
 //!
-//! What is built (`docs/notes/samples.md` has the scope): the solo loop on one
+//! What is built (`docs/samples.md` has the scope): the solo loop on one
 //! map, natively and in a browser, with its combat content, a build menu a
 //! click or a tap opens on a plot, heard and wearing health bars, a dev
 //! fly/walk camera, saved and resumed between waves. The map is scene data —
 //! [`scene`] reads it out of a `.scn/` directory the editor authored
-//! (`docs/notes/editor.md`, _The dogfood pass_). Three kinds of tower and an
+//! (`docs/editor.md`, _The dogfood pass_). Three kinds of tower and an
 //! upgrade tier each, three kinds of creep, ten scripted waves; creeps walk a
 //! path, towers shoot, burst and hold them, kills pay gold, and the run is won
 //! or lost. What is open is in `docs/backlog/towers-play-gaps.md` and
@@ -49,8 +49,8 @@
 //!
 //! # It is a real client/server sample
 //!
-//! `docs/notes/samples.md` rule 2 has no exemption for a tower defense, and
-//! solo and co-op are one build (`docs/notes/samples.md`, _towers (07): the
+//! `docs/samples.md` rule 2 has no exemption for a tower defense, and
+//! solo and co-op are one build (`docs/samples.md`, _towers (07): the
 //! rules its plan set_): `PlaceTower` and `StartWave` are **commands** the
 //! client seals into bytes and the server validates over an
 //! `InMemoryTransport`. A refused command is counted, which is how "the server
@@ -83,7 +83,7 @@
 //! each of the ten rows releases and how fast. Each is read in exactly one
 //! place and every capacity in [`map`] is derived from them, so a new tower
 //! kind is a row and a variant rather than a sweep through the crate — which is
-//! the extensibility towers' exit criteria ask for (`docs/notes/samples.md`).
+//! the extensibility towers' exit criteria ask for (`docs/samples.md`).
 //!
 //! # What is not here yet
 //!

@@ -928,7 +928,7 @@ pub(crate) fn mesh(
     // subobject and an empty one should mean the same thing — the stream's
     // default for `PS` is a null bytecode — and being explicit costs nothing.
     // It is not what keeps WARP's device: an empty subobject removed it as an
-    // omitted one did (`docs/notes/backends.md`'s dx12 mesh-shading record, run
+    // omitted one did (`docs/backends.md`'s dx12 mesh-shading record, run
     // 32421732642). `null_pixel` above is what keeps it.
     add(
         &mut stream,

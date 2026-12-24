@@ -16,7 +16,7 @@
 # there is no order to get wrong**: the player, all three enemy kinds and the
 # pickups are one run however the lists are walked, and `art.rs` needs no
 # grouping pass over the crowd at all. That is the property the scale
-# sub-slice measured (`docs/notes/samples.md`), so it is the one this file is
+# sub-slice measured (`docs/samples.md`), so it is the one this file is
 # built for.
 #
 # The price is the transparent margin around the two small kinds — a runner's

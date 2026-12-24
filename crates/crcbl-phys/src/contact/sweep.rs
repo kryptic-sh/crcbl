@@ -1,4 +1,4 @@
-//! Continuous collision: contact-solver rung 4 (`docs/notes/simulation.md`),
+//! Continuous collision: contact-solver rung 4 (`docs/simulation.md`),
 //! decision 5 — speculative contacts for everything, then sweeps for fast
 //! bodies, with the time they lose dropped.
 //!

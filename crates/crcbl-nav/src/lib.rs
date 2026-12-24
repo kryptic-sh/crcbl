@@ -35,7 +35,7 @@
 //! # What is not here
 //!
 //! * **No probe of a physics world.** Declined on 2026-09-27
-//!   (`docs/notes/process.md`): which probe decides that
+//!   (`docs/process.md`): which probe decides that
 //!   a cell is walkable — its clearance, its step height, its margin — is a
 //!   scene's policy, and EW is the only game with one. A caller fills the cell
 //!   map and hands it to [`grid::GroundGrid::new`], or hands its probe to

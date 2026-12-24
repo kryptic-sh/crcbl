@@ -10,7 +10,7 @@
   read as 1.4.357 does; whether its current build does was not re-measured
   ([what CI's layer sees](ci-vulkan-cross-submission-reach.md)). Giving
   `ResourceState::Undefined` a source scope was measured and rejected
-  ([notes](../notes/backends.md)).
+  ([notes](../backends.md)).
 - **An error raised while the device and instance drop is never taken**; it
   would take a drain inside the backend's `Drop` with nowhere to return it.
 - `ValidationSink::CAPACITY` bounds what the drain hands back.

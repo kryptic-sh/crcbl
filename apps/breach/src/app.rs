@@ -1051,7 +1051,7 @@ mod tests {
 
     /// **A `bind` typed at the console moves the key the view turns on.**
     ///
-    /// Debug-console slice 8 (`docs/notes/tooling.md`), over the *other* shape
+    /// Debug-console slice 8 (`docs/tooling.md`), over the *other* shape
     /// of `HostedGame::actions`: breach keeps its [`ActionMap`] on the hosted
     /// struct itself rather than inside a `Game` a module away, and this is
     /// that half proven. The observable is not the map — it is the **eye**,

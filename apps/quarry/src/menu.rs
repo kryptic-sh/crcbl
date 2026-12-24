@@ -16,7 +16,7 @@
 //! eye that chose it is a cut nobody can find a fault in — that is what a
 //! screen-space error budget promises.
 //!
-//! `docs/notes/samples.md` rule 4 is why there is a panel at all, and it is the
+//! `docs/samples.md` rule 4 is why there is a panel at all, and it is the
 //! same reason there is this: a sample that cannot show the engine's menu is a
 //! finding about the menu.
 

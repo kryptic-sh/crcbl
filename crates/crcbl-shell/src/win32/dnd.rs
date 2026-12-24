@@ -4,7 +4,7 @@
 //! Deliberately **not** in [`clipboard`](super::clipboard), although the two
 //! landed in one slice. On Wayland and X11 the clipboard and drag-and-drop are
 //! "one implementation, two triggers" — the same offer object reached two ways —
-//! and the windowing rules in `docs/notes/backends.md` say so. On Win32 they are two unrelated
+//! and the windowing rules in `docs/backends.md` say so. On Win32 they are two unrelated
 //! mechanisms that happen to move the same kind of data: the clipboard is a
 //! window-station object read with `GetClipboardData`, and a drop is a shell
 //! object delivered as a window message. Putting them in one module would

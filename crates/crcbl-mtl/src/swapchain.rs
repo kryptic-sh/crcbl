@@ -1,7 +1,7 @@
 //! Surfaces, swapchains, and the acquire/present pair — the slice that makes
 //! macOS able to put a pixel on a screen.
 //!
-//! The 2026-08-05 decision (`docs/notes/backends.md`) makes Metal the *only*
+//! The 2026-08-05 decision (`docs/backends.md`) makes Metal the *only*
 //! Apple GPU path, so until this module existed macOS had no presentation at
 //! all. There are two targets here and they are genuinely different mechanisms,
 //! not one with a flag:

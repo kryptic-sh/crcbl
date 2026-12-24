@@ -1,7 +1,7 @@
 //! Which level came from where: hand-authored first, generated as fallback.
 //!
 //! Topic 25's "Hand-authored levels keep their precedence" (recorded in
-//! `docs/notes/rendering.md`) states the rule this module is, and states it as
+//! `docs/rendering.md`) states the rule this module is, and states it as
 //! locked. Import resolves each level in order:
 //!
 //! 1. **A hand-authored level exists** — the file's own geometry, reached

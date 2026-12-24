@@ -3,7 +3,7 @@
 //! `assets/scenes/board.scn/` is breakout's board: a header, an environment and
 //! one chunk file holding a [`Brick`] per row of the grid. It is read through
 //! [`crcbl::scene::scn`], which is the engine's own scene format — the
-//! directory of chunk files `docs/notes/tooling.md` records under _What the
+//! directory of chunk files `docs/tooling.md` records under _What the
 //! deleted 06-assets-scenes plan left behind_.
 //!
 //! ```text
@@ -80,7 +80,7 @@ const BOARD_BRICKS_RON: &str = include_str!("../assets/scenes/board.scn/sys/bric
 /// round on the way through the file and move the picture.
 ///
 /// **The first component an editor edits.** The editor's first slice
-/// (`docs/notes/editor.md`) was a tool that loads this board, picks a brick and
+/// (`docs/editor.md`) was a tool that loads this board, picks a brick and
 /// nudges it, so [`Reflect`] is derived here rather than on a fixture: the
 /// property panel's rows are these two fields, and a range on the half extents
 /// is what keeps a drag from inverting a collider. The two derives answer
@@ -199,7 +199,7 @@ impl Default for Brick {
 /// and so does any tool that opens this game's board, so the vocabulary the
 /// game ships and the vocabulary an editor sees are the same list rather than
 /// two that agree today — the editor's component registry
-/// (`docs/notes/editor.md`, _Shape_). Registered in this game's
+/// (`docs/editor.md`, _Shape_). Registered in this game's
 /// [`Registry::group`], so a tool listing systems says whose it is.
 pub fn register_components(registry: &mut Registry) {
     registry.group(GROUP, |registry| registry.register::<Brick>(BRICKS));

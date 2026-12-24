@@ -2,7 +2,7 @@
 //!
 //! # The job, and only the job
 //!
-//! The editor (`docs/notes/editor.md`) asked for "a reflection-style property
+//! The editor (`docs/editor.md`) asked for "a reflection-style property
 //! hook per component", and UI rung 8 asked for "a reflection-driven property
 //! inspector with per-type overrides". That is the whole of what this crate is
 //! for, and it is a much smaller thing than general-purpose reflection: a panel

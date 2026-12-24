@@ -466,7 +466,7 @@ pub(crate) fn features_of(
     // `Capability::OcclusionQuery` is "a `QueryKind::Occlusion` query set" and
     // nothing in `Features` or `Capability` names precision, so the bit is not
     // read here rather than being folded into an answer it does not belong in.
-    // `docs/notes/backends.md`'s occlusion-query entry is where a vocabulary for
+    // `docs/backends.md`'s occlusion-query entry is where a vocabulary for
     // it would come from.
     //
     // **The flag is a device fact and stays reported**, although the seam now
@@ -1032,7 +1032,7 @@ fn describe(
     if !core_1_3.is_complete() {
         crcbl_core::log::warn!(
             "crcbl-vk: adapter {name} lacks {:?}; crcbl-vk cannot open it \
-             (docs/notes/backends.md: no fallback paths in the MVP)",
+             (docs/backends.md: no fallback paths in the MVP)",
             core_1_3.missing()
         );
     }

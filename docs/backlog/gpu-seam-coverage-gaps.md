@@ -27,7 +27,7 @@
   accept a multisampled image that is not 2D.
   `an_image_of_an_impossible_shape_is_refused` runs only the two rules they
   share with the seam on every backend; consolidating is one slice per deferred
-  backend ([the notes](../notes/backends.md)). Their `create_sampler` floors are
+  backend ([the notes](../backends.md)). Their `create_sampler` floors are
   `anisotropy < 1.0`, which a NaN passes, and their view creation clamps an
   over-long mip or layer count the seam refuses (refusing is right; delete both
   `resolve_count`s).

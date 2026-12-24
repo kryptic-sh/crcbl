@@ -2,7 +2,7 @@
 //! start-up.
 //!
 //! Debug-console slice 9's "a `config` command that runs a file of commands" —
-//! Source's `exec`, under the name the plan gave it (`docs/notes/tooling.md`).
+//! Source's `exec`, under the name the plan gave it (`docs/tooling.md`).
 //! A line typed at the console is one line; a config file is the twenty a
 //! person would otherwise retype every session, and running one is the same
 //! [`Registry::execute`](crcbl_console::Registry::execute) over the same

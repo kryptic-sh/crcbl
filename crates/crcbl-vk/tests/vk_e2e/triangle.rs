@@ -329,7 +329,7 @@ fn render_triangle(
         })
         .expect("a readback request");
     let mut bytes = poisoned(byte_count as usize);
-    // Poll with a deadline, never a fixed sleep — `docs/notes/process.md`.
+    // Poll with a deadline, never a fixed sleep — `docs/process.md`.
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
     loop {
         match device

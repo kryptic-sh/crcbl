@@ -573,7 +573,7 @@ impl OverlapQueries<'_> {
     /// which stands in for `apps/horde`'s steering pass, ran its query phase
     /// about a fifth slower answering hits at a crowd of twenty-eight
     /// neighbours a query, and this form gave back most of that — the record
-    /// is in `docs/notes/simulation.md` (the 05-physics record).
+    /// is in `docs/simulation.md` (the 05-physics record).
     /// The depth is still worked out, because a positive depth is what decides
     /// a hit; the normal, the point and the bigger buffer are what it saves.
     pub fn overlap_sphere_ids_into(

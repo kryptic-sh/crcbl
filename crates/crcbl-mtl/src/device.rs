@@ -1615,7 +1615,7 @@ impl Device for MetalDevice {
             // than per-batch at 720p and 1080p on an M3 Pro, so the preference
             // stays on the cheaper tail. The capability is not withheld — a
             // caller can still select it exactly (the samples' `--force-geometry
-            // mesh-shader`), and `docs/notes/metal-geometry-preference.md`
+            // mesh-shader`), and `docs/metal-geometry-preference.md`
             // carries the paired figures.
             crcbl_hal::GeometryPath::MeshShader => crcbl_hal::GeometryPath::IndirectPerBatch,
             path => path,
@@ -3488,7 +3488,7 @@ pub(crate) mod tests {
         // `geometry_path() == IndirectCount` made this vacuous on exactly the
         // Metal 3 hardware the mesh change concerns. `geometry_path()` is the
         // ceiling and is deliberately not asserted here; see
-        // `docs/notes/metal-geometry-preference.md`.
+        // `docs/metal-geometry-preference.md`.
         assert_eq!(
             device.preferred_geometry_path(),
             crcbl_hal::GeometryPath::IndirectPerBatch,
@@ -4138,7 +4138,7 @@ pub(crate) mod tests {
     /// same reason: `--all-features` on a machine that cannot run it must stay
     /// green, and `tests/run-mtl-e2e.sh` is the only thing that turns it on —
     /// and that script fails when the suite reports zero tests run, because
-    /// `docs/notes/process.md` calls a silently-skipped e2e job a known trap.
+    /// `docs/process.md` calls a silently-skipped e2e job a known trap.
     ///
     /// **That gate used to say CI could never satisfy it, and that was wrong.**
     /// A paravirtual device was long assumed to execute nothing at all, which
@@ -4146,7 +4146,7 @@ pub(crate) mod tests {
     /// `MTLCreateSystemDefaultDevice()` returns nil. macos-15 and macos-26 both
     /// run a standalone Swift compute dispatch and triangle draw correctly, and
     /// `macos-latest` resolves to macos-26, so the script has a CI job now.
-    /// `docs/notes/backends.md` carries what was found per image.
+    /// `docs/backends.md` carries what was found per image.
     ///
     /// **This test still faults there**, with
     /// `kIOGPUCommandBufferCallbackErrorHang`, every encoder reported
@@ -6866,7 +6866,7 @@ using namespace metal;\n\
     // reported a `size` of exactly one byte per command — implausibly small for
     // real command storage, so creation succeeding was evidence the API path is
     // open and *not* evidence that `executeCommandsInBuffer:` runs what was
-    // encoded. `docs/notes/backends.md` carries the record.
+    // encoded. `docs/backends.md` carries the record.
 
     /// How many commands the ICB below holds, and the whole of the range that is
     /// reset, encoded and executed.
@@ -7342,7 +7342,7 @@ struct EncodeTarget {
     ///
     /// **It passes, and the design it isolates does not.** Every attempt to put
     /// this construction inside a real frame hung the GPU while this probe went
-    /// on passing on the same device; `docs/notes/backends.md` has the table,
+    /// on passing on the same device; `docs/backends.md` has the table,
     /// and `crcbl_mtl::indirect_count` is what
     /// [`Capability::DrawIndirectCount`] is answered by instead. That is why
     /// this stays a measurement: nothing here implements `draw_indirect_count`,

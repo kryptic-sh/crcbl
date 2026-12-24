@@ -15,7 +15,7 @@
 //!
 //! # Both keys replace; neither clamps
 //!
-//! The display catalogue (`docs/notes/backends.md`) once read
+//! The display catalogue (`docs/backends.md`) once read
 //! `display_mode = "borderless"` as a **ceiling** under rule 1 — a game that
 //! opened windowed stayed windowed. That reading left the one round trip a
 //! player expects, the fullscreen toggle remembered between runs, with nothing

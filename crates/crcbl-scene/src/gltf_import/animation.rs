@@ -14,7 +14,7 @@ use crate::gltf_check::malformed;
 ///
 /// Nothing here is resampled, retimed or sorted. These are the file's own
 /// keyframes, in the file's own seconds, which is what the animation rules in
-/// `docs/notes/simulation.md` ask of the source stage — the cook that turns
+/// `docs/simulation.md` ask of the source stage — the cook that turns
 /// them into fixed-rate curves is a later one and needs the samples it started
 /// from.
 #[derive(Clone, Debug, PartialEq)]

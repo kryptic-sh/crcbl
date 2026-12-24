@@ -3,8 +3,8 @@
 Written 2026-09-15, from a survey of the tree and three research briefs on how
 shipped games and engines draw and simulate water. Rung 1's engine half is built
 (_Where this is_); the later rungs are not. Its place in the set is the index in
-[the rendering notes](../notes/rendering.md) (_What the deleted
-18-render-features plan left behind_) for the render half and
+[the rendering notes](../rendering.md) (_What the deleted 18-render-features
+plan left behind_) for the render half and
 [buoyancy and drag](../backlog/phys-buoyancy-and-wind-drag.md) for the buoyancy
 half; the wind it reads is [56-wind.md](56-wind.md)'s; the fixture that proves
 it is [sample/21-tide.md](sample/21-tide.md).
@@ -244,11 +244,11 @@ engine's own numbers replace these before the rung counts as built.
 ### 6. No transcendental reaches a pixel: constructed trigonometry and an integer phase
 
 The workspace rule (topic 44's shading rule, in the
-[rendering notes](../notes/rendering.md)) is that no platform `sin`, `cos`,
-`exp` or `pow` reaches a colour, because IEEE-754 specifies those to no
-precision and four backends' implementations differ in the last place. The math
-is not banned; the platform's library is. Every published water model is written
-in trigonometry, so the mapping is decided here rather than per shader:
+[rendering notes](../rendering.md)) is that no platform `sin`, `cos`, `exp` or
+`pow` reaches a colour, because IEEE-754 specifies those to no precision and
+four backends' implementations differ in the last place. The math is not banned;
+the platform's library is. Every published water model is written in
+trigonometry, so the mapping is decided here rather than per shader:
 
 - **`crcbl_shaders::trig` — `sin` and `cos` built from exactly specified
   operations**, on `crcbl_shaders::fog::exp_neg`'s pattern: reduce the argument
@@ -291,8 +291,7 @@ in trigonometry, so the mapping is decided here rather than per shader:
 
 **The CPU side runs the same constructions**, so physics needs no platform libm
 to evaluate a wave; the physics plan's `libm`-versus-constructions question was
-decided for constructions on 2026-09-17
-([simulation notes](../notes/simulation.md)).
+decided for constructions on 2026-09-17 ([simulation notes](../simulation.md)).
 
 ### 7. Reflection: sky and probes always, a surface march next, planar only where flat
 
@@ -527,10 +526,9 @@ waves off lakes and out of the lee of islands automatically.
 ## The rungs
 
 Each rung is priced on the desktop adapter, lavapipe and the browser before it
-counts as built, per the pricing rule in the
-[rendering notes](../notes/rendering.md) (_What the deleted 43-render-standards
-plan left behind_), and every rung runs on the WebGPU backend and publishes in
-the fixture's browser demo.
+counts as built, per the pricing rule in the [rendering notes](../rendering.md)
+(_What the deleted 43-render-standards plan left behind_), and every rung runs
+on the WebGPU backend and publishes in the fixture's browser demo.
 
 | Rung | What it buys                                                                                                                                                                                                                                                                               | What it costs                                                                  | Needs                                            |
 | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ | ------------------------------------------------ |
@@ -550,7 +548,7 @@ particles ([53-transparency.md](53-transparency.md),
 wetness hook); underwater light shafts through the froxel volume (the froxel
 ladder's [density field](../backlog/rendering-volumetric-gaps.md)); surf, river
 and waterfall audio along a line or area (the audio rules in the
-[simulation notes](../notes/simulation.md)); a GPU ripple cascade; breaking-wave
+[simulation notes](../simulation.md)); a GPU ripple cascade; breaking-wave
 deformation.
 
 **Refused, with the reason**: foam and ripple feedback buffers read across

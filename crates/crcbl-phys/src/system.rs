@@ -7,7 +7,7 @@
 //!
 //! # Storage: dense sets behind generational ids
 //!
-//! Contact-solver decision 8 (`docs/notes/simulation.md`) sets the layout,
+//! Contact-solver decision 8 (`docs/simulation.md`) sets the layout,
 //! after Box3D's: a body is named by a **generational id** — a [`Handle`] from
 //! a [`Pool`] of cold records — and the record says which **set** its state
 //! lives in and at which **index**. A set is struct-of-arrays: the ids, the

@@ -37,7 +37,7 @@
 //! This crate depends on `crcbl-hal`, `crcbl-core`, `crcbl-shaders` for the UI
 //! pass's compiled shader, and `crcbl-ui` for the draw lists that pass turns
 //! into pixels. It contains no backend and no `#[cfg(target_os = …)]`, per the
-//! HAL rules in `docs/notes/backends.md`. The graph compiles identically against
+//! HAL rules in `docs/backends.md`. The graph compiles identically against
 //! [`NullBackend`](crcbl_hal::null), which is what lets the graph-compile suite
 //! run on every machine with no ICD in the room.
 //!

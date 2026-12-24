@@ -619,7 +619,7 @@ pub enum ProbeUpdate {
     EveryFrame,
 }
 
-/// Topic 50's irradiance volume (`docs/notes/rendering.md`): where the probes
+/// Topic 50's irradiance volume (`docs/rendering.md`): where the probes
 /// are, and what each of them holds.
 ///
 /// The diffuse half of global illumination. `mesh.slang`

@@ -18,7 +18,7 @@
 //! thrust and damping through the L1 force pipeline, bullets through segment
 //! CCD, and ship-versus-rock through a broadphase sphere overlap — and it is the
 //! caller that had to decide what a screen wrap means to a BVH. The rules the
-//! sample settled are in `docs/notes/samples.md`, and what it still owes in
+//! sample settled are in `docs/samples.md`, and what it still owes in
 //! `docs/backlog/samples-horde-and-asteroids-play-gaps.md`.
 //!
 //! # What is here, and what is not

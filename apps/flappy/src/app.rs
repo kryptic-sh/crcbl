@@ -370,7 +370,7 @@ impl HostedGame for Flappy {
     ///
     /// No network section: this game runs over `InMemoryTransport` and has no
     /// connection to report on, which is half of the panel's modularity claim
-    /// and the reason `docs/notes/samples.md`'s sample rule 4 names this sample
+    /// and the reason `docs/samples.md`'s sample rule 4 names this sample
     /// as the check on it. What it does have is a treadmill —
     /// [`game::CourseStats`] is the entity churn that runs forever — and two
     /// cues whose emission counter, `Audio::plays`, existed for this section

@@ -2,7 +2,7 @@
 //! it through commands, walk the commands back, and save byte-stably.
 //!
 //! Its first form was the **smallest slice that uses only what exists**, and
-//! the first delivery of the decisions `docs/notes/editor.md` records for
+//! the first delivery of the decisions `docs/editor.md` records for
 //! 2026-09-16.
 //!
 //! ```text

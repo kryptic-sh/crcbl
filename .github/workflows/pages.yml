@@ -2,7 +2,7 @@ name: Pages
 
 # The demo site: https://crcbl.kryptic.sh/
 #
-# `docs/notes/browser.md`'s "The demo site" section asks for two things, and
+# `docs/browser.md`'s "The demo site" section asks for two things, and
 # they are split into two jobs here rather than one:
 #
 #   * A broken wasm build blocks the merge, so the browser target can't rot. That
@@ -215,7 +215,7 @@ jobs:
       # those are facts about an image that changes; a runner that stopped
       # shipping either would otherwise turn the gate below into a step that
       # skips and reports success, which is the failure mode
-      # `docs/notes/process.md` warns about by name.
+      # `docs/process.md` warns about by name.
       - name: Check the browser gate's assumptions
         run: |
           browser="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium || true)"
@@ -590,7 +590,7 @@ jobs:
       # those are facts about an image that changes; a runner that stopped
       # shipping either would otherwise turn the gate below into a step that
       # skips and reports success, which is the failure mode
-      # `docs/notes/process.md` warns about by name.
+      # `docs/process.md` warns about by name.
       - name: Check the browser gate's assumptions
         run: |
           browser="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium || true)"
@@ -907,7 +907,7 @@ jobs:
       # GPU-less `windows-latest` exposes no WebGPU through D3D at all, and in
       # that mode this job gates nothing.
       #
-      # The known cost, recorded in `docs/notes/browser.md` from Chrome 151: this
+      # The known cost, recorded in `docs/browser.md` from Chrome 151: this
       # moves **Dawn** to SwiftShader while Chromium's shared-image device
       # stays on D3D11, and a canvas handed between two devices reads back as
       # uninitialised memory behind `ReadPixels: Source shared image is not
@@ -1139,7 +1139,7 @@ jobs:
             # is **skipped** while Linux's is `success`. So the cache is never
             # written, the next run is cold again, and it times out again. The
             # same thing happened nine times in a row before it through
-            # `cancel-in-progress` — see `docs/notes/ci.md`.
+            # `cancel-in-progress` — see `docs/ci.md`.
             #
             # Linux and macOS finish the identical step in 43s and 31s off a
             # warm cache. Once one Windows run completes and saves, this leg

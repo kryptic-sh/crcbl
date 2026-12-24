@@ -275,7 +275,7 @@ impl PassSamples {
     ///
     /// This preserves fragment work in the measured interval without changing
     /// the seam's two-query representation or its GPU-side resolve path. The
-    /// M3 Pro probe in `docs/notes/metal-local-baseline.md` reproduces both the
+    /// M3 Pro probe in `docs/metal-local-baseline.md` reproduces both the
     /// missing stage and the reused-buffer case under strict Metal validation.
     /// Fragment start is not sampled: leaving its index at a default would
     /// overwrite a query the pass did not ask to write.

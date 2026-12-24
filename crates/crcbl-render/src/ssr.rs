@@ -1,4 +1,4 @@
-//! Topic 47's screen-space reflections (`docs/notes/rendering.md`): a march at
+//! Topic 47's screen-space reflections (`docs/rendering.md`): a march at
 //! [`r_ssr_resolution`]'s share of the scene extent and a full-resolution
 //! composite between the forward pass and the tonemap.
 //!

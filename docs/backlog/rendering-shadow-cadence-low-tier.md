@@ -8,7 +8,7 @@ ship off, have no `[engine.video]` key and no preset writes them.
 - **2026-09-06, decided:** the low tier ships with the cadence on, medium and
   high off, with a budget of half the tiles per frame; the lag it costs is
   measured in lantern before the number is fixed.
-- **2026-09-28, declined** ([rendering notes](../notes/rendering.md)):
+- **2026-09-28, declined** ([rendering notes](../rendering.md)):
   `r_shadow_cadence = 2` "for tier one and up", because local lights now hold
   their maps, so a moving camera redraws two cascades at 0.005 ms p50 (RX 7900
   XTX) and every sun shadow would lag a frame. Its wording does not name the low

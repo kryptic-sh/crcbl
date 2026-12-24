@@ -7,7 +7,7 @@
 //!                        └─▶ ProbeGrid::volume rides in mesh::FrameUniforms
 //! ```
 //!
-//! Topic 50's irradiance probes (`docs/notes/rendering.md`): a grid, following
+//! Topic 50's irradiance probes (`docs/rendering.md`): a grid, following
 //! the camera, in a
 //! storage buffer, trilinearly interpolated by `mesh.slang` and added to the
 //! flat ambient term. [`crcbl_shaders::probe::GpuProbe`] is the row and

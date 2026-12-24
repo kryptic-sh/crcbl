@@ -19,11 +19,11 @@ rust-version.workspace = true
 proc-macro = true
 
 # The standard proc-macro trio, and the first direct use of any of them in this
-# workspace — `docs/notes/tooling.md` records the 2026-09-06 call that declined
+# workspace — `docs/tooling.md` records the 2026-09-06 call that declined
 # `paste` for identifier concatenation, which is a different question: there is
 # no way to read a type's field names, types and attributes at compile time
 # other than a procedural macro, and the editor's property panel
-# (`docs/notes/editor.md`) needs exactly that. Every one is already in
+# (`docs/editor.md`) needs exactly that. Every one is already in
 # `Cargo.lock` transitively (through `thiserror`, `serde` and `bytemuck`), so
 # naming them adds no new crate to any build; `syn` is taken at the 3.x line the
 # workspace already resolves, rather than at the 2.x `deny.toml` skips, so this

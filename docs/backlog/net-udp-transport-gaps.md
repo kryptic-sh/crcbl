@@ -3,7 +3,7 @@
 2026-10-01
 
 `crcbl_net::udp` with `reliable` and `seal` is built for a LAN; the design rules
-are in [the simulation notes](../notes/simulation.md) (23-netcode).
+are in [the simulation notes](../simulation.md) (23-netcode).
 
 - **A peer cap filling between a hello and its confirmation strands the
   client**, which believes it is connected until `PEER_TIMEOUT`. Reserve a slot

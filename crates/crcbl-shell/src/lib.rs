@@ -109,7 +109,7 @@
 //! that is written down where it is paid.
 //!
 //! `HeadlessShell` is not a stub standing in for the real thing: per the
-//! windowing rules in `docs/notes/backends.md` it is a first-class implementation that CI,
+//! windowing rules in `docs/backends.md` it is a first-class implementation that CI,
 //! `crcbl screenshot` and `crcbl sim` run the *identical* engine loop through.
 //! Where the real compositor turned out to differ from what it models, the
 //! difference is documented in the Wayland backend rather than smoothed over —
@@ -168,7 +168,7 @@
 //!
 //! # Decision: where the input vocabulary lives
 //!
-//! The shell-boundary rule in `docs/notes/backends.md` puts input normalization in
+//! The shell-boundary rule in `docs/backends.md` puts input normalization in
 //! `crcbl-core::input`, and [`ShellEvent`] is naturally a `crcbl-shell` type.
 //! Both are true, and the split is:
 //!

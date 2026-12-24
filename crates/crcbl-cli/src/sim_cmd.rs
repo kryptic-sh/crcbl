@@ -3,7 +3,7 @@
 //! Runs N ticks of a deterministic world and prints the state hash. Same input
 //! → same hash → provably deterministic tick loop.
 //!
-//! Topic 11 (`docs/notes/tooling.md`) puts the determinism half of its exit
+//! Topic 11 (`docs/tooling.md`) puts the determinism half of its exit
 //! criterion behind this verb: "all sample CI determinism + golden-image checks
 //! run through the CLI". It used to be a binary of its own, `crcbl-sim`, which
 //! meant the one pillar the topic exists to defend had a hole in it — a

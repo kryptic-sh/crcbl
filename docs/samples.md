@@ -2,7 +2,7 @@
 
 Records kept so they are not re-derived: measurements, investigations, ideas
 considered and declined, and lessons. Open work lives in
-[the backlog](../backlog/README.md).
+[the backlog](backlog/README.md).
 
 ## What samples are for
 
@@ -13,7 +13,7 @@ apps that are not samples (`bare`, `sandbox`, `render-harness`,
 `crcbl-sample-test`, `editor`), are kept building in CI, and are kept small: one
 that grows past its charter gets its scope cut, not the engine bent around it.
 Each plan, and the status of each, is in
-[the sample plans' list](../plan/sample/README.md).
+[the sample plans' list](plan/sample/README.md).
 
 Many small samples rather than one big one: a big game exercises systems
 together and hides which one is weak, where a small sample isolates it; each
@@ -79,13 +79,13 @@ expected to have, so one that lacks one is incomplete rather than pending.
    physics feature no sample demands is built too early.
 10. **Game logic through the module API.** Gameplay code implements
     `GameModule`, statically bound while the wasm host is deferred
-    ([plan 16](../plan/16-wasm-modules.md)). Engine-internal systems stay
-    native; sample code is module code.
+    ([plan 16](plan/16-wasm-modules.md)). Engine-internal systems stay native;
+    sample code is module code.
 11. **Pixel art through the sprite system, for every sample that should have
     any**: `.crpix` text under the sample's `assets/`, baked by its `build.rs`
     to PNG and sidecar and drawn through `SpriteRenderer` with
     `SampleMode::Pixel`. Nothing baked is committed, so the text a reviewer
-    reads is the picture that loads ([the format](../specs/crcbl/pix.md)).
+    reads is the picture that loads ([the format](specs/crcbl/pix.md)).
     "Untextured quads for now" is not an answer: breakout and flappy both gave
     it, and unwinding it twice cost a phase. The exemption is narrow, a sample
     whose subject is not pictures (hud is a widget gallery, viewer opens any
@@ -128,7 +128,7 @@ machinery it belongs behind an engine seam, and when they carry the same
 _content_ it does not. A copy in every sample is a bug that can be present in
 only some of them: a hand-copied capability list once left `apps/hud` opening a
 device without present feedback, which four other samples had a test against
-([what is left](../backlog/samples-soak-and-harness-gaps.md)).
+([what is left](backlog/samples-soak-and-harness-gaps.md)).
 
 ## What each retired plan's sample proves
 
@@ -154,12 +154,11 @@ The plans for breakout (01), asteroids (02), horde (03) and flappy (12) were
 deleted on 2026-09-24: every milestone each one named is built. What they still
 owe — exit-criterion measurements, one editor test, one debug-tools session and
 two design decisions — is in
-[soaks and harnesses](../backlog/samples-soak-and-harness-gaps.md) and
-[horde's scale](../backlog/horde-scale-gaps.md), with horde's arena-size
-decision still open in
-[its play gaps](../backlog/samples-horde-and-asteroids-play-gaps.md). What each
-proves is in the table above. What follows is what still binds: the decisions,
-their reasons and, for horde, the only copy of its scale measurement.
+[soaks and harnesses](backlog/samples-soak-and-harness-gaps.md) and
+[horde's scale](backlog/horde-scale-gaps.md), with horde's arena-size decision
+still open in [its play gaps](backlog/samples-horde-and-asteroids-play-gaps.md).
+What each proves is in the table above. What follows is what still binds: the
+decisions, their reasons and, for horde, the only copy of its scale measurement.
 
 ### flappy (12): why a second game, and what it settled
 
@@ -276,10 +275,10 @@ their reasons and, for horde, the only copy of its scale measurement.
 ### horde (03): the scale push, measured
 
 Milestone 3's exit measurement, moved here when the plan was deleted and not
-re-measured on the way: like the 2026-09-02 audit (`docs/notes/process.md`), the
-move carries these figures on trust. Every figure was taken with the release
-binary (`cargo build --release -p horde`) on the reference Linux machine: AMD
-Ryzen 9 9950X3D (32 threads) and AMD Radeon RX 7900 XTX on radv (Mesa 26.1.6).
+re-measured on the way: like the 2026-09-02 audit (`docs/process.md`), the move
+carries these figures on trust. Every figure was taken with the release binary
+(`cargo build --release -p horde`) on the reference Linux machine: AMD Ryzen 9
+9950X3D (32 threads) and AMD Radeon RX 7900 XTX on radv (Mesa 26.1.6).
 
 **Conditions common to every table.** There was no display, so every run is
 `--headless`, which gives `crcbl-vk` an offscreen image ring at 960 × 720 — the
@@ -431,7 +430,7 @@ met by `par_for` alone, without a parallel ECS schedule.
   orders of magnitude to spare. Tick: single-threaded, yes spread and no
   converged (5×); threaded at sixteen workers, yes for both. The criterion does
   not say which crowd and needs rewriting
-  ([horde's gaps](../backlog/samples-horde-and-asteroids-play-gaps.md)).
+  ([horde's gaps](backlog/samples-horde-and-asteroids-play-gaps.md)).
 - **"CPU frame time flat 1k → 10k on the render side."** Yes.
 - **"Playable and mildly fun for 5 minutes."** No. A default run dies at about
   24 seconds with 30 kills and 46 things on the field; at `--prefill 5000` and
@@ -450,13 +449,13 @@ met by `par_for` alone, without a parallel ECS schedule.
 
 The plans for viewer (05), quarry (14), sundial (18), alcove (19) and options
 (20) were deleted on 2026-09-24 with most of each one built. What they still owe
-is in [viewer's exit criteria](../backlog/viewer-exit-criteria.md), quarry's in
-[its exit criteria](../backlog/quarry-exit-criteria.md); sundial's in
-[its shadow tests](../backlog/sundial-shadow-test-gaps.md); alcove's in
-[the AO tests](../backlog/rendering-ao-test-gaps.md); options' under
+is in [viewer's exit criteria](backlog/viewer-exit-criteria.md), quarry's in
+[its exit criteria](backlog/quarry-exit-criteria.md); sundial's in
+[its shadow tests](backlog/sundial-shadow-test-gaps.md); alcove's in
+[the AO tests](backlog/rendering-ao-test-gaps.md); options' under
 _`apps/options` — what the first slice left_. Sundial's and alcove's ray-traced
 rungs are one engine gap with lantern's, in
-[ray tracing](../backlog/rendering-ray-tracing.md). What each proves is in the
+[ray tracing](backlog/rendering-ray-tracing.md). What each proves is in the
 table above. What follows is what still binds. **Every figure below was moved
 from the plans as written and was not re-measured on 2026-09-24**; each names
 the test that reproduces it.
@@ -553,7 +552,7 @@ Recorded so nobody re-derives it.
   material boundaries and skin weights are not constrained. The plan's "Proves"
   once read as though all four were proven; they are a requirement until topic
   25's attribute slice lands
-  ([attribute collapse](../backlog/rendering-lod-skinned-collapse.md)).
+  ([attribute collapse](backlog/rendering-lod-skinned-collapse.md)).
 - **One instance of one mesh, on purpose** — so all of the reduction is cluster
   culling, and a scene where both culls matter is horde's job (see _DECIDED —
   quarry keeps one face_ below).
@@ -622,14 +621,14 @@ the finest level and all three draw the same triangles.
 **What no measurement can close:** whether those 233 pixels read as "the same
 scene at the same budget", and the seam review against `quarry_face(CELLS)` and
 `quarry_tile`, are judgements. Neither has been made
-([exit criteria](../backlog/quarry-exit-criteria.md)).
+([exit criteria](backlog/quarry-exit-criteria.md)).
 
 ### sundial (18): the rules its plan set
 
 The rendering records sundial produced after it was built are in
-`docs/notes/rendering.md` — _What sundial still owes_ (its surprises),
-_`apps/sundial` took the atmosphere_ and _The shadow filter selector leaves
-three things owed_. These are the fixture's own rules.
+`docs/rendering.md` — _What sundial still owes_ (its surprises), _`apps/sundial`
+took the atmosphere_ and _The shadow filter selector leaves three things owed_.
+These are the fixture's own rules.
 
 - **The sample exists for the artefacts a still frame hides.** Acne,
   peter-panning, cascade seams, swimming edges and a penumbra of one width at
@@ -640,8 +639,8 @@ three things owed_. These are the fixture's own rules.
   A demo where an artefact cannot appear proves nothing about the bias.
 - **The ladder is `pcss`, `disc` and `box`**, selected by `r_shadow_filter`. The
   rotated disc took the place of the Poisson set the plan first named (topic
-  45's ninth decision, in `docs/notes/rendering.md`); virtual shadow maps are
-  refused there with a reason and this sample does not reopen them.
+  45's ninth decision, in `docs/rendering.md`); virtual shadow maps are refused
+  there with a reason and this sample does not reopen them.
 - **The seam is per fragment, out of `FrameUniforms::shadow_filter`**, because a
   scene pass cannot be recorded twice under a scissor; `crcbl_render::split`
   counts the column.
@@ -661,7 +660,7 @@ three things owed_. These are the fixture's own rules.
   are adopted on the next fixed step.
 - **The first split depends on the near plane**, which is why
   `apps/sundial/src/plaza.rs`'s `NEAR` is half a metre (recorded in
-  `docs/notes/rendering.md`, _What sundial still owes_).
+  `docs/rendering.md`, _What sundial still owes_).
 - **Exempt from rules 2, 10 and 11** — no game state, no `World`, no
   `GameModule`, and the subject is shadows rather than pictures.
 
@@ -803,15 +802,15 @@ seam past its band (`SEAM_BLEED`'s doc carries the sweep).
   layer that stores a player's choices had been exercised by everything except a
   player. The round trip it proves is its own restart.
 - **`[engine.video]` may only clamp downward, and an absent key clamps nothing**
-  (the clamp rule in `docs/notes/backends.md`). A settings screen is the first
-  thing that can violate it, so **requested and resolved are shown separately**:
-  the _time_ half is `menu::NEXT_START_MARK` on a row that applies at the next
+  (the clamp rule in `docs/backends.md`). A settings screen is the first thing
+  that can violate it, so **requested and resolved are shown separately**: the
+  _time_ half is `menu::NEXT_START_MARK` on a row that applies at the next
   start; the _clamp_ half is `menu::HELD_MARK` — `frame_limit = 240` in a binary
   launched at 60 reads `240 fps, held to 60 fps`, from `LoopConfig::limit`.
 - **Antialiasing is a replacement inside the resolve slot, not a clamp** — a
   player picking CMAA2 where the camera asked for FXAA is asking for a different
-  filter (the antialiasing ladder's eighth decision, `docs/notes/rendering.md`).
-  The row is born on the rung `RenderEffects::DEFAULT_STACK` carries.
+  filter (the antialiasing ladder's eighth decision, `docs/rendering.md`). The
+  row is born on the rung `RenderEffects::DEFAULT_STACK` carries.
 - **Rows are derived from the engine's tables, never spelled twice.** One switch
   per `crcbl::settings::VIDEO_KEYS` entry, so a new key gets a row with no
   second spelling.
@@ -848,14 +847,14 @@ seam past its band (`SEAM_BLEED`'s doc carries the sweep).
 
 The plans for lantern (13), bracket (16) and tumble (24) were deleted on
 2026-09-25 with about half or more of each one built. What they still owe is in
-the backlog: lantern's in [ray tracing](../backlog/rendering-ray-tracing.md),
-bracket's in [its unbuilt scope](../backlog/bracket-unbuilt-scope.md); tumble's
-in `docs/backlog/tumble-unbuilt-scope.md`, with the solver rungs its last two
-rooms wait on in [rung 6](../backlog/phys-contact-rung6.md) and
-[buoyancy](../backlog/phys-buoyancy-and-wind-drag.md). What each proves is in
-the table above. What follows is what still binds. **Every figure below was
-moved from the plans as written and was not re-measured on 2026-09-25**; each
-names the test or command that reproduces it.
+the backlog: lantern's in [ray tracing](backlog/rendering-ray-tracing.md),
+bracket's in [its unbuilt scope](backlog/bracket-unbuilt-scope.md); tumble's in
+`docs/backlog/tumble-unbuilt-scope.md`, with the solver rungs its last two rooms
+wait on in [rung 6](backlog/phys-contact-rung6.md) and
+[buoyancy](backlog/phys-buoyancy-and-wind-drag.md). What each proves is in the
+table above. What follows is what still binds. **Every figure below was moved
+from the plans as written and was not re-measured on 2026-09-25**; each names
+the test or command that reproduces it.
 
 ### lantern (13): the rules its plan set
 
@@ -899,9 +898,9 @@ names the test or command that reproduces it.
   claim about the room rather than about the sampling.
 - **Neither metal surface has an ambient term, and that is the model.** Ambient
   scales the diffuse albedo and a conductor has none; reflection is the metals'
-  only fill (argued in `docs/notes/rendering.md`, _What the deleted 44-lighting
-  plan left behind_). The mirror panel's foot is a real screen-space hit; the
-  rest of that face, and the rough block above `ROUGHNESS_CUTOFF`, take the
+  only fill (argued in `docs/rendering.md`, _What the deleted 44-lighting plan
+  left behind_). The mirror panel's foot is a real screen-space hit; the rest of
+  that face, and the rough block above `ROUGHNESS_CUTOFF`, take the
   irradiance-probe environment. The probe grid is a blurry low-frequency field
   and the only answer the raster path has for anything outside the frame; ray
   tracing is what replaces it, and the panel's `unbuilt` section says so rather
@@ -910,8 +909,8 @@ names the test or command that reproduces it.
   only places them from the room's own dimensions and ships their rows zeroed
   with `ProbeUpdate::EveryFrame`; `crcbl_render`'s reflective-shadow-map updater
   fills them from the sun's near cascade and the lamp's shadow faces, under the
-  no-bake rule (`docs/notes/rendering.md`). One bounce, no history; the fixed
-  camera deliberately puts a floor in full sun beside a wall in shadow, the
+  no-bake rule (`docs/rendering.md`). One bounce, no history; the fixed camera
+  deliberately puts a floor in full sun beside a wall in shadow, the
   configuration a second bounce would change most.
 - **The acceleration structures, when they are built**, are built at bake (BLAS)
   and refit per frame (TLAS) from the same instance data the cull pass reads,
@@ -963,16 +962,16 @@ On radv, by `apps/lantern/tests/golden.rs`:
   would have been the project's only infrastructure, and the browser client it
   enabled was the sole justification for WebTransport and the WebSocket
   fallback, which left topic 23 as a result (the LAN rule in
-  `docs/notes/simulation.md`). The server is a process on the same machine or
-  LAN, found the way breach and shard find theirs.
+  `docs/simulation.md`). The server is a process on the same machine or LAN,
+  found the way breach and shard find theirs.
 - **The match stub is deliberately not fair**: a seeded roll weighted by the
   participants' true skill. An outcome that always favoured the higher rating
   would make convergence trivial and prove nothing.
 - **Glicko-2, transcribed step by step from Glickman's paper and checked against
   its worked example** (`rating::tests::the_paper_s_worked_example`). A rating
   system nobody can falsify is a number generator. Why Glicko-2 rather than Elo
-  is the ladder's _scale_: the record is `docs/notes/simulation.md`, _Glicko-2
-  lands in bracket, and the lever is the step size_.
+  is the ladder's _scale_: the record is `docs/simulation.md`, _Glicko-2 lands
+  in bracket, and the lever is the step size_.
 - **Pairing adjacent players on a rating-sorted queue is optimal for the line,
   not an approximation.** The total gap over pairs drawn from a line is
   minimised by pairing adjacent points, so no search finds a materially better
@@ -992,7 +991,7 @@ On radv, by `apps/lantern/tests/golden.rs`:
   Routing it through a tick-shaped loopback as things stand would look like the
   transport claim while not being it; queueing, leaving and reporting are
   commands, and the command path is engine work
-  ([backlog](../backlog/net-game-command-path.md)). The rating update runs the
+  ([backlog](backlog/net-game-command-path.md)). The rating update runs the
   host's `exp`, `ln` and `powf`, so two platforms agree to the precision
   anything reports rather than byte for byte; nothing compares bracket's output
   across platforms.
@@ -1044,8 +1043,8 @@ matches, not crowds.
   its performance". A scene the engine cannot produce ships **labelled as the
   gap it is**, on its room's hint line, never hidden or faked, and the rung that
   closes it turns the label off. The scene list is the contact solver's
-  acceptance suite (its rung table is in `docs/notes/simulation.md`) and the
-  ball pit is its benchmark.
+  acceptance suite (its rung table is in `docs/simulation.md`) and the ball pit
+  is its benchmark.
 - **Rule 9's "no game-code collision math" is kept**: no bounce is drawn that
   the engine does not compute. **Exempt from rule 11**, on lantern's ground.
 - **Determinism is a pinned constant.** Every room starts the same way every run
@@ -1106,10 +1105,10 @@ matches, not crowds.
 ## What the deleted sample plan 07 left behind (2026-12-24)
 
 Towers (07), the flagship, is built: the solo loop, the editor-authored map and
-LAN co-op. What it still owes is in [play gaps](../backlog/towers-play-gaps.md)
-and [LAN and save gaps](../backlog/towers-lan-save-gaps.md). The simulation is a
+LAN co-op. What it still owes is in [play gaps](backlog/towers-play-gaps.md) and
+[LAN and save gaps](backlog/towers-lan-save-gaps.md). The simulation is a
 `Stage`, not ECS systems
-([the editor's play gaps](../backlog/editor-play-and-physics-gaps.md)).
+([the editor's play gaps](backlog/editor-play-and-physics-gaps.md)).
 
 ### towers (07): the rules its plan set
 
@@ -1213,7 +1212,7 @@ now been written into `docs/plan/sample/10-sparks.md` on topic 20's own grounds
 — visual-only VFX are "client + GPU ... zero gameplay reads, zero readbacks",
 and "gameplay-relevant particles are not particles — they're entities". For
 bracket the answer is the opposite (see below): it owes them
-([its unbuilt scope](../backlog/bracket-unbuilt-scope.md)).
+([its unbuilt scope](backlog/bracket-unbuilt-scope.md)).
 
 ## Records from individual samples
 
@@ -1730,15 +1729,15 @@ horde's `SceneStats` already was. What was considered and left out:
 ## `apps/lantern` is at milestone 1a: what it owes next (2026-08-14)
 
 Record; what the sample owes, and the one coverage gap the room produced, are in
-[the sample rules](../backlog/samples-golden-and-rules-gaps.md).
+[the sample rules](backlog/samples-golden-and-rules-gaps.md).
 
 ### Findings the first real room produced
 
 - **The sun's shadow peter-panned at contacts, and it is closed.** A lit strip
   along the foot of every wall and a sawtoothed band at the head of the back
   wall; two bias slices took the strip 0.60 m → 0.26 m and topic 45's seventh
-  decision (`docs/notes/rendering.md`) — the normal offset, 2026-08-28 — took
-  the rest. What it left is "The normal offset scallops one silhouette's foot"
+  decision (`docs/rendering.md`) — the normal offset, 2026-08-28 — took the
+  rest. What it left is "The normal offset scallops one silhouette's foot"
   above, and "What the sun's shadow bias still leaves open" below.
 - **A single-quad wall casts no shadow at all.** Back faces are culled in the
   shadow pass as well as the colour one, so an inward-facing quad is invisible
@@ -1804,7 +1803,7 @@ A read-only review of every crate under `apps/` (except `apps/crcbl-sample-test`
 and `apps/render-harness`), the `crcbl new` template, `web/demos/*/main.js` and
 `web/tools/`, asking what code carries the same knowledge in two or more demos
 and belongs in the engine. What it found and left is in
-[soaks and harnesses](../backlog/samples-soak-and-harness-gaps.md); this is the
+[soaks and harnesses](backlog/samples-soak-and-harness-gaps.md); this is the
 half that must not be re-proposed and the half that was not looked at. The
 review's own diff counts were taken over comment-stripped bodies; the parent
 re-ran four of them (`hud`/`orbit` `gpu.rs`: 8 lines, all the sample's name;
@@ -1866,17 +1865,17 @@ Verified present in the tree:
   `RenderState` and an `alpha`, its camera is fitted to a fixed field where
   asteroids applies `TEXELS_PER_UNIT`, and their `Scene::build` signatures
   differ outright. `asteroids` vs `flappy` is 178 lines. This is what
-  `docs/notes/samples.md`'s "The two sample `gpu.rs` files that stopped being
+  `docs/samples.md`'s "The two sample `gpu.rs` files that stopped being
   identical" predicted, and its decline still holds: the helper would need a
   flag per caller. **Already declined — not re-proposed.** (Finding 2 is a
   different bundle: no camera, no sprite pass.)
 - **`apps/breach/src/camera.rs` vs `apps/puppet/src/camera.rs`.** Opposite
   signs, and the pair is deliberate evidence that the conversion is the rig's.
-  **Already declined** in `docs/notes/samples.md`; see finding 15 for the part
-  the decline does not cover.
+  **Already declined** in `docs/samples.md`; see finding 15 for the part the
+  decline does not cover.
 - **`crcbl_ui::hud`'s `Hud`/`HudPanel` for the 2D samples' HUDs.** **Already
-  declined** in `docs/notes/samples.md`: `Label` has no per-label colour and
-  every sample draws three colours in one panel.
+  declined** in `docs/samples.md`: `Label` has no per-label colour and every
+  sample draws three colours in one panel.
 - **`HudStrings` / `draw_hud`.** The cache keys and the strings are each game's
   content. **Already declined.**
 - **`with_shell` / `open_the_window`.** **Already declined** with stated
@@ -2026,14 +2025,14 @@ the struct and in the macro's docs.
 The 2026-09-07 seam review proposed the knob beside
 `crcbl::render::console_table()` or in `crcbl-console`. Neither works.
 `crcbl-console`'s Cargo.toml charter is "**No dependencies at all**, on purpose"
-(debug-console decision 1 in `docs/notes/tooling.md`), so it cannot log a
-refused write — and reporting the refusal rather than dropping it is the one
-behaviour both samples' `set` had. `crcbl-render` is wrong the other way: the
-knowledge is about `ConVar` and `Table`, not rendering, and there are three
-console tables (`crcbl`, `crcbl_core`, `crcbl_render`), so `Knob::named` takes
-the table as an argument and a knob in render could not name the other two. It
-landed in `crates/crcbl/src/knob.rs`, the same place the pause menu and
-`PageBundle` went for the same kind of reason.
+(debug-console decision 1 in `docs/tooling.md`), so it cannot log a refused
+write — and reporting the refusal rather than dropping it is the one behaviour
+both samples' `set` had. `crcbl-render` is wrong the other way: the knowledge is
+about `ConVar` and `Table`, not rendering, and there are three console tables
+(`crcbl`, `crcbl_core`, `crcbl_render`), so `Knob::named` takes the table as an
+argument and a knob in render could not name the other two. It landed in
+`crates/crcbl/src/knob.rs`, the same place the pause menu and `PageBundle` went
+for the same kind of reason.
 
 Its tests are `crates/crcbl/tests/knob.rs` and not a `mod tests`:
 `crcbl_console::guard::declared_names` holds `crcbl::console_table` to every
@@ -2107,9 +2106,9 @@ elsewhere. Stated plainly, I did **not** read:
 - **The backlog (then one file)** — 16,982 lines; I searched by symbol and by
   the topic words the brief suggested and read six sections. An entry phrased in
   words I did not guess would have been missed.
-  `docs/notes/{backends,browser,ci,process, rendering,simulation,tooling}.md`
-  were searched by symbol only; `docs/notes/samples.md` I read in the four
-  relevant sections.
+  `docs/{backends,browser,ci,process, rendering,simulation,tooling}.md` were
+  searched by symbol only; `docs/samples.md` I read in the four relevant
+  sections.
 - **`docs/plan/sample/*.md`** — not read; the "which docs name the moved
   symbols" notes come from `grep -rl` over `docs/`, which finds a path but not
   whether the prose around it would also go stale.

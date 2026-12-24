@@ -73,7 +73,7 @@
 // is worse than no harness — so group A runs that known-colour clear first, in
 // this same browser with these same flags, and refuses to interpret group D
 // unless the control comes back with the colour it drew.
-// `docs/notes/process.md` puts it as "break the thing deliberately and confirm
+// `docs/process.md` puts it as "break the thing deliberately and confirm
 // the check notices".
 //
 // That control has since earned its keep. On Chromium 151 it went red under
@@ -100,7 +100,7 @@
 // mid-range colour is the whole of the design.
 //
 // EXIT STATUS. Non-zero if any check fails *or* if zero checks ran. The second
-// half is not decoration: `docs/notes/process.md` names a silently-skipped
+// half is not decoration: `docs/process.md` names a silently-skipped
 // e2e job as a known trap, and a harness whose browser never started would
 // otherwise print nothing and succeed.
 
@@ -1358,7 +1358,7 @@ const EXPECTATIONS = {
     // **The engine's debug console, typed at through a real keyboard**, which
     // is the one place in this gate where characters a visitor pressed reach a
     // text field rather than a binding. Until the web backend emitted
-    // `ShellEvent::TextCommit` (`docs/notes/tooling.md`) the console opened in a
+    // `ShellEvent::TextCommit` (`docs/tooling.md`) the console opened in a
     // browser and could not be typed at, so nothing here could press a debug
     // view.
     //
@@ -2289,7 +2289,7 @@ const EXPECTATIONS = {
     },
   },
   // **The demo whose subject is a server saying no.** towers is the ladder's
-  // flagship — `docs/notes/samples.md` — and the one sample here that is a
+  // flagship — `docs/samples.md` — and the one sample here that is a
   // client and a server in one wasm module: `PlaceTower` and `StartWave` are
   // sealed into bytes, handed to a server over `crcbl-net`'s loopback, and
   // validated there. Every other demo's input path ends at its own simulation,
@@ -11909,7 +11909,7 @@ const failed = checks.filter((c) => !c.ok);
 
 say('');
 if (checks.length === 0) {
-  // The trap `docs/notes/process.md` names: a harness that checked nothing and
+  // The trap `docs/process.md` names: a harness that checked nothing and
   // said so quietly is worse than no harness.
   warn('web e2e: ZERO CHECKS RAN — the gate is not gating.');
   if (browser?.stderr.length) warn(browser.stderr.slice(-40).join('\n'));

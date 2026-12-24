@@ -2144,7 +2144,7 @@ mod prototype {
 /// harness needs to walk another process's window tree. Each one is used; a
 /// function that stops being used is deleted from this struct in the same
 /// commit, which is what "audited by use" means in the windowing rules
-/// (`docs/notes/backends.md`).
+/// (`docs/backends.md`).
 pub struct Lib {
     pub connect: prototype::Connect,
     pub disconnect: prototype::Disconnect,

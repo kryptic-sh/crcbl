@@ -176,7 +176,7 @@ fn the_directional_light_actually_shades_the_mesh() {
 
 /// **HDR from P1 is real**, not a format enum.
 ///
-/// `docs/notes/rendering.md`'s post-stack order contract asks for an
+/// `docs/rendering.md`'s post-stack order contract asks for an
 /// `Rgba16Float` scene target and a tonemap from the start. This reads the
 /// scene target back and asserts it carries a value above 1.0 — which an
 /// `Rgba8` attachment could not have held — and that the tonemapped swapchain
@@ -601,7 +601,7 @@ fn uniform_fog(density: f32) -> Fog {
 /// rather than assumed: flooring the density at `0.01` leaves this test green,
 /// and leaves this suite's `goldens` green too, because the darkening it
 /// produces is inside [`crcbl_golden::Tolerance::RASTERISER`] on this scene.
-/// `docs/notes/rendering.md` carries that as a coverage note.
+/// `docs/rendering.md` carries that as a coverage note.
 ///
 /// What does carry the claim is the arithmetic, in three checked pieces:
 /// `crcbl_shaders::fog`'s `the_exponential_is_exactly_one_at_zero` says the
@@ -733,7 +733,7 @@ fn the_froxel_volume_is_exactly_the_identity_at_zero_density() {
 
 /// **The froxel volume integrates the same medium the closed form does.**
 ///
-/// Rung 1a of the froxel ladder (`docs/notes/rendering.md`) has no light loop in it, so the
+/// Rung 1a of the froxel ladder (`docs/rendering.md`) has no light loop in it, so the
 /// column it integrates is algebraically the exponential `mesh.slang`
 /// composites: a single-scattering albedo of one against an isotropic
 /// environment. The two frames therefore have to agree — and this is the only
@@ -1229,7 +1229,7 @@ fn shafted_hdr(fog: Fog, shadows: bool) -> HdrTarget {
 /// **The medium behind an occluder goes dark, and only the sun goes with it.**
 ///
 /// The observable that separates a real shaft from a uniform glow, and the one
-/// the froxel ladder (`docs/notes/rendering.md`) names as rung 1b-ii's: the same scene, the same
+/// the froxel ladder (`docs/rendering.md`) names as rung 1b-ii's: the same scene, the same
 /// medium and the same sun, drawn once with the cascades on and once with them
 /// off, so the **only** difference between the two frames is whether a froxel
 /// is allowed to see what is standing in front of it.

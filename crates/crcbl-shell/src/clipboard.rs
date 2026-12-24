@@ -9,7 +9,7 @@
 //! adding a method to a trait that three backends already implement means
 //! touching three backends, whereas leaving an unimplemented method on the
 //! trait costs nothing but the `Unsupported` arm each of them writes once.
-//! The windowing rules in `docs/notes/backends.md` also settle the design
+//! The windowing rules in `docs/backends.md` also settle the design
 //! questions that would
 //! otherwise make this speculative — the mime set is specified, and clipboard
 //! and drag-and-drop are stated to share one implementation on Wayland and X11

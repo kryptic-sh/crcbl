@@ -293,9 +293,9 @@ rule of one writer at a time makes them follow.
   probe page imports `/engine/gpu-probe.js` by URL, which stays.
 - **`hal/channel.rs` has `wasm32` arms** and the exports are `no_mangle` only
   there: lint with `--target wasm32-unknown-unknown` after W4 to W6.
-- `docs/notes/backends.md` and `docs/notes/browser.md` name files and symbols of
-  this area. The paths stay valid; a symbol that moved makes the sentence wrong,
-  so each slice greps them.
+- `docs/backends.md` and `docs/browser.md` name files and symbols of this area.
+  The paths stay valid; a symbol that moved makes the sentence wrong, so each
+  slice greps them.
 - `gpu-probe.js` cites `probe.rs` in each table's comment. A move updates them.
 
 ## Checks

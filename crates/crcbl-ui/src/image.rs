@@ -83,7 +83,7 @@ use crate::widget::SkinInsets;
 
 /// The atlas page's width and height in texels.
 ///
-/// 1024 rather than the 2048 the UI's atlas rule (`docs/notes/tooling.md`) allows: the pictures
+/// 1024 rather than the 2048 the UI's atlas rule (`docs/tooling.md`) allows: the pictures
 /// the UI draws today are the menu's five 16-texel frames, and a 2048 page is
 /// sixteen megabytes of GPU memory held whether anything is on it or not. Both
 /// are powers of two, which is what keeps [`AtlasImage::uv`] exact.

@@ -10,7 +10,7 @@ authors.workspace = true
 publish = false
 
 # **A library with one front end**, unlike the samples: `src/main.rs` natively
-# and no `src/web.rs`. `docs/notes/editor.md`, _Shape_, records that the editor
+# and no `src/web.rs`. `docs/editor.md`, _Shape_, records that the editor
 # is a native target — the asset browser, OS drag-drop import and the file
 # watcher are all native-shaped and nobody has examined what a browser would do
 # with them.
@@ -56,7 +56,7 @@ crcbl = { workspace = true, features = ["greybox", "scn", "scene"] }
 # vocabulary; `crcbl::registry` is what one is, and `src/scene.rs` builds this
 # build's out of four — the editor's own greybox block, and the three games
 # whose committed scenes the workspace wants edited (the dogfood pass in
-# `docs/notes/editor.md` authored towers' field, and that is the scene it
+# `docs/editor.md` authored towers' field, and that is the scene it
 # edits).
 #
 # The arrow the editor first had was different in kind: `src/board.rs` was a
