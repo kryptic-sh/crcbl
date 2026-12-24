@@ -30,7 +30,7 @@
 //! order, in one buffer, or at all.
 //!
 //! A reply for a sequence nothing is waiting on is
-//! [`DecodeError::UnexpectedSequence`],
+//! [`DecodeError::UnexpectedSequence`](crate::DecodeError::UnexpectedSequence),
 //! reported rather than dropped — see
 //! [`StreamChannel::drain_replies`](crate::web::StreamChannel::drain_replies).
 //! That check lives with the waiting set in [`web`](crate::web), because it is
@@ -112,7 +112,7 @@
 //! the *absence* of a reply, not a reply. `requestDevice` settles once, so a
 //! per-frame "not yet" would be one reply per frame naming a sequence that is
 //! answered exactly once — which the channel refuses, whole buffer at a time,
-//! as [`DecodeError::UnexpectedSequence`]. The waiting frames are the ones with
+//! as [`DecodeError::UnexpectedSequence`](crate::DecodeError::UnexpectedSequence). The waiting frames are the ones with
 //! nothing in the buffer for that sequence, and [`crate::device`] is what turns
 //! that silence into `Pending`.
 //!
@@ -123,7 +123,7 @@
 //! place: `id`, `name`, `vendor_id`, `device_id`, `device_type`, `driver`, then
 //! [`DeviceCaps::features`](crcbl_hal::DeviceCaps::features) as a `u64` of
 //! [`Features::bits`](crcbl_hal::Features::bits) and every field of
-//! [`Limits`], also in declaration order. Stating the *rule*
+//! [`Limits`](crcbl_hal::Limits), also in declaration order. Stating the *rule*
 //! rather than a list is deliberate: two hand-written codecs agreeing on
 //! "declaration order, `backend` and `luid` omitted" is one fact to check,
 //! where a copied list is nineteen. A browser exposes no adapter LUID, so the
@@ -132,7 +132,7 @@
 //! **[`backend`](crcbl_hal::AdapterInfo::backend) is the field that is not on
 //! the wire.** It is not a fact about the adapter — it says which crate
 //! enumerated it — so it is answered by the half that knows, which is this one:
-//! the decoder writes [`BackendKind::WebGpu`]
+//! the decoder writes [`BackendKind::WebGpu`](crcbl_hal::BackendKind::WebGpu)
 //! because this crate is what decoded. Carrying it would let a replayer claim to
 //! be Vulkan and be believed.
 //!
@@ -153,254 +153,15 @@
 //! the wire says, so the same reply written by something that *can* fill those
 //! fields decodes as filled.
 
-use crcbl_hal::{
-    AdapterId, AdapterInfo, BackendKind, DeviceCaps, Features, Limits, QuerySetHandle,
-    ReadbackHandle, SurfaceCaps,
-};
+mod reader;
+mod writer;
 
-use crate::bytes::{ByteReader, ByteWriter, DecodeError};
+use crcbl_hal::{AdapterInfo, DeviceCaps, Features, QuerySetHandle, ReadbackHandle, SurfaceCaps};
+
 use crate::tag;
 
-// ── The reply stream's own field writers ──────────────────────────────────────
-//
-// [`ByteWriter`] and its primitives live in [`crate::bytes`], shared with the
-// command direction; these are shaped by `crcbl-hal`'s capability types and
-// belong to the reply stream alone — the same split [`crate::writer`] makes for
-// the descriptors. Each is the exact counterpart of a `read_*` below.
-
-impl ByteWriter {
-    /// [`Limits`], field by field in declaration order.
-    ///
-    /// Every field, not a subset the engine happens to read today: the fields
-    /// are read from all over — `crcbl-render` reads
-    /// `optimal_buffer_copy_offset_alignment`, `max_image_2d` and
-    /// `min_uniform_buffer_offset_alignment`, while
-    /// `crcbl-hal`'s own descriptor validation reads `max_sample_count`,
-    /// `max_compute_workgroup_size`, `max_bindless_descriptors`,
-    /// `max_image_array_layers`, `max_color_attachments`, `max_bind_groups`,
-    /// `max_push_constant_size`, `max_sampler_anisotropy` and
-    /// `max_compute_invocations_per_workgroup` — and a field left off the wire
-    /// is one the decoder would have to invent a ceiling for.
-    fn put_limits(&mut self, limits: &Limits) {
-        self.put_u32(limits.max_image_2d);
-        self.put_u32(limits.max_image_3d);
-        self.put_u32(limits.max_image_array_layers);
-        self.put_u64(limits.max_storage_buffer_range);
-        self.put_u64(limits.max_uniform_buffer_range);
-        self.put_u32(limits.max_bind_groups);
-        self.put_u32(limits.max_bindless_descriptors);
-        self.put_u32(limits.max_push_constant_size);
-        self.put_u32(limits.max_color_attachments);
-        self.put_u32(limits.max_sample_count);
-        self.put_u32(limits.max_draw_indirect_count);
-        for axis in limits.max_compute_workgroup_size {
-            self.put_u32(axis);
-        }
-        self.put_u32(limits.max_compute_invocations_per_workgroup);
-        self.put_u32(limits.max_compute_workgroups_per_dimension);
-        self.put_u64(limits.min_uniform_buffer_offset_alignment);
-        self.put_u64(limits.min_storage_buffer_offset_alignment);
-        self.put_u64(limits.optimal_buffer_copy_offset_alignment);
-        self.put_f32(limits.max_sampler_anisotropy);
-    }
-
-    /// [`DeviceCaps`]: the feature bits, then the limits.
-    ///
-    /// [`Features`] goes over as `bits()` and comes back through `from_bits`,
-    /// which is the house rule for bitflags and the reason they are exempt from
-    /// the "tags are ours, not the compiler's" rule: each flag is an explicit
-    /// `1 << n`, so the value is already chosen rather than positional.
-    /// Truncating would silently drop a bit the other half meant.
-    fn put_device_caps(&mut self, caps: &DeviceCaps) {
-        self.put_features(caps.features);
-        self.put_limits(&caps.limits);
-    }
-
-    /// [`AdapterInfo`] in declaration order, `backend` and `luid` omitted,
-    /// then `caps` expanded — see the [module docs](self).
-    fn put_adapter_info(&mut self, info: &AdapterInfo, caps: &DeviceCaps) {
-        self.put_u32(info.id.0);
-        self.put_bytes(info.name.as_bytes());
-        self.put_u32(info.vendor_id);
-        self.put_u32(info.device_id);
-        self.put_u8(tag::device_type_code(info.device_type));
-        self.put_bytes(info.driver.as_bytes());
-        self.put_device_caps(caps);
-    }
-
-    /// A counted list of enum codes: the count, then one byte per element.
-    ///
-    /// One helper for the three lists [`SurfaceCaps`] carries rather than three
-    /// loops, because they are the same knowledge and not merely the same shape
-    /// — the count's cap, the element width and the ordering rule are one
-    /// decision, and a fix to any of them has to land in all three.
-    fn put_enum_list<T: Copy>(&mut self, items: &[T], code: fn(T) -> u8) {
-        self.put_count(items.len());
-        for item in items {
-            self.put_u8(code(*item));
-        }
-    }
-
-    /// [`SurfaceCaps`], field by field in declaration order.
-    ///
-    /// Every field crosses. **The three lists keep their order**, which is not
-    /// decoration: [`formats`](SurfaceCaps::formats) is documented as best
-    /// first and [`preferred_format`](SurfaceCaps::preferred_format) reads it
-    /// that way, so a decoder that rebuilt the list in any other order would
-    /// change which format a swapchain is created with.
-    ///
-    /// **[`current_extent`](SurfaceCaps::current_extent) gets a presence byte**,
-    /// which is the house rule for every optional field that is not a handle.
-    /// The zero-generation niche that spares `Option<Handle>` one does not apply
-    /// here — a pair of `u32`s has no niche — and no sentinel could stand in for
-    /// it either: `(0, 0)` is a size a window system can report for an
-    /// unconfigured or minimised window, and `(0xFFFF_FFFF, 0xFFFF_FFFF)` is
-    /// the Vulkan spelling of "no opinion" that
-    /// [`SurfaceCaps::current_extent`]'s own docs say a backend must map to
-    /// `None` rather than let escape into the seam. So absent is one byte with
-    /// nothing behind it and present is one byte with eight, and the reader
-    /// refuses any third value of that byte rather than reading it as truthy —
-    /// which is what makes the two impossible to confuse in either direction.
-    fn put_surface_caps(&mut self, caps: &SurfaceCaps) {
-        self.put_enum_list(&caps.formats, tag::format_code);
-        self.put_enum_list(&caps.present_modes, tag::present_mode_code);
-        self.put_enum_list(&caps.composite_alpha, tag::composite_alpha_code);
-        self.put_u32(caps.min_image_count);
-        self.put_u32(caps.max_image_count);
-        match caps.current_extent {
-            None => self.put_u8(tag::ABSENT),
-            Some((width, height)) => {
-                self.put_u8(tag::PRESENT);
-                self.put_u32(width);
-                self.put_u32(height);
-            }
-        }
-    }
-}
-
-impl ByteReader<'_> {
-    /// The counterpart of [`ByteWriter::put_limits`].
-    fn read_limits(&mut self) -> Result<Limits, DecodeError> {
-        Ok(Limits {
-            max_image_2d: self.read_u32()?,
-            max_image_3d: self.read_u32()?,
-            max_image_array_layers: self.read_u32()?,
-            max_storage_buffer_range: self.read_u64()?,
-            max_uniform_buffer_range: self.read_u64()?,
-            max_bind_groups: self.read_u32()?,
-            max_bindless_descriptors: self.read_u32()?,
-            max_push_constant_size: self.read_u32()?,
-            max_color_attachments: self.read_u32()?,
-            max_sample_count: self.read_u32()?,
-            max_draw_indirect_count: self.read_u32()?,
-            max_compute_workgroup_size: [self.read_u32()?, self.read_u32()?, self.read_u32()?],
-            max_compute_invocations_per_workgroup: self.read_u32()?,
-            max_compute_workgroups_per_dimension: self.read_u32()?,
-            min_uniform_buffer_offset_alignment: self.read_u64()?,
-            min_storage_buffer_offset_alignment: self.read_u64()?,
-            optimal_buffer_copy_offset_alignment: self.read_u64()?,
-            max_sampler_anisotropy: self.read_f32()?,
-        })
-    }
-
-    /// The counterpart of [`ByteWriter::put_device_caps`].
-    ///
-    /// A bit no [`Features`] flag claims is [`DecodeError::InvalidEnum`], never
-    /// a truncation: `from_bits_truncate` would accept a word from a newer build
-    /// and silently report a lesser device.
-    fn read_device_caps(&mut self) -> Result<DeviceCaps, DecodeError> {
-        Ok(DeviceCaps {
-            features: self.read_features("DeviceCaps::features")?,
-            limits: self.read_limits()?,
-        })
-    }
-
-    /// The counterpart of [`ByteWriter::put_adapter_info`].
-    ///
-    /// [`AdapterInfo::backend`] is not read because it is not written: it names
-    /// the crate that decoded, which is this one.
-    fn read_adapter_info(&mut self) -> Result<(AdapterInfo, DeviceCaps), DecodeError> {
-        let id = AdapterId(self.read_u32()?);
-        let name = self.read_string("Adapter::name")?;
-        let vendor_id = self.read_u32()?;
-        let device_id = self.read_u32()?;
-        let device_type_code = self.read_u8()?;
-        let device_type =
-            tag::device_type_from_code(device_type_code).ok_or(DecodeError::InvalidEnum {
-                field: "Adapter::device_type",
-                code: device_type_code.into(),
-            })?;
-        let driver = self.read_string("Adapter::driver")?;
-        let info = AdapterInfo {
-            id,
-            name,
-            vendor_id,
-            device_id,
-            device_type,
-            driver,
-            backend: BackendKind::WebGpu,
-            // Not on the wire: a browser exposes no adapter LUID.
-            luid: None,
-        };
-        Ok((info, self.read_device_caps()?))
-    }
-
-    /// The counterpart of [`ByteWriter::put_enum_list`], bounded by
-    /// [`read_count`](Self::read_count) — the cap the whole format uses for
-    /// element counts, not a second one invented for these three lists.
-    ///
-    /// A code `from_code` does not claim is [`DecodeError::InvalidEnum`] naming
-    /// the list, never the nearest variant: see
-    /// [`tag::format_from_code`] for what a plausible neighbour would cost.
-    fn read_enum_list<T>(
-        &mut self,
-        field: &'static str,
-        from_code: fn(u8) -> Option<T>,
-    ) -> Result<Vec<T>, DecodeError> {
-        let count = self.read_count(field)?;
-        let mut items = Vec::with_capacity(count);
-        for _ in 0..count {
-            let code = self.read_u8()?;
-            items.push(from_code(code).ok_or(DecodeError::InvalidEnum {
-                field,
-                code: code.into(),
-            })?);
-        }
-        Ok(items)
-    }
-
-    /// The counterpart of [`ByteWriter::put_surface_caps`].
-    fn read_surface_caps(&mut self) -> Result<SurfaceCaps, DecodeError> {
-        let formats = self.read_enum_list("SurfaceCaps::formats", tag::format_from_code)?;
-        let present_modes =
-            self.read_enum_list("SurfaceCaps::present_modes", tag::present_mode_from_code)?;
-        let composite_alpha = self.read_enum_list(
-            "SurfaceCaps::composite_alpha",
-            tag::composite_alpha_from_code,
-        )?;
-        let min_image_count = self.read_u32()?;
-        let max_image_count = self.read_u32()?;
-        // Spelled out rather than `Some((self.read_u32()?, self.read_u32()?))`:
-        // the two halves are read in source order either way, but relying on
-        // that to get width-before-height right reads as a coincidence — the
-        // same reason `Draw`'s two ranges are spelled out in `crate::reader`.
-        let current_extent = if self.read_present("SurfaceCaps::current_extent")? {
-            let width = self.read_u32()?;
-            let height = self.read_u32()?;
-            Some((width, height))
-        } else {
-            None
-        };
-        Ok(SurfaceCaps {
-            formats,
-            present_modes,
-            composite_alpha,
-            min_image_count,
-            max_image_count,
-            current_extent,
-        })
-    }
-}
+pub use reader::{ReplyReader, decode_replies};
+pub use writer::ReplyWriter;
 
 // ── SurfaceCapsFailure ────────────────────────────────────────────────────────
 
@@ -472,7 +233,7 @@ pub const TRUNCATION_MARKER: &str = "… [truncated]";
 ///
 /// **Cut at a `char` boundary**, not at the byte: the field is decoded with
 /// [`String::from_utf8`] and a slice through the middle of a multi-byte
-/// character is [`DecodeError::NotUtf8`] — which would refuse the whole reply
+/// character is [`DecodeError::NotUtf8`](crate::DecodeError::NotUtf8) — which would refuse the whole reply
 /// buffer over the shape of one browser's prose. A WebGPU message names
 /// resources by their labels, and a label is whatever a caller wrote, so
 /// multi-byte characters are ordinary here rather than exotic.
@@ -499,7 +260,7 @@ fn message_field(message: &str) -> std::borrow::Cow<'_, str> {
 /// figure of speech but the detached-view rule, since that buffer is wasm memory
 /// JS wrote into and the next allocation may move it.
 /// **Not [`Eq`]**, and it stopped being so when [`Reply::Adapter`] grew its
-/// [`Limits`], two of whose fields are `f32`. Nothing in this crate needs total
+/// [`Limits`](crcbl_hal::Limits), two of whose fields are `f32`. Nothing in this crate needs total
 /// equality, and deriving it would have meant either an ordering on floats that
 /// does not exist or a hand-written `Eq` asserting one.
 #[derive(Clone, Debug, PartialEq)]
@@ -514,7 +275,7 @@ pub enum Reply {
     /// from.
     ///
     /// **[`backend`](crcbl_hal::AdapterInfo::backend) did not cross the wire**
-    /// and is always [`BackendKind::WebGpu`]
+    /// and is always [`BackendKind::WebGpu`](crcbl_hal::BackendKind::WebGpu)
     /// here; the fields WebGPU cannot supply arrive as the values that mean
     /// absent. The [module docs](self) carry both lists.
     Adapter {
@@ -531,7 +292,7 @@ pub enum Reply {
     /// **The terminator [`Reply::Adapter`] cannot be**, and the one place this
     /// slice extended the reply set rather than reusing it. One command is
     /// answered exactly once — a second reply naming a sequence already answered
-    /// is [`DecodeError::UnexpectedSequence`], the same as a reply for a
+    /// is [`DecodeError::UnexpectedSequence`](crate::DecodeError::UnexpectedSequence), the same as a reply for a
     /// sequence nobody asked — so an enumeration is *one* reply, and there is no
     /// value of `id` or `name` that means "no adapters": an empty name is a
     /// browser that declined to name a real adapter, which the canonical corpus
@@ -562,7 +323,7 @@ pub enum Reply {
     /// `web/engine/gpu-replay.js` asks for every member the adapter reports,
     /// because WebGPU's default of eight storage buffers per shader stage is
     /// below what `crcbl-render`'s draw-argument pass binds and
-    /// [`Limits`] has no per-stage field for a caller to have
+    /// [`Limits`](crcbl_hal::Limits) has no per-stage field for a caller to have
     /// asked with. So this reply's limits equal that adapter's, and its features
     /// still do not — which is why it is still the *device* that is read.
     ///
@@ -773,380 +534,4 @@ impl Reply {
             Self::QueryResults { .. } => "QueryResults",
         }
     }
-}
-
-// ── ReplyWriter ───────────────────────────────────────────────────────────────
-
-/// Encodes replies into a buffer. **The reference encoder, not the production
-/// one** — see the [module docs](self).
-///
-/// Every method takes the sequence number of the command it answers, because
-/// nothing about a reply's position in the buffer says which command that is.
-///
-/// # Panics
-///
-/// Past [`tag::MAX_FIELD_BYTES`] or [`tag::MAX_ELEMENT_COUNT`], which are the
-/// caps the reader enforces, so nothing this crate encodes is something it
-/// would refuse to decode.
-#[derive(Debug)]
-pub struct ReplyWriter {
-    bytes: ByteWriter,
-}
-
-impl Default for ReplyWriter {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-impl ReplyWriter {
-    /// A fresh writer holding nothing but a header.
-    #[must_use]
-    pub fn new() -> Self {
-        let mut writer = Self {
-            bytes: ByteWriter::with_capacity(tag::REPLY_HEADER_BYTES),
-        };
-        writer
-            .bytes
-            .put_format_header(tag::REPLY_MAGIC, tag::REPLY_VERSION);
-        writer
-    }
-
-    /// The encoded replies, header included.
-    #[must_use]
-    pub fn bytes(&self) -> &[u8] {
-        self.bytes.bytes()
-    }
-
-    /// Drops the encoded replies, keeping the allocation.
-    pub fn clear(&mut self) {
-        self.bytes.clear();
-        self.bytes
-            .put_format_header(tag::REPLY_MAGIC, tag::REPLY_VERSION);
-    }
-
-    /// [`Reply::Adapter`].
-    ///
-    /// **[`info.backend`](crcbl_hal::AdapterInfo::backend) is not written**, and
-    /// the argument is taken whole rather than field by field because eight
-    /// positional parameters is how a caller swaps two of them. A reply decoded
-    /// from these bytes always names
-    /// [`BackendKind::WebGpu`], whatever was
-    /// passed here — see the [module docs](self) for why that field belongs to
-    /// the decoder.
-    pub fn adapter(&mut self, sequence: u64, info: &AdapterInfo, caps: &DeviceCaps) {
-        self.open(tag::ADAPTER_REPLY_TAG, sequence);
-        self.bytes.put_adapter_info(info, caps);
-    }
-
-    /// [`Reply::NoAdapter`].
-    pub fn no_adapter(&mut self, sequence: u64, reason: &str) {
-        self.open(tag::NO_ADAPTER_REPLY_TAG, sequence);
-        self.bytes.put_bytes(reason.as_bytes());
-    }
-
-    /// [`Reply::Device`].
-    ///
-    /// `caps` are the *device's*, which are not the adapter's — see
-    /// [`Reply::Device`].
-    pub fn device(&mut self, sequence: u64, caps: &DeviceCaps) {
-        self.open(tag::DEVICE_REPLY_TAG, sequence);
-        self.bytes.put_device_caps(caps);
-    }
-
-    /// [`Reply::DeviceFailed`].
-    pub fn device_failed(&mut self, sequence: u64, reason: &str, unsupported: Features) {
-        self.open(tag::DEVICE_FAILED_REPLY_TAG, sequence);
-        self.bytes.put_bytes(reason.as_bytes());
-        self.bytes.put_u64(unsupported.bits());
-    }
-
-    /// [`Reply::SurfaceCaps`].
-    ///
-    /// Taken whole rather than field by field, for
-    /// [`adapter`](Self::adapter)'s reason: six positional parameters, three of
-    /// them lists, is how a caller swaps two of them.
-    pub fn surface_caps(&mut self, sequence: u64, caps: &SurfaceCaps) {
-        self.open(tag::SURFACE_CAPS_REPLY_TAG, sequence);
-        self.bytes.put_surface_caps(caps);
-    }
-
-    /// [`Reply::SurfaceCapsFailed`].
-    ///
-    /// The reason first and the cause after it, which is
-    /// [`device_failed`](Self::device_failed)'s order rather than a fresh
-    /// decision: the two replies are the same shape and a reader who has seen
-    /// one should not have to check the other.
-    pub fn surface_caps_failed(&mut self, sequence: u64, reason: &str, cause: SurfaceCapsFailure) {
-        self.open(tag::SURFACE_CAPS_FAILED_REPLY_TAG, sequence);
-        self.bytes.put_bytes(reason.as_bytes());
-        self.bytes.put_u8(tag::surface_caps_failure_code(cause));
-    }
-
-    /// [`Reply::DeviceErrors`], returning how many messages it carried.
-    ///
-    /// **Cannot panic on an over-large argument**, which it shares only with
-    /// [`readback_failed`](Self::readback_failed) — the type's own `# Panics`
-    /// note is about a caller that hands the writer something the reader would
-    /// refuse, and neither half of this reply's payload is such a thing. A
-    /// message past
-    /// [`tag::MAX_DEVICE_ERROR_BYTES`] is truncated (see [`TRUNCATION_MARKER`]),
-    /// and past [`tag::MAX_DEVICE_ERRORS`] messages only the first
-    /// `MAX_DEVICE_ERRORS` are written. Both are the point of the reply rather
-    /// than caller mistakes: the argument is a queue a *failing device* filled,
-    /// so its size is not something the caller chose, and an error report is the
-    /// last thing that should take a process down — on wasm a panic is
-    /// `unreachable`, which would turn the one channel that says why a page is
-    /// blank into the reason it stopped.
-    ///
-    /// **The return value is what keeps the cap from being a drop.** A caller
-    /// with more than fits keeps the rest and offers them to the next
-    /// [`Command::TakeError`](crate::Command::TakeError); `web/engine/gpu-replay.js`
-    /// is the caller that matters and does exactly that.
-    pub fn device_errors(&mut self, sequence: u64, messages: &[String]) -> usize {
-        let written = messages.len().min(tag::MAX_DEVICE_ERRORS);
-        self.open(tag::DEVICE_ERRORS_REPLY_TAG, sequence);
-        self.bytes.put_count(written);
-        for message in &messages[..written] {
-            self.bytes.put_bytes(message_field(message).as_bytes());
-        }
-        written
-    }
-
-    /// [`Reply::ReadbackPending`].
-    pub fn readback_pending(&mut self, sequence: u64, readback: ReadbackHandle) {
-        self.open(tag::READBACK_PENDING_REPLY_TAG, sequence);
-        self.bytes.put_handle(readback);
-    }
-
-    /// [`Reply::ReadbackReady`].
-    pub fn readback_ready(&mut self, sequence: u64, readback: ReadbackHandle, data: &[u8]) {
-        self.open(tag::READBACK_READY_REPLY_TAG, sequence);
-        self.bytes.put_handle(readback);
-        self.bytes.put_bytes(data);
-    }
-
-    /// [`Reply::ReadbackFailed`].
-    ///
-    /// **Cannot panic on an over-long reason**, which is
-    /// [`device_errors`](Self::device_errors)'s exemption from the type's
-    /// `# Panics` note and for the same argument: the text is a browser's, so
-    /// its length is nobody's choice here, and the reply that says why a
-    /// readback will never complete is the last thing that may take the module
-    /// down — on wasm a panic is `unreachable`, which would turn the fix for a
-    /// hang into a crash. A reason past [`tag::MAX_DEVICE_ERROR_BYTES`] is cut
-    /// with [`TRUNCATION_MARKER`] in place of the tail.
-    pub fn readback_failed(&mut self, sequence: u64, readback: ReadbackHandle, reason: &str) {
-        self.open(tag::READBACK_FAILED_REPLY_TAG, sequence);
-        self.bytes.put_handle(readback);
-        self.bytes.put_bytes(message_field(reason).as_bytes());
-    }
-
-    /// [`Reply::QueryResults`].
-    pub fn query_results(
-        &mut self,
-        sequence: u64,
-        set: QuerySetHandle,
-        first_query: u32,
-        values: &[u64],
-    ) {
-        self.open(tag::QUERY_RESULTS_REPLY_TAG, sequence);
-        self.bytes.put_handle(set);
-        self.bytes.put_u32(first_query);
-        self.bytes.put_count(values.len());
-        for value in values {
-            self.bytes.put_u64(*value);
-        }
-    }
-
-    /// Opens a reply: its tag, then the sequence it answers.
-    fn open(&mut self, tag: u8, sequence: u64) {
-        self.bytes.put_u8(tag);
-        self.bytes.put_u64(sequence);
-    }
-}
-
-// ── ReplyReader ───────────────────────────────────────────────────────────────
-
-/// Decodes a reply buffer — in production, one `web/engine/gpu-reply.js` wrote.
-///
-/// Replies come out one at a time, each with the sequence it answers, so a
-/// caller can match them against what it is waiting for as it goes rather than
-/// after the fact.
-#[derive(Debug)]
-pub struct ReplyReader<'a> {
-    reader: ByteReader<'a>,
-    /// Set once a decode fails. Nothing is resumable after that: the cursor is
-    /// somewhere inside a reply body and the next byte is not a tag.
-    failed: bool,
-}
-
-impl<'a> ReplyReader<'a> {
-    /// Opens a reply buffer, checking its magic and version.
-    ///
-    /// # Errors
-    ///
-    /// [`DecodeError::BadMagic`] — which is also what a *command* buffer handed
-    /// to this reader produces — or [`DecodeError::UnsupportedVersion`], or
-    /// [`DecodeError::TooShort`] if there is not a whole header.
-    pub fn new(replies: &'a [u8]) -> Result<Self, DecodeError> {
-        let mut reader = ByteReader::new(replies);
-        reader.read_format_header(tag::REPLY_MAGIC, tag::REPLY_VERSION)?;
-        Ok(Self {
-            reader,
-            failed: false,
-        })
-    }
-
-    /// The next reply and the sequence it answers, or `None` at the end.
-    ///
-    /// Returns `None` forever after an error, for [`StreamReader`]'s reason: the
-    /// cursor is then somewhere inside a body, so the next byte is not a tag and
-    /// resuming would invent replies out of a payload.
-    ///
-    /// [`StreamReader`]: crate::StreamReader
-    ///
-    /// # Errors
-    ///
-    /// Any [`DecodeError`] the reply body produces.
-    pub fn next_reply(&mut self) -> Option<Result<(u64, Reply), DecodeError>> {
-        if self.failed || self.reader.is_empty() {
-            return None;
-        }
-        match self.decode_reply() {
-            Ok(pair) => Some(Ok(pair)),
-            Err(error) => {
-                self.failed = true;
-                Some(Err(error))
-            }
-        }
-    }
-
-    fn decode_reply(&mut self) -> Result<(u64, Reply), DecodeError> {
-        let r = &mut self.reader;
-        let opcode = r.read_u8()?;
-        let sequence = r.read_u64()?;
-        let reply = match opcode {
-            tag::ADAPTER_REPLY_TAG => {
-                let (info, caps) = r.read_adapter_info()?;
-                Reply::Adapter { info, caps }
-            }
-            tag::NO_ADAPTER_REPLY_TAG => Reply::NoAdapter {
-                reason: r.read_string("NoAdapter::reason")?,
-            },
-            tag::DEVICE_REPLY_TAG => Reply::Device {
-                caps: r.read_device_caps()?,
-            },
-            tag::DEVICE_FAILED_REPLY_TAG => {
-                let reason = r.read_string("DeviceFailed::reason")?;
-                let unsupported = r.read_features("DeviceFailed::unsupported")?;
-                Reply::DeviceFailed {
-                    reason,
-                    unsupported,
-                }
-            }
-            tag::SURFACE_CAPS_REPLY_TAG => Reply::SurfaceCaps {
-                caps: r.read_surface_caps()?,
-            },
-            tag::SURFACE_CAPS_FAILED_REPLY_TAG => {
-                let reason = r.read_string("SurfaceCapsFailed::reason")?;
-                let code = r.read_u8()?;
-                let cause =
-                    tag::surface_caps_failure_from_code(code).ok_or(DecodeError::InvalidEnum {
-                        field: "SurfaceCapsFailed::cause",
-                        code: code.into(),
-                    })?;
-                Reply::SurfaceCapsFailed { reason, cause }
-            }
-            tag::DEVICE_ERRORS_REPLY_TAG => {
-                // Both caps are enforced here, not only the format-wide ones the
-                // primitives carry: `read_count` bounds the list at
-                // `MAX_ELEMENT_COUNT` and `read_string` bounds each message at
-                // `MAX_FIELD_BYTES`, and a buffer of that size is three orders
-                // of magnitude past anything either writer produces. Refusing at
-                // the reply's own numbers is what makes them the contract rather
-                // than a convention the writers happen to keep.
-                let count = r.read_count("DeviceErrors::messages")?;
-                if count > tag::MAX_DEVICE_ERRORS {
-                    return Err(DecodeError::InvalidLength {
-                        field: "DeviceErrors::messages",
-                        len: count as u32,
-                    });
-                }
-                let mut messages = Vec::with_capacity(count);
-                for _ in 0..count {
-                    let message = r.read_string("DeviceErrors::messages")?;
-                    if message.len() > tag::MAX_DEVICE_ERROR_BYTES {
-                        return Err(DecodeError::InvalidLength {
-                            field: "DeviceErrors::messages",
-                            len: message.len() as u32,
-                        });
-                    }
-                    messages.push(message);
-                }
-                Reply::DeviceErrors { messages }
-            }
-            tag::READBACK_PENDING_REPLY_TAG => Reply::ReadbackPending {
-                readback: r.read_handle("ReadbackPending::readback")?,
-            },
-            tag::READBACK_READY_REPLY_TAG => {
-                let readback = r.read_handle("ReadbackReady::readback")?;
-                let data = r.read_field("ReadbackReady::data")?.to_vec();
-                Reply::ReadbackReady { readback, data }
-            }
-            tag::READBACK_FAILED_REPLY_TAG => {
-                let readback = r.read_handle("ReadbackFailed::readback")?;
-                // The reply's own cap, enforced here rather than left to
-                // `read_string`'s format-wide `MAX_FIELD_BYTES` — the reason
-                // [`Reply::DeviceErrors`]'s messages are checked against it
-                // below: refusing at the number both writers cut to is what
-                // makes it the contract instead of a convention they happen to
-                // keep.
-                let reason = r.read_string("ReadbackFailed::reason")?;
-                if reason.len() > tag::MAX_DEVICE_ERROR_BYTES {
-                    return Err(DecodeError::InvalidLength {
-                        field: "ReadbackFailed::reason",
-                        len: reason.len() as u32,
-                    });
-                }
-                Reply::ReadbackFailed { readback, reason }
-            }
-            tag::QUERY_RESULTS_REPLY_TAG => {
-                let set = r.read_handle("QueryResults::set")?;
-                let first_query = r.read_u32()?;
-                let count = r.read_count("QueryResults::values")?;
-                let mut values = Vec::with_capacity(count);
-                for _ in 0..count {
-                    values.push(r.read_u64()?);
-                }
-                Reply::QueryResults {
-                    set,
-                    first_query,
-                    values,
-                }
-            }
-            unknown => return Err(DecodeError::UnknownTag { tag: unknown }),
-        };
-        Ok((sequence, reply))
-    }
-}
-
-/// Every reply in a buffer, in order, each with the sequence it answers.
-///
-/// The convenience half of [`ReplyReader`], for a test or a dump that wants the
-/// whole buffer at once. **It does not check that anything was waiting** on
-/// those sequences; that is
-/// [`StreamChannel::drain_replies`](crate::web::StreamChannel::drain_replies),
-/// which is where the waiting set lives.
-///
-/// # Errors
-///
-/// The first [`DecodeError`] the buffer produces; nothing after it is decoded.
-pub fn decode_replies(replies: &[u8]) -> Result<Vec<(u64, Reply)>, DecodeError> {
-    let mut reader = ReplyReader::new(replies)?;
-    let mut decoded = Vec::new();
-    while let Some(next) = reader.next_reply() {
-        decoded.push(next?);
-    }
-    Ok(decoded)
 }
