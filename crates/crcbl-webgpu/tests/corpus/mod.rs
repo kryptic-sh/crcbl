@@ -1,7 +1,7 @@
 //! The canonical stream: one of every command shape, with no two fields alike.
 //!
 //! Shared rather than duplicated, because every test that uses it is about the
-//! *same* bytes. `stream.rs` round-trips it through this crate's own reader;
+//! *same* bytes. `stream/` round-trips it through this crate's own reader;
 //! `fixture.rs` freezes it into `tests/fixtures/` for the JavaScript decoder to
 //! meet; `reply.rs` borrows it for the one check that is about both directions
 //! at once. A second copy of the corpus would be a second thing to keep in step,

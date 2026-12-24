@@ -1,7 +1,7 @@
 //! The reply encoding's own suite: every reply shape out and back, and every way
 //! a reply buffer can be wrong.
 //!
-//! The counterpart of `stream.rs`, and an integration test for its reason: the
+//! The counterpart of `stream/`, and an integration test for its reason: the
 //! encoding is a public contract and this is the only place it gets exercised
 //! the way its callers will, through the crate's exported surface with nothing
 //! `pub(crate)` in reach.

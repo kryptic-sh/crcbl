@@ -1,7 +1,7 @@
 //! The canonical replies: one of every reply shape, with no two fields alike.
 //!
 //! A sibling of [`corpus`](crate::corpus) rather than part of it, because the
-//! two are needed by different test binaries: `stream.rs` has no use for a reply
+//! two are needed by different test binaries: `stream/` has no use for a reply
 //! and every integration test compiles the modules it declares. Splitting by
 //! direction is what lets each binary declare only what it exercises — and what
 //! keeps `cargo clippy --all-targets` honest about the rest, since a helper

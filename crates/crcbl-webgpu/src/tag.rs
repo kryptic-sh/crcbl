@@ -2652,7 +2652,7 @@ mod tests {
         // variant's fields have to be read before there is one to answer with —
         // so what can be checked here is that the five codes are distinct and
         // that they stop where the reader's refusing arm believes they do. The
-        // round trip is a whole command, in `tests/stream.rs`.
+        // round trip is a whole command, in `tests/stream/bindings.rs`.
         let binding_kind = [
             BindingKind::UniformBuffer { dynamic: false },
             BindingKind::StorageBuffer {
@@ -2698,7 +2698,7 @@ mod tests {
         // code names a variant whose fields have to be read before there is one
         // to answer with — so what is checked here is that its three codes are
         // distinct and stop where the reader's refusing arm believes they do. The
-        // round trip is a whole command, in `tests/stream.rs`.
+        // round trip is a whole command, in `tests/stream/bindings.rs`.
         let buffer = crcbl_hal::BufferHandle::from_bits(1 << 32).expect("generation 1");
         let view = crcbl_hal::ImageViewHandle::from_bits(1 << 32).expect("generation 1");
         let sampler = crcbl_hal::SamplerHandle::from_bits(1 << 32).expect("generation 1");

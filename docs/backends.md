@@ -1094,11 +1094,11 @@ and the four bias bytes (`00 00 00 C0` → `FE FF FF FF`).
 
 **What was verified, and where.** The wire claim is
 `the_bias_constant_crosses_as_an_integer_rather_than_as_a_float` in
-`crates/crcbl-webgpu/tests/stream.rs`, which round-trips `2^24 + 1` — the
-smallest positive integer an `f32` cannot hold — so a stream still carrying the
-constant as a float decodes one short. Shown red by putting `put_f32`/`read_f32`
-back: `left: 16777216, right: 16777217`. The replayer's side is a check in
-`web/tools/gpu-replay.mjs` that the decoded constant reaches
+`crates/crcbl-webgpu/tests/stream/pipelines.rs`, which round-trips `2^24 + 1` —
+the smallest positive integer an `f32` cannot hold — so a stream still carrying
+the constant as a float decodes one short. Shown red by putting
+`put_f32`/`read_f32` back: `left: 16777216, right: 16777217`. The replayer's
+side is a check in `web/tools/gpu-replay.mjs` that the decoded constant reaches
 `createRenderPipeline` as an integer unchanged, shown red by adding `0.5` to it.
 D3D12's `the_depth_bias_constant_reaches_d3d12_whole` in
 `crates/crcbl-dx12/src/pipeline.rs` pins that nothing truncates any more — it
