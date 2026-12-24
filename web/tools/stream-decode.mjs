@@ -1588,15 +1588,10 @@ function withByte(fixture, at, byte) {
   return copy;
 }
 
-async function main() {
-  const override = process.argv.slice(2).find((arg) => !arg.startsWith('--'));
-  const path = override === undefined ? FIXTURE : override;
-  const fixture = new Uint8Array(await readFile(path));
-
-  say(
-    `stream-decode: ${override ?? FIXTURE.pathname} (${fixture.length} bytes)`
-  );
-
+/**
+ * @param {Uint8Array} fixture
+ */
+function checkCanonicalFixture(fixture) {
   // ---- the fixture decodes to exactly the commands that were encoded -------
   /** @type {object[]} */
   let decoded;
@@ -1692,7 +1687,12 @@ async function main() {
     push !== undefined && push.data.buffer !== fixture.buffer,
     'the payload is copied out rather than left as a view on the stream'
   );
+}
 
+/**
+ * @param {Uint8Array} fixture
+ */
+function checkTruncationAndTags(fixture) {
   // ---- a truncation is short, never a partial or over-running decode -------
   // Every cut, not just one: this is what says no read anywhere in the decoder
   // runs off the end of the buffer it was handed.
@@ -1756,9 +1756,14 @@ async function main() {
     { kind: 'UnknownTag', tag: 0xff },
     'a corrupted tag is reported as unknown'
   );
+}
 
+/**
+ * @param {Uint8Array} header
+ * @param {number[]} someHandle
+ */
+function checkLengthCaps(header, someHandle) {
   // ---- a length prefix past the cap is refused, not allocated for ---------
-  const header = fixture.subarray(0, HEADER_BYTES);
   // `push_constants` is the unbounded byte payload: tag, stages, offset, then
   // the length prefix.
   checkRefused(
@@ -1789,7 +1794,6 @@ async function main() {
   );
 
   // `bind_group` is the element count: tag, slot, group handle, then the count.
-  const someHandle = [...u32le(1), ...u32le(1)]; // index 1, generation 1
   checkRefused(
     streamOf(header, [
       BIND_GROUP_TAG,
@@ -1834,7 +1838,13 @@ async function main() {
     },
     'the element cap is MAX_ELEMENT_COUNT exactly, not merely some cap'
   );
+}
 
+/**
+ * @param {Uint8Array} fixture
+ * @param {Uint8Array} header
+ */
+function checkBufferAndDeviceFields(fixture, header) {
   // ---- a handle field that may not be absent refuses zero bits ------------
   // `Option<Handle>` is a bare `u64` with zero for `None`, so the same eight
   // zero bytes have to mean two different things depending on the field — and
@@ -1932,7 +1942,13 @@ async function main() {
     { kind: 'InvalidEnum', field: 'BufferDesc::memory', code: 0x7f },
     'a MemoryLocation code no variant claims is refused'
   );
+}
 
+/**
+ * @param {Uint8Array} header
+ * @param {number[]} someHandle
+ */
+function checkImageDimensionalityAndFormat(header, someHandle) {
   // ---- the two dimensionality tables have no catch-all --------------------
   // Hand-built rather than reached for by offset into the fixture: these pin
   // the codes *one past* the last claimed one, which is where an off-by-one in
@@ -1976,7 +1992,12 @@ async function main() {
     { kind: 'InvalidEnum', field: 'ImageDesc::format', code: 0x1d },
     'a Format code no variant claims is refused where an image names one'
   );
+}
 
+/**
+ * @param {Uint8Array} header
+ */
+function checkSamplerTables(header) {
   // ---- the sampler's three code tables have no catch-all either ------------
   // Hand-built and one past the last claimed row of each, for the two
   // dimensionality tables' reason: that is where an off-by-one lands and where
@@ -2046,7 +2067,13 @@ async function main() {
     COMPARE_OP,
     'every CompareOp code decodes to the variant it names, Greater and Less included'
   );
+}
 
+/**
+ * @param {Uint8Array} header
+ * @param {number[]} someHandle
+ */
+function checkImageAndViewBitflags(header, someHandle) {
   // ---- the two new bitflags words are strict too ---------------------------
   checkRefused(
     streamOf(header, [
@@ -2082,7 +2109,13 @@ async function main() {
     },
     'a bitflags bit no ImageAspect claims is refused rather than truncated away'
   );
+}
 
+/**
+ * @param {Uint8Array} header
+ * @param {number[]} someHandle
+ */
+function checkBindGroupLayoutTables(header, someHandle) {
   // ---- a bind-group layout entry's own tables have no catch-all -----------
   // Hand-built and one past the last claimed row of each, for the two
   // dimensionality tables' reason. The `BindingKind` code is the one that costs
@@ -2169,7 +2202,12 @@ async function main() {
     },
     'an entry count past MAX_ELEMENT_COUNT is refused'
   );
+}
 
+/**
+ * @param {Uint8Array} header
+ */
+function checkBindGroupAndBindingKinds(header) {
   // ---- a bind group's BindingResource table has no catch-all --------------
   // The most dangerous fold on the stream: a handle carries no kind, so this
   // discriminant is the only thing saying which of three resource tables an id
@@ -2242,7 +2280,13 @@ async function main() {
     decodedKinds.map(([, expected]) => expected),
     'every BindingKind code decodes to the variant it names, with its own body'
   );
+}
 
+/**
+ * @param {Uint8Array} header
+ * @param {number[]} someHandle
+ */
+function checkPipelineDescriptors(header, someHandle) {
   // ---- a pipeline layout's push-constant range is checked, both halves ----
   // The range crosses only so `gpu-replay.js` can refuse a present one by name,
   // and its `stages` still rides the strict bitflags rule: a bit no flag claims
@@ -2366,7 +2410,13 @@ async function main() {
       'the hand-built graphics pipeline decodes, so the sweep refuses a real one'
     );
   }
+}
 
+/**
+ * @param {Uint8Array} fixture
+ * @param {Uint8Array} header
+ */
+function checkReaderLatchHeaderAndCorruption(fixture, header) {
   // ---- a failed reader stays failed rather than resyncing mid-body --------
   // After a throw the cursor is somewhere inside a command body, so the next
   // byte is not a tag and resuming would invent commands out of a payload.
@@ -2437,6 +2487,31 @@ async function main() {
     corruption ??
       'every single-byte corruption is a typed decode error or a clean decode'
   );
+}
+
+async function main() {
+  const override = process.argv.slice(2).find((arg) => !arg.startsWith('--'));
+  const path = override === undefined ? FIXTURE : override;
+  const fixture = new Uint8Array(await readFile(path));
+
+  say(
+    `stream-decode: ${override ?? FIXTURE.pathname} (${fixture.length} bytes)`
+  );
+
+  const header = fixture.subarray(0, HEADER_BYTES);
+  const someHandle = [...u32le(1), ...u32le(1)]; // index 1, generation 1
+
+  checkCanonicalFixture(fixture);
+  checkTruncationAndTags(fixture);
+  checkLengthCaps(header, someHandle);
+  checkBufferAndDeviceFields(fixture, header);
+  checkImageDimensionalityAndFormat(header, someHandle);
+  checkSamplerTables(header);
+  checkImageAndViewBitflags(header, someHandle);
+  checkBindGroupLayoutTables(header, someHandle);
+  checkBindGroupAndBindingKinds(header);
+  checkPipelineDescriptors(header, someHandle);
+  checkReaderLatchHeaderAndCorruption(fixture, header);
 
   if (failures.length > 0) {
     warn(`\nstream-decode: FAILED (${failures.length})`);
