@@ -14,3 +14,9 @@ IndirectCount_).
   calls per frame than one per partition per pass.
 - Dropping the task stage is no general answer: without it `meshMain` draws
   every level of a cluster DAG.
+- **The mesh path's depth passes have no depth-only geometry**: there is no
+  depth-only mesh entry. The raster arm's `depthVertexMain` reads 0.073 to 0.074
+  ms for the depth prepass on an RX 7900 XTX, the same as `vertexMain` (144
+  dunes patches, 640x480), wins about 13% on lavapipe, and is unmeasured in a
+  browser (not re-measured since 2026-08-31). A duration threshold on the price
+  test was declined.

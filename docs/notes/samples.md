@@ -285,7 +285,8 @@ met by `par_for` alone, without a parallel ECS schedule.
 - **"10 000 enemies at 60 fps render / 60 Hz tick."** Render: yes, with two
   orders of magnitude to spare. Tick: single-threaded, yes spread and no
   converged (5×); threaded at sixteen workers, yes for both. The criterion does
-  not say which crowd and needs rewriting (backlog, _What horde still owes_).
+  not say which crowd and needs rewriting
+  ([horde's gaps](../backlog/samples-horde-and-asteroids-play-gaps.md)).
 - **"CPU frame time flat 1k → 10k on the render side."** Yes.
 - **"Playable and mildly fun for 5 minutes."** No. A default run dies at about
   24 seconds with 30 kills and 46 things on the field; at `--prefill 5000` and
@@ -1037,6 +1038,13 @@ bracket the answer is the opposite (see below): it owes them
 
 ## Records from individual samples
 
+**A sample that bakes art names `crcbl-sprite` itself**, under
+`[build-dependencies]` with the `bake` feature, the one crate besides `crcbl` it
+spells: `crcbl` re-exports the `.crpix` reader and not the PNG encoder, and each
+manifest says it should not. The alternative, making the umbrella's heavy
+re-exports optional, trades this line for a feature matrix on its public
+surface.
+
 Each record below is about one sample and names it.
 
 ### What `apps/shard`'s fight slice left out, and why (2026-08-26)
@@ -1382,8 +1390,9 @@ become. The trigger is unchanged: revisit when a third game wants the bundle.
 
 ## Considered and declined
 
-Record; the one open finding this list leaves — whether `crcbl_ui::hud` gains a
-`Label` colour or is deleted — is in docs/backlog.md under the same heading.
+Record. The one open finding this list left, whether `crcbl_ui::hud` gains a
+`Label` colour or is deleted, is closed: `hud.rs` holds only `Anchor`, and
+`Label` no longer exists.
 
 - **Adopting `crcbl_ui::hud`'s `Hud`/`HudPanel` in the four samples.** It was on
   the audit's list as "the engine feature was already bought", and it is not:

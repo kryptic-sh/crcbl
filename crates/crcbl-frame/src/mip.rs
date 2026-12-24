@@ -160,7 +160,8 @@ pub fn chain(level0: &[u8], extent: u32) -> Vec<Vec<u8>> {
 ///   to unit length along whatever direction the shortening left. That plan's
 ///   rung 4 is what turns the *length* the average lost into roughness; until it
 ///   lands, the honest thing is to hand the device a unit vector rather than a
-///   short one, and `docs/backlog.md` carries the missing half.
+///   short one, and `docs/backlog/rendering-tangents-and-normal-mips.md`
+///   carries the missing half.
 ///
 /// A cell whose decoded vectors cancel — opposing normals, which a real map can
 /// hold at a crease — has no direction left to renormalise, and gets the neutral

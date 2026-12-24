@@ -1164,9 +1164,10 @@ fn vertex(
         // `from_normal` fills the frame with
         // `crcbl_shaders::vertex::orthonormal_basis`' stand-in, which agrees
         // with no UV parameterisation — so the mesh must not claim
-        // `MESH_AUTHORED_TANGENTS`, and topic 43 §2
-        // says the fragment stage takes its screen-space derivative frame
-        // instead until the MikkTSpace call `docs/backlog.md` carries lands.
+        // `MESH_AUTHORED_TANGENTS`, and topic 43 §2 says the fragment stage
+        // takes its screen-space derivative frame instead until the MikkTSpace
+        // call that `docs/backlog/rendering-tangents-and-normal-mips.md`
+        // carries lands.
         return MeshVertex::from_normal(position, normal, [1.0; 4], uv, range);
     };
     // glTF's `TANGENT` is `xyz` and a handedness in `w`, and the bitangent is

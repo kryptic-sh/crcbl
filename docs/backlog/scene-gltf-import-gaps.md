@@ -36,3 +36,7 @@ Builds on `gltf_check`'s accessor rules, the integer `TEXCOORD_0` and
 - No rigged asset (`CesiumMan`, `RiggedFigure`, `Fox`) has been imported in a
   test: the importer's own fixtures are built by hand, and the models
   `apps/viewer`'s shelf manifest imports in CI wear no skin.
+- **`occlusionTexture.strength`** is read nowhere and no `Skip` says so; the
+  shader applies the map at full strength, the glTF default. It needs a field in
+  the full `GpuMaterial` row. None of the shelf models sets it (not checked
+  since 2026-09-06).

@@ -504,11 +504,11 @@ fn a_crowd_squeezed_into_a_corner_stays_inside_the_arena() {
     let corner = DVec3::new(ARENA_HALF_WIDTH, ARENA_HALF_HEIGHT, 0.0);
     for i in 0..30 {
         // All staged on top of each other in the corner, so separation has
-        // nowhere to send them but into the two walls.
-        // Planar, not `DVec3::splat`: the arena is a plane and everything
-        // the game itself produces sits at `z = 0`, so a fixture with a
-        // depth component would be separating in a dimension the clamp
-        // deliberately leaves alone. See `docs/backlog.md`.
+        // nowhere to send them but into the two walls. Planar, not
+        // `DVec3::splat`: the arena is a plane and everything the game itself
+        // produces sits at `z = 0`, so a fixture with a depth component would
+        // be separating in a dimension the clamp deliberately leaves alone. See
+        // `docs/backlog/samples-horde-and-asteroids-play-gaps.md`.
         let t = i as f64 * 0.01;
         harness
             .game
@@ -1402,8 +1402,9 @@ fn the_separation_query_radius_is_exactly_the_neighbourhood() {
 /// filters it out.
 ///
 /// A regression guard rather than a wish: the day `crcbl-phys` grows an
-/// entity-shaped overlap with an exclusion list (`docs/backlog.md`), this
-/// goes red and the filter can go.
+/// entity-shaped overlap with an exclusion list
+/// (`docs/backlog/phys-query-world-gaps.md`), this goes red and the filter can
+/// go.
 #[test]
 fn an_enemy_finds_itself_in_its_own_neighbourhood() {
     let mut harness = Harness::staged(60, 60, DVec3::new(0.0, 30.0, 0.0));

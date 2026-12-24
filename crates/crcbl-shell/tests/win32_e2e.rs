@@ -38,13 +38,14 @@
 //! F11 at it. What is missing is that suite, not a renderer to run it against:
 //! `windows-latest` has had one since 2026-08-10, when `vk-e2e-windows` began
 //! registering a lavapipe ICD, and `dx12-e2e` presents through a real `HWND` on
-//! WARP. It is recorded in `docs/backlog.md` as the gap it is rather than
-//! approximated here.
+//! WARP. It is recorded in `docs/backlog/shell-platform-coverage.md` as the gap
+//! it is rather than approximated here.
 //!
-//! Also absent, each for a reason `docs/backlog.md` carries: a **real** drag and
-//! drop (the shell allocates the `HDROP` in the target's own context, so no test
-//! process can hand one over), the `WM_IME_*` family, and multi-monitor
-//! behaviour (the runner has one display).
+//! Also absent: a **real** drag and drop (the shell allocates the `HDROP` in
+//! the target's own context, so no test process can hand one over) and
+//! multi-monitor behaviour (the runner has one display). The input-method test
+//! needs a language the runner does not ship, so only the weekly `win32-ime`
+//! job runs it.
 //!
 //! # Three facts about the runner that shaped every test below
 //!
@@ -3269,7 +3270,7 @@ fn a_second_finger_is_its_own_contact_and_moves_no_pointer() {
 /// is what this closes, and it is the assertion here most likely to be answered
 /// by the runner rather than by the backend — if `SendInput` does not feed the
 /// raw input stack on a `windows-latest` image, the failure below is a finding
-/// about the runner and `docs/backlog.md` says so.
+/// about the runner.
 #[test]
 #[ignore = "needs a Windows desktop; run tests/run-win32-e2e.ps1"]
 fn injected_motion_arrives_as_raw_relative_motion_for_mouselook() {

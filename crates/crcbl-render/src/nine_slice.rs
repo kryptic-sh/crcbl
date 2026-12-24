@@ -113,7 +113,7 @@ impl NineQuads {
         // individually about their own centres would open a gap at every band
         // boundary, and turning the frame as a whole needs one pivot shared by
         // all nine, which is a different feature from `Sprite::rotation`. A
-        // rotated panel is not in this slice — see `docs/backlog.md`.
+        // rotated panel is not in this slice.
         self.as_slice()
             .iter()
             .map(move |quad| Sprite::new(sheet, quad.rect, quad.uv).with_tint(tint))

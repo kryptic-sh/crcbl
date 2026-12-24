@@ -184,8 +184,8 @@ const HUD_TEXT_X: f32 = 10.0;
 ///
 /// What is bounded is a five-minute run at the shipped enemy cap. `--max-enemies
 /// 10000` with a twenty-minute soak behind it can still outgrow this; that is
-/// recorded in `docs/backlog.md` rather than solved by a panel two thirds of the
-/// window wide.
+/// recorded in `docs/backlog/samples-horde-and-asteroids-play-gaps.md` rather
+/// than solved by a panel two thirds of the window wide.
 const HUD_STAT_SIZE: f32 = 16.0;
 /// The state line's, which is smaller because it is prose.
 const HUD_STATE_SIZE: f32 = 14.0;

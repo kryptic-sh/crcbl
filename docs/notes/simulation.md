@@ -1778,9 +1778,9 @@ is the widget's own; `TouchStick` floats where the finger lands.
 
 ## Steamworks: four decisions, all taken (2026-08-22, settled 2026-09-23)
 
-Decision record, as the options stood on 2026-08-22; the answers are in
-`docs/backlog.md` under this heading, and the rules that came of them in
-`docs/notes/backends.md` under _What the deleted 42-steam plan left behind_.
+Decision record, as the options stood on 2026-08-22; the answers are in the
+table in `docs/notes/backends.md`, and the rules that came of them there under
+_What the deleted 42-steam plan left behind_.
 
 - **The binding route, and whether this MIT repo publishes our own flat-API
   declarations.** (a) hand-write `extern "C"` declarations and `repr(C)` structs
@@ -1808,8 +1808,7 @@ Decision record, as the options stood on 2026-08-22; the answers are in
 
 ## Owed
 
-Records lifted out of the `## Owed` list in docs/backlog.md, which keeps the
-work.
+Records lifted out of the old backlog's `Owed` list.
 
 - **The listener standoff moved from the emitters onto the listener, and the
   subtraction changed precision with it.** Every sample used to compute
@@ -1841,7 +1840,8 @@ work.
 
 ## P5B — the job system, and the two decisions in front of it
 
-Record; the owed work is in docs/backlog.md under the same heading.
+Record; the owed work is in [jobs](../backlog/jobs-unbuilt-topology.md) and
+[threaded builds](../backlog/web-threaded-site-gaps.md).
 
 - **Every read-only query has the shared form, and one caller runs it in
   parallel.** `OverlapQueries` and `EntityOverlapQueries` carry

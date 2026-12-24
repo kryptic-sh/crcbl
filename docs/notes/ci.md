@@ -636,11 +636,12 @@ parallel, so its tests race for the foreground (EW saw one fail that way on
 
 ## The published site went 15 commits stale, and three causes did it (2026-09-02)
 
-Record; the decision and what it leaves owed are in docs/backlog.md under the
-same heading. `231175d` is the last commit whose Pages run deployed. Fifteen
-commits later the live site is still showing it. The five runs since break down
-as three different failures, which is the point — no single fix reaches all of
-them:
+Record. Decided 2026-09-06: `deploy` keeps waiting on every demo. What it leaves
+owed is in [CI speed](../backlog/ci-speed.md) and
+[CI gaps](../backlog/ci-gaps-cron-apt-scripts.md). `231175d` is the last commit
+whose Pages run deployed. Fifteen commits later the live site is still showing
+it. The five runs since break down as three different failures, which is the
+point — no single fix reaches all of them:
 
 - **`e450a0b`, `3fa0204`, `24a3cea` — `cancelled`.** Superseded by the next push
   before they finished. This one was **self-inflicted**: I pushed three times
@@ -680,13 +681,14 @@ structure.
 
 ## `pages.yml` cancels the verification jobs it is not deploying (2026-08-22)
 
-Decision record; the decision and the work it leaves are in docs/backlog.md.
-Filed as work; not done yet. **The three-hour Windows leg is fixed and the
-cold-cache theory it spawned is dead — do not resurrect either.** For the
-record, because both were written down here as established and both were wrong:
-the leg was never slow. Its work took 54 seconds (30 of them the wasm build) and
-then `node render-harness-e2e.mjs` sat in teardown until the job's timeout
-killed it, three hours later. The cache being skipped was a _consequence_ of the
+Decision record. Decided 2026-08-30: the verification legs get a workflow of
+their own, which is slice C2 of [plan 70](../plan/70-file-splits-web-and-ci.md),
+not done yet. **The three-hour Windows leg is fixed and the cold-cache theory it
+spawned is dead — do not resurrect either.** For the record, because both were
+written down here as established and both were wrong: the leg was never slow.
+Its work took 54 seconds (30 of them the wasm build) and then
+`node render-harness-e2e.mjs` sat in teardown until the job's timeout killed it,
+three hours later. The cache being skipped was a _consequence_ of the
 cancellation, not its cause, and raising the timeout — tried twice, at 90 and at
 180 minutes — could never have worked. Reordering the teardown so the browser
 dies before the server is awaited, plus `closeAllConnections()` in `serve.mjs`,
@@ -793,12 +795,13 @@ runner GitHub retires. If this job ever goes red on a timeout, the fix is the
 
 ## A weekly job that goes red is invisible, and it happened twice at once
 
-Record; what is still open is in docs/backlog.md under the same heading.
-`cron.yml`'s miri job was failing from **2026-08-17 to 2026-08-23** and nothing
-said so. Its own comment already warns that "a job that runs once a week is a
-job nobody is watching" — written after `crcbl-audio` gaining `cpal` broke it in
-August and went unnoticed for the same reason. It happened again, and this time
-two independent causes had stacked up before anybody looked:
+Record; what is still open is in
+[CI gaps](../backlog/ci-gaps-cron-apt-scripts.md). `cron.yml`'s miri job was
+failing from **2026-08-17 to 2026-08-23** and nothing said so. Its own comment
+already warns that "a job that runs once a week is a job nobody is watching" —
+written after `crcbl-audio` gaining `cpal` broke it in August and went unnoticed
+for the same reason. It happened again, and this time two independent causes had
+stacked up before anybody looked:
 
 - **A test that cannot run under miri.** `crcbl-core`'s
   `the_environment_variable_is_what_turns_the_gate_on` re-executes the test
@@ -880,8 +883,9 @@ made it measurably _worse_: five runs, 3-5 failures each.
 
 ## What the Win32 backend has and has not been run against
 
-Record; what is unverified and what is owed are in docs/backlog.md under the
-same heading.
+Record; what is unverified and owed is in
+[platform coverage](../backlog/shell-platform-coverage.md) and
+[the Win32 loop and devices](../backlog/win32-loop-and-device-gaps.md).
 
 ### The runner is a real, non-idle desktop
 
@@ -967,9 +971,10 @@ different question from the one this entry was open on.
 
 ### Vulkan on Windows: the loader ignores its environment when elevated
 
-Record; what is still unknown and what is owed are in docs/backlog.md under the
-same heading. **The cause, in the loader's own words** (`44bdf32`, with
-`VK_LOADER_DEBUG=all` finally on the right job):
+Record; what is still unknown is in
+[driver bugs to report](../backlog/driver-bugs-to-report.md). **The cause, in
+the loader's own words** (`44bdf32`, with `VK_LOADER_DEBUG=all` finally on the
+right job):
 
 ```
 [Vulkan Loader] INFO: Loader is running with elevated permissions.
@@ -1249,3 +1254,20 @@ left failing (`crcbl-core`'s `proptest` pulls in `getrandom`; a `crcbl-shaders`
 meshlet test has a literal too wide for wasm's `usize`). The browser gate in
 `pages.yml` verifies wasm. A wasm test runner, if adopted, starts by making
 those two build.
+
+## No Windows CI job runs the samples in a window
+
+`tools/run-samples-windowed.ps1` ports the Linux gate, and has no CI step
+because of its cost. Measured on a 32-thread RX 7900 XTX desktop, 23 samples:
+
+- lavapipe (2026-09-22): the loop took 196 s and the script 240 s, against 640 s
+  for the Linux `samples-windowed` step on CI (run 35721821179). A runner is
+  slower and adds the validation layer, past the five-minute budget.
+- dx12 on WARP (2026-09-25): 309.8 s and 422.9 s, `shard` alone 122.1 s. Decided
+  that day: no windowed WARP step for now. Skipping the heavy samples proves
+  least where it matters, and a `continue-on-error` trial adds minutes nobody
+  gates on. Revisit when the samples get cheaper or a runner gets faster.
+
+The script moves the autoexec root through `USERPROFILE`, not `APPDATA`: `dirs`
+7.0.0 asks `SHGetKnownFolderPath`, which `APPDATA` does not move. A
+`CRCBL_CONFIG_DIR` override was considered and not built.

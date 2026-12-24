@@ -105,7 +105,7 @@
 //!   it to whoever is frontmost, so it is the one part that cannot proceed.
 //!   `docs/notes/process.md` calls a silently-skipped end-to-end check a known
 //!   trap, so the skip prints what did not run, why, and the evidence — and
-//!   `docs/backlog.md` carries `interpretKeyEvents:` as unverified on CI.
+//!   `docs/backlog/shell-appkit-unverified.md` carries what stays unverified.
 //!
 //! **The runner granted the activation**, so the skip branch is written and
 //! unrun and the whole M4 judge passes. It also found the one thing M4 had
@@ -1255,10 +1255,10 @@ mod macos {
     /// # Three structural claims stop being structural here
     ///
     /// `appkit::view`'s module docs list five switches that decide whether an
-    /// event is *generated or routed*, and `docs/backlog.md` has carried all five
-    /// as "structural rather than verified" since M2 — because each is invisible
-    /// to a test that calls the responder method itself. Three of them have a
-    /// readback on a live window, and this is where they are read:
+    /// event is *generated or routed*, and all five were carried as "structural
+    /// rather than verified" since M2 — because each is invisible to a test
+    /// that calls the responder method itself. Three of them have a readback on
+    /// a live window, and this is where they are read:
     ///
     /// * **`setAcceptsMouseMovedEvents:`** — the system generates no
     ///   `NSEventTypeMouseMoved` at all for a window that answers `false`, so a
@@ -1639,8 +1639,9 @@ mod macos {
         // of what decides `Lines` against `Pixels` — and that is the branch worth
         // pinning. The *sign* is not: "natural" scrolling is a per-user system
         // preference that inverts it, so an assertion on it would be an assertion
-        // about the runner's settings. `docs/backlog.md` carries the horizontal
-        // sign as unverified for the same reason.
+        // about the runner's settings.
+        // `docs/backlog/shell-appkit-unverified.md` carries the horizontal sign
+        // as unverified for the same reason.
         match wheel {
             ScrollDelta::Lines { x, y } => {
                 assert_eq!(x, 0.0, "a vertical notch has no horizontal component");

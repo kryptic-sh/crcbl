@@ -533,8 +533,7 @@ pub enum Death {
 /// test at the end of the tick passes every test in this file, and it still
 /// does at a tick rate as coarse as 3 Hz. The sweep is here because it is the
 /// correct query and because the cost is nil, not because anything demonstrates
-/// it; `docs/backlog.md` records that as the coverage gap it is rather than
-/// leaving a comment claiming a guarantee no check enforces.
+/// it: no check enforces the guarantee.
 fn fatal(logic: &GameLogic, world: &mut World, dt: f64) -> Option<Death> {
     let bird = logic.bird;
     if logic.bird_pos.y - BIRD_RADIUS <= WORLD_FLOOR {

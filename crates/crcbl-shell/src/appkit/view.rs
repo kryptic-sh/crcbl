@@ -43,13 +43,13 @@
 //! | `interpretKeyEvents:` | **all** text, including dead keys | `insertText:` is called *by the input method*; a test that calls it is the input method |
 //! | `-[NSView registerForDraggedTypes:]` | **every** file drop | AppKit sends no `NSDraggingDestination` message to an unregistered view; `performDragOperation:` called by hand reads a pasteboard perfectly well |
 //!
-//! All five are established in [`window`](super::window) and here, and the
-//! honest statement about them is in `docs/backlog.md`: they are structural
-//! rather than verified, because verifying them needs injected input at the
-//! session level, which is M4. The registration is the one of the five with a
-//! **readback** — `-[NSView registeredDraggedTypes]` — so it is asserted as a
-//! mechanism in [`session_support`](super::session_support) rather than only
-//! written down.
+//! All five are established in [`window`](super::window) and here. A call to
+//! the responder method cannot verify them: that needs injected input at the
+//! session level, `tests/appkit_session.rs`, and what it still cannot show is
+//! in `docs/backlog/shell-appkit-unverified.md`. The registration is the one of
+//! the five with a **readback** — `-[NSView registeredDraggedTypes]` — so it is
+//! asserted as a mechanism in [`session_support`](super::session_support)
+//! rather than only written down.
 //!
 //! # Decision: a real `NSTextInputClient`, not `-[NSEvent characters]`
 //!
@@ -1548,7 +1548,8 @@ pub(super) unsafe fn invalidate_caret(view: Id) {
 /// What it cannot check is whether an encoding *describes* its implementation.
 /// The runtime reads those only when it forwards a method through an
 /// `NSInvocation`, which nothing in this crate does and an input method might;
-/// `docs/backlog.md` records it as a gap rather than pretending otherwise.
+/// `docs/backlog/shell-appkit-unverified.md` records it as a gap rather than
+/// pretending otherwise.
 #[cfg(all(test, target_os = "macos"))]
 mod tests {
     use super::*;

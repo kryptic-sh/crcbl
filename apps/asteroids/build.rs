@@ -44,7 +44,7 @@ use std::path::PathBuf;
 /// is the one two-frame sheet, and it is no exception — `art::Scene::build`
 /// swaps its two frames by the game's age counter rather than by a clip. So no
 /// hold here is longer than the default of one tick, and the guard in `art.rs`
-/// is as weak as breakout's for the same reason — recorded in `docs/backlog.md`.
+/// is as weak as breakout's for the same reason.
 const ART_TICK_HZ: u32 = 60;
 
 /// The sheets, by file stem. Each is `assets/<stem>.crpix`.

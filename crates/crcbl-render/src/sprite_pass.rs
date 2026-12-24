@@ -311,8 +311,7 @@ pub struct Sprite {
     /// express one: rotating a rectangle about an outside point gives the same
     /// rectangle turned about its own centre and then translated, so a caller
     /// that wants an orbit computes the translated `rect` and gets it exactly.
-    /// **A pivot offset is deliberately not half-built here** — see
-    /// `docs/backlog.md`.
+    /// **A pivot offset is deliberately not half-built here.**
     ///
     /// # What it does to [`SampleMode`]
     ///

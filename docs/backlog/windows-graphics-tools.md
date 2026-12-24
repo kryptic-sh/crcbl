@@ -12,3 +12,9 @@ vouch for a run there.
 
 Recommendation (not an answer): install it, because D3D12 changes then meet the
 validation layer before a push.
+
+Also unrun for want of a layer: `tools/run-samples-windowed.ps1` has never
+graded a real validation log on either backend (no CI job runs it), dx12 has no
+switch that provokes a violation in a running binary, and whether every sample
+drops its device before exit, which the dx12 grading needs, is unchecked (not
+checked since 2026-10-23).

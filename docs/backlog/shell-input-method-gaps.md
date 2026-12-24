@@ -20,3 +20,8 @@
   pre-edit, candidate window). Several `appkit_session` mutants were never run
   (`allow_input_methods`, `composing.report`, `first_rect`,
   `refresh_secure_input`, `set_marked_text`).
+- **The Win32 input method is run against the Japanese IME only** (the weekly
+  `win32-ime` job): no Chinese or Korean one, no check of the candidate list's
+  placement or of a partial commit that keeps composing. Whether
+  `desktop::ThreadLocalInput` is still needed, and why the test never passed on
+  the RX 7900 XTX desktop, are unexplained.

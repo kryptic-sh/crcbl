@@ -42,3 +42,7 @@ ones (`r_shadow_filter` and `r_shadow_split`; `r_ssao_technique` and
 `r_ssao_split`), a device clamp named on the panel and in the summary, a golden,
 its cost in `ShadowCost` or `OcclusionCost`, and for alcove the traced term as
 the reference the screen-space gathers are judged against.
+
+`crcbl-vk` grants `ACCELERATION_STRUCTURE` without requiring
+`BUFFER_DEVICE_ADDRESS`; a build verb needs device addresses, so the pairing is
+decided with it.

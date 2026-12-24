@@ -29,3 +29,17 @@
   begun after a draw through an amplification stage reads zeros for the rest of
   the list (`a_pass_counted_after_a_mesh_draw_in_the_same_list`); `crcbl-dx12`
   marks them void. WARP counts them. Not reported.
+- **The Vulkan validation layer crashes on Windows** (SDK 1.4.357, RX 7900 XTX):
+  `apps/viewer`'s lib tests fault in the layer's mimalloc (`mi_thread_init` from
+  `threadsafety::RegisterCurrentThread`) on a `crcbl_jobs` worker, in 7 of 12
+  runs with validation on and none without. Guess, unchecked: threads older than
+  the layer's DLL. Locally, run that suite with `CRCBL_VK_VALIDATION=0`.
+  Reporting it to Khronos needs the owner's say-so, and another SDK's layer is
+  untried (not checked since 2026-11-04).
+- **lavapipe's JIT code faults on Zen 3 runners** (2026-10-23): CI's
+  `vk e2e (lavapipe, windows)` leaves out
+  `every_declared_capability_behaves_the_way_it_was_declared`, which aborted in
+  `exercise_stencil_reference` on EPYC 7763 and passed on EPYC 9V45. Unsettled:
+  whether crcbl hands the draw something only that path dereferences, or
+  llvmpipe miscompiles. A minimal stencil-reference draw on a `D32FloatS8Uint`
+  target on Zen 3 decides it; reporting to Mesa needs the owner's say-so.

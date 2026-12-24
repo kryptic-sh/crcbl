@@ -4151,7 +4151,7 @@ pub(crate) mod tests {
     /// `MTLCreateSystemDefaultDevice()` returns nil. macos-15 and macos-26 both
     /// run a standalone Swift compute dispatch and triangle draw correctly, and
     /// `macos-latest` resolves to macos-26, so the script has a CI job now.
-    /// `docs/backlog.md` carries the per-image measurements.
+    /// `docs/notes/backends.md` carries what was found per image.
     ///
     /// **This test still faults there**, with
     /// `kIOGPUCommandBufferCallbackErrorHang`, every encoder reported
@@ -4227,7 +4227,7 @@ pub(crate) mod tests {
     /// drawing a triangle into a `Bgra8Unorm` texture on that same image
     /// produced a correct image, so the fault is in this backend's command
     /// stream rather than in the device. The two streams differed in more than
-    /// one way; `docs/backlog.md` lists the candidates.
+    /// one way.
     ///
     /// This test isolated one of them. **The render-target format is the only
     /// difference between it and its twin above** — same MSL from [`ink_msl`],

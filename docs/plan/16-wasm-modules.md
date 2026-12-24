@@ -130,7 +130,10 @@ them generically.
 - **Browser target symmetry**: in the browser the _browser_ is the wasm runtime
   — modules are instantiated via the stage 15 JS shim
   (`WebAssembly.instantiate`) with the same import surface; no wasmtime shipped
-  to wasm builds. Engine-as-wasm hosting game-as-wasm nests cleanly.
+  to wasm builds. Engine-as-wasm hosting game-as-wasm nests cleanly. The browser
+  has no NaN canonicalisation and no fuel, so the bit-identical native and
+  in-browser gate is unguarded against NaN payloads, and a browser-hosted game
+  with mods has no containment (untrusted modules run server-side, natively).
 - Sandbox = modding story: capability-granted imports, memory-isolated,
   server-authoritative user code is safe by construction (a mod cannot reach the
   filesystem, network, or other modules' memory).

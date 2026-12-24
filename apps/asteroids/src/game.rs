@@ -15,9 +15,9 @@
 //!
 //! * **The ship** is a dynamic body driven by the L1 force pipeline —
 //!   [`ThrustForce`] for the engine, a matching damping term for the coast. Its
-//!   *rotation* is not: `crcbl-phys` has no angular velocity and no torque (see
-//!   `docs/backlog.md`), so the balance table's `ship_turn_rate` is integrated
-//!   by hand here and written into the [`Transform`] the thrust then reads.
+//!   *rotation* is not: the balance table's `ship_turn_rate` is a dial rather
+//!   than a physical response, so the heading is integrated by hand here and
+//!   written into the [`Transform`] the thrust then reads.
 //! * **Bullets** are segment CCD. A bullet has no collider at all: every tick it
 //!   sweeps `prev → cur` with [`PhysicsSystem::sweep_body`], so the fastest
 //!   bullet the game can produce cannot pass through the thinnest rock. See
@@ -239,11 +239,10 @@ impl RockSize {
     /// a second stops reading as a tumble and starts reading as a flicker.
     ///
     /// This is game state and not physics state, exactly as the ship's own
-    /// heading is: `crcbl-phys` has no angular velocity, so
-    /// `tumble_rocks` integrates it by hand. It never reaches a collider —
-    /// every rock's collider is a sphere, and a sphere that turns is the same
-    /// sphere — so a tumble is a pure presentation term and cannot change what
-    /// the simulation does.
+    /// heading is: `tumble_rocks` integrates it by hand. It never reaches a
+    /// collider — every rock's collider is a sphere, and a sphere that turns is
+    /// the same sphere — so a tumble is a pure presentation term and cannot
+    /// change what the simulation does.
     #[must_use]
     pub const fn spin(self) -> f64 {
         match self {
@@ -655,9 +654,9 @@ struct GameLogic {
 
     /// The ship's heading, in radians, with 0 pointing along +Y.
     ///
-    /// **Game state, not physics state.** `crcbl-phys` has no angular velocity
-    /// and no torque; this is integrated by hand in [`turn_ship`] and written
-    /// into the [`Transform`] that [`ThrustForce::world_force`] then reads.
+    /// **Game state, not physics state.** This is integrated by hand in
+    /// [`turn_ship`] and written into the [`Transform`] that
+    /// [`ThrustForce::world_force`] then reads.
     heading: f64,
     /// The heading at the end of the previous tick, for [`lerp_angle`].
     ///
@@ -940,11 +939,8 @@ fn run_tick(logic: &mut GameLogic, world: &mut World, intent: Intent) {
 
 /// Integrates the ship's heading and writes it into the transform.
 ///
-/// By hand, because `crcbl-phys` has no rotational dynamics: `RigidBody` carries
-/// `velocity` and `force_accum` and nothing angular, and `SemiImplicitEuler`
-/// steps position only. That is the right answer for this game — a turn rate is
-/// a dial here, not a physical response — and it is recorded in
-/// `docs/backlog.md` as what the crate still owes a game where it is not.
+/// By hand, not through `RigidBody`'s angular velocity and torque: a turn rate
+/// is a dial here, not a physical response.
 fn turn_ship(logic: &mut GameLogic, world: &mut World, intent: Intent, dt: f64) {
     let turn = f64::from(i8::from(intent.left) - i8::from(intent.right));
     if turn == 0.0 {
@@ -965,11 +961,8 @@ fn turn_ship(logic: &mut GameLogic, world: &mut World, intent: Intent, dt: f64) 
 ///
 /// Both go through [`PhysicsSystem::apply_force`] rather than through a force
 /// provider, because a provider is global and would push every rock on the
-/// field. [`ThrustForce::world_force`] exists for this; **the damping has no
-/// equivalent**, so the `-k·v` below is a hand copy of [`DampingForce`]'s model,
-/// clamp and all. That asymmetry is a finding, recorded in `docs/backlog.md`.
-///
-/// [`DampingForce`]: crcbl::phys::DampingForce
+/// field. [`ThrustForce::world_force`] and `DampingForce::world_force` exist
+/// for this.
 fn drive_ship(logic: &mut GameLogic, world: &mut World, intent: Intent, dt: f64) {
     let ship = logic.ship;
     let thrust = logic.thrust;
@@ -1088,11 +1081,8 @@ pub fn lerp_angle(from: f64, to: f64, alpha: f64) -> f64 {
 /// Whether the ship is touching a rock, and what happens if it is.
 ///
 /// A sphere overlap against the broadphase, which is what the plan asks for.
-/// The [`crcbl::phys::ShapeHit`] each result carries is **discarded**: it is
-/// fabricated (`t: 0.0`, normal `+Y`, `started_inside: true` for every result,
-/// recorded in `docs/backlog.md`), and all this query is asked is *whether*
-/// anything is there. `PhysicsWorld::overlap_sphere` underneath is honest but
-/// returns `ColliderId`s, and the entity mapping lives only on the system.
+/// The hit each result carries is **discarded**: all this query is asked is
+/// *whether* anything is there.
 ///
 /// # The ship is not in the broadphase, and this is why
 ///
@@ -1106,8 +1096,8 @@ pub fn lerp_angle(from: f64, to: f64, alpha: f64) -> f64 {
 /// That falls out of the shape of the API rather than of this game:
 /// [`PhysicsSystem::overlap_sphere`] takes a free centre and radius, so an
 /// entity that only ever *asks* has no reason to be in the tree. A crate-level
-/// "what does entity E overlap, excluding these" would change the answer.
-/// Recorded in `docs/backlog.md`.
+/// "what does entity E overlap, excluding these" would change the answer
+/// (`docs/backlog/phys-query-world-gaps.md`).
 fn check_ship(logic: &mut GameLogic, world: &mut World) {
     let centre = logic.ship_pos;
     let touching = with_physics(world, |phys| {
@@ -1511,10 +1501,10 @@ fn teleport_if_outside(
 ///
 /// # The rule this sample had to pick
 ///
-/// `docs/backlog.md` left the choice to whoever wrote the wrap, so: **a wrap is
-/// a teleport, and a teleport is a remove-and-re-insert.** Uniformly, for
-/// everything that is in the broadphase at all — which here is every rock, and
-/// nothing else — with no distance threshold, because "did the position change
+/// P6 left the choice to whoever wrote the wrap, so: **a wrap is a teleport,
+/// and a teleport is a remove-and-re-insert.** Uniformly, for everything that
+/// is in the broadphase at all — which here is every rock, and nothing else —
+/// with no distance threshold, because "did the position change
 /// discontinuously" is exactly what a wrap knows and a threshold would only be
 /// a guess at it.
 ///
@@ -1525,7 +1515,7 @@ fn teleport_if_outside(
 ///
 /// # What was and was not verified
 ///
-/// The backlog's entry implies a wrapped body's *collisions* break. **They do
+/// It is tempting to assume a wrapped body's *collisions* break. **They do
 /// not**, and this was checked: `Bvh::update_aabb` refits every ancestor on the
 /// way to the root, so a leaf dragged across the field leaves its ancestors as
 /// conservative supersets — bigger than they should be, never smaller. A
@@ -1537,8 +1527,7 @@ fn teleport_if_outside(
 /// 32 × 24 field make every query traverse subtrees it has no business in.
 /// That is a cost this sample **cannot observe** — `PhysicsWorld` exposes no
 /// `depth()`, no node count and no `&Bvh`, though `Bvh::depth` itself is public
-/// — so the rule is chosen on the argument and not on a measurement. Recorded
-/// in `docs/backlog.md` as the gap it is.
+/// — so the rule is chosen on the argument and not on a measurement.
 fn teleport(
     phys: &mut PhysicsSystem,
     entity: Entity,

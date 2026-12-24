@@ -454,7 +454,8 @@ pub struct MeshVertex {
     /// zero here and no shader declares a second coordinate. The lanes are in
     /// the layout because §2 decided the layout once and every golden in the
     /// tree re-blesses when it changes; they are not a working second UV set,
-    /// and the importer that fills them is `docs/backlog.md`'s.
+    /// and the importer that fills them is
+    /// `docs/backlog/rendering-material-pages-gaps.md`'s.
     pub uv1: [u16; 2],
     /// Linear RGBA albedo as `rgba8`.
     pub color: [u8; 4],
@@ -1976,7 +1977,7 @@ pub struct GpuMaterial {
     /// **`occlusionTexture.strength` is not carried**, and the shader applies
     /// this channel at the glTF default strength of one. The factor has no field
     /// here and the importer that would fill it is §2's next half; see
-    /// `docs/backlog.md`.
+    /// `docs/backlog/scene-gltf-import-gaps.md`.
     pub metallic_roughness_occlusion_texture: u32,
     /// Which layer of the emissive page this material samples, on
     /// [`metallic_roughness_occlusion_texture`](Self::metallic_roughness_occlusion_texture)'s

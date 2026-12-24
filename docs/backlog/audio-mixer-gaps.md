@@ -20,3 +20,7 @@ deleted 13-audio plan left behind_).
   caller's number, then age. Add a score, or a fixed pool in place of the `Vec`,
   only if a sample or a profile asks. `VoiceId`s are never reused, so a recycled
   slot and the id must stay two things.
+- **A device wider than stereo gets the front pair only**: cpal reports a
+  channel count, not a layout.
+- The voice budget's edges: a voice fading out sits outside the budget for that
+  block, and a finished voice holds its slot until the next `fill`.

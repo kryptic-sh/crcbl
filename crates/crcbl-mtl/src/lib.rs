@@ -31,18 +31,19 @@
 //! clear's. `crcbl_mtl::pipeline` is where that all lives, and where the split
 //! of Metal's pipeline state across the object and the encoder is argued.
 //!
-//! **The surface slice is what makes macOS usable at all**, since
-//! `docs/backlog.md`'s 2026-08-05 decision leaves Apple platforms with no other
-//! GPU path. `Instance::create_surface` takes the shell's `CAMetalLayer`
-//! straight from [`SurfaceTarget::AppKit`](crcbl_core::SurfaceTarget::AppKit),
-//! `surface_caps` answers from the layer, and `create_swapchain` /
-//! `acquire_next_frame` / `present` map onto `setDrawableSize:`,
-//! `nextDrawable` and `MTLCommandBuffer::presentDrawable:`.
+//! **The surface slice is what makes macOS usable at all**, since the
+//! 2026-08-05 decision (`docs/notes/backends.md`) leaves Apple platforms with
+//! no other GPU path. `Instance::create_surface` takes the shell's
+//! `CAMetalLayer` straight from
+//! [`SurfaceTarget::AppKit`](crcbl_core::SurfaceTarget::AppKit), `surface_caps`
+//! answers from the layer, and `create_swapchain` / `acquire_next_frame` /
+//! `present` map onto `setDrawableSize:`, `nextDrawable` and
+//! `MTLCommandBuffer::presentDrawable:`.
 //! [`SurfaceTarget::Offscreen`](crcbl_core::SurfaceTarget::Offscreen) is a ring
 //! of plain textures through the *same* acquire/present path, which is what
 //! `crcbl screenshot` uses and — needing neither a window server nor a shader —
-//! is the half CI can execute end to end. `crcbl_mtl::swapchain` is where all of
-//! it lives, along with the sRGB argument, the extent rule and the reason a
+//! is the half CI can execute end to end. `crcbl_mtl::swapchain` is where all
+//! of it lives, along with the sRGB argument, the extent rule and the reason a
 //! Metal acquire hands back no semaphores.
 //!
 //! **The binding slice is what lets the engine's own shaders run.** Bind group

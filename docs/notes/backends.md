@@ -19,14 +19,12 @@ display catalogue in code (`crcbl::settings::catalogue`, `NAMED_VIDEO_KEYS`), of
 which `frame_limit` and `render_scale` are read; and end-to-end suites against
 real desktops for every native backend.
 
-What it left unbuilt is in `docs/backlog.md` under _What the deleted
-15-windowing plan left unbuilt (2026-09-24)_ (engine letterboxing, the soak and
-DPI-matrix suites),
+What it left unbuilt is
+[letterboxing and the X11 soak](../backlog/shell-letterbox-and-soak.md),
 [the settings keys with no reader](../backlog/rendering-quality-preset-rows.md),
 `docs/backlog/rendering-hdr-display-output.md`,
 `docs/backlog/rendering-upscale-pass.md` (render scale), and the IME and
-pre-edit bullets under _What the Win32 backend has and has not been run against_
-and _What the AppKit backend has and has not been run against_.
+pre-edit bullets of `docs/backlog/shell-input-method-gaps.md`.
 
 Code cites the plan as "topic 15" and by section, row and slice. Those resolve
 here:
@@ -429,13 +427,12 @@ camera's effects that players most reliably want off).
 
 Record; the built part of the plan is `crcbl-vk` and the render graph in
 `crcbl-render`, and what it left open is in the backlog
-([the Vulkan suballocator](../backlog/gpu-vulkan-suballocator.md),
-[D3D12's golden-only check](../backlog/gpu-dx12-golden-only.md)) and in the
-D3D12 bullet under _Owed by the shader guardrails_ in `docs/backlog.md`. The
-pipeline cache was declined (below). It specified stage 2: the HAL implemented
-on Vulkan 1.3 with `ash`, the render graph above the seam that everything draws
-through, a frames-in-flight loop, and a milestone ladder ending at a lit mesh
-with GPU timers.
+([the Vulkan suballocator](../backlog/gpu-vulkan-suballocator.md), and
+[D3D12's golden-only check](../backlog/gpu-dx12-golden-only.md), its DXIL
+included). The pipeline cache was declined (below). It specified stage 2: the
+HAL implemented on Vulkan 1.3 with `ash`, the render graph above the seam that
+everything draws through, a frames-in-flight loop, and a milestone ladder ending
+at a lit mesh with GPU timers.
 
 **A persisted Vulkan pipeline cache was declined (2026-09-27): the driver
 already caches.** `pipeline.rs` passes a null cache. On the RX 7900 XTX,
@@ -545,9 +542,8 @@ work is in the backlog
 [unused features](../backlog/steam-unused-features.md),
 [review findings](../backlog/steam-review-findings.md),
 [game server and shipping](../backlog/steam-server-and-shipping.md)); the
-decisions that shaped it are under _Steamworks: four decisions, all taken_ in
-`docs/backlog.md`, and their first option trees in `docs/notes/simulation.md`
-under the same heading.
+decisions that shaped it are below, and their first option trees in
+`docs/notes/simulation.md` under _Steamworks: four decisions, all taken_.
 
 **App 480 (Spacewar) is the testing app id, permanently** (the user,
 2026-09-23). crcbl is an engine and the owner does not plan to publish it on
@@ -2783,14 +2779,15 @@ every Apple family above `Apple5`; the highest it claims are `Apple5` and
 `MTLGPUFamily.metal3` documents itself as covering. So a
 `MTLMeshRenderPipelineDescriptor` cannot be created on that device at all.
 
-**What this changes, and what it does not.** `Capability::MeshShading` and
-`Capability::TaskShaderStage` for Metal are `DivergenceKind::Unrun`
-(`crates/crcbl-hal/src/capability.rs`): `crcbl-mtl`'s mesh half is written and
-compiled, and what is missing is a device that will run it. What changes is the
-_cost_ of finishing them — the work could be done and CI could never show it
-working, so it would land as code no gate exercises. That is the same shape as
-the two `Unclassified` counter-sampled query rows, which wait on a Mac that
-advertises a counter set.
+**What this changes, and what it does not.** (Both rows left `REVIEWED_BLOCKERS`
+on 2026-09-11, proven on an M3 Pro; this is the record as it stood.)
+`Capability::MeshShading` and `Capability::TaskShaderStage` for Metal are
+`DivergenceKind::Unrun` (`crates/crcbl-hal/src/capability.rs`): `crcbl-mtl`'s
+mesh half is written and compiled, and what is missing is a device that will run
+it. What changes is the _cost_ of finishing them — the work could be done and CI
+could never show it working, so it would land as code no gate exercises. That is
+the same shape as the two `Unclassified` counter-sampled query rows, which wait
+on a Mac that advertises a counter set.
 
 Both rows' `why` in `crates/crcbl-hal/src/capability.rs` now carry the
 measurement, so the parity report says it rather than leaving the next reader to
@@ -2974,11 +2971,12 @@ this view-format rule diverged exactly there.
 
 ## Two deferred backends keep their own copy of the image rules (2026-08-24)
 
-Record; the coverage gap it leaves is in docs/backlog.md under the same heading.
-`ImageDesc::check` lives on the seam (`crcbl-hal/src/resource.rs`), lifted
-verbatim out of the null backend, and is now called by the null backend, by
-`crcbl-webgpu` and by `crcbl-vk`. `crcbl-mtl` (`device.rs`) and `crcbl-dx12`
-(`validate.rs`) still carry their own, with their own wording.
+Record; the coverage gap it leaves is in
+[seam coverage gaps](../backlog/gpu-seam-coverage-gaps.md). `ImageDesc::check`
+lives on the seam (`crcbl-hal/src/resource.rs`), lifted verbatim out of the null
+backend, and is now called by the null backend, by `crcbl-webgpu` and by
+`crcbl-vk`. `crcbl-mtl` (`device.rs`) and `crcbl-dx12` (`validate.rs`) still
+carry their own, with their own wording.
 
 **The audit that consolidating `crcbl-vk` forced is the point of this entry**,
 because the copies had in fact drifted, in different directions:
@@ -3030,7 +3028,9 @@ their own `src/`. That is why the gap survived on three backends at once.
 
 ## What the AppKit backend has and has not been run against
 
-Record; what is uncovered is in docs/backlog.md under the same heading.
+Record; what is uncovered is in
+[AppKit's unverified paths](../backlog/shell-appkit-unverified.md) and
+[platform coverage](../backlog/shell-platform-coverage.md).
 
 ### Considered and declined
 
@@ -3088,8 +3088,9 @@ Record; what is uncovered is in docs/backlog.md under the same heading.
 
 ## This machine's validation layer cannot see the two-submission hazard
 
-Record; the measurement and what it costs are in docs/backlog.md under the same
-heading. What stands in for it locally is
+Record; the measurement and what it costs are in
+[CI's sync-validation reach](../backlog/ci-vulkan-cross-submission-reach.md).
+What stands in for it locally is
 `reusing_an_offscreen_vulkan_ring_image_is_ordered_against_the_frame_that_had_it`
 in `crates/crcbl-vk/tests/vk_e2e/swapchain.rs`, which provokes the same missing
 dependency at record-time distance — a one-image ring, both trips recorded into
@@ -3327,7 +3328,10 @@ speculative machinery this codebase deletes rather than keeps.
 
 ## `render_area` does not exist in Metal, and clears diverge because of it
 
-Decision record; the decision is in docs/backlog.md. Options, none taken:
+Decision record. Decided 2026-09-06: option 1, with `render_area` scissoring and
+`LoadOp::Clear` whole-attachment on every backend; the work is in
+[seam decisions not built](../backlog/gpu-seam-decided-checks.md). The options
+as they stood:
 
 1. Document `render_area` as affecting rasterisation only, and require a caller
    wanting a partial clear to draw one. Cheapest; makes the seam honest about
@@ -3342,9 +3346,10 @@ backends must then be re-verified.
 
 ## WARP clears the bindless bar — measured, 2026-08-05
 
-Record; the two rows deferred inside DX4 are in docs/backlog.md under the same
-heading. The question this file told the DX12 phase to settle is settled: the
-`windows-latest` runner reports
+Record; what is left of the two rows deferred inside DX4 is in
+[D3D12 backend gaps](../backlog/gpu-d3d12-backend-gaps.md). The question this
+file told the DX12 phase to settle is settled: the `windows-latest` runner
+reports
 `ResourceBindingTier=3  HighestShaderModel=6.8 sm66-dynamic-resources=yes` for
 both the DXGI lists and `EnumWarpAdapter`, and `crcbl_dx12::device`'s
 `a_pulled_triangle_is_drawn_by_d3d12_and_read_back_texel_by_texel` has since
@@ -3404,8 +3409,7 @@ The illegal _pass bookkeeping_ is caught nowhere.
 
 ### Metal compute works, confirmed on hardware
 
-Record; the gap it leaves is in docs/backlog.md under the same heading.
-`ComputePipelineDesc` carries `workgroup_size`, `crcbl-mtl` implements
+Record. `ComputePipelineDesc` carries `workgroup_size`, `crcbl-mtl` implements
 `bind_compute_pipeline`/`dispatch`/`dispatch_indirect`, and the macOS CI job ran
 all three new tests on a real device:
 `a_compute_dispatch_writes_the_values_it_ was_asked_for`,
@@ -3542,9 +3546,10 @@ construction.
 
 ### What WARP has actually proven
 
-Record; what is still unproven is in docs/backlog.md under the same heading.
-Worth separating from what is merely implemented, because this backend is
-written blind and only CI ever executes it.
+Record; what is still unproven is in
+[D3D12 backend gaps](../backlog/gpu-d3d12-backend-gaps.md). Worth separating
+from what is merely implemented, because this backend is written blind and only
+CI ever executes it.
 
 Proven on hardware:
 
@@ -4410,3 +4415,53 @@ pass with an external subpass dependency.
 
 CI's Metal device already answers `false` to `MTLGPUFamilyMetal3`, so the gate
 would fire on nothing, and a check that cannot fire proves nothing.
+
+## Present timing answers Unknown on every driver tried (2026-10-22)
+
+`vkGetSwapchainTimingPropertiesEXT` has never produced a refresh.
+
+- RADV (RX 7900 XTX, Mesa 26.1.6) under a nested headless sway 1.12, which
+  advertises `wp_presentation` and neither commit-timing nor FIFO protocol:
+  `Unknown`.
+- Intel ANV (Mesa 26.2.5) and NVIDIA 615.78 under a nested Hyprland 0.56.2,
+  which advertises both: `VK_SUCCESS` with `refreshDuration` and
+  `refreshInterval` 0 on each of 180 frames, so neither the one-shot query nor
+  `VK_NOT_READY` is the cause. Creating the swapchain with the present-timing
+  bit, sizing the timing queue and chaining `VkPresentTimingsInfoEXT` to every
+  present changed nothing.
+
+The reading of the two fields into `Fixed`, `Variable` and `Stepped` therefore
+comes from the proposal text and no driver.
+
+## Vulkan's composed window on Win32: the measurements (2026-11-04)
+
+pikr, RX 7900 XTX at 2560x1440, release, five interleaved rounds, composed
+Vulkan against D3D12 (medians): `Presenter::open` 125.5 and 130.2 ms against
+328.1 and 334.4 ms; first paint 167.6 and 174.3 ms against 370.4 and 382.2 ms;
+present 1.79 and 1.83 ms against 2.46 and 2.54 ms. Frame build was equal. pikr
+stays on D3D12 all the same (the owner, 2026-11-05): it falls back to WARP with
+no usable GPU. On Linux the path does not exist, and the viewer's first present
+was unchanged (NVIDIA MX550).
+
+On WARP, a D3D11 read queued ahead of its `ready` signal stalls the other device
+too, so the WARP tests draw before they read.
+
+## Declined: a cross-backend composition seam (2026-11-04)
+
+Not needed for transparency: Wayland and X11 use the swapchain's composite
+alpha, macOS a non-opaque `CAMetalLayer`, and Windows' DirectComposition visual
+stays inside the backend behind `SurfaceTarget` and `SurfaceCaps`. Several
+layers per window (video planes, a UI composited apart, subsurfaces) have no
+user in the tree or in lyr's, pikr's or EW's requests. Revisit when one has.
+
+## Declined: an engine helper for an exe icon and version resource
+
+EW asked. It needs `rc.exe` at build time or a new build dependency
+(`embed-resource`, `winres`), so EW does it in its own `build.rs`. Revisit when
+a second game wants the same.
+
+## Declined: hiding the hung-window ghost on Win32
+
+`DisableProcessWindowsGhosting` stops a window greying during a long load, but
+clicks still queue unanswered, so it hides the fault. `Shell::keep_alive` is the
+answer.

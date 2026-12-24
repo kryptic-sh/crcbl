@@ -25,6 +25,8 @@ deletes its file and its line.
 - [Jobs: where does a seeded Miri sweep run?](jobs-miri-seed-sweep.md)
 - [Ragdolls above 24 substeps blow up: cap joint stiffness?](phys-ragdoll-joint-stiffness-cap.md)
 - [Should the profiler have a capture key?](tooling-profile-capture-key.md)
+- [The published site has no social preview image](web-social-preview-image.md)
+- [Should the published demos show the debug overlay?](web-demo-debug-overlay-default.md)
 
 ## Next
 
@@ -35,7 +37,7 @@ deletes its file and its line.
 
 - [Engine features no game can build on yet](engine-missing-genre-features.md)
 - [A failed `ForwardRenderer::build` leaks the probe gather](forward-build-leaks-probe-gather.md)
-- [`TransientPool`'s imported-resource ledger grows on every reload](frame-transient-pool-ledger-growth.md)
+- [Frame graph: unchecked imports and a ledger that only grows](frame-transient-pool-ledger-growth.md)
 - [Grass: what the built rungs left](grass-gaps.md)
 - [GPU passes: unpriced candidates](perf-candidates-gpu.md)
 - [Renderer preparation: unpriced candidates](perf-candidates-renderer.md)
@@ -85,6 +87,10 @@ deletes its file and its line.
 - [Particles: the GPU-resident system of plan 20](particles-gpu-system.md)
 - [Skinning prepass: dispatch, bounds and refused frames](skinning-prepass-gaps.md)
 - [The mesh path costs more than IndirectCount on an RX 7900 XTX](rendering-mesh-path-cost.md)
+- [Normal maps: no tangent generator and no roughness mips](rendering-tangents-and-normal-mips.md)
+- [Material pages and the v2 vertex layout: what no test reaches](rendering-material-pages-gaps.md)
+- [A reused mesh id names the new mesh](rendering-mesh-id-generation.md)
+- [Sprites: swappable arguments and uneven texels](sprite-api-and-art-gaps.md)
 
 ## GPU backends
 
@@ -100,10 +106,13 @@ deletes its file and its line.
 - [The Vulkan suballocator is still owed](gpu-vulkan-suballocator.md)
 - [D3D12 is held against a golden only, never a live render](gpu-dx12-golden-only.md)
 - [Backend parity: the rows `REVIEWED_BLOCKERS` still lists](gpu-parity-blockers.md)
-- [Seam checks decided and not built: attachment usage and format features](gpu-seam-decided-checks.md)
+- [Seam decisions not built: usage, format features and clears](gpu-seam-decided-checks.md)
 - [HAL seam: contracts that are unstated or that no test observes](gpu-seam-coverage-gaps.md)
 - [Vulkan validation: windowed sync hazards and what the gate cannot see](gpu-vulkan-validation-gate-gaps.md)
 - [Metal: presented sRGB, granted features and untested command replay](gpu-metal-leftovers.md)
+- [Windowed present and present feedback: what no run observes](gpu-windowed-present-coverage.md)
+- [D3D12 backend: limits, store ops and untested paths](gpu-d3d12-backend-gaps.md)
+- [Vulkan's transparent Win32 window has no automated test](gpu-vulkan-composed-window-test.md)
 
 ## Physics and animation
 
@@ -172,6 +181,10 @@ deletes its file and its line.
 - [Steam: the game-server API and shipping support](steam-server-and-shipping.md)
 - [Saves: header fields, the second writer, restore and CLI saves](save-format-and-verbs-gaps.md)
 - [Settings: overrides a browser cannot take, and the confirm prompt's gaps](settings-layers-and-confirm-gaps.md)
+- [Clipboard limits and withdrawn globals: what is untested](shell-clipboard-and-withdrawal-gaps.md)
+- [No letterboxing in the engine, and no X11 resize soak](shell-letterbox-and-soak.md)
+- [Win32: the loop during long work, and device identity](win32-loop-and-device-gaps.md)
+- [AppKit window paths that no run has exercised](shell-appkit-unverified.md)
 
 ## Assets and images
 
@@ -226,11 +239,14 @@ deletes its file and its line.
 - [Browser storage: no IndexedDB fallback, quota or durable write](web-persistence-gaps.md)
 - [WebGPU backend: device errors, teardown and unobserved rules](web-webgpu-seam-gaps.md)
 - [Browser gates: what no operating system or demo covers](web-demo-gate-coverage.md)
+- [The browser leak check fails on rings that fill late](web-leak-check-ring-bounds.md)
+- [Threaded browser builds: what only horde and Linux Chrome check](web-threaded-site-gaps.md)
 
 ## CI and release
 
 - [Intermittent CI failures not yet explained](ci-flaky-tests.md)
 - [CI gaps found by reading](ci-gaps-cron-apt-scripts.md)
+- [Windows lavapipe compares no crcbl golden](ci-windows-lavapipe-goldens.md)
 - [Scope PR CI runs to the jobs a change needs](ci-scope-pr-runs.md)
 - [Shared release actions: what is left to switch](ci-shared-release-actions.md)
 - [The shelf fetch can fail the `linux` job by itself](ci-shelf-fetch-network-failure.md)
@@ -266,6 +282,7 @@ deletes its file and its line.
 - [Sparks: the workbench, the stock effects and per-effect goldens](sparks-unbuilt-scope.md)
 - [Puppet: rig weights, the camera and what no check reads](puppet-gaps.md)
 - [Viewer: skinning, grid, slider and debug-view leftovers](viewer-slice-leftovers.md)
+- [Horde and asteroids: gameplay gaps left in the samples](samples-horde-and-asteroids-play-gaps.md)
 
 ## Tooling and docs
 
@@ -279,3 +296,4 @@ deletes its file and its line.
 - [Profiler: statistics and capture gaps](tooling-profile-capture-gaps.md)
 - [Profiling: baselines, spans, scenarios and perf rows](tooling-profiling-gaps.md)
 - [The citation gate misses crate-relative paths](tooling-doc-citations-crate-relative.md)
+- [Small cleanups that reviews found](cleanup-review-low-findings.md)

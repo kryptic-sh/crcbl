@@ -19,3 +19,12 @@
 - **The blindfold criterion has never been measured**: after about 15 minutes
   with the trainer, a listener calls front, back, left, right, above and below
   at 90% or better. It needs the trainer.
+- **Nothing has been heard:** no one has listened to the samples' migrated cues
+  on a device, horde's cues, asteroids' engine loop (`ENGINE_GAIN` was chosen by
+  reasoning) or its ten loop seams a second (no listening recorded since
+  2026-08-03).
+- **Samples still test through the null stream:** breakout's, flappy's, horde's
+  and options' audio tests build `Audio::new(true)`, whose null stream drains
+  the mixer on its own thread, so a short voice can be gone before the read (not
+  yet seen to flake). Give each asteroids' `without_output` shape; a spatial
+  check must then hold the bearing fixed for its distance half.

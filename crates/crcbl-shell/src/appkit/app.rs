@@ -21,8 +21,8 @@
 //! test rather than after.** Rust's `libtest` runs a test body on a thread it
 //! spawns — measured on this workspace's toolchain, with and without
 //! `--test-threads=1`, and true in both — so a `#[test]` can never be on the
-//! main thread and can never drive a window. `docs/backlog.md` carries what that
-//! costs and the one-line manifest change that would buy it back.
+//! main thread and can never drive a window. `docs/notes/process.md` carries
+//! what that costs and the one-line manifest change that would buy it back.
 //!
 //! # Decision: `NSApplicationActivationPolicyRegular`, explicitly
 //!

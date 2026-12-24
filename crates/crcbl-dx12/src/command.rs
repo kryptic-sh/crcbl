@@ -82,7 +82,7 @@
 //! [`StoreOp::Discard`](crcbl_hal::StoreOp::Discard) writes the attachment out
 //! like every other. Storing when the caller said it did not need to is slower
 //! and never wrong, which is the direction a slice with no frame loop should
-//! err in; `docs/backlog.md` carries it.
+//! err in; `docs/backlog/gpu-d3d12-backend-gaps.md` carries it.
 
 use core::mem::ManuallyDrop;
 use core::ops::Range;

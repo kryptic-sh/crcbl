@@ -2617,7 +2617,8 @@ fn a_view_of_an_acquired_frame_is_checked_against_the_frame() {
 /// A multisampled image also has to be two-dimensional, and that rule is
 /// deliberately **not** here: `crcbl-mtl` and `crcbl-dx12` do not check it, so
 /// asserting it agnostically would fail on Windows and macOS for a gap on
-/// backends nobody is working on. `docs/backlog.md` carries it.
+/// backends nobody is working on. `docs/backlog/gpu-seam-coverage-gaps.md`
+/// carries it.
 #[test]
 #[ignore = "needs a real GPU and a backend pin; run tests/run-hal-seam-e2e.sh"]
 fn an_image_of_an_impossible_shape_is_refused() {

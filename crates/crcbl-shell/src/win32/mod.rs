@@ -197,7 +197,8 @@
 //! framework-shaped `run()` compiles on wasm and deadlocks on the first frame —
 //! so the only thing a timer could call back into is the `sink` of a `pump`
 //! that is not running. Resolving that means a second seam ("render one frame
-//! now"), which is a decision above this crate. `docs/backlog.md` carries it.
+//! now"), which is a decision above this crate.
+//! `docs/backlog/win32-loop-and-device-gaps.md` carries it.
 //!
 //! # Decision: capabilities are latched, and almost nothing latches them
 //!

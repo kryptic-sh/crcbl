@@ -70,8 +70,8 @@
 //! **`occlusionTexture.strength` is not read.** glTF 2.0 §3.9.5 dials the
 //! channel back towards one, [`GpuMaterial`] has no field to carry the factor
 //! and `shaders/mesh.slang` shades at the specification's default of `1.0`, so
-//! a document that writes a strength loses it silently — `docs/backlog.md`
-//! holds what filling it would take.
+//! a document that writes a strength loses it silently —
+//! `docs/backlog/scene-gltf-import-gaps.md` holds what filling it would take.
 //!
 //! **`KHR_materials_ior` and `KHR_materials_specular` arrive as factors.** Every
 //! term of the dielectric reflectance they define is a per-material constant,

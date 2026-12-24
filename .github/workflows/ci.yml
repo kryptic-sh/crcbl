@@ -516,8 +516,8 @@ jobs:
       # `crcbl-dx12`'s enumeration tests print one line per adapter carrying its
       # `ResourceBindingTier`, its `HighestShaderModel`, whether SM6.6 dynamic
       # resources are supported, and the derived renderer tier. **That line is
-      # the answer to a question `docs/backlog.md` says to settle before
-      # committing to the DX12 phase**: whether WARP — D3D12's software
+      # the answer to a question to settle before committing to the DX12 phase
+      # (`docs/notes/backends.md`)**: whether WARP — D3D12's software
       # rasteriser, which ships in Windows — clears Tier A. If it does, this
       # runner can render, and Windows gains the golden-image coverage it has
       # never had; if it does not, nothing else covers this runner: the second
@@ -2949,8 +2949,8 @@ jobs:
       # either; each passed on Linux lavapipe, measured 2026-08-20. Until
       # these, this job ran the fewest suites of any GPU leg, which is what let
       # `depth_probe`'s loss go unnoticed. `render_e2e`, `sprite_e2e` and
-      # `mesh_e2e` do compare against references and stay out until the
-      # re-blessing question is answered (`docs/backlog.md`).
+      # `mesh_e2e` do compare against references and stay out until
+      # `docs/backlog/ci-windows-lavapipe-goldens.md` is closed.
       - name: Check draw generation on lavapipe
         shell: bash
         env:
@@ -2961,9 +2961,9 @@ jobs:
       # an access violation inside the stencil reference exercise, in llvmpipe's
       # JIT-compiled code, on runners whose CPU is an AMD EPYC 7763 (Zen 3) and
       # never on the EPYC 9V45 (Zen 5) ones, so it lands on some runs and not
-      # others. `docs/backlog.md` carries the evidence and what would settle
-      # it. Every other test in the suite still runs here, and that one still
-      # runs on Linux lavapipe, D3D12 and Metal.
+      # others. `docs/backlog/driver-bugs-to-report.md` carries the evidence and
+      # what would settle it. Every other test in the suite still runs here, and
+      # that one still runs on Linux lavapipe, D3D12 and Metal.
       - name: Check the HAL seam on lavapipe
         shell: bash
         env:

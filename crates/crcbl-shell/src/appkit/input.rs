@@ -74,7 +74,7 @@ use super::shell::AppKitShell;
 /// `deviceID`, but it identifies a *tablet* rather than a mouse and is
 /// documented as meaningful only for tablet-family events; the real per-device
 /// answer on this platform is IOKit, which is a slice of its own.
-/// `docs/backlog.md` carries it.
+/// `docs/backlog/input-gamepad-gaps.md` carries it.
 pub(super) const KEYBOARD_DEVICE: DeviceId = DeviceId(1);
 /// See [`KEYBOARD_DEVICE`].
 pub(super) const POINTER_DEVICE: DeviceId = DeviceId(2);

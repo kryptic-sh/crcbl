@@ -25,3 +25,8 @@ The rules and the numbered missing pieces code cites are in
   for a shipping build (never a Cargo feature); Tracy only on demonstrated need.
 - A copy pass gets no timing row (`cull-stats-readback` in a forward frame), and
   a pass's timing no longer includes its barriers.
+- **`--paced`** for a measured run that keeps its frame pacing: decided
+  2026-09-06, unbuilt.
+- **`CRCBL_TARGET`** set by a build script in `crcbl-cli`: decided 2026-08-30,
+  unbuilt.
+- No baseline for the job pool.

@@ -49,7 +49,7 @@ use std::path::PathBuf;
 /// that file authored, and every other frame for the default one — where a suite
 /// with nothing but default holds can only assert the one, which survives a wide
 /// range of wrong arithmetic. Breakout's, asteroids' and `crcbl-render`'s are
-/// still in that state; `docs/backlog.md` records it.
+/// still in that state.
 const ART_TICK_HZ: u32 = 60;
 
 /// The sheets, by file stem. Each is `assets/<stem>.crpix`.

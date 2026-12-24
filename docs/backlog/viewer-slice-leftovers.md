@@ -27,3 +27,6 @@ The exit criteria are [their own item](viewer-exit-criteria.md).
 - **`crcbl_assets::watch`'s modification time is unpinned:** every
   `watch::tests` edit changes the length too. A same-length edit with the time
   moved by `File::set_modified` would pin it.
+- The browser's `playing` and `deforming` checks read only the dropped fixture
+  `riggedPairGlb()`, since the page opens on Suzanne, which has no skin. If the
+  fixture loses its rig, nothing in a browser proves GPU skinning.

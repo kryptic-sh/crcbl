@@ -18,3 +18,9 @@
 - A `check` whose `until` runs out burns the poll ceiling, and a later
   frame-sampling check then fails too. Read the slowest-check line: the one at
   the ceiling is the cause.
+- **No gate measures a browser's frame rate** under `requestAnimationFrame`, so
+  the pacing and frame-limit grid is unchecked there.
+- **The browser's fullscreen path is never driven:** no check sends F11 or calls
+  `requestFullscreen`; it needs `Browser.setPermission` or a headed run.
+- **No visual baseline for the site's own pages:** the gate captures the canvas
+  only, so a template or stylesheet change that breaks the layout passes.

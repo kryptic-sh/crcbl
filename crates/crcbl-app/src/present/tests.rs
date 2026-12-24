@@ -1357,12 +1357,11 @@ const NO_FEEDBACK_LINE: &str = "hal: no present feedback";
 
 /// **Start-up says which of the two pacing stories this run gets.**
 ///
-/// `docs/backlog.md` records that a richer `wait_until_presented` return —
-/// one distinguishing "waited" from "this device cannot observe presents" —
-/// was declined *because* `caps().features` answers it once here, which is
-/// what lets `acquire` call the wait with no branch on which backend is
-/// underneath. Delete this line and the argument for that decision has no
-/// evidence left.
+/// A richer `wait_until_presented` return — one distinguishing "waited" from
+/// "this device cannot observe presents" — was declined *because*
+/// `caps().features` answers it once here, which is what lets `acquire` call
+/// the wait with no branch on which backend is underneath. Delete this line and
+/// the argument for that decision has no evidence left.
 ///
 /// No `NullInstance` preset advertises [`Features::PRESENT_FEEDBACK`] —
 /// there is no display under that backend, so `wait_until_presented` returns

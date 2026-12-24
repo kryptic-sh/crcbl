@@ -17,3 +17,7 @@ are claims from arithmetic.
 [the clipboard](web-clipboard.md) works). Shift is a plain toggle, not a
 one-shot latch: chosen for `bind`'s `KeyF` spelling; revisit if someone types
 prose.
+
+**Win32 touch has met injected contacts only:** a real digitizer's timing, palm
+rejection, whether an edge swipe arrives as `Cancelled`, and press-and-hold are
+untested (not checked since 2026-10-23).

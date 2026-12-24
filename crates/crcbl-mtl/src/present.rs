@@ -14,9 +14,10 @@
 //! waited for, which are answered at once, what a lapsed timeout returns, how a
 //! blocked wait is woken — so all of it is exercised by `cargo test` on any
 //! host. That matters more here than it usually would: the
-//! `addPresentedHandler:` half needs a window server and is covered by no
-//! automated test on any machine, which `docs/backlog.md` states as a gap. What
-//! *can* be checked without a drawable is in this file so that it is.
+//! `addPresentedHandler:` half needs a window server and is covered only by
+//! `a_layer_swapchain_acquires_a_drawable_and_presents_it`, which CI's Metal
+//! hardware job runs. What *can* be checked without a drawable is in this file
+//! so that it is.
 //!
 //! That is also why this module alone is `#[cfg(any(target_os = "macos",
 //! test))]` while the rest of the backend is macOS-only: off macOS it exists in

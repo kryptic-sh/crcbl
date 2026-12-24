@@ -40,8 +40,8 @@ Record; the built part of the plan is `crcbl_render`'s `mesh_pool`,
 `occlusion_cull`, `timing`, `cull_stats` and `debug_draw`, with `cull.slang`,
 `draw_gen.slang` and `mesh_cluster.slang`, and `apps/quarry` rendering each
 `GeometryPath` against a golden. What it left open is in `docs/backlog.md` under
-_The GPU-driven exit criteria have never been measured_ and the RenderDoc bullet
-in _Findings the roadmap carried that nothing else did_; and in
+_The GPU-driven exit criteria have never been measured_ and in the RenderDoc
+line of `docs/plan/ROADMAP.md`; and in
 [camera-relative rendering](../backlog/rendering-camera-relative.md),
 [the transparency plan](../plan/53-transparency.md) and, for the per-cluster
 occlusion, the
@@ -651,9 +651,9 @@ Record; the built part of the plan is clustered forward (`light_cluster.slang`,
 [area lights](../backlog/rendering-area-light-gaps.md) and
 [reflections](../backlog/rendering-reflections-gaps.md),
 [ray tracing](../backlog/rendering-ray-tracing.md), and in `docs/backlog.md`
-under the normal-length bullet of _Normal maps: what the tangent and page rungs
-left_ and _What the light list left owed_. It was split out of
-`docs/plan/18-render-features.md` on 2026-08-27.
+under _What the light list left owed_; the normal-length bullet is in
+[tangents and normal mips](../backlog/rendering-tangents-and-normal-mips.md). It
+was split out of `docs/plan/18-render-features.md` on 2026-08-27.
 
 Code cites the plan as "topic 44's rung 3", "topic 44's rule" or "topic 44's
 'Clustered forward' section". Those resolve here:
@@ -3189,7 +3189,8 @@ not carry is invisible to a position-only comparison like this one.
 
 ## Normal maps: what the tangent and page rungs left (2026-08-30)
 
-Record; the open work is in docs/backlog.md under the same heading.
+Record; the open work is in
+[tangents and normal mips](../backlog/rendering-tangents-and-normal-mips.md).
 
 - **Surprise, not a bug: only the browser gate sees a uniformity break.**
   `shading_normal_of` was first written with its `layer == 0` early return above

@@ -11,3 +11,5 @@
   unfocused and minimized before adding an idle mode.
 - `spin_until` may spin up to half of each period (`SLACK_PERIOD_SHARE`): cap
   the spin absolutely and skip it under FIFO.
+- `FramePacer`'s `SPIN_GUARD` has never been swept (not checked since
+  2026-08-30).

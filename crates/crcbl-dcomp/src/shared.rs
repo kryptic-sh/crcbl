@@ -30,8 +30,8 @@
 //!
 //! One GPU copy of the frame per present, and a second driver's device in the
 //! process. The copy reads and writes the frame once each; the device is what
-//! start-up pays for. `docs/backlog.md` (_Vulkan on a transparent Win32
-//! window_) records what was measured.
+//! start-up pays for. `docs/notes/backends.md` (_Vulkan's composed window on
+//! Win32_) records what was measured.
 
 use std::sync::Arc;
 

@@ -966,12 +966,13 @@ confirmed; the rest of this file assumes them.
 
 ## The 2026-08-01 full-workspace review, aggregated (2026-08-22)
 
-Record; what is still live from the review, and the caveats, are in
-docs/backlog.md under the same heading. **The review document is deleted.** The
-earlier decision — recorded below as "a record, left unedited" — is **reversed
-by the user**: it is folded into this file and gone. What follows is everything
-from it that survived verification against the tree, plus the caveats a future
-reader would otherwise re-derive.
+Record; what is still live from the review is in
+[small cleanups](../backlog/cleanup-review-low-findings.md) and
+[mixer gaps](../backlog/audio-mixer-gaps.md). **The review document is
+deleted.** The earlier decision — recorded below as "a record, left unedited" —
+is **reversed by the user**: it is folded into this file and gone. What follows
+is everything from it that survived verification against the tree, plus the
+caveats a future reader would otherwise re-derive.
 
 Every one of its ~210 findings was re-checked by reading today's code, never by
 trusting the review or a grep. The result is that **nothing above Low severity
@@ -1206,12 +1207,12 @@ and its doc now says under what condition; `dead_queue_len` answers the rest.
 
 Confirmed records; each answer below was reviewed on 2026-09-06 and stands as
 taken. The one item of real work inside this block — a headless `Audio` that
-opens no stream — is in docs/backlog.md under the same heading. Questions that
-came up mid-slice and were answered by judgement rather than by asking. Each is
-the question, the answer taken, and **what would change it** — because the point
-is that a later reader can reopen one cheaply instead of rediscovering that it
-was ever a question. An entry here is not a complaint about the answer; most of
-these are probably right.
+opens no stream — is in [audio tests](../backlog/audio-tests-and-tools.md).
+Questions that came up mid-slice and were answered by judgement rather than by
+asking. Each is the question, the answer taken, and **what would change it** —
+because the point is that a later reader can reopen one cheaply instead of
+rediscovering that it was ever a question. An entry here is not a complaint
+about the answer; most of these are probably right.
 
 Distinct from _Considered and declined_ below, which is for ideas rejected on
 their merits and expected to stay rejected. These are answers taken under
@@ -1265,7 +1266,7 @@ uncertainty.
   check deterministic in every sample. **Asteroids has one now** —
   `Audio::without_output` — and its spatial assertions measure the rendered
   audio; the other samples still read the mixer, and what converting them takes
-  is in docs/backlog.md under _Deferred decisions_.
+  is in [audio tests](../backlog/audio-tests-and-tools.md).
 
   **Same race, second test, observed once:** asteroids'
   `the_engine_is_one_looping_voice_that_outlives_its_buffer` failed on
@@ -1428,12 +1429,12 @@ uncertainty.
   took twice. What P10 still owed was the rest of the UI plan's suite
   (inspector, console, culling stats, debug-draw controls, UI inspector); the
   console, the counters and the debug-draw layer have since landed, and what is
-  left is under _The debug overlay, and what is left of it_ in
-  `docs/backlog.md`. Netcode's netgraph has landed too (2026-10-04,
-  `crcbl::lan::netgraph`, once the UDP transport could measure itself); what it
-  left is in [the netgraph's gaps](../backlog/ui-debug-tools-gaps.md). _Changes
-  it_: a sample that needs one of those sooner, which is the same argument that
-  moved the frame-timing core.
+  left is in the `ui-*` items of `docs/backlog/`. Netcode's netgraph has landed
+  too (2026-10-04, `crcbl::lan::netgraph`, once the UDP transport could measure
+  itself); what it left is in
+  [the netgraph's gaps](../backlog/ui-debug-tools-gaps.md). _Changes it_: a
+  sample that needs one of those sooner, which is the same argument that moved
+  the frame-timing core.
 
 - **How does a module register with the panel — retained list or per frame?**
   Taken: **per frame**, `DebugPanel::add(&dyn DebugModule)` once per system the
@@ -1587,7 +1588,8 @@ uncertainty.
 
 ## What the horde Pages flake left behind
 
-Record; the coverage gap it left is in docs/backlog.md under the same heading.
+Record; the coverage gap it left is in
+[horde and asteroids gaps](../backlog/samples-horde-and-asteroids-play-gaps.md).
 The flake itself is fixed and deleted from this file (2026-08-03, diagnosed from
 the run's uploaded page log: the gate clicked the canvas **centre** to hand the
 page its keyboard, which pressed `PLAY` — horde's centred first item — and
@@ -2146,3 +2148,10 @@ name.**
 No local run may disturb the desktop. The Windows workspace nextest run includes
 foreground, cursor and clipboard tests, so the full gate needs an isolated
 runner; a filtered run does not count as it.
+
+**Nothing a test, gate or measurement opens may reach the user's display.** A
+windowed run goes through `crates/crcbl-shell/tests/sway-session.sh` or
+`tools/x11-display.sh`, and a script that needs a window sources one of them
+rather than inheriting the session's display. The one leak so far (2026-08-30)
+was a hand-run frame-limiter measurement: `--headless` never paces, so take
+`run_sandbox_paced` in `run-wayland-e2e.sh` as the shape.

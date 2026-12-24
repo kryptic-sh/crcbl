@@ -18,3 +18,8 @@ workers start through `crcbl_jobs::spawn`.
   horde and the sandbox's stress crowd drive `par_for` themselves.
 - **Checks:** Miri only; no loom or TSAN. A targeted stress harness with a
   failure counter is the instrument if weak-ordering coverage is wanted.
+- **Sweeps and queries for jobs:** `sweep_body` has no shared-borrow mirror, and
+  the `&mut` side of `PhysicsWorld` has no `overlap_aabb_into`.
+- Horde's `STEER_CHUNK` was chosen by argument and wants a release-build sweep.
+  The pool's lost-wakeup window, which a worker's second search closes, has no
+  test (none found in `pool.rs` on 2026-12-24).

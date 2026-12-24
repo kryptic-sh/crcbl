@@ -320,10 +320,11 @@ pub(crate) fn view_texture_type(
 ///
 /// Turning it back on is the second half of offering reinterpretation for real,
 /// whose first half is the seam carrying the view formats a caller intends, the
-/// way WebGPU's `viewFormats` does. `docs/backlog.md` carries why that was
-/// declined. Depth and stencil never had it: Metal permits no reinterpretation
-/// between depth formats, they are their own compatibility class, so it would
-/// have bought nothing there even while the seam named the capability.
+/// way WebGPU's `viewFormats` does. `docs/notes/backends.md` carries why that
+/// was declined. Depth and stencil never had it: Metal permits no
+/// reinterpretation between depth formats, they are their own compatibility
+/// class, so it would have bought nothing there even while the seam named the
+/// capability.
 pub(crate) fn texture_usage(usage: ImageUsage) -> MTLTextureUsage {
     let mut out = MTLTextureUsage::empty();
     if usage.contains(ImageUsage::SAMPLED) {

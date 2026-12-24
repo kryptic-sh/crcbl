@@ -53,3 +53,6 @@ Re-run only the failed job; treat a second failure on the same commit as real.
 - **Breach's locked Escape** held the pause and not the unlock once in six local
   runs (2026-09-06). The gate now prints a `pointerlockchange` and `keydown` log
   on failure; a recurrence is the evidence this lacks.
+- **A lavapipe segfault** in
+  `two_submissions_referencing_one_destroyed_buffer_keep_it_alive`, seen once in
+  CI and never locally. If it recurs, compare the Mesa versions first.

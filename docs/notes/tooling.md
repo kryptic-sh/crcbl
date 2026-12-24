@@ -286,9 +286,8 @@ deleted, and `crcbl_ui::hud` keeps only `Anchor`.
 
 What it left unbuilt is in the `ui-*` items of `docs/backlog/`, and in
 [the netgraph's gaps](../backlog/ui-debug-tools-gaps.md), and in
-`docs/backlog.md` under _The debug overlay, and what is left of it_,
-_World-anchored debug text is not built_ and _The debug draw layer's console
-switch is one bit, not a category set_.
+`docs/backlog.md` under _World-anchored debug text is not built_ and _The debug
+draw layer's console switch is one bit, not a category set_.
 
 Code cites the plan as "stage 7" or "topic 7", and by rung, by architecture
 section and by debug-tool item. Those resolve here:
@@ -1817,3 +1816,12 @@ a hardware adapter.**
 its prose, so a comment naming a deleted crate is found by reading. A deny-list
 of removed names would be a list somebody has to remember to extend, which is
 the same failure one step further back.
+
+## The log file: two things that look like bugs
+
+A second instance of a game rotates the first's open file to `<app>.1.log`,
+where the first keeps writing (Windows opens it with `FILE_SHARE_DELETE`, Unix
+renames open files), so the two runs' files are misnamed. And there is no
+`--log-file` flag, only `CRCBL_LOG_FILE=1`: `run_front_end` receives an already
+parsed, game-generic invocation, so a game with its own parser calls
+`enable_log_file` itself.

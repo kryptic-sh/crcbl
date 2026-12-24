@@ -16,3 +16,6 @@
   an empty `visibility`, so the gate cannot catch a lost visibility word.
 - `Capability::SamplerAnisotropy`'s `Yes` arm is unreachable: the limit is
   pinned to 1.
+- `web/engine/demo.js`'s frame loop is the only drain of the command stream; the
+  deleted WebGPU plan wanted a loop the backend owns. Whether `hal/channel`
+  superseded that is not recorded.

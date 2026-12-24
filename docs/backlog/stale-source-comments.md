@@ -84,3 +84,10 @@ comments in `mesh.slang` and `grass.slang` name it.
 - `web/tools/probe-groups.mjs` says the timestamp quantisation on CI's runners
   is unmeasured; [the backends notes](../notes/backends.md) record the Windows
   runner's.
+- Comments, `expect` strings and test names still say Tier A and Tier B
+  (`crcbl-vk`, `crcbl-frame`, `crcbl-render`, `crcbl-app`, `crcbl-hal`,
+  `crcbl-mtl`); that type is gone. `crcbl-dx12`'s `ResourceBindingTier` is real.
+- Not comments: `appkit_session.rs`'s skip message and
+  `tools/run-samples-windowed.ps1`'s dx12 warning name `docs/backlog.md`; the
+  records are [AppKit's unverified paths](shell-appkit-unverified.md) and
+  [the debug layer](windows-graphics-tools.md).

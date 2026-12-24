@@ -91,9 +91,9 @@
 //!    undefined behaviour rather than an error. This is the concrete reason
 //!    [`Shell`](crate::Shell) is not `Send`, and [`AppKitShell::open`] refuses
 //!    off the main thread instead of finding out. It has a consequence for the
-//!    test suite that is written up in [`app`] and in `docs/backlog.md`, and it
-//!    is a stronger rule than Win32's thread affinity: there, *any* thread may
-//!    own a window as long as it is the one pumping.
+//!    test suite that is written up in [`app`] and in `docs/notes/process.md`,
+//!    and it is a stronger rule than Win32's thread affinity: there, *any*
+//!    thread may own a window as long as it is the one pumping.
 //! 6. **A plain binary is not a bundled `.app`**, and starts as a background
 //!    application that cannot become frontmost. `setActivationPolicy:` is the
 //!    lever, it is asked for explicitly before the first window exists, and its
@@ -204,8 +204,8 @@
 //! frame is rendered for the length of the drag. It is the same cost the Win32
 //! backend documents for `WM_ENTERSIZEMOVE`, it has the same fix (a timer that
 //! calls the engine back, which needs a seam this crate deliberately does not
-//! have), and `docs/backlog.md` carries it once for both platforms rather than
-//! twice.
+//! have), and `docs/backlog/win32-loop-and-device-gaps.md` carries it once for
+//! both platforms rather than twice.
 //!
 //! The event flood is bounded rather than deferred: [`events::enqueue`] collapses
 //! a run of `windowDidResize:` markers into one, so a three-second drag delivers

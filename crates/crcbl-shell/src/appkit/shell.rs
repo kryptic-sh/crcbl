@@ -2097,8 +2097,8 @@ impl Drop for AppKitShell {
 ///
 /// So a `#[test]` cannot drive a window on this platform, and the window-session
 /// pass — open, pump to the first `Resized`, flip to borderless and back,
-/// destroy — needs a target whose `main` this crate owns. `docs/backlog.md`
-/// carries what that is and what it would take.
+/// destroy — needs a target whose `main` this crate owns, which is
+/// `tests/appkit_session.rs`.
 ///
 /// What is here instead is everything that genuinely can be checked from a
 /// spawned thread, and it is not nothing: the **Objective-C runtime FFI itself**

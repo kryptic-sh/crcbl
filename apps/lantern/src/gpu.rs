@@ -242,9 +242,9 @@ pub struct Gpu {
     /// What that costs is a second copy of everything the room makes resident —
     /// the geometry and cluster pools, the material table, the page, the
     /// instance ring — and a second shadow atlas. For a room of this size that
-    /// is small; for a scene where it is not, the answer is a view
-    /// parameter inside `crcbl-render` rather than a renderer per camera, and
-    /// `docs/backlog.md` is where that is written down.
+    /// is small; for a scene where it is not, the answer is a view of one
+    /// renderer (`ForwardRenderer::create_view`), and porting the monitor onto
+    /// one is owed (`docs/backlog/rendering-secondary-view-gaps.md`).
     monitor: ForwardRenderer,
     /// The room view's own render stack, as the file said it — the camera layer
     /// of the resolution order, kept so a request arriving from the pause menu

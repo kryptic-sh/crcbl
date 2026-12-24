@@ -296,12 +296,12 @@ impl UvRange {
 ///
 /// **This is a stand-in, not a tangent.** The frame it returns is arbitrary
 /// about the normal — it agrees with no UV parameterisation, so a normal map
-/// sampled through it is wrong. Topic 43 §2 says
-/// such a mesh takes the derivative frame in the shader until the importer
-/// fills a real tangent (the MikkTSpace call `docs/backlog.md` carries); what
-/// this function is for is the host side of that gap, so the encoding never
-/// has to represent a missing frame and every vertex has eight bytes that mean
-/// something.
+/// sampled through it is wrong. Topic 43 §2 says such a mesh takes the
+/// derivative frame in the shader until the importer fills a real tangent (the
+/// MikkTSpace call in `docs/backlog/rendering-tangents-and-normal-mips.md`);
+/// what this function is for is the host side of that gap, so the encoding
+/// never has to represent a missing frame and every vertex has eight bytes that
+/// mean something.
 ///
 /// Returns `(tangent, bitangent)`, right-handed with the normal.
 pub fn orthonormal_basis(normal: [f32; 3]) -> ([f32; 3], [f32; 3]) {

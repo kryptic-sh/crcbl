@@ -13,3 +13,6 @@ so these are checked on Vulkan, D3D12 and Metal only:
 - a probe clipmap scroll;
 - the probe updater's bounce: lantern and shard run it there, and no probe value
   is checked.
+
+The render harness draws at one extent, 256x192: the odd-extent goldens
+(`EXTENT_ODD`) run natively only.

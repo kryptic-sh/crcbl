@@ -2045,7 +2045,7 @@ impl Presenter {
     /// # What has actually been observed
     ///
     /// Only [`DisplayTiming::Unknown`] has ever come back from a real driver in
-    /// this repo — see `docs/backlog.md`. The
+    /// this repo — see `docs/backlog/gpu-windowed-present-coverage.md`. The
     /// [`Variable`](DisplayTiming::Variable), [`Stepped`](DisplayTiming::Stepped)
     /// and [`Fixed`](DisplayTiming::Fixed) paths through the resolution are
     /// exercised by unit tests and by nothing else on any machine.

@@ -23,3 +23,5 @@
 - **Metal and D3D12** (deferred backends): `bind_group` builds dynamic-offset
   and reference vectors per bind, Metal's `bytes_changed` allocates on change,
   and a persistent D3D12 upload mapping is untried.
+- **Browser uploads are staging copies** (WebGPU has no persistent mapping);
+  their cost was never measured (not checked since 2026-08-13).

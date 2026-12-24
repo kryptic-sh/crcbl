@@ -21,3 +21,14 @@
 - Two tests are scoped out of the `CRCBL_SEAM_WITHHOLD=all` step
   (`the_parity_report_matches_the_reviewed_divergence_list` and the layout
   ceiling one); whether they could hold on both asks was not examined.
+- **The image rules are not held across backends:** `crcbl-mtl`'s `create_image`
+  and `crcbl-dx12`'s `check_image` carry their own copy of `ImageDesc::check`,
+  take `mip_levels == 0` as one, refuse no mip count past the full chain and
+  accept a multisampled image that is not 2D.
+  `an_image_of_an_impossible_shape_is_refused` runs only the two rules they
+  share with the seam on every backend; consolidating is one slice per deferred
+  backend ([the notes](../notes/backends.md)).
+- `crcbl-vk`'s refusal of a mesh pipeline on a device without `MESH_SHADER` is
+  run on no device: the seam suite leaves `MeshShading` unexercised.
+- The null surface's `current_extent` is always `None`. The engine only logs a
+  disagreement with the shell's size, so it waits for something that branches.

@@ -1753,7 +1753,7 @@ mod tests {
     ///
     /// `crcbl-mtl` and `crcbl-dx12` were deferred on 2026-08-21 —
     /// `docs/plan/09-backends-metal-dx12.md` holds the state and
-    /// `docs/backlog.md` the two `DEFERRED` entries. The crates and their CI
+    /// `docs/notes/backends.md` the `DEFERRED` records. The crates and their CI
     /// jobs stay so a regression still shows; what stops is feature work on
     /// them.
     const DEFERRED_BACKENDS: &[BackendKind] = &[BackendKind::Metal, BackendKind::Dx12];

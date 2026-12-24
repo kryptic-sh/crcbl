@@ -2047,7 +2047,7 @@ fn bench_ecs_on_a_pool_prints_the_serial_checksum() {
 }
 
 /// **The same crowd in a smaller arena answers more per query**, which is the
-/// fact `docs/backlog.md` says a scale number is meaningless without.
+/// fact a scale number is meaningless without.
 ///
 /// Two runs at one body count, and the assertions are on the *answers*: a
 /// timing assertion is not a test, and the reason this scenario reports its

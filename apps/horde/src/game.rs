@@ -1964,7 +1964,7 @@ fn lock(shared: &Mutex<GameLogic>) -> MutexGuard<'_, GameLogic> {
 ///   the muzzle, which points backwards through the thing that fired it. Firing
 ///   after the sweep means a bolt's first sweep is its first real step, and
 ///   `start` is exactly the muzzle. Asteroids has the same order the other way
-///   round and the same latent segment; recorded in `docs/backlog.md`.
+///   round and the same latent segment.
 /// * **Steering caches every enemy's position**, and everything after it —
 ///   contact damage, the views — is entitled to use that cache. Nothing between
 ///   `steer_enemies` and `refresh_views` may move a body.
@@ -2295,7 +2295,8 @@ fn fire(logic: &mut GameLogic, world: &mut World, dt: f64) {
 /// of the shape of the API rather than of this game —
 /// `PhysicsSystem::overlap_sphere` takes a free centre, so an entity that only
 /// ever *asks* has no reason to be in the tree, and there is no entity-shaped
-/// overlap with an exclusion list. Recorded in `docs/backlog.md`.
+/// overlap with an exclusion list
+/// (`docs/backlog/phys-query-world-gaps.md`).
 ///
 /// **Every collider in this world is an enemy**, which is what makes the leak
 /// test's collider count an equality rather than a bound.
@@ -2714,8 +2715,8 @@ fn thaw_field(logic: &mut GameLogic, world: &mut World) {
 /// function of the seed and the script — so two runs of one script agree, which
 /// is what `the_same_script_replays_bit_identically` checks. Sorting the
 /// neighbourhood would make it independent of the *tree* as well, at the price
-/// of a sort per enemy per tick; it is not worth it and the decision is recorded
-/// in `docs/backlog.md`.
+/// of a sort per enemy per tick; it is not worth it. A parallel insert, or a
+/// rebuild policy that depends on timing, would reopen the question.
 ///
 /// # And that is why it is the pass that runs on the job pool
 ///

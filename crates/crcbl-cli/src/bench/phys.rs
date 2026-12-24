@@ -3,13 +3,13 @@
 //! # Why this scenario exists, and what it refuses to report
 //!
 //! `docs/plan/ROADMAP.md`'s P8 proposes adopting the physics broadphase onto
-//! `crcbl-jobs`, and `docs/backlog.md` records that nothing has ever timed it:
-//! the allocations `overlap_sphere_into` removed "are justified by the count,
+//! `crcbl-jobs`, and before this scenario nothing had ever timed it: the
+//! allocations `overlap_sphere_into` removed "are justified by the count,
 //! not by a measurement, and anybody quoting it as a speed-up is quoting
 //! something nobody ran". This is the harness that stops that being true, and
 //! the numbers it produces are what P8 gets to design against.
 //!
-//! The same backlog entry fixes the shape of the fixture: **"a broadphase query
+//! The same record fixes the shape of the fixture: **"a broadphase query
 //! costs what its *answer* costs, so the tick's cost tracks local density rather
 //! than entity count"** — the same ten thousand `apps/horde` enemies cost
 //! 14.66 ms a tick spread over the arena and 84.09 ms converged on the player.
@@ -237,11 +237,11 @@ pub(super) struct Run {
 /// bodies does not either.
 ///
 /// The per-query part of `checksum` is an order-independent sum, because the
-/// order a query returns its neighbours in is the BVH's traversal order and
-/// `docs/backlog.md` records that `apps/horde` chose to live with it — a
-/// checksum that depended on it would be pinning the tree's shape rather
-/// than its answer. Across queries the fold *is* ordered, because the query
-/// order is the body order and nothing about the tree may change it.
+/// order a query returns its neighbours in is the BVH's traversal order, which
+/// `apps/horde` chose to live with — a checksum that depended on it would be
+/// pinning the tree's shape rather than its answer. Across queries the fold
+/// *is* ordered, because the query order is the body order and nothing about
+/// the tree may change it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 struct Tally {
     /// Results returned, summed over every query in the pass.
@@ -1087,12 +1087,12 @@ mod tests {
 
     /// **The density control changes the answers, and the timing follows.**
     ///
-    /// The one fact `docs/backlog.md` says a scale number is meaningless
-    /// without: the same body count in a smaller arena answers more per
-    /// query. Asserted on the *counts* rather than on a duration, because a
-    /// timing assertion is not a test — what is pinned is that the two runs
-    /// are genuinely different measurements, and that each is still exactly
-    /// what a serial scan of its own crowd answers.
+    /// The one fact a scale number is meaningless without: the same body count
+    /// in a smaller arena answers more per query. Asserted on the *counts*
+    /// rather than on a duration, because a timing assertion is not a test —
+    /// what is pinned is that the two runs are genuinely different
+    /// measurements, and that each is still exactly what a serial scan of its
+    /// own crowd answers.
     #[test]
     fn the_same_crowd_in_a_smaller_arena_answers_more_per_query() {
         let dense = measure(&args(BODIES, DENSE, 1, 2, 0)).expect("a run");

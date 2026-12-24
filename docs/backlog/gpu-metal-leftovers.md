@@ -16,3 +16,9 @@
 - The deferred render command list's replay order is tested nowhere off macOS
   (the copy it takes of push-constant bytes is, by the seam suite's
   `exercise_push_constants_on_graphics`).
+- No test shows that a GPU-side wait orders two submissions: the one there is
+  shows that a wait does not wedge the queue and that a host signal opens it.
+- What the window server does with a `PreMultiplied` layer is unread: no test
+  reads the screen (not checked since 2026-10-17).
+- A packaged bundle will need `LSMinimumSystemVersion` (`MACOS_FLOOR`); the
+  engine packages none yet.

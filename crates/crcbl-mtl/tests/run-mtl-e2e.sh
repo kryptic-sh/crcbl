@@ -11,7 +11,8 @@
 # to execute a shader — but that was generalised from macos-14, the one hosted
 # image whose `MTLCreateSystemDefaultDevice()` returns nil. macos-15 and
 # macos-26 both run a compute dispatch and a triangle draw correctly, and
-# `macos-latest` resolves to macos-26. `docs/backlog.md` has the measurements.
+# `macos-latest` resolves to macos-26. `docs/notes/backends.md` has what was
+# found.
 #
 # **A person on a real Mac runs it too, and that is still the only thing that
 # covers a non-virtual GPU.** The CI job says the suite passes on Apple's

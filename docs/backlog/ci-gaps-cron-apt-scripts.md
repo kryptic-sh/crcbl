@@ -32,3 +32,5 @@ None reproduced or fixed.
   links.
 - Doc links across a feature seam are checked for a few crates only (CI's doc
   runs use all features plus some defaults).
+- A Pages run that cannot deploy, because one shard failed, says so nowhere in
+  its summary.

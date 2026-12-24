@@ -1024,7 +1024,8 @@ mod tests {
     /// measurement** rather than demanded, because a window nobody is looking
     /// at is a state the compositor is entitled to treat differently, and the
     /// seam calls [`SurfaceError::Timeout`] expected traffic. Any *other* error
-    /// from that wait is a failure. `docs/backlog.md` records what that leaves
+    /// from that wait is a failure.
+    /// `docs/backlog/gpu-d3d12-backend-gaps.md` records what that leaves
     /// unmeasured.
     #[test]
     #[ignore = "needs a real D3D12 device; run tests/run-dx12-e2e.sh"]

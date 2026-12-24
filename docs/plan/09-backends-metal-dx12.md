@@ -19,9 +19,11 @@
 > shipping platform each — Linux and Windows through Vulkan, the browser through
 > WebGPU.
 >
-> **What this parks, all of it recorded in `docs/backlog.md` and resumable:** a
-> depth-only mesh pipeline removing the WARP device, narrowed by seven probes to
-> the mesh-plus-zero-render-targets shape with two repros in the tree; the D3D12
+> **What this parks, all of it recorded in the
+> [backends notes](../notes/backends.md) and the
+> [backlog](../backlog/README.md), and resumable:** a depth-only mesh pipeline
+> removing the WARP device, narrowed by seven probes to the
+> mesh-plus-zero-render-targets shape with two repros in the tree; the D3D12
 > register-assignment collision, which is a real defect in the renderer's mesh
 > pipeline and independent of the removal; and the four Metal capability rows
 > that are written but have never executed.

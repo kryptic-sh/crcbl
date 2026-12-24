@@ -9,9 +9,9 @@ barrier is. Main runs 36075292522 (2026-09-24) and 39344409841 (2026-10-19), on
 41741089860 (2026-11-03), on Ubuntu 26.04 with layer 1.4.341, printed
 `cross-submission=no`, as did every green main run from 2026-12-13 to 2026-12-23
 and the Windows leg in run 51259064782. The Linux jobs run `ubuntu-latest`,
-which moved. The older layer caught bugs of that class (the culling-stats ring,
-the read-only depth attachment); nothing fails on `no`, so the change went
-unnoticed.
+which moved. A local run with SDK 1.4.357's layer printed the same. The older
+layer caught bugs of that class (the culling-stats ring, the read-only depth
+attachment); nothing fails on `no`, so the change went unnoticed.
 
 Options:
 

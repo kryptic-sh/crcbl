@@ -432,8 +432,8 @@ impl ImageDesc<'_> {
     /// a *bitmask* and becomes a nonsense request rather than an error, and a
     /// mip count past the chain the extent can hold is undefined on some and
     /// clamped on others. So the seam states them, once, and a backend calls
-    /// this rather than keeping its own copy — three of them still do, and
-    /// `docs/backlog.md` carries that consolidation.
+    /// this rather than keeping its own copy — some still do, and
+    /// `docs/backlog/gpu-seam-coverage-gaps.md` carries that consolidation.
     ///
     /// The wording is `crcbl-hal`'s null backend's, which had the fullest set
     /// and is the reference every other backend is compared against; moving it

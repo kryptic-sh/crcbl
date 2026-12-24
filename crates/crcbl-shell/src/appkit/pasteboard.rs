@@ -101,7 +101,7 @@
 //! * `com.apple.pasteboard.promised-file-url`, a *promised* file — the source
 //!   has not written it yet and the receiver has to name a destination
 //!   directory for it. That is a file the seam has no way to ask for a
-//!   destination for; `docs/backlog.md` carries it.
+//!   destination for; `docs/backlog/shell-appkit-unverified.md` carries it.
 
 use std::path::PathBuf;
 

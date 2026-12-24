@@ -2231,8 +2231,10 @@ CLI clients without defining them). MVP rules:
   Closing it is **seam work** — a Windows-aware `file:` encoder and matching
   decoder, or delivering `CF_HDROP` through a different route, plus a seam
   question for promised files ("where should a promised drop land?"). Owed
-  before the asset browser wants OS drops; `docs/backlog.md` has the detail per
-  backend.
+  before the asset browser wants OS drops;
+  [drag feedback](../backlog/shell-drag-feedback.md) and
+  [AppKit's unverified paths](../backlog/shell-appkit-unverified.md) have the
+  detail.
 - **The editor is a native target.** Stage 10 listed editor-in-browser as a
   stretch that "should mostly work by construction"; the asset browser, OS
   drag-drop import, `crcbl import` and hot reload's polled file watch are all

@@ -6,8 +6,8 @@
   names, evdev keycodes and numeric constants are unchecked. A VM job would
   cover it.
 - **macOS window half:** `appkit_session` covers the seam, not what a sample
-  does with it: the F11 pass (its input injection is skipped there), drag and
-  drop and the pasteboard prompt. That target takes the desktop while it runs.
+  does with it: F11, drag and drop and the pasteboard prompt. That target takes
+  the desktop while it runs.
 - AltGr in the web shell is unverified on a real keyboard.
 - Monitor hot-plug and panel focus on Win32 and AppKit have no test.
 - No test types an AppKit dead key (`appkit_session` marks the accent itself).
@@ -33,3 +33,17 @@
 - A pen does not take the browser's lock, by decision; on a hybrid device, a
   touch while a mouse holds the lock reports a zeroed position (not reproduced;
   releasing the lock on a contact is the candidate fix).
+- No Windows or macOS CI run opens a sample in a window: F11 is pressed at the
+  Linux sandbox only, and `tools/run-samples-windowed.ps1` runs by hand
+  ([why](../notes/ci.md)).
+- The hand-declared Win32 structure layouts are witnessed on x64 only, the one
+  Windows target CI builds.
+- Win32 raw absolute input from a real absolute device (a tablet, remote
+  desktop) and in the `MOUSE_VIRTUAL_DESKTOP` space has never run, nor a real
+  Forward button (not checked since 2026-10-23).
+- Nobody has pasted files the engine copied into an Explorer window (not checked
+  since 2026-10-23).
+- A window manager that shrinks a client or ignores its size is not exercised,
+  and where one moves an X11 window whose head is unplugged is unasserted.
+- No test reads a fullscreen frame's pixels: every mode check is a log line or
+  the compositor's tree.

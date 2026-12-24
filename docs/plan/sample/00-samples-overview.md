@@ -165,8 +165,9 @@ rule recorded from topic 23 in the
 **Browser multiplayer is deferred, not refused.** One route survives the
 no-infrastructure constraint — WebRTC data channels with manually exchanged
 connection codes, no signalling server, browser to browser only — and it is
-recorded in `docs/backlog.md` with its costs so the decision can be reopened
-without re-deriving it. It is not in the plan today.
+recorded in [the simulation notes](../../notes/simulation.md) with its costs so
+the decision can be reopened without re-deriving it. It is not in the plan
+today.
 
 ## Rules for all samples
 

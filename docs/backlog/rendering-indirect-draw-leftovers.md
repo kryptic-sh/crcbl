@@ -19,3 +19,8 @@ dispatch per pass_).
 - The price test's `record` includes the GPU wait (`query_results`), and
   `draw-args` and `draw-starts` are not among its `PRICED` passes.
 - Without mesh shaders, radv and lavapipe are unmeasured.
+- radv once appeared to draw on a `vkCmdDrawIndexedIndirect` whose draw count
+  was zero (2026-08-10); not investigated, and not checked since. The draw paths
+  skip an empty bucket by its instance count, not by the draw count.
+- Nothing compares the cull pass's own output across backends; each backend's
+  `draw_gen_e2e` reads its own.

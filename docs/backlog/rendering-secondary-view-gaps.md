@@ -20,3 +20,10 @@
 - `add_skinned_passes_with_overlay` has null-backend graph coverage only: no
   real device has drawn an overlay with depth occlusion (EW's scope compositor
   was to, and does not call it yet).
+- **Lantern's security monitor is still a second `ForwardRenderer`**
+  (`apps/lantern/src/gpu.rs`): porting it to `create_view` would drop a second
+  residency of the scene.
+- `OffscreenSetup` holds one view per run, so no screenshot path draws a
+  secondary view.
+- Lantern's two renderers import their pages under one label
+  (`BASE_COLOR_PAGE_LABEL`), so a graph dump cannot tell them apart.

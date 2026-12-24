@@ -6,8 +6,8 @@
 //! sharing itself — handles, cross-device fences and the copy — on the
 //! software adapter every Windows machine has. No Vulkan driver a CI runner can
 //! install lists the Win32 interop extensions with Vulkan 1.3, so this is the
-//! half of the path CI can drive; `docs/backlog.md` (_Vulkan on a transparent
-//! Win32 window_) records what is left.
+//! half of the path CI can drive;
+//! `docs/backlog/gpu-vulkan-composed-window-test.md` records what is left.
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};

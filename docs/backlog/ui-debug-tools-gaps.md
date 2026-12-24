@@ -30,3 +30,9 @@ sandbox (`apps/sandbox/src/scene.rs`). Nothing here is requested.
 - The graph was never seen on screen, every figure was checked over loopback or
   scripted links, towers' waiting-on-a-join branch is untested, and nobody has
   read `towers --serve`'s per-player lines in a terminal.
+
+## Appearance
+
+No record says anyone has checked the panel's picture (not checked since
+2026-08-20): every golden turns it off, since frame times differ by machine. A
+flag that pins the figures, or a golden that masks them, would allow one.

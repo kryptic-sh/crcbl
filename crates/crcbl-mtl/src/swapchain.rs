@@ -1,10 +1,10 @@
 //! Surfaces, swapchains, and the acquire/present pair — the slice that makes
 //! macOS able to put a pixel on a screen.
 //!
-//! `docs/backlog.md`'s 2026-08-05 decision makes Metal the *only* Apple GPU
-//! path, so until this module existed macOS had no presentation at all. There
-//! are two targets here and they are genuinely different mechanisms, not one
-//! with a flag:
+//! The 2026-08-05 decision (`docs/notes/backends.md`) makes Metal the *only*
+//! Apple GPU path, so until this module existed macOS had no presentation at
+//! all. There are two targets here and they are genuinely different mechanisms,
+//! not one with a flag:
 //!
 //! * [`SurfaceTarget::AppKit`] — a `CAMetalLayer` the shell owns. Its "images"
 //!   are `CAMetalDrawable`s borrowed from Core Animation one at a time and
@@ -61,11 +61,10 @@
 //!
 //! # WSI acquire needs no semaphore here, which is how MTL3's open problem ends
 //!
-//! MTL3 emulates a binary semaphore with an `MTLEvent` plus a counter, under the
-//! rule that it must be signalled by an **earlier submission** than the one
-//! waiting on it — and `docs/backlog.md` recorded that WSI acquire breaks the
-//! rule, because in Vulkan the presentation engine signals it and no submission
-//! does.
+//! MTL3 emulates a binary semaphore with an `MTLEvent` plus a counter, under
+//! the rule that it must be signalled by an **earlier submission** than the one
+//! waiting on it — and MTL3 recorded that WSI acquire breaks the rule, because
+//! in Vulkan the presentation engine signals it and no submission does.
 //!
 //! **Metal has no such signal to reconcile.** `nextDrawable` blocks the *CPU*
 //! until a drawable is free and hands back a texture that is ready to be
@@ -1516,8 +1515,9 @@ mod tests {
     /// golden-image e2e.
     ///
     /// **This is the half of the capability an automated run can execute**: no
-    /// window server and no shader. The `addPresentedHandler:` path itself is
-    /// covered by nothing, anywhere — `docs/backlog.md` records it as a gap.
+    /// window server and no shader. The `addPresentedHandler:` path itself
+    /// needs a drawable, and only
+    /// `a_layer_swapchain_acquires_a_drawable_and_presents_it` reaches it.
     ///
     /// Red when the flag stops being reported (first assertion). Red when the
     /// ring is given a ledger that a present records into, or when the

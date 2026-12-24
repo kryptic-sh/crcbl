@@ -1139,7 +1139,7 @@ jobs:
             # is **skipped** while Linux's is `success`. So the cache is never
             # written, the next run is cold again, and it times out again. The
             # same thing happened nine times in a row before it through
-            # `cancel-in-progress` — see `docs/backlog.md`.
+            # `cancel-in-progress` — see `docs/notes/ci.md`.
             #
             # Linux and macOS finish the identical step in 43s and 31s off a
             # warm cache. Once one Windows run completes and saves, this leg

@@ -128,12 +128,12 @@ const PROBED_SHADER_MODELS: [D3D_SHADER_MODEL; 11] = [
 
 /// The raw D3D12 answers every derived capability on this adapter comes from.
 ///
-/// Kept beside the [`AdapterInfo`] rather than discarded, for one reason:
-/// `docs/backlog.md`'s "Does WARP clear Tier A?" is answered by these numbers
-/// and not by the flags derived from them, so the tests have to be able to
-/// **print what the adapter said** and to check the derivation against its
-/// inputs. A test that only compared derived flags with each other could not
-/// tell a right rule from a wrong one.
+/// Kept beside the [`AdapterInfo`] rather than discarded, for one reason: the
+/// "does WARP clear Tier A?" question (`docs/notes/backends.md`) is answered by
+/// these numbers and not by the flags derived from them, so the tests have to
+/// be able to **print what the adapter said** and to check the derivation
+/// against its inputs. A test that only compared derived flags with each other
+/// could not tell a right rule from a wrong one.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct RawCaps {
     /// `D3D12_FEATURE_DATA_D3D12_OPTIONS::ResourceBindingTier`.
@@ -200,7 +200,7 @@ impl RawCaps {
     /// tier 2 hardware, which is exactly the combination that would compile and
     /// then fail to bind.
     ///
-    /// This is the answer `docs/backlog.md` asked for about WARP, and the whole
+    /// This is the answer the DX12 phase asked for about WARP, and the whole
     /// reason [`RawCaps`] is kept.
     pub(crate) fn dynamic_resources(self) -> bool {
         self.binding_tier.0 >= D3D12_RESOURCE_BINDING_TIER_3.0
@@ -513,7 +513,7 @@ fn device_type_of(software: bool, integrated: Option<bool>) -> DeviceType {
 ///   is `ResourceBindingTier` 3 **and** `HighestShaderModel` 6.6 or better, both
 ///   from real `CheckFeatureSupport` calls. This is the flag
 ///   `docs/plan/09-backends-metal-dx12.md`'s mapping table calls a near-direct
-///   fit and the one `docs/backlog.md` wants measured on WARP.
+///   fit and the one that had to be measured on WARP.
 ///
 ///   `crcbl-mtl` reported this flag from `argumentBuffersSupport` in its first
 ///   slice and had to *withdraw* it when its bind groups turned out to bind
@@ -1088,7 +1088,7 @@ mod tests {
     ///
     /// [`shader_model_name`] is what puts `"6.6"` in the line this slice exists
     /// to publish, so a decoding bug would misreport the exact number
-    /// `docs/backlog.md` is waiting for. Checked against the bindings' own
+    /// `docs/notes/backends.md` records. Checked against the bindings' own
     /// constants rather than against the prose on the function, and against the
     /// two ends of the range as well as the middle — a decoder that dropped the
     /// shift would pass on `6.6` alone, since both nibbles are the same digit.

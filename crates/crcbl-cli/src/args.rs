@@ -969,9 +969,9 @@ const DEFAULT_BENCH_ITEMS: usize = 10_000;
 
 /// Items per chunk when `--chunk` is not given.
 ///
-/// horde's `STEER_CHUNK`, which `docs/backlog.md` records as chosen by argument
-/// rather than measurement — so it is the default a sweep starts from, not a
-/// value this file is claiming is right.
+/// horde's `STEER_CHUNK`, which `docs/backlog/jobs-unbuilt-topology.md` records
+/// as chosen by argument rather than measurement — so it is the default a sweep
+/// starts from, not a value this file is claiming is right.
 const DEFAULT_BENCH_CHUNK: usize = 64;
 
 /// Timed calls when `--iterations` is not given.
@@ -998,9 +998,9 @@ pub const DEFAULT_BENCH_BODIES: usize = 2_000;
 ///
 /// Chosen so the default invocation reports a handful of neighbours per query —
 /// the sparse end of what `apps/horde` sees, and the density its steering pass
-/// was written against. `docs/backlog.md` is explicit that a body count without
-/// a density is not a number anybody can use, so this has a default only so that
-/// `--bodies` alone means something; a run that cares sets both.
+/// was written against. A body count without a density is not a number anybody
+/// can use, so this has a default only so that `--bodies` alone means
+/// something; a run that cares sets both.
 pub const DEFAULT_BENCH_EXTENT: usize = 48;
 
 /// Drift-and-refit steps the `phys` scenario runs before its query phase when
@@ -3390,10 +3390,10 @@ mod tests {
     }
 
     /// The `phys` defaults, stated as a test for
-    /// `bench_defaults_to_the_pass_it_stands_in_for`'s reason — and because
-    /// `docs/backlog.md` is explicit that a body count without a density is not
-    /// a number anybody can use, so the density the default run reports at has
-    /// to be written down somewhere that fails when it moves.
+    /// `bench_defaults_to_the_pass_it_stands_in_for`'s reason — and because a
+    /// body count without a density is not a number anybody can use, so the
+    /// density the default run reports at has to be written down somewhere that
+    /// fails when it moves.
     #[test]
     fn bench_phys_defaults_to_a_crowd_at_a_stated_density() {
         let Command::Bench(args) = command(&["bench", "--scenario", "phys"]) else {

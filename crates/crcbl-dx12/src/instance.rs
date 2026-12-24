@@ -157,7 +157,7 @@ impl AdapterRecord {
     }
     /// One line carrying everything this slice was written to measure.
     ///
-    /// `docs/backlog.md`'s "Does WARP clear the GPU-driven set?" is answered by
+    /// The "does WARP clear the GPU-driven set?" question is answered by
     /// `sm66-dynamic-resources`, **not** by the selected paths: those sit at the
     /// floor on every adapter in this slice because four of the bundle's flags
     /// wait on calls this crate does not make yet, so they say how much of the
@@ -676,8 +676,8 @@ fn candidates(factory: &IDXGIFactory4) -> Vec<(IDXGIAdapter1, DXGI_ADAPTER_DESC1
             }
         }
         // Loud, because this is the interesting failure: WARP ships in Windows,
-        // so its absence is the answer to `docs/backlog.md`'s question rather
-        // than a detail.
+        // so its absence is an answer about WARP (`docs/notes/backends.md`)
+        // rather than a detail.
         Err(error) => {
             crcbl_core::log::warn!("crcbl-dx12: this Windows reports no WARP adapter: {error}")
         }

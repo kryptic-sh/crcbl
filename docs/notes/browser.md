@@ -528,12 +528,13 @@ decision, not the implicitness.
 
 ## The browser leak check watches occupancy, not just totals (2026-08-24)
 
-Record; the decision it still needs is in docs/backlog.md under the same
-heading. Check I in `web/tools/browser-e2e.mjs` ("a steady-state frame gives
-back everything it takes") took one `liveObjects()` sample, waited 60 frames,
-took another, and failed on any kind that had risen. It failed twice on CI and
-neither was a leak: lantern `readbacks 2 -> 5` (commit `fa7fc11`) and quarry
-`readbacks 1 -> 2` (commit `68e278c`), neither reproducible on this machine.
+Record; the decision it still needs is in
+[the leak check's ring bounds](../backlog/web-leak-check-ring-bounds.md). Check
+I in `web/tools/browser-e2e.mjs` ("a steady-state frame gives back everything it
+takes") took one `liveObjects()` sample, waited 60 frames, took another, and
+failed on any kind that had risen. It failed twice on CI and neither was a leak:
+lantern `readbacks 2 -> 5` (commit `fa7fc11`) and quarry `readbacks 1 -> 2`
+(commit `68e278c`), neither reproducible on this machine.
 
 **`readbacks` is not a monotone tally — it is the occupancy of a fixed-size
 ring.** `CullStatsRing` (`crates/crcbl-render/src/cull_stats.rs`) holds
@@ -588,9 +589,8 @@ storage, `web/run-browser-e2e.sh`, `web/run-cross-backend-e2e.sh` and the demos
 under `web/demos`. What it left open is in
 [horde's scale](../backlog/horde-scale-gaps.md) and in `docs/backlog.md`: the
 browser budget in [quarry's exit criteria](../backlog/quarry-exit-criteria.md),
-Firefox and WebKit in the P5B threads bullet under _P5B — the job system, and
-the two decisions in front of it_, the fetch wrapper under _`crcbl-assets` after
-stage 6 task 2_, and the editor in
+Firefox and WebKit in [threaded builds](../backlog/web-threaded-site-gaps.md),
+the fetch wrapper under _`crcbl-assets` after stage 6 task 2_, and the editor in
 [the editor in a browser](../backlog/editor-in-browser.md). It specified stage
 10: games in the browser on WebGPU and `wasm32`, a track of its own that taxes
 every earlier stage with design constraints.
@@ -855,8 +855,9 @@ stream's contract, read from the other side_.
 
 ## What the deleted WebGPU plan left behind (2026-08-22)
 
-Record; what the deletion left open is in docs/backlog.md under the same
-heading.
+Record; what the deletion left open is in
+[unread render behaviour](../backlog/web-unread-render-checks.md) and
+[WebGPU seam gaps](../backlog/web-webgpu-seam-gaps.md).
 
 - **The ordering that makes `crcbl-webgpu`'s `suboptimal: false` true is guarded
   nowhere.** Settled 2026-08-22: the hard-coded `false` is correct, and correct
@@ -1216,3 +1217,9 @@ game asking for high performance would pick the device that fails here.
   `web/engine/shell.js`): it reports absolute positions and has no acceleration
   to bypass. A stylus that turns a camera is a feature with its own design. A
   finger does not either: a locked page reports its position as zero.
+
+## Declined: Subresource Integrity on the site
+
+It guards a resource someone else serves. The stylesheet and the demo shims are
+same-origin files built in the same step as the page that names them, and a
+pinned hash would be regenerated on every edit. Nothing checks for it.

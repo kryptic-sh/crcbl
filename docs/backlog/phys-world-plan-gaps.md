@@ -36,3 +36,7 @@ deleted 05-physics plan left behind_).
   ride moving geometry; more than two planes stop it dead. It was not profiled,
   run at scale or checked across targets. `PhysicsSystem` has no entity-level
   capsule sweep.
+- **No per-entity force provider:** a provider acts on every body, so a game
+  calls each force's `world_force` by hand every tick. The trigger recorded for
+  changing that, a fourth force with a `world_force`, has fired (`ThrustForce`,
+  `DampingForce`, `DragForce`, `AtmosphericDrag`).

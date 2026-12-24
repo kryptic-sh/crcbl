@@ -402,7 +402,7 @@ fn gpu_address_is_available() -> bool {
 ///   the same mistaken reasoning, but it is left alone deliberately: nothing on
 ///   this backend exercises `BufferUsage::DEVICE_ADDRESS`, so widening it would
 ///   turn on an unproven path rather than fix a measured defect. See
-///   `docs/backlog.md`.
+///   `docs/notes/backends.md`.
 ///
 /// * [`Features::DRAW_INDIRECT_COUNT`] — **the entry that moved.** The count
 ///   comes from GPU memory and Metal has no draw that reads one, which is why
