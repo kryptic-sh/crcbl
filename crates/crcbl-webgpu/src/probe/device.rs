@@ -24,7 +24,7 @@ pub const DEVICE_FAILED: u32 = 3;
 /// distinct from [`DEVICE_FAILED`] for its reason: a refusal is a browser, and
 /// this is the format's two hand-written sides having drifted.
 pub const DEVICE_UNDECODABLE: u32 = 4;
-/// The descriptor [`shim::__crcbl_web_gpu_probe_device`](crate::probe::shim::__crcbl_web_gpu_probe_device) asks with.
+/// The descriptor [`shim::__crcbl_web_gpu_probe_device`] asks with.
 ///
 /// Requires only [`Features::COMPUTE`], which core WebGPU grants with no
 /// `GPUFeatureName` behind it, and asks for the optional features whose
@@ -189,7 +189,7 @@ pub(super) mod shim {
     pub extern "C" fn __crcbl_web_gpu_probe_device_max_image_2d() -> u32 {
         opened_u32(|caps| caps.limits.max_image_2d)
     }
-    /// The opened device's scalar at `index` in [`granted_limits`](crate::probe::limits::granted_limits)' table, or
+    /// The opened device's scalar at `index` in [`granted_limits`]' table, or
     /// `0`.
     ///
     /// [`granted_limit`](crate::probe::adapter::shim::granted_limit) for the device, and the same `0`: out of range as much

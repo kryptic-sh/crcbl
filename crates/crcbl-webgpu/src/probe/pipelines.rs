@@ -12,7 +12,7 @@ use crcbl_hal::{
 use super::resources::{PROBE_BIND_GROUP_LAYOUT, PROBE_BIND_GROUP_LAYOUT_DESC};
 use super::{Probe, probe_handle};
 
-/// The shader module [`shim::__crcbl_web_gpu_probe_shader_module`](crate::probe::shim::__crcbl_web_gpu_probe_shader_module) creates, every
+/// The shader module [`shim::__crcbl_web_gpu_probe_shader_module`] creates, every
 /// time.
 ///
 /// The same bits a seventh time, on [`PROBE_BIND_GROUP`](crate::probe::PROBE_BIND_GROUP)'s terms: a handle
@@ -30,7 +30,7 @@ pub const PROBE_SHADER_MODULE: ShaderModuleHandle = probe_handle(1 << 32);
 /// says nothing about whether a compiler ran).
 pub const PROBE_SHADER_MODULE_WGSL: &str =
     "@vertex fn main() -> @builtin(position) vec4<f32> { return vec4<f32>(0.0, 0.0, 0.0, 1.0); }";
-/// The descriptor [`shim::__crcbl_web_gpu_probe_shader_module`](crate::probe::shim::__crcbl_web_gpu_probe_shader_module) asks with.
+/// The descriptor [`shim::__crcbl_web_gpu_probe_shader_module`] asks with.
 ///
 /// A `const` rather than a function for [`PROBE_IMAGE_VIEW_DESC`](crate::probe::PROBE_IMAGE_VIEW_DESC)'s reason: there
 /// is nothing for a caller to pass. **Only [`wgsl`](ShaderModuleDesc::wgsl) is
@@ -48,7 +48,7 @@ pub const PROBE_SHADER_MODULE_DESC: ShaderModuleDesc<'static> = ShaderModuleDesc
     msl: None,
     dxil: &[],
 };
-/// The pipeline layout [`shim::__crcbl_web_gpu_probe_pipeline_layout`](crate::probe::shim::__crcbl_web_gpu_probe_pipeline_layout) creates,
+/// The pipeline layout [`shim::__crcbl_web_gpu_probe_pipeline_layout`] creates,
 /// every time.
 ///
 /// The same bits an eighth time, on [`PROBE_SHADER_MODULE`]'s terms: a handle
@@ -70,12 +70,12 @@ pub const PROBE_PIPELINE_LAYOUT: PipelineLayoutHandle = probe_handle(1 << 32);
 /// `createPipelineLayout` accepting a set it can resolve.
 pub const PROBE_PIPELINE_LAYOUT_BIND_GROUP_LAYOUTS: [BindGroupLayoutHandle; 1] =
     [PROBE_BIND_GROUP_LAYOUT];
-/// The descriptor [`shim::__crcbl_web_gpu_probe_pipeline_layout`](crate::probe::shim::__crcbl_web_gpu_probe_pipeline_layout) asks with.
+/// The descriptor [`shim::__crcbl_web_gpu_probe_pipeline_layout`] asks with.
 ///
 /// A `const` rather than a function for [`PROBE_IMAGE_VIEW_DESC`](crate::probe::PROBE_IMAGE_VIEW_DESC)'s reason: there
 /// is nothing for a caller to pass. **A `GPUPipelineLayout` reports its `label`
 /// and nothing else** — not its bind-group layouts, not its push-constant ranges
-/// (it has none) — so this is [`PROBE_BIND_GROUP_LAYOUT_DESC`](crate::probe::PROBE_BIND_GROUP_LAYOUT_DESC)'s situation
+/// (it has none) — so this is [`PROBE_BIND_GROUP_LAYOUT_DESC`]'s situation
 /// exactly, and what a browser can be asked is the same two things: that the
 /// object is an instance of this browser's own `GPUPipelineLayout`, and that the
 /// device reported nothing about the descriptor afterwards.
@@ -90,7 +90,7 @@ pub const PROBE_PIPELINE_LAYOUT_DESC: PipelineLayoutDesc<'static> = PipelineLayo
     bind_group_layouts: &PROBE_PIPELINE_LAYOUT_BIND_GROUP_LAYOUTS,
     push_constants: None,
 };
-/// The compute pipeline [`shim::__crcbl_web_gpu_probe_compute_pipeline`](crate::probe::shim::__crcbl_web_gpu_probe_compute_pipeline) creates,
+/// The compute pipeline [`shim::__crcbl_web_gpu_probe_compute_pipeline`] creates,
 /// every time.
 ///
 /// The same bits a ninth time, on [`PROBE_PIPELINE_LAYOUT`]'s terms: a handle
@@ -141,7 +141,7 @@ pub const PROBE_COMPUTE_PIPELINE_LAYOUT_DESC: PipelineLayoutDesc<'static> = Pipe
     bind_group_layouts: &[],
     push_constants: None,
 };
-/// The descriptor [`shim::__crcbl_web_gpu_probe_compute_pipeline`](crate::probe::shim::__crcbl_web_gpu_probe_compute_pipeline) asks with.
+/// The descriptor [`shim::__crcbl_web_gpu_probe_compute_pipeline`] asks with.
 ///
 /// A `const` rather than a function for [`PROBE_IMAGE_VIEW_DESC`](crate::probe::PROBE_IMAGE_VIEW_DESC)'s reason: there
 /// is nothing for a caller to pass. **A `GPUComputePipeline` reports its `label`,
@@ -170,7 +170,7 @@ pub const PROBE_COMPUTE_PIPELINE_DESC: ComputePipelineDesc<'static> = ComputePip
     },
     workgroup_size: [1, 1, 1],
 };
-/// The graphics pipeline [`shim::__crcbl_web_gpu_probe_graphics_pipeline`](crate::probe::shim::__crcbl_web_gpu_probe_graphics_pipeline)
+/// The graphics pipeline [`shim::__crcbl_web_gpu_probe_graphics_pipeline`]
 /// creates, every time.
 ///
 /// The same bits a tenth time, on [`PROBE_COMPUTE_PIPELINE`]'s terms: a handle
@@ -240,7 +240,7 @@ pub const PROBE_GRAPHICS_COLOR_TARGETS: [ColorTargetState; 1] = [ColorTargetStat
     blend: Some(BlendState::alpha()),
     write_mask: ColorWrites::ALL,
 }];
-/// The descriptor [`shim::__crcbl_web_gpu_probe_graphics_pipeline`](crate::probe::shim::__crcbl_web_gpu_probe_graphics_pipeline) asks with.
+/// The descriptor [`shim::__crcbl_web_gpu_probe_graphics_pipeline`] asks with.
 ///
 /// A `const` rather than a function for [`PROBE_IMAGE_VIEW_DESC`](crate::probe::PROBE_IMAGE_VIEW_DESC)'s reason: there
 /// is nothing for a caller to pass. **A `GPURenderPipeline` reports its `label`,

@@ -12,7 +12,7 @@ use crcbl_hal::{
 
 use super::{Probe, probe_handle};
 
-/// The surface [`shim::__crcbl_web_gpu_probe_surface`](crate::probe::shim::__crcbl_web_gpu_probe_surface) creates, every time.
+/// The surface [`shim::__crcbl_web_gpu_probe_surface`] creates, every time.
 ///
 /// One fixed handle rather than one drawn from a pool, because the probe has no
 /// pool to draw from: it is an observation point, and identity on this stream is
@@ -25,7 +25,7 @@ use super::{Probe, probe_handle};
 /// Asking twice therefore names this same surface twice, and the replayer's
 /// table takes the second context in the first's place rather than growing.
 pub const PROBE_SURFACE: SurfaceHandle = probe_handle(1 << 32);
-/// The buffer [`shim::__crcbl_web_gpu_probe_buffer`](crate::probe::shim::__crcbl_web_gpu_probe_buffer) creates, every time.
+/// The buffer [`shim::__crcbl_web_gpu_probe_buffer`] creates, every time.
 ///
 /// [`PROBE_SURFACE`]'s twin, on its terms and for its reasons — one fixed
 /// handle, index `0` and generation `1`, because identity on this stream is
@@ -35,7 +35,7 @@ pub const PROBE_SURFACE: SurfaceHandle = probe_handle(1 << 32);
 /// id indexes, and a page that files both under the same key would be a replayer
 /// with one table where the crate docs require two.
 pub const PROBE_BUFFER: BufferHandle = probe_handle(1 << 32);
-/// The descriptor [`shim::__crcbl_web_gpu_probe_buffer`](crate::probe::shim::__crcbl_web_gpu_probe_buffer) asks with.
+/// The descriptor [`shim::__crcbl_web_gpu_probe_buffer`] asks with.
 ///
 /// **Every field is one a browser can be held to**, which is what an
 /// observation point is for. `size` is the caller's, so a page passes a number
@@ -58,7 +58,7 @@ pub const fn probe_buffer_desc(size: u64) -> BufferDesc<'static> {
         memory: MemoryLocation::DeviceLocal,
     }
 }
-/// The image [`shim::__crcbl_web_gpu_probe_image`](crate::probe::shim::__crcbl_web_gpu_probe_image) creates, every time.
+/// The image [`shim::__crcbl_web_gpu_probe_image`] creates, every time.
 ///
 /// [`PROBE_BUFFER`]'s twin on its terms, and its bits are that buffer's and that
 /// surface's — deliberately, for the reason stated there: a handle carries no
@@ -66,14 +66,14 @@ pub const fn probe_buffer_desc(size: u64) -> BufferDesc<'static> {
 /// three kinds under one key would be a replayer with one table where the crate
 /// docs require three.
 pub const PROBE_IMAGE: ImageHandle = probe_handle(1 << 32);
-/// The view [`shim::__crcbl_web_gpu_probe_image_view`](crate::probe::shim::__crcbl_web_gpu_probe_image_view) creates, every time.
+/// The view [`shim::__crcbl_web_gpu_probe_image_view`] creates, every time.
 ///
 /// The same bits again, and here the sharing is the *point* rather than an
 /// economy: a view and the image it views are separate objects in separate
 /// tables, and these two carry identical eight bytes, so a replayer that filed
 /// them together would overwrite the image with its own view.
 pub const PROBE_IMAGE_VIEW: ImageViewHandle = probe_handle(1 << 32);
-/// The descriptor [`shim::__crcbl_web_gpu_probe_image`](crate::probe::shim::__crcbl_web_gpu_probe_image) asks with.
+/// The descriptor [`shim::__crcbl_web_gpu_probe_image`] asks with.
 ///
 /// **Every field is one a browser can be held to**, which is
 /// [`probe_buffer_desc`]'s standard and is easier to meet here: a `GPUTexture`
@@ -105,7 +105,7 @@ pub const fn probe_image_desc(width: u32, height: u32, mip_levels: u32) -> Image
         usage: ImageUsage::SAMPLED.union(ImageUsage::TRANSFER_DST),
     }
 }
-/// The descriptor [`shim::__crcbl_web_gpu_probe_image_view`](crate::probe::shim::__crcbl_web_gpu_probe_image_view) asks with.
+/// The descriptor [`shim::__crcbl_web_gpu_probe_image_view`] asks with.
 ///
 /// A `const` rather than a function because it takes nothing: the image is
 /// [`PROBE_IMAGE`] and every other field is fixed, and the one field worth
@@ -130,13 +130,13 @@ pub const PROBE_IMAGE_VIEW_DESC: ImageViewDesc<'static> = ImageViewDesc {
     format: Format::Rgba8Unorm,
     range: ImageSubresourceRange::all(Format::Rgba8Unorm),
 };
-/// The sampler [`shim::__crcbl_web_gpu_probe_sampler`](crate::probe::shim::__crcbl_web_gpu_probe_sampler) creates, every time.
+/// The sampler [`shim::__crcbl_web_gpu_probe_sampler`] creates, every time.
 ///
 /// The same bits a fourth time, on [`PROBE_IMAGE_VIEW`]'s terms: a handle
 /// carries no kind, so a page filing four kinds under one key would be a
 /// replayer with one table where the crate docs require four.
 pub const PROBE_SAMPLER: SamplerHandle = probe_handle(1 << 32);
-/// The descriptor [`shim::__crcbl_web_gpu_probe_sampler`](crate::probe::shim::__crcbl_web_gpu_probe_sampler) asks with.
+/// The descriptor [`shim::__crcbl_web_gpu_probe_sampler`] asks with.
 ///
 /// A `const` rather than a function because there is nothing for a caller to
 /// pass: **a `GPUSampler` reports its `label` and nothing else**, so unlike
@@ -187,7 +187,7 @@ pub const PROBE_SAMPLER_DESC: SamplerDesc<'static> = SamplerDesc {
     anisotropy: 1.0,
     compare: Some(CompareOp::Greater),
 };
-/// The layout [`shim::__crcbl_web_gpu_probe_bind_group_layout`](crate::probe::shim::__crcbl_web_gpu_probe_bind_group_layout) creates, every
+/// The layout [`shim::__crcbl_web_gpu_probe_bind_group_layout`] creates, every
 /// time.
 ///
 /// The same bits a fifth time, on [`PROBE_SAMPLER`]'s terms: a handle carries no
@@ -270,7 +270,7 @@ pub const PROBE_BIND_GROUP_LAYOUT_ENTRIES: [BindGroupLayoutEntry; 4] = [
         flags: BindingFlags::empty(),
     },
 ];
-/// The descriptor [`shim::__crcbl_web_gpu_probe_bind_group_layout`](crate::probe::shim::__crcbl_web_gpu_probe_bind_group_layout) asks with.
+/// The descriptor [`shim::__crcbl_web_gpu_probe_bind_group_layout`] asks with.
 ///
 /// A `const` rather than a function for [`PROBE_IMAGE_VIEW_DESC`]'s reason:
 /// there is nothing for a caller to pass. **A `GPUBindGroupLayout` reports its
@@ -286,7 +286,7 @@ pub const PROBE_BIND_GROUP_LAYOUT_DESC: BindGroupLayoutDesc<'static> = BindGroup
     label: Some("crcbl-webgpu probe layout"),
     entries: &PROBE_BIND_GROUP_LAYOUT_ENTRIES,
 };
-/// The bind group [`shim::__crcbl_web_gpu_probe_bind_group`](crate::probe::shim::__crcbl_web_gpu_probe_bind_group) creates, every time.
+/// The bind group [`shim::__crcbl_web_gpu_probe_bind_group`] creates, every time.
 ///
 /// The same bits a sixth time, on [`PROBE_BIND_GROUP_LAYOUT`]'s terms: a handle
 /// carries no kind, so a page filing six kinds under one key would be a replayer
@@ -345,7 +345,7 @@ pub const PROBE_GROUP_LAYOUT_ENTRIES: [BindGroupLayoutEntry; 3] = [
 /// Built at [`PROBE_BIND_GROUP_LAYOUT`] in the same frame as the group, just
 /// before it — a bind group names a live layout, so the layout has to exist first,
 /// which is why this probe records several commands where every other records
-/// one. See [`shim::__crcbl_web_gpu_probe_bind_group`](crate::probe::shim::__crcbl_web_gpu_probe_bind_group).
+/// one. See [`shim::__crcbl_web_gpu_probe_bind_group`].
 pub const PROBE_GROUP_LAYOUT_DESC: BindGroupLayoutDesc<'static> = BindGroupLayoutDesc {
     label: Some("crcbl-webgpu probe group layout"),
     entries: &PROBE_GROUP_LAYOUT_ENTRIES,
@@ -380,7 +380,7 @@ pub const PROBE_BIND_GROUP_ENTRIES: [BindGroupEntry; 3] = [
         resource: BindingResource::Sampler(PROBE_SAMPLER),
     },
 ];
-/// The descriptor [`shim::__crcbl_web_gpu_probe_bind_group`](crate::probe::shim::__crcbl_web_gpu_probe_bind_group) asks with.
+/// The descriptor [`shim::__crcbl_web_gpu_probe_bind_group`] asks with.
 ///
 /// A `const` rather than a function for [`PROBE_IMAGE_VIEW_DESC`]'s reason: there
 /// is nothing for a caller to pass. **A `GPUBindGroup` reports its `label` and

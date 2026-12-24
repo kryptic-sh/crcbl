@@ -18,7 +18,7 @@ pub const CAPS_WAITING: u32 = 1;
 /// what it will accept, and the reason is empty.
 pub const CAPS_ANSWERED: u32 = 2;
 /// The query answered nothing; the reason says what happened and
-/// [`shim::__crcbl_web_gpu_probe_surface_caps_cause`](crate::probe::shim::__crcbl_web_gpu_probe_surface_caps_cause) says which
+/// [`shim::__crcbl_web_gpu_probe_surface_caps_cause`] says which
 /// [`SurfaceCapsFailure`] it was.
 ///
 /// **Not an error on this seam.** `surface_caps` is how adapter selection is
