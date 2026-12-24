@@ -23273,22 +23273,29 @@ mod tests {
         );
     }
 
-    /// `web/engine/gpu-probe.js` — the page's half of this file's state codes,
-    /// pulled in whole so the mirror can be checked without a browser.
+    /// `web/engine/gpu-probe.js` (and its split modules once extracted) — the
+    /// page's half of this file's state codes, pulled in whole so the mirror
+    /// can be checked without a browser.
     ///
     /// `include_str!` resolves against this file, so the crate is coupled to the
     /// repository's layout on purpose. Move the page's half and this stops
     /// compiling, which is a failure nobody can read as a pass.
-    const GPU_PROBE_JS: &str = include_str!("../../../web/engine/gpu-probe.js");
+    const GPU_PROBE_JS: &[crate::js_mirror::SourceFile] = &[(
+        "web/engine/gpu-probe.js",
+        include_str!("../../../web/engine/gpu-probe.js"),
+    )];
 
-    /// This file's own text, for the names the mirror is checked to be complete
-    /// over. Rust has no reflection, so the list of what a module declares can
-    /// only be read back out of the module.
-    const PROBE_RS: &str = include_str!("probe.rs");
+    /// This file's own text (and its split modules once extracted), for the
+    /// names the mirror is checked to be complete over. Rust has no reflection,
+    /// so the list of what a module declares can only be read back out of the
+    /// module.
+    const PROBE_RS: &[crate::js_mirror::SourceFile] =
+        &[("crates/crcbl-webgpu/src/probe.rs", include_str!("probe.rs"))];
 
     /// [`crate::tag`]'s text, for the two tables in [`GPU_PROBE_JS`] whose codes
     /// are wire codes declared there rather than state codes declared here.
-    const TAG_RS: &str = include_str!("tag.rs");
+    const TAG_RS: &[crate::js_mirror::SourceFile] =
+        &[("crates/crcbl-webgpu/src/tag.rs", include_str!("tag.rs"))];
 
     /// The `pub const … : u32` this file declares that are *not* state codes —
     /// the sizes, patterns and masks the probes are built from, which no
@@ -23693,11 +23700,8 @@ mod tests {
     /// with itself, so an added or retired table has to move them deliberately.
     #[test]
     fn gpu_probe_js_mirrors_every_state_code_this_crate_publishes() {
-        let (tables, codes) = crate::js_mirror::check_frozen(
-            "gpu-probe.js",
-            crate::js_mirror::lf(GPU_PROBE_JS),
-            &mirror(),
-        );
+        let (tables, codes) =
+            crate::js_mirror::check_frozen("gpu-probe.js", GPU_PROBE_JS, &mirror());
 
         assert_eq!(
             tables, 26,
@@ -23799,46 +23803,49 @@ mod tests {
     /// read. There is none today — this file's only `macro_rules!` build the
     /// state-code lists for the mirror above — but one written later would be
     /// exported and undocumented with nothing here to say so.
-    fn exported_shims(src: &'static str) -> Vec<&'static str> {
+    fn exported_shims(files: &[crate::js_mirror::SourceFile]) -> Vec<&'static str> {
         let mut names: Vec<&'static str> = Vec::new();
-        let mut attribute: Option<usize> = None;
-        for (index, line) in src.lines().enumerate() {
-            let number = index + 1;
-            if line == SHIM_EXPORT_ATTR {
-                assert!(
-                    attribute.is_none(),
-                    "probe.rs:{number}: a second export attribute before any signature, so one \
-                     of the two exports would go unnamed"
-                );
-                attribute = Some(number);
-                continue;
-            }
-            let Some(rest) = line.strip_prefix(SHIM_EXPORT_FN) else {
-                if let Some(attribute) = attribute {
-                    panic!(
-                        "probe.rs:{attribute}: an export attribute the line below does not \
-                         complete, so this parse cannot name what it exports: {line}"
+        for &(file, raw) in files {
+            let src = crate::js_mirror::lf(raw);
+            let mut attribute: Option<usize> = None;
+            for (index, line) in src.lines().enumerate() {
+                let number = index + 1;
+                if line == SHIM_EXPORT_ATTR {
+                    assert!(
+                        attribute.is_none(),
+                        "{file}:{number}: a second export attribute before any signature, so one \
+                         of the two exports would go unnamed"
                     );
+                    attribute = Some(number);
+                    continue;
                 }
-                continue;
-            };
-            assert!(
-                attribute.take().is_some(),
-                "probe.rs:{number}: a `pub extern \"C\" fn` with no export attribute above it, so \
-                 it is not exported on wasm32 at all: {line}"
-            );
-            let Some((name, _)) = rest.split_once('(') else {
-                panic!(
-                    "probe.rs:{number}: an export whose parameter list does not open on its own \
-                     line, so this parse cannot name it: {line}"
+                let Some(rest) = line.strip_prefix(SHIM_EXPORT_FN) else {
+                    if let Some(attribute) = attribute {
+                        panic!(
+                            "{file}:{attribute}: an export attribute the line below does not \
+                             complete, so this parse cannot name what it exports: {line}"
+                        );
+                    }
+                    continue;
+                };
+                assert!(
+                    attribute.take().is_some(),
+                    "{file}:{number}: a `pub extern \"C\" fn` with no export attribute above it, \
+                     so it is not exported on wasm32 at all: {line}"
                 );
-            };
-            names.push(name);
+                let Some((name, _)) = rest.split_once('(') else {
+                    panic!(
+                        "{file}:{number}: an export whose parameter list does not open on its own \
+                         line, so this parse cannot name it: {line}"
+                    );
+                };
+                names.push(name);
+            }
+            assert!(
+                attribute.is_none(),
+                "{file} ends on an export attribute with no signature under it"
+            );
         }
-        assert!(
-            attribute.is_none(),
-            "probe.rs ends on an export attribute with no signature under it"
-        );
         names
     }
 
@@ -23850,46 +23857,51 @@ mod tests {
     /// row sat right there. A row's label and its link target are held against
     /// each other for the same reason, since a link pointing at a different
     /// export sends the reader somewhere else with nothing to notice it.
-    fn documented_exports(src: &'static str) -> Vec<&'static str> {
+    fn documented_exports(files: &[crate::js_mirror::SourceFile]) -> Vec<&'static str> {
         let mut names: Vec<&'static str> = Vec::new();
-        let mut inside = false;
-        for (index, line) in src.lines().enumerate() {
-            let number = index + 1;
-            if line == EXPORTS_HEADING {
-                inside = true;
-                continue;
-            }
-            if !inside || line == EXPORTS_HEADER_ROW || line == EXPORTS_RULE_ROW {
-                continue;
-            }
-            if line.starts_with("//! # ") {
-                break;
-            }
-            let Some(row) = line.strip_prefix("//! | ") else {
-                continue;
-            };
-            let read = row
-                .strip_suffix(" |")
-                .and_then(|row| row.strip_prefix("[`"))
-                .and_then(|row| row.split_once("`](shim::"))
-                .and_then(|(label, rest)| {
-                    rest.split_once(") | ").map(|(target, _)| (label, target))
-                });
-            let Some((label, target)) = read else {
-                panic!(
-                    "probe.rs:{number}: a row of the `# Exports` table this parse cannot read, so \
-                     the export it names would read as undocumented: {line}"
+        let mut found_section = false;
+        for &(file, raw) in files {
+            let src = crate::js_mirror::lf(raw);
+            let mut inside = false;
+            for (index, line) in src.lines().enumerate() {
+                let number = index + 1;
+                if line == EXPORTS_HEADING {
+                    inside = true;
+                    found_section = true;
+                    continue;
+                }
+                if !inside || line == EXPORTS_HEADER_ROW || line == EXPORTS_RULE_ROW {
+                    continue;
+                }
+                if line.starts_with("//! # ") {
+                    break;
+                }
+                let Some(row) = line.strip_prefix("//! | ") else {
+                    continue;
+                };
+                let read = row
+                    .strip_suffix(" |")
+                    .and_then(|row| row.strip_prefix("[`"))
+                    .and_then(|row| row.split_once("`](shim::"))
+                    .and_then(|(label, rest)| {
+                        rest.split_once(") | ").map(|(target, _)| (label, target))
+                    });
+                let Some((label, target)) = read else {
+                    panic!(
+                        "{file}:{number}: a row of the `# Exports` table this parse cannot read, \
+                         so the export it names would read as undocumented: {line}"
+                    );
+                };
+                assert_eq!(
+                    label, target,
+                    "{file}:{number}: an `# Exports` row labelled for one export and linked to \
+                     another"
                 );
-            };
-            assert_eq!(
-                label, target,
-                "probe.rs:{number}: an `# Exports` row labelled for one export and linked to \
-                 another"
-            );
-            names.push(label);
+                names.push(label);
+            }
         }
         assert!(
-            inside,
+            found_section,
             "probe.rs's module doc has no `# Exports` heading, so this guard compares nothing"
         );
         names
@@ -23921,9 +23933,8 @@ mod tests {
     fn the_exports_table_names_every_shim_the_module_writes_out_and_no_others() {
         use std::collections::BTreeSet;
 
-        let source = crate::js_mirror::lf(PROBE_RS);
-        let shims = exported_shims(source);
-        let rows = documented_exports(source);
+        let shims = exported_shims(PROBE_RS);
+        let rows = documented_exports(PROBE_RS);
 
         assert_eq!(
             shims.len(),
@@ -23952,5 +23963,33 @@ mod tests {
                 "the module doc's `# Exports` table has more than one row for {name}"
             );
         }
+    }
+
+    /// Every `.js` file placed in the `gpu-probe` split directory must appear
+    /// in [`GPU_PROBE_JS`], so a new probe module cannot silently escape the
+    /// frozen-table mirror.
+    #[test]
+    fn gpu_probe_js_list_covers_every_file_under_gpu_probe_dir() {
+        crate::js_mirror::assert_file_list_complete(
+            "GPU_PROBE_JS",
+            GPU_PROBE_JS,
+            "web/engine/gpu-probe",
+            "js",
+            false,
+        );
+    }
+
+    /// Every production `.rs` file placed in the `probe` split directory must
+    /// appear in [`PROBE_RS`], so a moved probe module cannot silently escape
+    /// the state-code or export drift tests.
+    #[test]
+    fn probe_rs_list_covers_every_file_under_probe_dir() {
+        crate::js_mirror::assert_file_list_complete(
+            "PROBE_RS",
+            PROBE_RS,
+            "crates/crcbl-webgpu/src/probe",
+            "rs",
+            true,
+        );
     }
 }
