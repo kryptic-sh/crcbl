@@ -933,7 +933,7 @@ export async function runCapabilities(ctx) {
       new URL('../../engine/gpu-replay.js', import.meta.url),
       'utf8'
     );
-    const declared = source.match(/= new HandleTable\(\);/g) ?? [];
+    const declared = source.match(/:\s*new HandleTable\(\)/g) ?? [];
     checkEqual(
       reachable.length,
       declared.length,

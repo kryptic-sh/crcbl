@@ -261,387 +261,13 @@ export {
  * outlives the frame that started the work, which is the point.
  */
 export class Replayer {
-  /** @type {GPU | undefined} */
-  #gpu;
-  /** @type {ReplyWriter} */
-  #replies = new ReplyWriter();
-  /** Whether anything has been written into `#replies` since the last clear. */
-  #queued = false;
-  /** Commands started and not yet answered. */
-  #inFlight = 0;
   /**
-   * The adapters this replayer has granted, indexed as it numbered them.
-   *
-   * A `DeviceDesc` names an `AdapterId`, and that id is a position in the list
-   * `Instance::adapters` returned — so the list has to still be here when the
-   * device request arrives, a frame or more later. WebGPU grants one adapter or
-   * none, so this holds at most one entry.
-   *
-   * @type {GPUAdapter[]}
+   * Mutable state for this replayer, kept in one private object so command
+   * families extracted to separate modules can receive it without exposing the
+   * raw fields on the instance (where they would collide with the public
+   * getters that {@link Replayer#liveObjects} walks).
    */
-  #adapters = [];
-  /**
-   * The device this replayer opened, held for its whole life.
-   *
-   * Not decoration and not for later: the `GPUDevice` lives on this side of the
-   * seam — wasm has an id and nothing more — so dropping the reference would
-   * make it collectable while the reply says a device is open. Later slices
-   * record commands against it; this one only has to keep it alive and let a
-   * test see that it is the device whose capabilities were reported.
-   *
-   * @type {GPUDevice | null}
-   */
-  #device = null;
-  /**
-   * What `GPUDevice.lost` settled with, or `null` while the device is alive.
-   *
-   * THE TERMINAL STATE OF THIS REPLAYER. `lost` settles once and means the
-   * device is gone — every buffer, texture, pipeline and encoder made on it is
-   * unusable, and nothing this replayer can do brings it back — so it is
-   * recorded here rather than pushed onto the error queue and carried on from.
-   * {@link Replayer#replay} reads it before every command and
-   * {@link Replayer#answerLost} is what a command gets instead of being run.
-   *
-   * `text` is the one sentence every one of those answers carries, composed
-   * once so that the loss reads identically wherever it surfaces — a command's
-   * reply, a readback's failure, the `take_error` queue. It is not truncated
-   * here: it is another runtime's prose like every `uncapturederror` message,
-   * so it is cut where those are cut, by `putMessage` in `gpu-reply.js`, to
-   * `tag::MAX_DEVICE_ERROR_BYTES` with the shared marker.
-   *
-   * @type {{ reason: string, message: string, text: string } | null}
-   */
-  #lost = null;
-  /**
-   * What was still in the handle tables when the stream ended, or `null` while
-   * it has not.
-   *
-   * `crcbl-vk`'s `DeviceInner::drop` keeps no such field because it has a
-   * destructor to hang the report on; this side has no device teardown to
-   * observe, so the wasm ABI's `__crcbl_web_gpu_stream_ended` is the event and
-   * this is where the answer it produced is kept.
-   *
-   * **AN EMPTY ARRAY IS NOT `null` AND THE DIFFERENCE IS THE POINT.** `[]` is a
-   * run that ended holding nothing — the good outcome, and the only evidence
-   * anywhere that the reporter ran at all. `null` is a run that has not ended,
-   * *or* one whose teardown never reached this side: a `retain` that did not
-   * fire, a shim that stopped pumping, a final frame that threw part-way. Those
-   * two facts read identically off the warning alone, because the warning is
-   * silence in both cases, which is why `web/tools/browser-e2e.mjs` asserts on
-   * this field rather than on the absence of a console line.
-   *
-   * @type {{ kind: string, count: number }[] | null}
-   */
-  #teardown = null;
-  /**
-   * The canvases a `CreateSurface` may name, by the key it names them with.
-   *
-   * `SurfaceTarget::Web` is "an integer key into the shell's JS-side canvas
-   * registry" and nothing else — no string crosses the wasm boundary — so this
-   * is that registry, and the lookup is the whole of resolving a surface
-   * target.
-   *
-   * @type {{ get(canvasId: number): HTMLCanvasElement | undefined }}
-   */
-  #canvases;
-  /**
-   * The `GPUCanvasContext` behind each live surface.
-   *
-   * One flat table for this resource kind, which is what `crcbl-webgpu`'s crate
-   * docs require: handles are typed and each kind's indexes are its own, so a
-   * single table shared across kinds would let a buffer and a surface holding
-   * the same index stand on each other. {@link HandleTable} is that table, and
-   * is the same one {@link Replayer#buffers} uses.
-   *
-   * @type {HandleTable<GPUCanvasContext>}
-   */
-  #surfaces = new HandleTable();
-  /**
-   * What each live swapchain handle configured.
-   *
-   * A table of its own for {@link Replayer#surfaces}'s reason — a swapchain
-   * handle and a surface handle can carry identical bits. An entry is one of two
-   * shapes, told apart by which field it carries:
-   *
-   *   * A CANVAS swapchain is `{ context, format }` — the configured
-   *     `GPUCanvasContext` and the `GPUTextureFormat` string it was configured
-   *     with, so `AcquireNextFrame` can call `getCurrentTexture` and
-   *     `DestroySwapchain` can `unconfigure`. The format is kept beside the
-   *     context because a canvas reports no way back to what it was configured
-   *     with.
-   *   * An OFFSCREEN swapchain is `{ ring, index, format }` — the owned ring of
-   *     `GPUTexture`s that replaces the canvas's `getCurrentTexture`, the
-   *     next-frame cursor into it, and the format the ring was allocated with.
-   *     Destroying it destroys the textures rather than unconfiguring a context.
-   *
-   * @type {HandleTable<{ context: GPUCanvasContext, format: string } |
-   *   { ring: GPUTexture[], index: number, format: string }>}
-   */
-  #swapchains = new HandleTable();
-  /**
-   * The `GPUBuffer` behind each live buffer handle.
-   *
-   * {@link Replayer#surfaces}'s twin in every respect, including the one that
-   * matters: it is a table of its own rather than a share of that one, because
-   * a buffer handle and a surface handle can carry identical bits.
-   *
-   * @type {HandleTable<GPUBuffer>}
-   */
-  #buffers = new HandleTable();
-  /**
-   * The `GPUTexture` behind each live image handle.
-   *
-   * {@link Replayer#buffers}'s twin, and a table of its own for that one's
-   * reason — but with a second job the other two do not have: a
-   * `CreateImageView` **looks its image up here**, because WebGPU makes a view
-   * from the texture rather than from the device. So this is the one of these
-   * tables a command reads rather than only writes, and a lookup that finds
-   * nothing is a failure with somewhere to go rather than a `undefined` to carry
-   * on past.
-   *
-   * @type {HandleTable<GPUTexture>}
-   */
-  #images = new HandleTable();
-
-  /**
-   * Every texture that belongs to a swapchain rather than to a handle.
-   *
-   * `crcbl-vk` carries the same fact as a `swapchain_owned` flag on its image
-   * entries, and for the same reason: an acquired frame is filed under a handle
-   * the engine minted, but the object behind it is **borrowed** — a canvas
-   * texture the browser expires by itself, or one slot of an offscreen ring
-   * this replayer will hand out again a few frames later. A `DestroyImage`
-   * naming one of those may forget the handle and must not call `destroy()`:
-   * doing it to a ring slot wrecks the ring, which the engine goes on drawing
-   * into.
-   *
-   * A `WeakSet` because membership is a property of the texture and outlives
-   * every handle that ever named it, and because a canvas hands out a fresh
-   * texture per frame — a set that kept them would be the leak this exists to
-   * help stop.
-   *
-   * @type {WeakSet<GPUTexture>}
-   */
-  #swapchainImages = new WeakSet();
-  /**
-   * The `GPUTextureView` behind each live image-view handle.
-   *
-   * Its own table rather than a share of {@link Replayer#images}, for the reason
-   * every table here is its own: a view handle and its image's handle are
-   * genuinely allowed to carry identical bits, and the fixture's own do.
-   *
-   * @type {HandleTable<GPUTextureView>}
-   */
-  #imageViews = new HandleTable();
-  /**
-   * Which depth and stencil planes each live `GPUTextureView` presents, for
-   * {@link attachmentPlanesFor}'s rule.
-   *
-   * **KEYED ON THE VIEW OBJECT RATHER THAN ON ITS HANDLE**, which is what makes
-   * this a record and not a second table to keep in step with
-   * {@link Replayer#imageViews}: two `HandleTable`s written by the same creates
-   * and read by the same destroys are two chances to forget one, and what they
-   * would disagree about — whether an attachment has a stencil plane — is
-   * silently wrong rather than loud. A `WeakMap` cannot drift: the planes are
-   * filed against the view itself, at the one moment the format and aspect are
-   * both in hand, and they go when it does.
-   *
-   * Every path that files a view files its planes, so a view found in
-   * {@link Replayer#imageViews} and missing here is this class's own bug, and
-   * `#beginRenderPass` says so rather than guessing.
-   *
-   * @type {WeakMap<GPUTextureView, { depth: boolean, stencil: boolean }>}
-   */
-  #viewPlanes = new WeakMap();
-  /**
-   * The `GPUSampler` behind each live sampler handle.
-   *
-   * Its own table for the reason every table here is its own, and the probe's
-   * handles make the case concrete: `PROBE_SAMPLER` carries the same eight bytes
-   * as `PROBE_IMAGE`, `PROBE_IMAGE_VIEW`, `PROBE_BUFFER` and `PROBE_SURFACE`,
-   * deliberately, so five kinds share one index and one generation and only the
-   * opcode says which of these tables an id belongs to.
-   *
-   * @type {HandleTable<GPUSampler>}
-   */
-  #samplers = new HandleTable();
-  /**
-   * The `GPUBindGroupLayout` behind each live layout handle.
-   *
-   * Its own table for the reason every table here is its own, and this is the
-   * kind that will be *read* next: a `GPUBindGroup` is made against a layout, so
-   * this is the second table a later command looks something up in — as
-   * {@link Replayer#images} already is for a view.
-   *
-   * @type {HandleTable<GPUBindGroupLayout>}
-   */
-  #bindGroupLayouts = new HandleTable();
-  /**
-   * The `GPUBindGroup` behind each live bind-group handle.
-   *
-   * Its own table for the reason every table here is its own — and the kind that
-   * *reads* the most: a `CreateBindGroup` looks its layout up in
-   * {@link Replayer#bindGroupLayouts} and each of its entries up in
-   * {@link Replayer#buffers}, {@link Replayer#imageViews} or
-   * {@link Replayer#samplers}, so a bind group's handle and every handle it names
-   * may all carry identical bits and only the opcode and the entry's discriminant
-   * say which table each indexes.
-   *
-   * @type {HandleTable<GPUBindGroup>}
-   */
-  #bindGroups = new HandleTable();
-  /**
-   * The `GPUShaderModule` behind each live shader-module handle.
-   *
-   * Its own table for the reason every table here is its own: a shader-module
-   * handle is genuinely allowed to carry the same eight bytes as a buffer's or a
-   * sampler's, and the probe's `PROBE_SHADER_MODULE` deliberately does. It holds
-   * only the modules built from WGSL — the one artifact a browser consumes —
-   * because a module carrying no WGSL is refused before there is anything to file.
-   *
-   * @type {HandleTable<GPUShaderModule>}
-   */
-  #shaderModules = new HandleTable();
-  /**
-   * The `GPUPipelineLayout` behind each live pipeline-layout handle.
-   *
-   * Its own table for the reason every table here is its own, and — like
-   * {@link Replayer#bindGroupLayouts} — a table a later command *reads*: a
-   * pipeline layout is the resource layout a pipeline is built against, so a
-   * graphics or compute pipeline (a later slice) looks its layout up here. It is
-   * also the second kind to read one, since a `CreatePipelineLayout` looks each
-   * of its own set handles up in {@link Replayer#bindGroupLayouts}.
-   *
-   * @type {HandleTable<GPUPipelineLayout>}
-   */
-  #pipelineLayouts = new HandleTable();
-  /**
-   * The `GPUComputePipeline` behind each live compute-pipeline handle.
-   *
-   * Its own table for the reason every table here is its own — a compute-pipeline
-   * handle is allowed to carry the same eight bytes as a buffer's or a shader
-   * module's, and the probe's `PROBE_COMPUTE_PIPELINE` deliberately does. It is
-   * the first creation to resolve handles into *two* other tables: a
-   * `CreateComputePipeline` looks its layout up in {@link Replayer#pipelineLayouts}
-   * and its compute module up in {@link Replayer#shaderModules}.
-   *
-   * @type {HandleTable<GPUComputePipeline>}
-   */
-  #computePipelines = new HandleTable();
-  /**
-   * Graphics (render) pipelines, by handle.
-   *
-   * Its own table for {@link Replayer#computePipelines}'s reason — a handle
-   * carries no kind — and the one whose creation reads the most other tables: a
-   * `CreateGraphicsPipeline` resolves its layout out of
-   * {@link Replayer#pipelineLayouts} and both its vertex and fragment modules out
-   * of {@link Replayer#shaderModules}. The probe's `PROBE_GRAPHICS_PIPELINE`
-   * carries the same bits as its layout and its module deliberately.
-   *
-   * @type {HandleTable<GPURenderPipeline>}
-   */
-  #graphicsPipelines = new HandleTable();
-  /**
-   * Finished command buffers, filed by {@link Replayer#finish} at the handle
-   * wasm allocated and resolved by {@link Replayer#submit}. Its own table for
-   * {@link Replayer#computePipelines}'s reason — a handle carries no kind.
-   *
-   * @type {HandleTable<GPUCommandBuffer>}
-   */
-  #commandBuffers = new HandleTable();
-  /**
-   * In-flight readbacks, filed by {@link Replayer#requestReadback} at the handle
-   * wasm allocated. Each entry is
-   * `{ buffer, offset, size, state, bytes, reason, abandoned }`: `state` is
-   * `'mapping'` until `mapAsync` settles and `'ready'` or `'failed'` after,
-   * `bytes` is the copied-out `Uint8Array` a `PollReadback` answers with, and
-   * `reason` is the text it answers with instead when the map settled the wrong
-   * way. A request this replayer refused outright is filed `'failed'` with no
-   * `buffer` at all — the browser was never asked.
-   *
-   * `abandoned` is set by {@link Replayer#destroyReadback} and read by the map's
-   * own handlers, which is the one piece of this state that outlives the entry:
-   * the entry leaves the table on the destroy while the promise it belongs to is
-   * still to settle, and the handlers hold their own reference to it.
-   *
-   * **Not the persistent-object tables' shape**, which is the whole reason it is
-   * separate: those hold a browser object for the frames between its create and
-   * its destroy, and this holds transient poll state that a `mapAsync` promise
-   * mutates a turn of the event loop later.
-   *
-   * @type {HandleTable<{ buffer: GPUBuffer | null, offset: number, size: number, state: 'mapping' | 'ready' | 'failed', bytes: Uint8Array | null, reason: string | null, abandoned: boolean }>}
-   */
-  #readbacks = new HandleTable();
-  /**
-   * The `GPUQuerySet` behind each live query-set handle, and how many queries it
-   * holds.
-   *
-   * Its own table for the reason every table here is its own — a handle carries
-   * no kind — and one that four later commands *read*: the reset, the resolve,
-   * the direct read and the destroy all name a set. The `count` is kept beside
-   * the object because `GPUQuerySet.count` is the number the browser was asked
-   * for and every range this replayer refuses is refused against it: WebGPU
-   * would report an out-of-range resolve out of band, a frame later and
-   * attributed to nothing.
-   *
-   * @type {HandleTable<{ set: GPUQuerySet, count: number }>}
-   */
-  #querySets = new HandleTable();
-  /**
-   * The encoder recording commands right now, or `null` between a
-   * {@link Replayer#finish} and the next {@link Replayer#createCommandEncoder}.
-   *
-   * **Implicit-current, not named by a handle**, because `crcbl-hal`'s recording
-   * methods name no encoder — a `Box<dyn CommandEncoder>` records into itself —
-   * and this stream keeps that model. A `BeginRenderPass`, a `CopyImageToBuffer`
-   * or a `Finish` with none open is a malformed stream routed to the error
-   * queue, not a throw.
-   *
-   * @type {GPUCommandEncoder | null}
-   */
-  #currentEncoder = null;
-  /**
-   * The render pass open on {@link #currentEncoder}, or `null`. Set by
-   * {@link Replayer#beginRenderPass} and cleared by
-   * {@link Replayer#endRenderPass}.
-   *
-   * @type {GPURenderPassEncoder | null}
-   */
-  #currentPass = null;
-  /**
-   * The compute pass open on {@link #currentEncoder}, or `null`. Set by
-   * {@link Replayer#beginComputePass} and cleared by
-   * {@link Replayer#endComputePass}. Its own field beside {@link #currentPass}
-   * because a compute pass and a render pass are distinct WebGPU objects with
-   * distinct methods, and {@link Replayer#bindGroup} routes to whichever is open.
-   *
-   * @type {GPUComputePassEncoder | null}
-   */
-  #currentComputePass = null;
-  /**
-   * The scope each open debug region was pushed onto, innermost last.
-   *
-   * **The objects, not the labels**, and that is the whole reason this exists.
-   * `pushDebugGroup` lives on the command encoder AND on both pass encoders, and
-   * the three keep independent group stacks — so a region opened on the encoder
-   * and closed after a render pass has begun must still pop the *encoder*.
-   * Resolving the scope again at pop time would pop the pass instead, leaving
-   * one stack unbalanced and the other short, and WebGPU refuses the whole
-   * `finish()` over an unbalanced group.
-   *
-   * Emptied whenever the implicit-current encoder goes away — a region left open
-   * on a finished encoder has nothing left to pop.
-   *
-   * @type {Array<GPUCommandEncoder | GPURenderPassEncoder | GPUComputePassEncoder>}
-   */
-  #debugGroups = [];
-  /**
-   * Errors the device reported out of band, oldest first, with a cursor for
-   * each of the two things that read them — see {@link DeviceErrorLog}.
-   *
-   * @type {DeviceErrorLog}
-   */
-  #errors = new DeviceErrorLog();
+  #state;
 
   /**
    * @param {object} [options]
@@ -656,23 +282,404 @@ export class Replayer {
    *   and touches no DOM.
    */
   constructor({ gpu = globalThis.navigator?.gpu, canvases = new Map() } = {}) {
-    this.#gpu = gpu;
-    this.#canvases = canvases;
+    this.#state = {
+      /** @type {GPU | undefined} */
+      gpu,
+      /** @type {ReplyWriter} */
+      replies: new ReplyWriter(),
+      /** Whether anything has been written into `#replies` since the last clear. */
+      queued: false,
+      /** Commands started and not yet answered. */
+      inFlight: 0,
+      /**
+       * The adapters this replayer has granted, indexed as it numbered them.
+       *
+       * A `DeviceDesc` names an `AdapterId`, and that id is a position in the list
+       * `Instance::adapters` returned — so the list has to still be here when the
+       * device request arrives, a frame or more later. WebGPU grants one adapter or
+       * none, so this holds at most one entry.
+       *
+       * @type {GPUAdapter[]}
+       */
+      adapters: [],
+      /**
+       * The device this replayer opened, held for its whole life.
+       *
+       * Not decoration and not for later: the `GPUDevice` lives on this side of the
+       * seam — wasm has an id and nothing more — so dropping the reference would
+       * make it collectable while the reply says a device is open. Later slices
+       * record commands against it; this one only has to keep it alive and let a
+       * test see that it is the device whose capabilities were reported.
+       *
+       * @type {GPUDevice | null}
+       */
+      device: null,
+      /**
+       * What `GPUDevice.lost` settled with, or `null` while the device is alive.
+       *
+       * THE TERMINAL STATE OF THIS REPLAYER. `lost` settles once and means the
+       * device is gone — every buffer, texture, pipeline and encoder made on it is
+       * unusable, and nothing this replayer can do brings it back — so it is
+       * recorded here rather than pushed onto the error queue and carried on from.
+       * {@link Replayer#replay} reads it before every command and
+       * {@link Replayer#answerLost} is what a command gets instead of being run.
+       *
+       * `text` is the one sentence every one of those answers carries, composed
+       * once so that the loss reads identically wherever it surfaces — a command's
+       * reply, a readback's failure, the `take_error` queue. It is not truncated
+       * here: it is another runtime's prose like every `uncapturederror` message,
+       * so it is cut where those are cut, by `putMessage` in `gpu-reply.js`, to
+       * `tag::MAX_DEVICE_ERROR_BYTES` with the shared marker.
+       *
+       * @type {{ reason: string, message: string, text: string } | null}
+       */
+      lost: null,
+      /**
+       * What was still in the handle tables when the stream ended, or `null` while
+       * it has not.
+       *
+       * `crcbl-vk`'s `DeviceInner::drop` keeps no such field because it has a
+       * destructor to hang the report on; this side has no device teardown to
+       * observe, so the wasm ABI's `__crcbl_web_gpu_stream_ended` is the event and
+       * this is where the answer it produced is kept.
+       *
+       * **AN EMPTY ARRAY IS NOT `null` AND THE DIFFERENCE IS THE POINT.** `[]` is a
+       * run that ended holding nothing — the good outcome, and the only evidence
+       * anywhere that the reporter ran at all. `null` is a run that has not ended,
+       * *or* one whose teardown never reached this side: a `retain` that did not
+       * fire, a shim that stopped pumping, a final frame that threw part-way. Those
+       * two facts read identically off the warning alone, because the warning is
+       * silence in both cases, which is why `web/tools/browser-e2e.mjs` asserts on
+       * this field rather than on the absence of a console line.
+       *
+       * @type {{ kind: string, count: number }[] | null}
+       */
+      teardown: null,
+      /**
+       * The canvases a `CreateSurface` may name, by the key it names them with.
+       *
+       * `SurfaceTarget::Web` is "an integer key into the shell's JS-side canvas
+       * registry" and nothing else — no string crosses the wasm boundary — so this
+       * is that registry, and the lookup is the whole of resolving a surface
+       * target.
+       *
+       * @type {{ get(canvasId: number): HTMLCanvasElement | undefined }}
+       */
+      canvases,
+      /**
+       * The `GPUCanvasContext` behind each live surface.
+       *
+       * One flat table for this resource kind, which is what `crcbl-webgpu`'s crate
+       * docs require: handles are typed and each kind's indexes are its own, so a
+       * single table shared across kinds would let a buffer and a surface holding
+       * the same index stand on each other. {@link HandleTable} is that table, and
+       * is the same one {@link Replayer#buffers} uses.
+       *
+       * @type {HandleTable<GPUCanvasContext>}
+       */
+      surfaces: new HandleTable(),
+      /**
+       * What each live swapchain handle configured.
+       *
+       * A table of its own for {@link Replayer#surfaces}'s reason — a swapchain
+       * handle and a surface handle can carry identical bits. An entry is one of two
+       * shapes, told apart by which field it carries:
+       *
+       *   * A CANVAS swapchain is `{ context, format }` — the configured
+       *     `GPUCanvasContext` and the `GPUTextureFormat` string it was configured
+       *     with, so `AcquireNextFrame` can call `getCurrentTexture` and
+       *     `DestroySwapchain` can `unconfigure`. The format is kept beside the
+       *     context because a canvas reports no way back to what it was configured
+       *     with.
+       *   * An OFFSCREEN swapchain is `{ ring, index, format }` — the owned ring of
+       *     `GPUTexture`s that replaces the canvas's `getCurrentTexture`, the
+       *     next-frame cursor into it, and the format the ring was allocated with.
+       *     Destroying it destroys the textures rather than unconfiguring a context.
+       *
+       * @type {HandleTable<{ context: GPUCanvasContext, format: string } |
+       *   { ring: GPUTexture[], index: number, format: string }>}
+       */
+      swapchains: new HandleTable(),
+      /**
+       * The `GPUBuffer` behind each live buffer handle.
+       *
+       * {@link Replayer#surfaces}'s twin in every respect, including the one that
+       * matters: it is a table of its own rather than a share of that one, because
+       * a buffer handle and a surface handle can carry identical bits.
+       *
+       * @type {HandleTable<GPUBuffer>}
+       */
+      buffers: new HandleTable(),
+      /**
+       * The `GPUTexture` behind each live image handle.
+       *
+       * {@link Replayer#buffers}'s twin, and a table of its own for that one's
+       * reason — but with a second job the other two do not have: a
+       * `CreateImageView` **looks its image up here**, because WebGPU makes a view
+       * from the texture rather than from the device. So this is the one of these
+       * tables a command reads rather than only writes, and a lookup that finds
+       * nothing is a failure with somewhere to go rather than a `undefined` to carry
+       * on past.
+       *
+       * @type {HandleTable<GPUTexture>}
+       */
+      images: new HandleTable(),
+
+      /**
+       * Every texture that belongs to a swapchain rather than to a handle.
+       *
+       * `crcbl-vk` carries the same fact as a `swapchain_owned` flag on its image
+       * entries, and for the same reason: an acquired frame is filed under a handle
+       * the engine minted, but the object behind it is **borrowed** — a canvas
+       * texture the browser expires by itself, or one slot of an offscreen ring
+       * this replayer will hand out again a few frames later. A `DestroyImage`
+       * naming one of those may forget the handle and must not call `destroy()`:
+       * doing it to a ring slot wrecks the ring, which the engine goes on drawing
+       * into.
+       *
+       * A `WeakSet` because membership is a property of the texture and outlives
+       * every handle that ever named it, and because a canvas hands out a fresh
+       * texture per frame — a set that kept them would be the leak this exists to
+       * help stop.
+       *
+       * @type {WeakSet<GPUTexture>}
+       */
+      swapchainImages: new WeakSet(),
+      /**
+       * The `GPUTextureView` behind each live image-view handle.
+       *
+       * Its own table rather than a share of {@link Replayer#images}, for the reason
+       * every table here is its own: a view handle and its image's handle are
+       * genuinely allowed to carry identical bits, and the fixture's own do.
+       *
+       * @type {HandleTable<GPUTextureView>}
+       */
+      imageViews: new HandleTable(),
+      /**
+       * Which depth and stencil planes each live `GPUTextureView` presents, for
+       * {@link attachmentPlanesFor}'s rule.
+       *
+       * **KEYED ON THE VIEW OBJECT RATHER THAN ON ITS HANDLE**, which is what makes
+       * this a record and not a second table to keep in step with
+       * {@link Replayer#imageViews}: two `HandleTable`s written by the same creates
+       * and read by the same destroys are two chances to forget one, and what they
+       * would disagree about — whether an attachment has a stencil plane — is
+       * silently wrong rather than loud. A `WeakMap` cannot drift: the planes are
+       * filed against the view itself, at the one moment the format and aspect are
+       * both in hand, and they go when it does.
+       *
+       * Every path that files a view files its planes, so a view found in
+       * {@link Replayer#imageViews} and missing here is this class's own bug, and
+       * `#beginRenderPass` says so rather than guessing.
+       *
+       * @type {WeakMap<GPUTextureView, { depth: boolean, stencil: boolean }>}
+       */
+      viewPlanes: new WeakMap(),
+      /**
+       * The `GPUSampler` behind each live sampler handle.
+       *
+       * Its own table for the reason every table here is its own, and the probe's
+       * handles make the case concrete: `PROBE_SAMPLER` carries the same eight bytes
+       * as `PROBE_IMAGE`, `PROBE_IMAGE_VIEW`, `PROBE_BUFFER` and `PROBE_SURFACE`,
+       * deliberately, so five kinds share one index and one generation and only the
+       * opcode says which of these tables an id belongs to.
+       *
+       * @type {HandleTable<GPUSampler>}
+       */
+      samplers: new HandleTable(),
+      /**
+       * The `GPUBindGroupLayout` behind each live layout handle.
+       *
+       * Its own table for the reason every table here is its own, and this is the
+       * kind that will be *read* next: a `GPUBindGroup` is made against a layout, so
+       * this is the second table a later command looks something up in — as
+       * {@link Replayer#images} already is for a view.
+       *
+       * @type {HandleTable<GPUBindGroupLayout>}
+       */
+      bindGroupLayouts: new HandleTable(),
+      /**
+       * The `GPUBindGroup` behind each live bind-group handle.
+       *
+       * Its own table for the reason every table here is its own — and the kind that
+       * *reads* the most: a `CreateBindGroup` looks its layout up in
+       * {@link Replayer#bindGroupLayouts} and each of its entries up in
+       * {@link Replayer#buffers}, {@link Replayer#imageViews} or
+       * {@link Replayer#samplers}, so a bind group's handle and every handle it names
+       * may all carry identical bits and only the opcode and the entry's discriminant
+       * say which table each indexes.
+       *
+       * @type {HandleTable<GPUBindGroup>}
+       */
+      bindGroups: new HandleTable(),
+      /**
+       * The `GPUShaderModule` behind each live shader-module handle.
+       *
+       * Its own table for the reason every table here is its own: a shader-module
+       * handle is genuinely allowed to carry the same eight bytes as a buffer's or a
+       * sampler's, and the probe's `PROBE_SHADER_MODULE` deliberately does. It holds
+       * only the modules built from WGSL — the one artifact a browser consumes —
+       * because a module carrying no WGSL is refused before there is anything to file.
+       *
+       * @type {HandleTable<GPUShaderModule>}
+       */
+      shaderModules: new HandleTable(),
+      /**
+       * The `GPUPipelineLayout` behind each live pipeline-layout handle.
+       *
+       * Its own table for the reason every table here is its own, and — like
+       * {@link Replayer#bindGroupLayouts} — a table a later command *reads*: a
+       * pipeline layout is the resource layout a pipeline is built against, so a
+       * graphics or compute pipeline (a later slice) looks its layout up here. It is
+       * also the second kind to read one, since a `CreatePipelineLayout` looks each
+       * of its own set handles up in {@link Replayer#bindGroupLayouts}.
+       *
+       * @type {HandleTable<GPUPipelineLayout>}
+       */
+      pipelineLayouts: new HandleTable(),
+      /**
+       * The `GPUComputePipeline` behind each live compute-pipeline handle.
+       *
+       * Its own table for the reason every table here is its own — a compute-pipeline
+       * handle is allowed to carry the same eight bytes as a buffer's or a shader
+       * module's, and the probe's `PROBE_COMPUTE_PIPELINE` deliberately does. It is
+       * the first creation to resolve handles into *two* other tables: a
+       * `CreateComputePipeline` looks its layout up in {@link Replayer#pipelineLayouts}
+       * and its compute module up in {@link Replayer#shaderModules}.
+       *
+       * @type {HandleTable<GPUComputePipeline>}
+       */
+      computePipelines: new HandleTable(),
+      /**
+       * Graphics (render) pipelines, by handle.
+       *
+       * Its own table for {@link Replayer#computePipelines}'s reason — a handle
+       * carries no kind — and the one whose creation reads the most other tables: a
+       * `CreateGraphicsPipeline` resolves its layout out of
+       * {@link Replayer#pipelineLayouts} and both its vertex and fragment modules out
+       * of {@link Replayer#shaderModules}. The probe's `PROBE_GRAPHICS_PIPELINE`
+       * carries the same bits as its layout and its module deliberately.
+       *
+       * @type {HandleTable<GPURenderPipeline>}
+       */
+      graphicsPipelines: new HandleTable(),
+      /**
+       * Finished command buffers, filed by {@link Replayer#finish} at the handle
+       * wasm allocated and resolved by {@link Replayer#submit}. Its own table for
+       * {@link Replayer#computePipelines}'s reason — a handle carries no kind.
+       *
+       * @type {HandleTable<GPUCommandBuffer>}
+       */
+      commandBuffers: new HandleTable(),
+      /**
+       * In-flight readbacks, filed by {@link Replayer#requestReadback} at the handle
+       * wasm allocated. Each entry is
+       * `{ buffer, offset, size, state, bytes, reason, abandoned }`: `state` is
+       * `'mapping'` until `mapAsync` settles and `'ready'` or `'failed'` after,
+       * `bytes` is the copied-out `Uint8Array` a `PollReadback` answers with, and
+       * `reason` is the text it answers with instead when the map settled the wrong
+       * way. A request this replayer refused outright is filed `'failed'` with no
+       * `buffer` at all — the browser was never asked.
+       *
+       * `abandoned` is set by {@link Replayer#destroyReadback} and read by the map's
+       * own handlers, which is the one piece of this state that outlives the entry:
+       * the entry leaves the table on the destroy while the promise it belongs to is
+       * still to settle, and the handlers hold their own reference to it.
+       *
+       * **Not the persistent-object tables' shape**, which is the whole reason it is
+       * separate: those hold a browser object for the frames between its create and
+       * its destroy, and this holds transient poll state that a `mapAsync` promise
+       * mutates a turn of the event loop later.
+       *
+       * @type {HandleTable<{ buffer: GPUBuffer | null, offset: number, size: number, state: 'mapping' | 'ready' | 'failed', bytes: Uint8Array | null, reason: string | null, abandoned: boolean }>}
+       */
+      readbacks: new HandleTable(),
+      /**
+       * The `GPUQuerySet` behind each live query-set handle, and how many queries it
+       * holds.
+       *
+       * Its own table for the reason every table here is its own — a handle carries
+       * no kind — and one that four later commands *read*: the reset, the resolve,
+       * the direct read and the destroy all name a set. The `count` is kept beside
+       * the object because `GPUQuerySet.count` is the number the browser was asked
+       * for and every range this replayer refuses is refused against it: WebGPU
+       * would report an out-of-range resolve out of band, a frame later and
+       * attributed to nothing.
+       *
+       * @type {HandleTable<{ set: GPUQuerySet, count: number }>}
+       */
+      querySets: new HandleTable(),
+      /**
+       * The encoder recording commands right now, or `null` between a
+       * {@link Replayer#finish} and the next {@link Replayer#createCommandEncoder}.
+       *
+       * **Implicit-current, not named by a handle**, because `crcbl-hal`'s recording
+       * methods name no encoder — a `Box<dyn CommandEncoder>` records into itself —
+       * and this stream keeps that model. A `BeginRenderPass`, a `CopyImageToBuffer`
+       * or a `Finish` with none open is a malformed stream routed to the error
+       * queue, not a throw.
+       *
+       * @type {GPUCommandEncoder | null}
+       */
+      currentEncoder: null,
+      /**
+       * The render pass open on {@link #currentEncoder}, or `null`. Set by
+       * {@link Replayer#beginRenderPass} and cleared by
+       * {@link Replayer#endRenderPass}.
+       *
+       * @type {GPURenderPassEncoder | null}
+       */
+      currentPass: null,
+      /**
+       * The compute pass open on {@link #currentEncoder}, or `null`. Set by
+       * {@link Replayer#beginComputePass} and cleared by
+       * {@link Replayer#endComputePass}. Its own field beside {@link #currentPass}
+       * because a compute pass and a render pass are distinct WebGPU objects with
+       * distinct methods, and {@link Replayer#bindGroup} routes to whichever is open.
+       *
+       * @type {GPUComputePassEncoder | null}
+       */
+      currentComputePass: null,
+      /**
+       * The scope each open debug region was pushed onto, innermost last.
+       *
+       * **The objects, not the labels**, and that is the whole reason this exists.
+       * `pushDebugGroup` lives on the command encoder AND on both pass encoders, and
+       * the three keep independent group stacks — so a region opened on the encoder
+       * and closed after a render pass has begun must still pop the *encoder*.
+       * Resolving the scope again at pop time would pop the pass instead, leaving
+       * one stack unbalanced and the other short, and WebGPU refuses the whole
+       * `finish()` over an unbalanced group.
+       *
+       * Emptied whenever the implicit-current encoder goes away — a region left open
+       * on a finished encoder has nothing left to pop.
+       *
+       * @type {Array<GPUCommandEncoder | GPURenderPassEncoder | GPUComputePassEncoder>}
+       */
+      debugGroups: [],
+      /**
+       * Errors the device reported out of band, oldest first, with a cursor for
+       * each of the two things that read them — see {@link DeviceErrorLog}.
+       *
+       * @type {DeviceErrorLog}
+       */
+      errors: new DeviceErrorLog(),
+    };
   }
 
   /** Whether there is at least one reply waiting to go to wasm. */
   get hasReplies() {
-    return this.#queued;
+    return this.#state.queued;
   }
 
   /** How many commands have been started and not yet answered. */
   get inFlight() {
-    return this.#inFlight;
+    return this.#state.inFlight;
   }
 
   /** The device this replayer opened, or `null` if none has opened. */
   get device() {
-    return this.#device;
+    return this.#state.device;
   }
 
   /**
@@ -688,7 +695,7 @@ export class Replayer {
    * @type {HandleTable<GPUCanvasContext>}
    */
   get surfaces() {
-    return this.#surfaces;
+    return this.#state.surfaces;
   }
 
   /**
@@ -698,7 +705,7 @@ export class Replayer {
    * @type {HandleTable<{ context: GPUCanvasContext, format: string }>}
    */
   get swapchains() {
-    return this.#swapchains;
+    return this.#state.swapchains;
   }
 
   /**
@@ -707,7 +714,7 @@ export class Replayer {
    * @type {HandleTable<GPUBuffer>}
    */
   get buffers() {
-    return this.#buffers;
+    return this.#state.buffers;
   }
 
   /**
@@ -717,7 +724,7 @@ export class Replayer {
    * @type {HandleTable<{ set: GPUQuerySet, count: number }>}
    */
   get querySets() {
-    return this.#querySets;
+    return this.#state.querySets;
   }
 
   /**
@@ -726,7 +733,7 @@ export class Replayer {
    * @type {HandleTable<GPUTexture>}
    */
   get images() {
-    return this.#images;
+    return this.#state.images;
   }
 
   /**
@@ -735,7 +742,7 @@ export class Replayer {
    * @type {HandleTable<GPUTextureView>}
    */
   get imageViews() {
-    return this.#imageViews;
+    return this.#state.imageViews;
   }
 
   /**
@@ -749,7 +756,7 @@ export class Replayer {
    * @type {HandleTable<GPUSampler>}
    */
   get samplers() {
-    return this.#samplers;
+    return this.#state.samplers;
   }
 
   /**
@@ -764,7 +771,7 @@ export class Replayer {
    * @type {HandleTable<GPUBindGroupLayout>}
    */
   get bindGroupLayouts() {
-    return this.#bindGroupLayouts;
+    return this.#state.bindGroupLayouts;
   }
 
   /**
@@ -779,7 +786,7 @@ export class Replayer {
    * @type {HandleTable<GPUBindGroup>}
    */
   get bindGroups() {
-    return this.#bindGroups;
+    return this.#state.bindGroups;
   }
 
   /**
@@ -796,7 +803,7 @@ export class Replayer {
    * @type {HandleTable<GPUShaderModule>}
    */
   get shaderModules() {
-    return this.#shaderModules;
+    return this.#state.shaderModules;
   }
 
   /**
@@ -813,7 +820,7 @@ export class Replayer {
    * @type {HandleTable<GPUPipelineLayout>}
    */
   get pipelineLayouts() {
-    return this.#pipelineLayouts;
+    return this.#state.pipelineLayouts;
   }
 
   /**
@@ -831,7 +838,7 @@ export class Replayer {
    * @type {HandleTable<GPUComputePipeline>}
    */
   get computePipelines() {
-    return this.#computePipelines;
+    return this.#state.computePipelines;
   }
 
   /**
@@ -849,7 +856,7 @@ export class Replayer {
    * @type {HandleTable<GPURenderPipeline>}
    */
   get graphicsPipelines() {
-    return this.#graphicsPipelines;
+    return this.#state.graphicsPipelines;
   }
 
   /**
@@ -858,7 +865,7 @@ export class Replayer {
    * @type {HandleTable<GPUCommandBuffer>}
    */
   get commandBuffers() {
-    return this.#commandBuffers;
+    return this.#state.commandBuffers;
   }
 
   /**
@@ -869,7 +876,7 @@ export class Replayer {
    * @type {HandleTable<{ buffer: GPUBuffer, offset: number, size: number, state: string, bytes: Uint8Array | null }>}
    */
   get readbacks() {
-    return this.#readbacks;
+    return this.#state.readbacks;
   }
 
   /**
@@ -940,7 +947,7 @@ export class Replayer {
    * @type {{ kind: string, count: number }[] | null}
    */
   get teardownReport() {
-    return this.#teardown;
+    return this.#state.teardown;
   }
 
   /**
@@ -951,7 +958,7 @@ export class Replayer {
    * independently — see {@link DeviceErrorLog}.
    */
   get pendingErrors() {
-    return this.#errors.pending('gate');
+    return this.#state.errors.pending('gate');
   }
 
   /**
@@ -996,7 +1003,7 @@ export class Replayer {
    * @returns {string | null}
    */
   takeError() {
-    return this.#errors.take('gate');
+    return this.#state.errors.take('gate');
   }
 
   /**
@@ -1010,7 +1017,7 @@ export class Replayer {
    * @returns {{ reason: string, message: string, text: string } | null}
    */
   get lost() {
-    return this.#lost;
+    return this.#state.lost;
   }
 
   /**
@@ -1022,13 +1029,13 @@ export class Replayer {
    * bug this channel can have.
    */
   get replies() {
-    return this.#replies.bytes;
+    return this.#state.replies.bytes;
   }
 
   /** Drops the queued replies. Only after wasm has taken them. */
   clear() {
-    this.#replies.clear();
-    this.#queued = false;
+    this.#state.replies.clear();
+    this.#state.queued = false;
   }
 
   /**
@@ -1111,9 +1118,9 @@ export class Replayer {
    * stops being read.
    */
   #reportTeardown() {
-    if (this.#teardown !== null) return;
+    if (this.#state.teardown !== null) return;
     const held = this.liveObjects();
-    this.#teardown = held;
+    this.#state.teardown = held;
     if (held.length === 0) return;
     const total = held.reduce((sum, entry) => sum + entry.count, 0);
     const named = held.map(({ kind, count }) => `${count} ${kind}`).join(', ');
@@ -1151,7 +1158,7 @@ export class Replayer {
       // `createBuffer` reporting an allocation failure on a GPU with two spare
       // gigabytes, a `mapAsync` reporting an `AbortError` — and leave whoever
       // reads it looking for a cause in the wrong place.
-      if (this.#lost !== null) {
+      if (this.#state.lost !== null) {
         this.#answerLost(sequence, command);
         continue;
       }
@@ -1389,11 +1396,12 @@ export class Replayer {
    * @param {bigint} sequence
    */
   #enumerateAdapters(sequence) {
-    this.#inFlight += 1;
+    this.#state.inFlight += 1;
     Promise.resolve()
       .then(() => {
-        if (!this.#gpu) throw new Error('navigator.gpu is not available here');
-        return this.#gpu.requestAdapter();
+        if (!this.#state.gpu)
+          throw new Error('navigator.gpu is not available here');
+        return this.#state.gpu.requestAdapter();
       })
       .then((adapter) => {
         if (adapter) this.#adapter(sequence, adapter);
@@ -1401,7 +1409,7 @@ export class Replayer {
       })
       .catch((error) => this.#noAdapter(sequence, String(error)))
       .finally(() => {
-        this.#inFlight -= 1;
+        this.#state.inFlight -= 1;
       });
   }
 
@@ -1465,10 +1473,10 @@ export class Replayer {
    *           compatibleSurface: { index: number, generation: number } | null }} command
    */
   #requestDevice(sequence, command) {
-    this.#inFlight += 1;
+    this.#state.inFlight += 1;
     Promise.resolve()
       .then(() => {
-        const adapter = this.#adapters[command.adapter];
+        const adapter = this.#state.adapters[command.adapter];
         if (!adapter) {
           throw new DeviceRequestError(
             'NoSuchAdapter',
@@ -1541,20 +1549,20 @@ export class Replayer {
         // device whose loss this replayer cannot hear about must be a failed
         // request rather than a live device that will die silently.
         device.lost.then((info) => this.#loseDevice(info));
-        this.#device = device;
-        this.#replies.device(sequence, halDeviceCapsFor(device));
-        this.#queued = true;
+        this.#state.device = device;
+        this.#state.replies.device(sequence, halDeviceCapsFor(device));
+        this.#state.queued = true;
       })
       .catch((error) => {
-        this.#replies.deviceFailed(
+        this.#state.replies.deviceFailed(
           sequence,
           String(error).slice(0, MAX_REASON_CHARS),
           error instanceof DeviceRequestError ? error.unsupported : 0n
         );
-        this.#queued = true;
+        this.#state.queued = true;
       })
       .finally(() => {
-        this.#inFlight -= 1;
+        this.#state.inFlight -= 1;
       });
   }
 
@@ -1587,7 +1595,7 @@ export class Replayer {
    * @param {{ surface: { index: number, generation: number }, canvasId: number }} command
    */
   #createSurface(sequence, command) {
-    const canvas = this.#canvases.get(command.canvasId);
+    const canvas = this.#state.canvases.get(command.canvasId);
     if (!canvas) {
       throw new SurfaceError(
         'NoSuchCanvas',
@@ -1609,7 +1617,7 @@ export class Replayer {
         command.canvasId
       );
     }
-    this.#surfaces.insert(command.surface, context);
+    this.#state.surfaces.insert(command.surface, context);
   }
 
   /**
@@ -1632,7 +1640,7 @@ export class Replayer {
    * @param {{ surface: { index: number, generation: number } }} command
    */
   #createOffscreenSurface(command) {
-    this.#surfaces.insert(command.surface, OFFSCREEN_SURFACE);
+    this.#state.surfaces.insert(command.surface, OFFSCREEN_SURFACE);
   }
 
   /**
@@ -1655,7 +1663,7 @@ export class Replayer {
    * @param {{ surface: { index: number, generation: number } }} command
    */
   #destroySurface(command) {
-    this.#surfaces.remove(command.surface);
+    this.#state.surfaces.remove(command.surface);
   }
 
   /**
@@ -1684,11 +1692,11 @@ export class Replayer {
    */
   #createSwapchain(sequence, command) {
     const named = `swapchain ${command.swapchain.index}.${command.swapchain.generation} (command ${sequence})`;
-    if (!this.#device) {
+    if (!this.#state.device) {
       this.#deviceError(`${named} was configured before any device opened`);
       return;
     }
-    const context = this.#surfaces.get(command.surface);
+    const context = this.#state.surfaces.get(command.surface);
     if (context === undefined) {
       this.#deviceError(
         `${named} names surface ${command.surface.index}.${command.surface.generation}, ` +
@@ -1725,11 +1733,11 @@ export class Replayer {
    */
   #reconfigureSwapchain(sequence, command) {
     const named = `swapchain ${command.swapchain.index}.${command.swapchain.generation} (command ${sequence})`;
-    if (!this.#device) {
+    if (!this.#state.device) {
       this.#deviceError(`${named} was reconfigured before any device opened`);
       return;
     }
-    const entry = this.#swapchains.get(command.swapchain);
+    const entry = this.#state.swapchains.get(command.swapchain);
     if (entry === undefined) {
       this.#deviceError(
         `${named} was reconfigured, and this replayer holds none configured under it`
@@ -1786,7 +1794,7 @@ export class Replayer {
   #configureSwapchain(named, command, context) {
     const format = webgpuTextureFormatFor(
       command.format,
-      this.#device.features
+      this.#state.device.features
     );
     if (format.reason !== null) {
       this.#deviceError(`${named} ${format.reason}`);
@@ -1803,7 +1811,7 @@ export class Replayer {
     const base = CANVAS_BASE_FORMAT[format.name] ?? format.name;
     try {
       context.configure({
-        device: this.#device,
+        device: this.#state.device,
         format: base,
         viewFormats: base === format.name ? [] : [format.name],
         // COPY_SRC beside RENDER_ATTACHMENT: the acquired frame must be readable
@@ -1815,7 +1823,7 @@ export class Replayer {
       this.#deviceError(`${named} could not be configured: ${String(error)}`);
       return;
     }
-    this.#swapchains.insert(command.swapchain, {
+    this.#state.swapchains.insert(command.swapchain, {
       context,
       format: format.name,
     });
@@ -1851,7 +1859,7 @@ export class Replayer {
   #configureOffscreenSwapchain(named, command) {
     const format = webgpuTextureFormatFor(
       command.format,
-      this.#device.features
+      this.#state.device.features
     );
     if (format.reason !== null) {
       this.#deviceError(`${named} ${format.reason}`);
@@ -1869,7 +1877,7 @@ export class Replayer {
     try {
       for (let i = 0; i < command.imageCount; i += 1) {
         ring.push(
-          this.#device.createTexture({
+          this.#state.device.createTexture({
             label: command.label ?? undefined,
             size: [width, height, 1],
             format: format.name,
@@ -1887,7 +1895,7 @@ export class Replayer {
       );
       return;
     }
-    this.#swapchains.insert(command.swapchain, {
+    this.#state.swapchains.insert(command.swapchain, {
       ring,
       index: 0,
       format: format.name,
@@ -1914,7 +1922,7 @@ export class Replayer {
    */
   #acquireNextFrame(sequence, command) {
     const named = `acquire (command ${sequence})`;
-    const entry = this.#swapchains.get(command.swapchain);
+    const entry = this.#state.swapchains.get(command.swapchain);
     if (entry === undefined) {
       this.#deviceError(
         `${named} names swapchain ${command.swapchain.index}.${command.swapchain.generation}, ` +
@@ -1942,9 +1950,9 @@ export class Replayer {
         return;
       }
     }
-    this.#images.insert(command.image, texture);
+    this.#state.images.insert(command.image, texture);
     // Borrowed, not owned — see {@link Replayer#swapchainImages}.
-    this.#swapchainImages.add(texture);
+    this.#state.swapchainImages.add(texture);
     // NAMED RATHER THAN DEFAULTED, AND THAT IS THE sRGB ENCODE. A canvas is
     // configured with a linear base format — `configure` refuses an `-srgb` one
     // — so a defaulted view is linear and every pass above the seam, which
@@ -1955,13 +1963,13 @@ export class Replayer {
     // The offscreen ring stores its textures' own format, so naming it there is
     // the default spelled out.
     const view = texture.createView({ format: entry.format });
-    this.#imageViews.insert(command.view, view);
+    this.#state.imageViews.insert(command.view, view);
     // A swapchain frame is a colour target and has neither plane: WebGPU has no
     // presentable depth format, so `GPUCanvasConfiguration.format` and the
     // offscreen ring's are colour by construction. Recorded rather than left out
     // so that every view in `#imageViews` has an entry in `#viewPlanes`, which
     // is what lets a missing one be a bug rather than a shrug.
-    this.#viewPlanes.set(view, { depth: false, stencil: false });
+    this.#state.viewPlanes.set(view, { depth: false, stencil: false });
   }
 
   /**
@@ -2005,7 +2013,7 @@ export class Replayer {
    * @param {{ swapchain: { index: number, generation: number } }} command
    */
   #destroySwapchain(command) {
-    const entry = this.#swapchains.remove(command.swapchain);
+    const entry = this.#state.swapchains.remove(command.swapchain);
     if (entry === undefined) return;
     if (entry.ring !== undefined) {
       // An offscreen ring owns its textures, so releasing it is destroying each
@@ -2051,7 +2059,7 @@ export class Replayer {
    */
   #createBuffer(sequence, command) {
     const named = `buffer ${command.buffer.index}.${command.buffer.generation} (command ${sequence})`;
-    if (!this.#device) {
+    if (!this.#state.device) {
       this.#deviceError(`${named} was created before any device opened`);
       return;
     }
@@ -2070,7 +2078,7 @@ export class Replayer {
     }
     let buffer;
     try {
-      buffer = this.#device.createBuffer({
+      buffer = this.#state.device.createBuffer({
         // A descriptor with no label passes none rather than an empty one, as
         // `#requestDevice` does. WebGPU cannot tell the two apart afterwards —
         // `GPUObjectBase.label` is `''` either way — but what is sent is still
@@ -2083,7 +2091,7 @@ export class Replayer {
       this.#deviceError(`${named} could not be created: ${String(error)}`);
       return;
     }
-    this.#buffers.insert(command.buffer, buffer);
+    this.#state.buffers.insert(command.buffer, buffer);
   }
 
   /**
@@ -2104,7 +2112,7 @@ export class Replayer {
    * @param {{ buffer: { index: number, generation: number } }} command
    */
   #destroyBuffer(command) {
-    this.#buffers.remove(command.buffer)?.destroy();
+    this.#state.buffers.remove(command.buffer)?.destroy();
   }
 
   /**
@@ -2139,7 +2147,7 @@ export class Replayer {
    */
   #createImage(sequence, command) {
     const named = `image ${command.image.index}.${command.image.generation} (command ${sequence})`;
-    if (!this.#device) {
+    if (!this.#state.device) {
       this.#deviceError(`${named} was created before any device opened`);
       return;
     }
@@ -2152,7 +2160,7 @@ export class Replayer {
     }
     const format = webgpuTextureFormatFor(
       command.format,
-      this.#device.features
+      this.#state.device.features
     );
     if (format.reason !== null) {
       this.#deviceError(`${named} ${format.reason}`);
@@ -2167,7 +2175,7 @@ export class Replayer {
     }
     let texture;
     try {
-      texture = this.#device.createTexture({
+      texture = this.#state.device.createTexture({
         // No label rather than an empty one, as `#createBuffer` passes it.
         ...(command.label === null ? {} : { label: command.label }),
         dimension,
@@ -2188,7 +2196,7 @@ export class Replayer {
       this.#deviceError(`${named} could not be created: ${String(error)}`);
       return;
     }
-    this.#images.insert(command.image, texture);
+    this.#state.images.insert(command.image, texture);
   }
 
   /**
@@ -2208,13 +2216,13 @@ export class Replayer {
    * @param {{ image: { index: number, generation: number } }} command
    */
   #destroyImage(command) {
-    const texture = this.#images.remove(command.image);
+    const texture = this.#state.images.remove(command.image);
     // A swapchain's own texture is released by its swapchain and by nothing
     // else. Destroying an offscreen ring slot here would take a texture the
     // engine is still being handed every few frames; a canvas texture expires
     // on its own when the task that acquired it returns, so there is nothing to
     // release either. Both are the handle being forgotten and no more.
-    if (texture !== undefined && !this.#swapchainImages.has(texture)) {
+    if (texture !== undefined && !this.#state.swapchainImages.has(texture)) {
       texture.destroy();
     }
   }
@@ -2255,11 +2263,11 @@ export class Replayer {
    */
   #createImageView(sequence, command) {
     const named = `image view ${command.view.index}.${command.view.generation} (command ${sequence})`;
-    if (!this.#device) {
+    if (!this.#state.device) {
       this.#deviceError(`${named} was created before any device opened`);
       return;
     }
-    const image = this.#images.get(command.image);
+    const image = this.#state.images.get(command.image);
     if (image === undefined) {
       this.#deviceError(
         `${named} views image ${command.image.index}.${command.image.generation}, ` +
@@ -2276,7 +2284,7 @@ export class Replayer {
     }
     const format = webgpuTextureFormatFor(
       command.format,
-      this.#device.features
+      this.#state.device.features
     );
     if (format.reason !== null) {
       this.#deviceError(`${named} ${format.reason}`);
@@ -2308,8 +2316,8 @@ export class Replayer {
       this.#deviceError(`${named} could not be created: ${String(error)}`);
       return;
     }
-    this.#imageViews.insert(command.view, view);
-    this.#viewPlanes.set(
+    this.#state.imageViews.insert(command.view, view);
+    this.#state.viewPlanes.set(
       view,
       attachmentPlanesFor(command.format, aspect.aspect)
     );
@@ -2330,7 +2338,7 @@ export class Replayer {
    * @param {{ view: { index: number, generation: number } }} command
    */
   #destroyImageView(command) {
-    this.#imageViews.remove(command.view);
+    this.#state.imageViews.remove(command.view);
   }
 
   /**
@@ -2376,7 +2384,7 @@ export class Replayer {
    */
   #createSampler(sequence, command) {
     const named = `sampler ${command.sampler.index}.${command.sampler.generation} (command ${sequence})`;
-    if (!this.#device) {
+    if (!this.#state.device) {
       this.#deviceError(`${named} was created before any device opened`);
       return;
     }
@@ -2439,7 +2447,7 @@ export class Replayer {
     }
     let sampler;
     try {
-      sampler = this.#device.createSampler({
+      sampler = this.#state.device.createSampler({
         // No label rather than an empty one, as `#createBuffer` passes it.
         ...(command.label === null ? {} : { label: command.label }),
         addressModeU: address.modes[0],
@@ -2463,7 +2471,7 @@ export class Replayer {
       this.#deviceError(`${named} could not be created: ${String(error)}`);
       return;
     }
-    this.#samplers.insert(command.sampler, sampler);
+    this.#state.samplers.insert(command.sampler, sampler);
   }
 
   /**
@@ -2480,7 +2488,7 @@ export class Replayer {
    * @param {{ sampler: { index: number, generation: number } }} command
    */
   #destroySampler(command) {
-    this.#samplers.remove(command.sampler);
+    this.#state.samplers.remove(command.sampler);
   }
 
   /**
@@ -2525,7 +2533,7 @@ export class Replayer {
    */
   #createBindGroupLayout(sequence, command) {
     const named = `bind group layout ${command.layout.index}.${command.layout.generation} (command ${sequence})`;
-    if (!this.#device) {
+    if (!this.#state.device) {
       this.#deviceError(`${named} was created before any device opened`);
       return;
     }
@@ -2580,7 +2588,7 @@ export class Replayer {
     }
     let made;
     try {
-      made = this.#device.createBindGroupLayout({
+      made = this.#state.device.createBindGroupLayout({
         // No label rather than an empty one, as `#createBuffer` passes it.
         ...(command.label === null ? {} : { label: command.label }),
         entries,
@@ -2589,7 +2597,7 @@ export class Replayer {
       this.#deviceError(`${named} could not be created: ${String(error)}`);
       return;
     }
-    this.#bindGroupLayouts.insert(command.layout, made);
+    this.#state.bindGroupLayouts.insert(command.layout, made);
   }
 
   /**
@@ -2607,7 +2615,7 @@ export class Replayer {
    * @param {{ layout: { index: number, generation: number } }} command
    */
   #destroyBindGroupLayout(command) {
-    this.#bindGroupLayouts.remove(command.layout);
+    this.#state.bindGroupLayouts.remove(command.layout);
   }
 
   /**
@@ -2653,7 +2661,7 @@ export class Replayer {
    */
   #createBindGroup(sequence, command) {
     const named = `bind group ${command.group.index}.${command.group.generation} (command ${sequence})`;
-    if (!this.#device) {
+    if (!this.#state.device) {
       this.#deviceError(`${named} was created before any device opened`);
       return;
     }
@@ -2665,7 +2673,7 @@ export class Replayer {
       );
       return;
     }
-    const layout = this.#bindGroupLayouts.get(command.layout);
+    const layout = this.#state.bindGroupLayouts.get(command.layout);
     if (layout === undefined) {
       this.#deviceError(
         `${named} is against layout ${command.layout.index}.${command.layout.generation}, ` +
@@ -2690,7 +2698,7 @@ export class Replayer {
     }
     let made;
     try {
-      made = this.#device.createBindGroup({
+      made = this.#state.device.createBindGroup({
         // No label rather than an empty one, as `#createBuffer` passes it.
         ...(command.label === null ? {} : { label: command.label }),
         layout,
@@ -2700,7 +2708,7 @@ export class Replayer {
       this.#deviceError(`${named} could not be created: ${String(error)}`);
       return;
     }
-    this.#bindGroups.insert(command.group, made);
+    this.#state.bindGroups.insert(command.group, made);
   }
 
   /**
@@ -2723,7 +2731,7 @@ export class Replayer {
   #bindGroupResourceFor(named, at, resource) {
     switch (resource.name) {
       case 'Buffer': {
-        const buffer = this.#buffers.get(resource.buffer);
+        const buffer = this.#state.buffers.get(resource.buffer);
         if (buffer === undefined) {
           this.#deviceError(
             `${named} binds buffer ${resource.buffer.index}.${resource.buffer.generation} on ${at}, ` +
@@ -2758,7 +2766,7 @@ export class Replayer {
         };
       }
       case 'ImageView': {
-        const view = this.#imageViews.get(resource.view);
+        const view = this.#state.imageViews.get(resource.view);
         if (view === undefined) {
           this.#deviceError(
             `${named} binds image view ${resource.view.index}.${resource.view.generation} on ${at}, ` +
@@ -2771,7 +2779,7 @@ export class Replayer {
       // The last shape, spelled out rather than left to a `default`: a variant
       // added tomorrow must not be bound as a sampler by accident.
       case 'Sampler': {
-        const sampler = this.#samplers.get(resource.sampler);
+        const sampler = this.#state.samplers.get(resource.sampler);
         if (sampler === undefined) {
           this.#deviceError(
             `${named} binds sampler ${resource.sampler.index}.${resource.sampler.generation} on ${at}, ` +
@@ -2802,7 +2810,7 @@ export class Replayer {
    * @param {{ group: { index: number, generation: number } }} command
    */
   #destroyBindGroup(command) {
-    this.#bindGroups.remove(command.group);
+    this.#state.bindGroups.remove(command.group);
   }
 
   /**
@@ -2850,7 +2858,7 @@ export class Replayer {
    */
   #createShaderModule(sequence, command) {
     const named = `shader module ${command.module.index}.${command.module.generation} (command ${sequence})`;
-    if (!this.#device) {
+    if (!this.#state.device) {
       this.#deviceError(`${named} was created before any device opened`);
       return;
     }
@@ -2870,7 +2878,7 @@ export class Replayer {
     }
     let module;
     try {
-      module = this.#device.createShaderModule({
+      module = this.#state.device.createShaderModule({
         // No label rather than an empty one, as `#createBuffer` passes it.
         ...(command.label === null ? {} : { label: command.label }),
         code: command.wgsl,
@@ -2879,7 +2887,7 @@ export class Replayer {
       this.#deviceError(`${named} could not be created: ${String(error)}`);
       return;
     }
-    this.#shaderModules.insert(command.module, module);
+    this.#state.shaderModules.insert(command.module, module);
   }
 
   /**
@@ -2899,7 +2907,7 @@ export class Replayer {
    * @param {{ module: { index: number, generation: number } }} command
    */
   #destroyShaderModule(command) {
-    this.#shaderModules.remove(command.module);
+    this.#state.shaderModules.remove(command.module);
   }
 
   /**
@@ -2947,7 +2955,7 @@ export class Replayer {
    */
   #createPipelineLayout(sequence, command) {
     const named = `pipeline layout ${command.layout.index}.${command.layout.generation} (command ${sequence})`;
-    if (!this.#device) {
+    if (!this.#state.device) {
       this.#deviceError(`${named} was created before any device opened`);
       return;
     }
@@ -2966,7 +2974,7 @@ export class Replayer {
     }
     const bindGroupLayouts = [];
     for (const [at, handle] of command.bindGroupLayouts.entries()) {
-      const bindGroupLayout = this.#bindGroupLayouts.get(handle);
+      const bindGroupLayout = this.#state.bindGroupLayouts.get(handle);
       if (bindGroupLayout === undefined) {
         this.#deviceError(
           `${named} names bind group layout ${handle.index}.${handle.generation} at set ${at}, ` +
@@ -2978,7 +2986,7 @@ export class Replayer {
     }
     let made;
     try {
-      made = this.#device.createPipelineLayout({
+      made = this.#state.device.createPipelineLayout({
         // No label rather than an empty one, as `#createBuffer` passes it.
         ...(command.label === null ? {} : { label: command.label }),
         bindGroupLayouts,
@@ -2987,7 +2995,7 @@ export class Replayer {
       this.#deviceError(`${named} could not be created: ${String(error)}`);
       return;
     }
-    this.#pipelineLayouts.insert(command.layout, made);
+    this.#state.pipelineLayouts.insert(command.layout, made);
   }
 
   /**
@@ -3007,7 +3015,7 @@ export class Replayer {
    * @param {{ layout: { index: number, generation: number } }} command
    */
   #destroyPipelineLayout(command) {
-    this.#pipelineLayouts.remove(command.layout);
+    this.#state.pipelineLayouts.remove(command.layout);
   }
 
   /**
@@ -3059,11 +3067,11 @@ export class Replayer {
    */
   #createComputePipeline(sequence, command) {
     const named = `compute pipeline ${command.pipeline.index}.${command.pipeline.generation} (command ${sequence})`;
-    if (!this.#device) {
+    if (!this.#state.device) {
       this.#deviceError(`${named} was created before any device opened`);
       return;
     }
-    const layout = this.#pipelineLayouts.get(command.layout);
+    const layout = this.#state.pipelineLayouts.get(command.layout);
     if (layout === undefined) {
       this.#deviceError(
         `${named} names pipeline layout ${command.layout.index}.${command.layout.generation} as its layout, ` +
@@ -3071,7 +3079,7 @@ export class Replayer {
       );
       return;
     }
-    const module = this.#shaderModules.get(command.module);
+    const module = this.#state.shaderModules.get(command.module);
     if (module === undefined) {
       this.#deviceError(
         `${named} names shader module ${command.module.index}.${command.module.generation} as its compute stage, ` +
@@ -3084,7 +3092,7 @@ export class Replayer {
       // `command.workgroupSize` is deliberately not passed: WebGPU reads it from
       // the module's `@workgroup_size`, and `GPUComputePipelineDescriptor` has no
       // member for it. See the method docs.
-      pipeline = this.#device.createComputePipeline({
+      pipeline = this.#state.device.createComputePipeline({
         // No label rather than an empty one, as `#createBuffer` passes it.
         ...(command.label === null ? {} : { label: command.label }),
         layout,
@@ -3094,7 +3102,7 @@ export class Replayer {
       this.#deviceError(`${named} could not be created: ${String(error)}`);
       return;
     }
-    this.#computePipelines.insert(command.pipeline, pipeline);
+    this.#state.computePipelines.insert(command.pipeline, pipeline);
   }
 
   /**
@@ -3115,7 +3123,7 @@ export class Replayer {
    * @param {{ pipeline: { index: number, generation: number } }} command
    */
   #destroyComputePipeline(command) {
-    this.#computePipelines.remove(command.pipeline);
+    this.#state.computePipelines.remove(command.pipeline);
   }
 
   /**
@@ -3186,11 +3194,11 @@ export class Replayer {
    */
   #createGraphicsPipeline(sequence, command) {
     const named = `graphics pipeline ${command.pipeline.index}.${command.pipeline.generation} (command ${sequence})`;
-    if (!this.#device) {
+    if (!this.#state.device) {
       this.#deviceError(`${named} was created before any device opened`);
       return;
     }
-    const layout = this.#pipelineLayouts.get(command.layout);
+    const layout = this.#state.pipelineLayouts.get(command.layout);
     if (layout === undefined) {
       this.#deviceError(
         `${named} names pipeline layout ${command.layout.index}.${command.layout.generation} as its layout, ` +
@@ -3198,7 +3206,7 @@ export class Replayer {
       );
       return;
     }
-    const vertexModule = this.#shaderModules.get(command.vertexModule);
+    const vertexModule = this.#state.shaderModules.get(command.vertexModule);
     if (vertexModule === undefined) {
       this.#deviceError(
         `${named} names shader module ${command.vertexModule.index}.${command.vertexModule.generation} as its vertex stage, ` +
@@ -3208,7 +3216,7 @@ export class Replayer {
     }
     let fragmentModule;
     if (command.fragment !== null) {
-      fragmentModule = this.#shaderModules.get(command.fragment.module);
+      fragmentModule = this.#state.shaderModules.get(command.fragment.module);
       if (fragmentModule === undefined) {
         this.#deviceError(
           `${named} names shader module ${command.fragment.module.index}.${command.fragment.module.generation} as its fragment stage, ` +
@@ -3230,7 +3238,7 @@ export class Replayer {
     // depth_clamp maps to primitive.unclippedDepth, which is feature-gated.
     let unclippedDepth = false;
     if (command.primitive.depthClamp) {
-      if (!this.#device.features?.has('depth-clip-control')) {
+      if (!this.#state.device.features?.has('depth-clip-control')) {
         this.#deviceError(
           `${named} sets depth_clamp, which WebGPU spells primitive.unclippedDepth and gates ` +
             'behind the depth-clip-control feature this device did not enable'
@@ -3249,7 +3257,10 @@ export class Replayer {
     let depthStencil;
     if (command.depthStencil !== null) {
       const ds = command.depthStencil;
-      const format = webgpuTextureFormatFor(ds.format, this.#device.features);
+      const format = webgpuTextureFormatFor(
+        ds.format,
+        this.#state.device.features
+      );
       if (format.reason !== null) {
         this.#deviceError(`${named} depth-stencil ${format.reason}`);
         return;
@@ -3302,7 +3313,7 @@ export class Replayer {
     for (const [at, target] of command.colorTargets.entries()) {
       const format = webgpuTextureFormatFor(
         target.format,
-        this.#device.features
+        this.#state.device.features
       );
       if (format.reason !== null) {
         this.#deviceError(`${named} colour target ${at} ${format.reason}`);
@@ -3331,7 +3342,7 @@ export class Replayer {
 
     let pipeline;
     try {
-      pipeline = this.#device.createRenderPipeline({
+      pipeline = this.#state.device.createRenderPipeline({
         // No label rather than an empty one, as `#createBuffer` passes it.
         ...(command.label === null ? {} : { label: command.label }),
         layout,
@@ -3360,7 +3371,7 @@ export class Replayer {
       this.#deviceError(`${named} could not be created: ${String(error)}`);
       return;
     }
-    this.#graphicsPipelines.insert(command.pipeline, pipeline);
+    this.#state.graphicsPipelines.insert(command.pipeline, pipeline);
   }
 
   /**
@@ -3380,7 +3391,7 @@ export class Replayer {
    * @param {{ pipeline: { index: number, generation: number } }} command
    */
   #destroyGraphicsPipeline(command) {
-    this.#graphicsPipelines.remove(command.pipeline);
+    this.#state.graphicsPipelines.remove(command.pipeline);
   }
 
   /**
@@ -3400,18 +3411,18 @@ export class Replayer {
    * @param {{ label: string | null, queue: { index: number, generation: number } }} command
    */
   #createCommandEncoder(sequence, command) {
-    if (!this.#device) {
+    if (!this.#state.device) {
       this.#deviceError(
         `command encoder (command ${sequence}) was created before any device opened`
       );
       return;
     }
-    this.#currentEncoder = this.#device.createCommandEncoder(
+    this.#state.currentEncoder = this.#state.device.createCommandEncoder(
       command.label === null ? {} : { label: command.label }
     );
-    this.#currentPass = null;
-    this.#currentComputePass = null;
-    this.#debugGroups.length = 0;
+    this.#state.currentPass = null;
+    this.#state.currentComputePass = null;
+    this.#state.debugGroups.length = 0;
   }
 
   // WHY THE THREE DEBUG COMMANDS GET NO PROBE GROUP, and probably never will.
@@ -3460,7 +3471,9 @@ export class Replayer {
    */
   #debugScope() {
     return (
-      this.#currentPass ?? this.#currentComputePass ?? this.#currentEncoder
+      this.#state.currentPass ??
+      this.#state.currentComputePass ??
+      this.#state.currentEncoder
     );
   }
 
@@ -3487,7 +3500,7 @@ export class Replayer {
       return;
     }
     scope.pushDebugGroup(command.label);
-    this.#debugGroups.push(scope);
+    this.#state.debugGroups.push(scope);
   }
 
   /**
@@ -3502,7 +3515,7 @@ export class Replayer {
    * @param {bigint} sequence
    */
   #endDebugLabel(sequence) {
-    const scope = this.#debugGroups.pop();
+    const scope = this.#state.debugGroups.pop();
     if (scope === undefined) {
       this.#deviceError(
         `a debug label was ended (command ${sequence}) with none open`
@@ -3554,14 +3567,14 @@ export class Replayer {
    */
   #beginRenderPass(sequence, command) {
     const named = `render pass (command ${sequence})`;
-    if (!this.#currentEncoder) {
+    if (!this.#state.currentEncoder) {
       this.#deviceError(`${named} was begun with no command encoder open`);
       return;
     }
     const colorAttachments = [];
     for (let i = 0; i < command.colorAttachments.length; i += 1) {
       const attachment = command.colorAttachments[i];
-      const view = this.#imageViews.get(attachment.view);
+      const view = this.#state.imageViews.get(attachment.view);
       if (view === undefined) {
         this.#deviceError(
           `${named} colour attachment ${i} names image view ` +
@@ -3577,7 +3590,7 @@ export class Replayer {
         clearValue: attachment.clear.color,
       };
       if (attachment.resolve !== null) {
-        const resolveTarget = this.#imageViews.get(attachment.resolve);
+        const resolveTarget = this.#state.imageViews.get(attachment.resolve);
         if (resolveTarget === undefined) {
           this.#deviceError(
             `${named} colour attachment ${i} resolves into image view ` +
@@ -3595,7 +3608,7 @@ export class Replayer {
     if (command.label !== null) descriptor.label = command.label;
     const ds = command.depthStencilAttachment;
     if (ds !== null) {
-      const view = this.#imageViews.get(ds.view);
+      const view = this.#state.imageViews.get(ds.view);
       if (view === undefined) {
         this.#deviceError(
           `${named} depth-stencil attachment names image view ` +
@@ -3610,7 +3623,7 @@ export class Replayer {
       // does not have. A `depth32float` shadow atlas is the case that costs a
       // frame: it has no stencil plane, so `stencilLoadOp` and `stencilStoreOp`
       // must be *absent* rather than any value.
-      const planes = this.#viewPlanes.get(view);
+      const planes = this.#state.viewPlanes.get(view);
       if (planes === undefined) {
         this.#deviceError(
           `${named} depth-stencil attachment names image view ` +
@@ -3658,7 +3671,8 @@ export class Replayer {
     );
     if (timestampWrites === undefined) return;
     if (timestampWrites !== null) descriptor.timestampWrites = timestampWrites;
-    this.#currentPass = this.#currentEncoder.beginRenderPass(descriptor);
+    this.#state.currentPass =
+      this.#state.currentEncoder.beginRenderPass(descriptor);
   }
 
   /**
@@ -3683,7 +3697,7 @@ export class Replayer {
    */
   #resolveTimestampWrites(named, writes) {
     if (!writes) return null;
-    const entry = this.#querySets.get(writes.set);
+    const entry = this.#state.querySets.get(writes.set);
     if (entry === undefined) {
       this.#deviceError(
         `${named} takes its timestamps in query set ` +
@@ -3723,14 +3737,14 @@ export class Replayer {
    * @param {bigint} sequence
    */
   #endRenderPass(sequence) {
-    if (!this.#currentPass) {
+    if (!this.#state.currentPass) {
       this.#deviceError(
         `a render pass was ended (command ${sequence}) with none open`
       );
       return;
     }
-    this.#currentPass.end();
-    this.#currentPass = null;
+    this.#state.currentPass.end();
+    this.#state.currentPass = null;
   }
 
   /**
@@ -3745,13 +3759,13 @@ export class Replayer {
    * @param {{ pipeline: { index: number, generation: number } }} command
    */
   #bindGraphicsPipeline(sequence, command) {
-    if (!this.#currentPass) {
+    if (!this.#state.currentPass) {
       this.#deviceError(
         `a graphics pipeline was bound (command ${sequence}) with no render pass open`
       );
       return;
     }
-    const pipeline = this.#graphicsPipelines.get(command.pipeline);
+    const pipeline = this.#state.graphicsPipelines.get(command.pipeline);
     if (pipeline === undefined) {
       this.#deviceError(
         `a graphics pipeline was bound (command ${sequence}) naming pipeline ` +
@@ -3760,7 +3774,7 @@ export class Replayer {
       );
       return;
     }
-    this.#currentPass.setPipeline(pipeline);
+    this.#state.currentPass.setPipeline(pipeline);
   }
 
   /**
@@ -3787,14 +3801,14 @@ export class Replayer {
    *           layout: { index: number, generation: number } }} command
    */
   #bindGroup(sequence, command) {
-    const pass = this.#currentPass ?? this.#currentComputePass;
+    const pass = this.#state.currentPass ?? this.#state.currentComputePass;
     if (!pass) {
       this.#deviceError(
         `a bind group was bound (command ${sequence}) with no render or compute pass open`
       );
       return;
     }
-    const group = this.#bindGroups.get(command.group);
+    const group = this.#state.bindGroups.get(command.group);
     if (group === undefined) {
       this.#deviceError(
         `a bind group was bound (command ${sequence}) naming bind group ` +
@@ -3848,14 +3862,14 @@ export class Replayer {
    *           instances: { start: number, end: number } }} command
    */
   #draw(sequence, command) {
-    if (!this.#currentPass) {
+    if (!this.#state.currentPass) {
       this.#deviceError(
         `a draw was recorded (command ${sequence}) with no render pass open`
       );
       return;
     }
     const { vertices, instances } = command;
-    this.#currentPass.draw(
+    this.#state.currentPass.draw(
       vertices.end - vertices.start,
       instances.end - instances.start,
       vertices.start,
@@ -3879,11 +3893,11 @@ export class Replayer {
    */
   #bindIndexBuffer(sequence, command) {
     const named = `index buffer bind (command ${sequence})`;
-    if (!this.#currentPass) {
+    if (!this.#state.currentPass) {
       this.#deviceError(`${named} was recorded with no render pass open`);
       return;
     }
-    const buffer = this.#buffers.get(command.buffer);
+    const buffer = this.#state.buffers.get(command.buffer);
     if (buffer === undefined) {
       this.#deviceError(
         `${named} binds buffer ${command.buffer.index}.${command.buffer.generation}, ` +
@@ -3892,7 +3906,11 @@ export class Replayer {
       return;
     }
     const format = command.format === 'Uint16' ? 'uint16' : 'uint32';
-    this.#currentPass.setIndexBuffer(buffer, format, Number(command.offset));
+    this.#state.currentPass.setIndexBuffer(
+      buffer,
+      format,
+      Number(command.offset)
+    );
   }
 
   /**
@@ -3909,14 +3927,14 @@ export class Replayer {
    *   instances: { start: number, end: number } }} command
    */
   #drawIndexed(sequence, command) {
-    if (!this.#currentPass) {
+    if (!this.#state.currentPass) {
       this.#deviceError(
         `an indexed draw was recorded (command ${sequence}) with no render pass open`
       );
       return;
     }
     const { indices, baseVertex, instances } = command;
-    this.#currentPass.drawIndexed(
+    this.#state.currentPass.drawIndexed(
       indices.end - indices.start,
       instances.end - instances.start,
       indices.start,
@@ -3945,11 +3963,11 @@ export class Replayer {
    */
   #drawIndirect(sequence, command) {
     const named = `an indirect draw (command ${sequence})`;
-    if (!this.#currentPass) {
+    if (!this.#state.currentPass) {
       this.#deviceError(`${named} was recorded with no render pass open`);
       return;
     }
-    const buffer = this.#buffers.get(command.buffer);
+    const buffer = this.#state.buffers.get(command.buffer);
     if (buffer === undefined) {
       this.#deviceError(
         `${named} reads args from buffer ${command.buffer.index}.${command.buffer.generation}, ` +
@@ -3959,7 +3977,7 @@ export class Replayer {
     }
     const offset = Number(command.offset);
     for (let i = 0; i < command.drawCount; i += 1) {
-      this.#currentPass.drawIndirect(buffer, offset + i * command.stride);
+      this.#state.currentPass.drawIndirect(buffer, offset + i * command.stride);
     }
   }
 
@@ -3979,11 +3997,11 @@ export class Replayer {
    */
   #drawIndexedIndirect(sequence, command) {
     const named = `an indexed indirect draw (command ${sequence})`;
-    if (!this.#currentPass) {
+    if (!this.#state.currentPass) {
       this.#deviceError(`${named} was recorded with no render pass open`);
       return;
     }
-    const buffer = this.#buffers.get(command.buffer);
+    const buffer = this.#state.buffers.get(command.buffer);
     if (buffer === undefined) {
       this.#deviceError(
         `${named} reads args from buffer ${command.buffer.index}.${command.buffer.generation}, ` +
@@ -3993,7 +4011,7 @@ export class Replayer {
     }
     const offset = Number(command.offset);
     for (let i = 0; i < command.drawCount; i += 1) {
-      this.#currentPass.drawIndexedIndirect(
+      this.#state.currentPass.drawIndexedIndirect(
         buffer,
         offset + i * command.stride
       );
@@ -4014,14 +4032,21 @@ export class Replayer {
    *   depthMin: number, depthMax: number } }} command
    */
   #setViewport(sequence, command) {
-    if (!this.#currentPass) {
+    if (!this.#state.currentPass) {
       this.#deviceError(
         `a viewport was set (command ${sequence}) with no render pass open`
       );
       return;
     }
     const { x, y, width, height, depthMin, depthMax } = command.viewport;
-    this.#currentPass.setViewport(x, y, width, height, depthMin, depthMax);
+    this.#state.currentPass.setViewport(
+      x,
+      y,
+      width,
+      height,
+      depthMin,
+      depthMax
+    );
   }
 
   /**
@@ -4039,14 +4064,14 @@ export class Replayer {
    *   command
    */
   #setScissor(sequence, command) {
-    if (!this.#currentPass) {
+    if (!this.#state.currentPass) {
       this.#deviceError(
         `a scissor was set (command ${sequence}) with no render pass open`
       );
       return;
     }
     const { x, y, width, height } = command.rect;
-    this.#currentPass.setScissorRect(x, y, width, height);
+    this.#state.currentPass.setScissorRect(x, y, width, height);
   }
 
   /**
@@ -4065,13 +4090,13 @@ export class Replayer {
    * @param {{ reference: number }} command
    */
   #setStencilReference(sequence, command) {
-    if (!this.#currentPass) {
+    if (!this.#state.currentPass) {
       this.#deviceError(
         `a stencil reference was set (command ${sequence}) with no render pass open`
       );
       return;
     }
-    this.#currentPass.setStencilReference(command.reference);
+    this.#state.currentPass.setStencilReference(command.reference);
   }
 
   /**
@@ -4092,7 +4117,7 @@ export class Replayer {
    *                               beginningOfPass: number, endOfPass: number } | null }} command
    */
   #beginComputePass(sequence, command) {
-    if (!this.#currentEncoder) {
+    if (!this.#state.currentEncoder) {
       this.#deviceError(
         `compute pass (command ${sequence}) was begun with no command encoder open`
       );
@@ -4105,8 +4130,8 @@ export class Replayer {
     );
     if (timestampWrites === undefined) return;
     if (timestampWrites !== null) descriptor.timestampWrites = timestampWrites;
-    this.#currentComputePass =
-      this.#currentEncoder.beginComputePass(descriptor);
+    this.#state.currentComputePass =
+      this.#state.currentEncoder.beginComputePass(descriptor);
   }
 
   /**
@@ -4119,14 +4144,14 @@ export class Replayer {
    * @param {bigint} sequence
    */
   #endComputePass(sequence) {
-    if (!this.#currentComputePass) {
+    if (!this.#state.currentComputePass) {
       this.#deviceError(
         `a compute pass was ended (command ${sequence}) with none open`
       );
       return;
     }
-    this.#currentComputePass.end();
-    this.#currentComputePass = null;
+    this.#state.currentComputePass.end();
+    this.#state.currentComputePass = null;
   }
 
   /**
@@ -4140,13 +4165,13 @@ export class Replayer {
    * @param {{ pipeline: { index: number, generation: number } }} command
    */
   #bindComputePipeline(sequence, command) {
-    if (!this.#currentComputePass) {
+    if (!this.#state.currentComputePass) {
       this.#deviceError(
         `a compute pipeline was bound (command ${sequence}) with no compute pass open`
       );
       return;
     }
-    const pipeline = this.#computePipelines.get(command.pipeline);
+    const pipeline = this.#state.computePipelines.get(command.pipeline);
     if (pipeline === undefined) {
       this.#deviceError(
         `a compute pipeline was bound (command ${sequence}) naming pipeline ` +
@@ -4155,7 +4180,7 @@ export class Replayer {
       );
       return;
     }
-    this.#currentComputePass.setPipeline(pipeline);
+    this.#state.currentComputePass.setPipeline(pipeline);
   }
 
   /**
@@ -4169,13 +4194,13 @@ export class Replayer {
    * @param {{ x: number, y: number, z: number }} command
    */
   #dispatch(sequence, command) {
-    if (!this.#currentComputePass) {
+    if (!this.#state.currentComputePass) {
       this.#deviceError(
         `a dispatch was recorded (command ${sequence}) with no compute pass open`
       );
       return;
     }
-    this.#currentComputePass.dispatchWorkgroups(
+    this.#state.currentComputePass.dispatchWorkgroups(
       command.x,
       command.y,
       command.z
@@ -4203,11 +4228,11 @@ export class Replayer {
    */
   #dispatchIndirect(sequence, command) {
     const named = `an indirect dispatch (command ${sequence})`;
-    if (!this.#currentComputePass) {
+    if (!this.#state.currentComputePass) {
       this.#deviceError(`${named} was recorded with no compute pass open`);
       return;
     }
-    const buffer = this.#buffers.get(command.buffer);
+    const buffer = this.#state.buffers.get(command.buffer);
     if (buffer === undefined) {
       this.#deviceError(
         `${named} reads its workgroup counts from buffer ` +
@@ -4216,7 +4241,7 @@ export class Replayer {
       );
       return;
     }
-    this.#currentComputePass.dispatchWorkgroupsIndirect(
+    this.#state.currentComputePass.dispatchWorkgroupsIndirect(
       buffer,
       Number(command.offset)
     );
@@ -4273,7 +4298,7 @@ export class Replayer {
    *   size: { width: number, height: number, depthOrArrayLayers: number } } | null}
    */
   #textureCopyLayout(command, named, role) {
-    const texture = this.#images.get(command.image);
+    const texture = this.#state.images.get(command.image);
     if (texture === undefined) {
       this.#deviceError(
         `${named} names image ${command.image.index}.${command.image.generation}, ` +
@@ -4380,11 +4405,11 @@ export class Replayer {
    */
   #copyImageToBuffer(sequence, command) {
     const named = `image→buffer copy (command ${sequence})`;
-    if (!this.#currentEncoder) {
+    if (!this.#state.currentEncoder) {
       this.#deviceError(`${named} was recorded with no command encoder open`);
       return;
     }
-    const buffer = this.#buffers.get(command.buffer);
+    const buffer = this.#state.buffers.get(command.buffer);
     if (buffer === undefined) {
       this.#deviceError(
         `${named} copies into buffer ${command.buffer.index}.${command.buffer.generation}, ` +
@@ -4394,7 +4419,7 @@ export class Replayer {
     }
     const layout = this.#textureCopyLayout(command, named, 'source');
     if (!layout) return;
-    this.#currentEncoder.copyTextureToBuffer(
+    this.#state.currentEncoder.copyTextureToBuffer(
       layout.textureView,
       { buffer, ...layout.bufferLayout },
       layout.size
@@ -4420,11 +4445,11 @@ export class Replayer {
    */
   #copyBufferToImage(sequence, command) {
     const named = `buffer→image copy (command ${sequence})`;
-    if (!this.#currentEncoder) {
+    if (!this.#state.currentEncoder) {
       this.#deviceError(`${named} was recorded with no command encoder open`);
       return;
     }
-    const buffer = this.#buffers.get(command.buffer);
+    const buffer = this.#state.buffers.get(command.buffer);
     if (buffer === undefined) {
       this.#deviceError(
         `${named} copies from buffer ${command.buffer.index}.${command.buffer.generation}, ` +
@@ -4434,7 +4459,7 @@ export class Replayer {
     }
     const layout = this.#textureCopyLayout(command, named, 'destination');
     if (!layout) return;
-    this.#currentEncoder.copyBufferToTexture(
+    this.#state.currentEncoder.copyBufferToTexture(
       { buffer, ...layout.bufferLayout },
       layout.textureView,
       layout.size
@@ -4463,12 +4488,12 @@ export class Replayer {
    */
   #copyImageToImage(sequence, command) {
     const named = `image→image copy (command ${sequence})`;
-    if (!this.#currentEncoder) {
+    if (!this.#state.currentEncoder) {
       this.#deviceError(`${named} was recorded with no command encoder open`);
       return;
     }
     const { copy } = command;
-    const src = this.#images.get(copy.src);
+    const src = this.#state.images.get(copy.src);
     if (src === undefined) {
       this.#deviceError(
         `${named} copies from image ${copy.src.index}.${copy.src.generation}, ` +
@@ -4476,7 +4501,7 @@ export class Replayer {
       );
       return;
     }
-    const dst = this.#images.get(copy.dst);
+    const dst = this.#state.images.get(copy.dst);
     if (dst === undefined) {
       this.#deviceError(
         `${named} copies into image ${copy.dst.index}.${copy.dst.generation}, ` +
@@ -4484,7 +4509,7 @@ export class Replayer {
       );
       return;
     }
-    this.#currentEncoder.copyTextureToTexture(
+    this.#state.currentEncoder.copyTextureToTexture(
       {
         texture: src,
         mipLevel: copy.srcSubresource.mip,
@@ -4518,11 +4543,11 @@ export class Replayer {
    */
   #clearBuffer(sequence, command) {
     const named = `buffer clear (command ${sequence})`;
-    if (!this.#currentEncoder) {
+    if (!this.#state.currentEncoder) {
       this.#deviceError(`${named} was recorded with no command encoder open`);
       return;
     }
-    const buffer = this.#buffers.get(command.buffer);
+    const buffer = this.#state.buffers.get(command.buffer);
     if (buffer === undefined) {
       this.#deviceError(
         `${named} clears buffer ${command.buffer.index}.${command.buffer.generation}, ` +
@@ -4530,7 +4555,7 @@ export class Replayer {
       );
       return;
     }
-    this.#currentEncoder.clearBuffer(
+    this.#state.currentEncoder.clearBuffer(
       buffer,
       Number(command.offset),
       Number(command.size)
@@ -4558,11 +4583,11 @@ export class Replayer {
    */
   #writeBuffer(sequence, command) {
     const named = `buffer write (command ${sequence})`;
-    if (!this.#device) {
+    if (!this.#state.device) {
       this.#deviceError(`${named} ran before any device opened`);
       return;
     }
-    const buffer = this.#buffers.get(command.buffer);
+    const buffer = this.#state.buffers.get(command.buffer);
     if (buffer === undefined) {
       this.#deviceError(
         `${named} writes buffer ${command.buffer.index}.${command.buffer.generation}, ` +
@@ -4570,7 +4595,7 @@ export class Replayer {
       );
       return;
     }
-    this.#device.queue.writeBuffer(
+    this.#state.device.queue.writeBuffer(
       buffer,
       Number(command.offset),
       command.data
@@ -4598,12 +4623,12 @@ export class Replayer {
    */
   #copyBufferToBuffer(sequence, command) {
     const named = `buffer→buffer copy (command ${sequence})`;
-    if (!this.#currentEncoder) {
+    if (!this.#state.currentEncoder) {
       this.#deviceError(`${named} was recorded with no command encoder open`);
       return;
     }
     const { copy } = command;
-    const src = this.#buffers.get(copy.src);
+    const src = this.#state.buffers.get(copy.src);
     if (src === undefined) {
       this.#deviceError(
         `${named} copies from buffer ${copy.src.index}.${copy.src.generation}, ` +
@@ -4611,7 +4636,7 @@ export class Replayer {
       );
       return;
     }
-    const dst = this.#buffers.get(copy.dst);
+    const dst = this.#state.buffers.get(copy.dst);
     if (dst === undefined) {
       this.#deviceError(
         `${named} copies into buffer ${copy.dst.index}.${copy.dst.generation}, ` +
@@ -4619,7 +4644,7 @@ export class Replayer {
       );
       return;
     }
-    this.#currentEncoder.copyBufferToBuffer(
+    this.#state.currentEncoder.copyBufferToBuffer(
       src,
       Number(copy.srcOffset),
       dst,
@@ -4664,7 +4689,7 @@ export class Replayer {
    * @param {{ commandBuffer: { index: number, generation: number } }} command
    */
   #finish(sequence, command) {
-    if (!this.#currentEncoder) {
+    if (!this.#state.currentEncoder) {
       this.#deviceError(
         `an encoder was finished (command ${sequence}) with none open`
       );
@@ -4672,23 +4697,23 @@ export class Replayer {
     }
     let buffer;
     try {
-      buffer = this.#currentEncoder.finish();
+      buffer = this.#state.currentEncoder.finish();
     } catch (error) {
       this.#deviceError(
         `the command buffer ${command.commandBuffer.index}.${command.commandBuffer.generation} ` +
           `(command ${sequence}) could not be finished: ${String(error)}`
       );
-      this.#currentEncoder = null;
-      this.#currentPass = null;
-      this.#currentComputePass = null;
-      this.#debugGroups.length = 0;
+      this.#state.currentEncoder = null;
+      this.#state.currentPass = null;
+      this.#state.currentComputePass = null;
+      this.#state.debugGroups.length = 0;
       return;
     }
-    this.#commandBuffers.insert(command.commandBuffer, buffer);
-    this.#currentEncoder = null;
-    this.#currentPass = null;
-    this.#currentComputePass = null;
-    this.#debugGroups.length = 0;
+    this.#state.commandBuffers.insert(command.commandBuffer, buffer);
+    this.#state.currentEncoder = null;
+    this.#state.currentPass = null;
+    this.#state.currentComputePass = null;
+    this.#state.debugGroups.length = 0;
   }
 
   /**
@@ -4707,7 +4732,7 @@ export class Replayer {
    */
   #submit(sequence, command) {
     const named = `submit (command ${sequence})`;
-    if (!this.#device) {
+    if (!this.#state.device) {
       this.#deviceError(`${named} ran before any device opened`);
       return;
     }
@@ -4722,7 +4747,7 @@ export class Replayer {
     const buffers = [];
     for (let i = 0; i < command.commandBuffers.length; i += 1) {
       const handle = command.commandBuffers[i];
-      const buffer = this.#commandBuffers.get(handle);
+      const buffer = this.#state.commandBuffers.get(handle);
       if (buffer === undefined) {
         this.#deviceError(
           `${named} names command buffer ${handle.index}.${handle.generation}, which this ` +
@@ -4732,7 +4757,7 @@ export class Replayer {
       }
       buffers.push(buffer);
     }
-    this.#device.queue.submit(buffers);
+    this.#state.device.queue.submit(buffers);
   }
 
   /**
@@ -4782,7 +4807,7 @@ export class Replayer {
    */
   #requestReadback(sequence, command) {
     const named = `readback ${command.readback.index}.${command.readback.generation} (command ${sequence})`;
-    if (!this.#device) {
+    if (!this.#state.device) {
       this.#failReadback(
         command.readback,
         `${named} was requested before any device opened`
@@ -4797,7 +4822,7 @@ export class Replayer {
       );
       return;
     }
-    const buffer = this.#buffers.get(command.buffer);
+    const buffer = this.#state.buffers.get(command.buffer);
     if (buffer === undefined) {
       this.#failReadback(
         command.readback,
@@ -4817,8 +4842,8 @@ export class Replayer {
       reason: null,
       abandoned: false,
     };
-    this.#readbacks.insert(command.readback, entry);
-    this.#inFlight += 1;
+    this.#state.readbacks.insert(command.readback, entry);
+    this.#state.inFlight += 1;
     buffer
       .mapAsync(GPU_MAP_READ, offset, size)
       .then(() => {
@@ -4831,7 +4856,7 @@ export class Replayer {
         // The device died while this was in flight: the entry is already filed
         // `'failed'` with the loss, and a map that somehow resolved anyway is
         // reading memory a dead device owns.
-        if (this.#lost !== null) return;
+        if (this.#state.lost !== null) return;
         // A fresh copy: `getMappedRange` is a view onto memory `unmap` reclaims,
         // so the bytes have to leave it before a destroy can.
         entry.bytes = new Uint8Array(
@@ -4861,14 +4886,14 @@ export class Replayer {
         // wait on a loss, and what a real browser was watched doing under a real
         // loss. `docs/browser.md` records the one ordering that does not
         // hold.
-        if (this.#lost !== null) return;
+        if (this.#state.lost !== null) return;
         const reason = `${named} could not be mapped: ${String(error)}`;
         this.#deviceError(reason);
         entry.state = 'failed';
         entry.reason = reason;
       })
       .finally(() => {
-        this.#inFlight -= 1;
+        this.#state.inFlight -= 1;
       });
   }
 
@@ -4885,7 +4910,7 @@ export class Replayer {
    */
   #failReadback(readback, reason) {
     this.#deviceError(reason);
-    this.#readbacks.insert(readback, {
+    this.#state.readbacks.insert(readback, {
       buffer: null,
       offset: 0,
       size: 0,
@@ -4919,25 +4944,33 @@ export class Replayer {
    * @param {{ readback: { index: number, generation: number } }} command
    */
   #pollReadback(sequence, command) {
-    const entry = this.#readbacks.get(command.readback);
+    const entry = this.#state.readbacks.get(command.readback);
     if (entry === undefined) {
       const reason =
         `poll (command ${sequence}) names readback ` +
         `${command.readback.index}.${command.readback.generation}, which this replayer holds ` +
         'no in-flight readback under';
       this.#deviceError(reason);
-      this.#replies.readbackFailed(sequence, command.readback, reason);
-      this.#queued = true;
+      this.#state.replies.readbackFailed(sequence, command.readback, reason);
+      this.#state.queued = true;
       return;
     }
     if (entry.state === 'ready') {
-      this.#replies.readbackReady(sequence, command.readback, entry.bytes);
+      this.#state.replies.readbackReady(
+        sequence,
+        command.readback,
+        entry.bytes
+      );
     } else if (entry.state === 'failed') {
-      this.#replies.readbackFailed(sequence, command.readback, entry.reason);
+      this.#state.replies.readbackFailed(
+        sequence,
+        command.readback,
+        entry.reason
+      );
     } else {
-      this.#replies.readbackPending(sequence, command.readback);
+      this.#state.replies.readbackPending(sequence, command.readback);
     }
-    this.#queued = true;
+    this.#state.queued = true;
   }
 
   /**
@@ -4980,7 +5013,7 @@ export class Replayer {
    * @param {{ readback: { index: number, generation: number } }} command
    */
   #destroyReadback(command) {
-    const entry = this.#readbacks.remove(command.readback);
+    const entry = this.#state.readbacks.remove(command.readback);
     if (!entry?.buffer) return;
     entry.abandoned = true;
     entry.buffer.unmap();
@@ -4997,7 +5030,7 @@ export class Replayer {
    * @param {{ commandBuffer: { index: number, generation: number } }} command
    */
   #destroyCommandBuffer(command) {
-    this.#commandBuffers.remove(command.commandBuffer);
+    this.#state.commandBuffers.remove(command.commandBuffer);
   }
 
   /**
@@ -5023,7 +5056,7 @@ export class Replayer {
    */
   #createQuerySet(sequence, command) {
     const named = `query set ${command.set.index}.${command.set.generation} (command ${sequence})`;
-    if (!this.#device) {
+    if (!this.#state.device) {
       this.#deviceError(`${named} was created before any device opened`);
       return;
     }
@@ -5036,7 +5069,7 @@ export class Replayer {
     }
     if (
       command.kind === 'Timestamp' &&
-      !this.#device.features?.has('timestamp-query')
+      !this.#state.device.features?.has('timestamp-query')
     ) {
       this.#deviceError(
         `${named} asks for a timestamp query set, and this device opened without the ` +
@@ -5046,7 +5079,7 @@ export class Replayer {
     }
     let set;
     try {
-      set = this.#device.createQuerySet({
+      set = this.#state.device.createQuerySet({
         ...(command.label === null ? {} : { label: command.label }),
         type: command.kind === 'Timestamp' ? 'timestamp' : 'occlusion',
         count: command.count,
@@ -5055,7 +5088,7 @@ export class Replayer {
       this.#deviceError(`${named} could not be created: ${String(error)}`);
       return;
     }
-    this.#querySets.insert(command.set, { set, count: command.count });
+    this.#state.querySets.insert(command.set, { set, count: command.count });
   }
 
   /**
@@ -5070,7 +5103,7 @@ export class Replayer {
    * @param {{ set: { index: number, generation: number } }} command
    */
   #destroyQuerySet(command) {
-    this.#querySets.remove(command.set)?.set.destroy();
+    this.#state.querySets.remove(command.set)?.set.destroy();
   }
 
   /**
@@ -5095,7 +5128,7 @@ export class Replayer {
    */
   #resetQuerySet(sequence, command) {
     const named = `a query reset (command ${sequence})`;
-    if (!this.#currentEncoder) {
+    if (!this.#state.currentEncoder) {
       this.#deviceError(`${named} ran with no command encoder open`);
       return;
     }
@@ -5136,11 +5169,11 @@ export class Replayer {
    */
   #resolveQuerySet(sequence, command) {
     const named = `a query resolve (command ${sequence})`;
-    if (!this.#currentEncoder) {
+    if (!this.#state.currentEncoder) {
       this.#deviceError(`${named} ran with no command encoder open`);
       return;
     }
-    if (this.#currentPass || this.#currentComputePass) {
+    if (this.#state.currentPass || this.#state.currentComputePass) {
       this.#deviceError(
         `${named} ran inside an open pass, and resolveQuerySet is a GPUCommandEncoder method`
       );
@@ -5148,7 +5181,7 @@ export class Replayer {
     }
     const entry = this.#resolveQueryRange(named, command);
     if (!entry) return;
-    const dst = this.#buffers.get(command.dst);
+    const dst = this.#state.buffers.get(command.dst);
     if (dst === undefined) {
       this.#deviceError(
         `${named} resolves into buffer ${command.dst.index}.${command.dst.generation}, which this ` +
@@ -5170,7 +5203,7 @@ export class Replayer {
       );
       return;
     }
-    this.#currentEncoder.resolveQuerySet(
+    this.#state.currentEncoder.resolveQuerySet(
       entry.set,
       command.firstQuery,
       command.queryCount,
@@ -5196,7 +5229,7 @@ export class Replayer {
    *   once the reason is on the error queue.
    */
   #resolveQueryRange(named, command) {
-    const entry = this.#querySets.get(command.set);
+    const entry = this.#state.querySets.get(command.set);
     if (entry === undefined) {
       this.#deviceError(
         `${named} names query set ${command.set.index}.${command.set.generation}, which this ` +
@@ -5243,7 +5276,7 @@ export class Replayer {
    */
   #queryResults(sequence, command) {
     const named = `a query read (command ${sequence})`;
-    if (!this.#device) {
+    if (!this.#state.device) {
       this.#failQueryResults(
         sequence,
         command,
@@ -5251,7 +5284,7 @@ export class Replayer {
       );
       return;
     }
-    const entry = this.#querySets.get(command.set);
+    const entry = this.#state.querySets.get(command.set);
     if (entry === undefined) {
       this.#failQueryResults(
         sequence,
@@ -5277,17 +5310,17 @@ export class Replayer {
       // Both are this replayer's own and neither outlives the read: the scratch
       // one exists because `resolveQuerySet` needs a QUERY_RESOLVE destination
       // and the mappable one because MAP_READ may not be combined with it.
-      resolved = this.#device.createBuffer({
+      resolved = this.#state.device.createBuffer({
         label: 'crcbl query resolve',
         size: bytes,
         usage: GPU_BUFFER_USAGE.QUERY_RESOLVE | GPU_BUFFER_USAGE.COPY_SRC,
       });
-      mapped = this.#device.createBuffer({
+      mapped = this.#state.device.createBuffer({
         label: 'crcbl query readback',
         size: bytes,
         usage: GPU_BUFFER_USAGE.COPY_DST | GPU_BUFFER_USAGE.MAP_READ,
       });
-      const encoder = this.#device.createCommandEncoder({
+      const encoder = this.#state.device.createCommandEncoder({
         label: 'crcbl query read',
       });
       encoder.resolveQuerySet(
@@ -5298,7 +5331,7 @@ export class Replayer {
         0
       );
       encoder.copyBufferToBuffer(resolved, 0, mapped, 0, bytes);
-      this.#device.queue.submit([encoder.finish()]);
+      this.#state.device.queue.submit([encoder.finish()]);
     } catch (error) {
       resolved?.destroy();
       mapped?.destroy();
@@ -5309,7 +5342,7 @@ export class Replayer {
       );
       return;
     }
-    this.#inFlight += 1;
+    this.#state.inFlight += 1;
     mapped
       .mapAsync(GPU_MAP_READ, 0, bytes)
       .then(() => {
@@ -5319,13 +5352,13 @@ export class Replayer {
         const values = [
           ...new BigUint64Array(mapped.getMappedRange(0, bytes).slice(0)),
         ];
-        this.#replies.queryResults(
+        this.#state.replies.queryResults(
           sequence,
           command.set,
           command.firstQuery,
           values
         );
-        this.#queued = true;
+        this.#state.queued = true;
       })
       .catch((error) => {
         this.#failQueryResults(
@@ -5337,7 +5370,7 @@ export class Replayer {
       .finally(() => {
         resolved.destroy();
         mapped.destroy();
-        this.#inFlight -= 1;
+        this.#state.inFlight -= 1;
       });
   }
 
@@ -5355,8 +5388,13 @@ export class Replayer {
    */
   #failQueryResults(sequence, command, reason) {
     this.#deviceError(reason);
-    this.#replies.queryResults(sequence, command.set, command.firstQuery, []);
-    this.#queued = true;
+    this.#state.replies.queryResults(
+      sequence,
+      command.set,
+      command.firstQuery,
+      []
+    );
+    this.#state.queued = true;
   }
 
   /**
@@ -5393,8 +5431,8 @@ export class Replayer {
    * @returns {GPUDevice | null} The device the scopes were pushed on.
    */
   #openErrorScopes() {
-    const device = this.#device;
-    if (device === null || this.#lost !== null) return null;
+    const device = this.#state.device;
+    if (device === null || this.#state.lost !== null) return null;
     // Unguarded, for the reason {@link Replayer#requestDevice} registers its
     // listener unguarded: `pushErrorScope` is on every `GPUDevice`, and a stub
     // that has none should fail loudly rather than quietly stop attributing.
@@ -5448,7 +5486,7 @@ export class Replayer {
           );
         },
         (reason) => {
-          if (this.#lost !== null) return;
+          if (this.#state.lost !== null) return;
           this.#deviceError(
             `the device's error scope ${during} could not be popped: ${String(reason)}`
           );
@@ -5463,7 +5501,7 @@ export class Replayer {
    * @param {string} message
    */
   #deviceError(message) {
-    this.#errors.push(message);
+    this.#state.errors.push(message);
   }
 
   /**
@@ -5516,19 +5554,19 @@ export class Replayer {
   #loseDevice(info) {
     // `lost` settles once, so a second call is a stub or a browser repeating
     // itself; the first loss is the one that explains the rest either way.
-    if (this.#lost !== null) return;
+    if (this.#state.lost !== null) return;
     const reason = String(info?.reason ?? 'unknown');
     const message = String(info?.message ?? '');
-    this.#lost = {
+    this.#state.lost = {
       reason,
       message,
       text: `the device was lost: ${reason}: ${message}`,
     };
-    if (reason !== 'destroyed') this.#deviceError(this.#lost.text);
-    for (const [, entry] of this.#readbacks.entries()) {
+    if (reason !== 'destroyed') this.#deviceError(this.#state.lost.text);
+    for (const [, entry] of this.#state.readbacks.entries()) {
       if (entry.state !== 'mapping' && !entry.rejected) continue;
       entry.state = 'failed';
-      entry.reason = this.#lost.text;
+      entry.reason = this.#state.lost.text;
       entry.rejected = false;
     }
   }
@@ -5559,7 +5597,7 @@ export class Replayer {
    * @param {{ name: string }} command
    */
   #answerLost(sequence, command) {
-    const reason = this.#lost.text;
+    const reason = this.#state.lost.text;
     switch (command.name) {
       case 'EnumerateAdapters':
         // The adapter may well still be there — but a replayer that granted one
@@ -5568,27 +5606,27 @@ export class Replayer {
         this.#noAdapter(sequence, reason);
         break;
       case 'RequestDevice':
-        this.#replies.deviceFailed(
+        this.#state.replies.deviceFailed(
           sequence,
           reason.slice(0, MAX_REASON_CHARS),
           0n
         );
-        this.#queued = true;
+        this.#state.queued = true;
         break;
       case 'SurfaceCaps':
-        this.#replies.surfaceCapsFailed(
+        this.#state.replies.surfaceCapsFailed(
           sequence,
           reason.slice(0, MAX_REASON_CHARS),
           SURFACE_CAPS_FAILURE.BACKEND
         );
-        this.#queued = true;
+        this.#state.queued = true;
         break;
       case 'RequestReadback':
         // Filed rather than ignored, for {@link Replayer#failReadback}'s
         // reason: a request that recorded nothing leaves the poll below looking
         // at an absent handle. The reason is not pushed to the error queue —
         // the loss that caused it is already there.
-        this.#readbacks.insert(command.readback, {
+        this.#state.readbacks.insert(command.readback, {
           buffer: null,
           offset: 0,
           size: 0,
@@ -5611,13 +5649,13 @@ export class Replayer {
         // answers — see {@link Replayer#failQueryResults}. The reason goes
         // nowhere new: this command's reason channel is the error queue, and the
         // loss is already the first thing in it.
-        this.#replies.queryResults(
+        this.#state.replies.queryResults(
           sequence,
           command.set,
           command.firstQuery,
           []
         );
-        this.#queued = true;
+        this.#state.queued = true;
         break;
       case 'TakeError':
         // The one command that must still run: it is how the loss crosses to
@@ -5653,12 +5691,12 @@ export class Replayer {
   #takeErrorCommand(sequence) {
     const messages = [];
     while (messages.length < MAX_DEVICE_ERRORS) {
-      const message = this.#errors.take('wasm');
+      const message = this.#state.errors.take('wasm');
       if (message === null) break;
       messages.push(message);
     }
-    this.#replies.deviceErrors(sequence, messages);
-    this.#queued = true;
+    this.#state.replies.deviceErrors(sequence, messages);
+    this.#state.queued = true;
   }
 
   /**
@@ -5691,9 +5729,12 @@ export class Replayer {
    */
   #surfaceCaps(sequence) {
     try {
-      this.#replies.surfaceCaps(sequence, surfaceCapsFor(this.#gpu));
+      this.#state.replies.surfaceCaps(
+        sequence,
+        surfaceCapsFor(this.#state.gpu)
+      );
     } catch (error) {
-      this.#replies.surfaceCapsFailed(
+      this.#state.replies.surfaceCapsFailed(
         sequence,
         String(error).slice(0, MAX_REASON_CHARS),
         // Anything this file did not anticipate — a browser with no
@@ -5705,7 +5746,7 @@ export class Replayer {
           : SURFACE_CAPS_FAILURE.BACKEND
       );
     }
-    this.#queued = true;
+    this.#state.queued = true;
   }
 
   /**
@@ -5715,9 +5756,9 @@ export class Replayer {
   #adapter(sequence, adapter) {
     // Kept for the device request that may name it, by the id this reply gives
     // it — which is `0`, because `requestAdapter()` grants one adapter or none.
-    this.#adapters = [adapter];
-    this.#replies.adapter(sequence, halAdapterInfoFor(adapter));
-    this.#queued = true;
+    this.#state.adapters = [adapter];
+    this.#state.replies.adapter(sequence, halAdapterInfoFor(adapter));
+    this.#state.queued = true;
   }
 
   /**
@@ -5725,7 +5766,7 @@ export class Replayer {
    * @param {string} reason
    */
   #noAdapter(sequence, reason) {
-    this.#replies.noAdapter(sequence, reason.slice(0, MAX_REASON_CHARS));
-    this.#queued = true;
+    this.#state.replies.noAdapter(sequence, reason.slice(0, MAX_REASON_CHARS));
+    this.#state.queued = true;
   }
 }
