@@ -86,7 +86,7 @@
 //! [`r_shadow_filter`] is the one knob here that reaches into `mesh.slang`'s
 //! sampling rather than into this module's arithmetic: topic 45's ladder
 //! has three filter rungs and, until it existed, only the top one was in the
-//! tree. [`Filter`] is the set, [`filter`] is the near side of the comparison
+//! tree. [`Filter`] is the set, [`filter()`] is the near side of the comparison
 //! and [`shipped_filter`] is the far one.
 //!
 //! **The seam is per pixel and not per pass**, which is what [`r_shadow_split`]
