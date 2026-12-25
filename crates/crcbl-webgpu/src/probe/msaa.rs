@@ -8,7 +8,7 @@ use crcbl_hal::{
     ReadbackHandle, Rect2d, RenderPassDesc, StoreOp, SubmitInfo,
 };
 
-use super::{GatedReadbackState, PROBE_READBACK_SIZE, Probe, ReadbackState, probe_handle};
+use super::{GatedReadbackState, PROBE_READBACK_SIZE, Probe, ReadbackState, probe_handle, unorm8};
 
 /// Nothing has been asked, or there is no channel to ask through.
 pub const MSAA_UNASKED: u32 = 0;
