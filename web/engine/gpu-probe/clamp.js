@@ -4,7 +4,7 @@ import { readUtf8 } from '../wasm.js';
 
 /**
  * The `CLAMP_*` codes `__crcbl_web_gpu_probe_clamp_state` answers, from
- * `crates/crcbl-webgpu/src/probe.rs`.
+ * `crates/crcbl-webgpu/src/probe/clamp.rs`.
  *
  * The depth-clamp probe is a readback at heart — its setup frame ends in the
  * same `request_readback` — so its codes are {@link MSAA}'s, `UNSUPPORTED` and

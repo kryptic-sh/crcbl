@@ -2,7 +2,7 @@
 
 /**
  * The `PASS_SPAN_*` codes `__crcbl_web_gpu_probe_pass_span_state` answers, from
- * `crates/crcbl-webgpu/src/probe.rs`.
+ * `crates/crcbl-webgpu/src/probe/pass_span.rs`.
  *
  * {@link TIMESTAMP}'s four codes on a larger set: one ask, no poll, and an
  * `UNSUPPORTED` for a browser that opened without `timestamp-query`. What
