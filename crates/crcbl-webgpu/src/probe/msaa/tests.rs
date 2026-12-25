@@ -305,7 +305,7 @@ fn a_readback_failure_for_the_msaa_poll_carries_its_reason_into_failed() {
 /// probe waiting: one channel carries every probe's replies, so absorbing a
 /// failure that is not its own would report the wrong probe as broken.
 #[test]
-fn a_msaa_probe_ignores_a_readback_failure_for_another_sequence() {
+fn an_msaa_probe_ignores_a_readback_failure_for_another_sequence() {
     let mut probe = GatedReadbackState::Active(ReadbackState::Waiting { sequence: 7 });
     let advanced = probe.absorb(&[(
         8,
