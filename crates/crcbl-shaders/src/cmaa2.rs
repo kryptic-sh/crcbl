@@ -32,7 +32,7 @@ pub const WORKGROUP_SIZE: u32 = 64;
 /// Eight bytes of value. `std140` rounds a uniform block's size up to a
 /// multiple of 16, so the buffer is sixteen and [`Cmaa2Params::to_bytes`]
 /// leaves the second half zero — a shader reads neither half of it.
-pub const PARAMS_SIZE: usize = 16;
+pub const PARAMS_BYTES: usize = 16;
 
 /// Words per pixel in the accumulation: three colour channels and the weight
 /// they were premultiplied by.
@@ -125,8 +125,8 @@ impl Cmaa2Params {
 
     /// The block as the bytes a uniform buffer holds, in `std140` order.
     #[must_use]
-    pub fn to_bytes(self) -> [u8; PARAMS_SIZE] {
-        let mut bytes = [0u8; PARAMS_SIZE];
+    pub fn to_bytes(self) -> [u8; PARAMS_BYTES] {
+        let mut bytes = [0u8; PARAMS_BYTES];
         for (slot, value) in [self.viewport_x, self.viewport_y].into_iter().enumerate() {
             let at = slot * 4;
             bytes[at..at + 4].copy_from_slice(&value.to_le_bytes());
@@ -319,9 +319,9 @@ mod tests {
             viewport_y: 1080,
         }
         .to_bytes();
-        assert_eq!(bytes.len(), PARAMS_SIZE);
+        assert_eq!(bytes.len(), PARAMS_BYTES);
         assert_eq!(
-            PARAMS_SIZE % 16,
+            PARAMS_BYTES % 16,
             0,
             "std140 rounds a uniform block's size up to a multiple of 16"
         );

@@ -361,7 +361,7 @@ impl View {
         for _ in 0..frames {
             let buffer = device.create_buffer(&BufferDesc {
                 label: Some("tonemap params"),
-                size: tonemap::PARAMS_SIZE as u64,
+                size: tonemap::PARAMS_BYTES as u64,
                 usage: BufferUsage::UNIFORM,
                 memory: MemoryLocation::HostUpload,
             })?;

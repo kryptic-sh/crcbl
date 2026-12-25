@@ -52,7 +52,7 @@ const _: () = assert!(
 /// terms and one more: [`ProbeVolume::level_offset`] has already reduced it into
 /// `0..count`, so the shader's wrap is one compare and one subtract rather than
 /// a signed remainder.
-pub const PROBE_VOLUME_SIZE: usize = 32 + 3 * 16 * PROBE_LEVELS;
+pub const PROBE_VOLUME_BYTES: usize = 32 + 3 * 16 * PROBE_LEVELS;
 
 /// One axis of the toroidal wrap: cell `cell` of a level whose scroll offset on
 /// this axis is `offset` stands in row `cell + offset`, brought back inside
@@ -571,8 +571,8 @@ impl ProbeVolume {
     /// zeroed; the shader clamps its level against the count and never reads
     /// them.
     #[must_use]
-    pub fn to_bytes(&self) -> [u8; PROBE_VOLUME_SIZE] {
-        let mut bytes = [0u8; PROBE_VOLUME_SIZE];
+    pub fn to_bytes(&self) -> [u8; PROBE_VOLUME_BYTES] {
+        let mut bytes = [0u8; PROBE_VOLUME_BYTES];
         let mut at = 0usize;
         let mut put = |value: u32, at: &mut usize| {
             bytes[*at..*at + 4].copy_from_slice(&value.to_le_bytes());
@@ -633,7 +633,7 @@ impl ProbeVolume {
             }
             at += 4;
         }
-        debug_assert_eq!(at, PROBE_VOLUME_SIZE);
+        debug_assert_eq!(at, PROBE_VOLUME_BYTES);
         bytes
     }
 }

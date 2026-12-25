@@ -77,7 +77,7 @@ const FULLSCREEN_VERTICES: u32 = 3;
 /// `std140` gives a `float4x4` four sixteen-byte columns and a `float4` one
 /// row, and the total is already a multiple of sixteen, so there is no tail
 /// padding to write.
-const PARAMS_SIZE: usize = 64 + 64 + 16 + 16 + 16;
+const PARAMS_BYTES: usize = 64 + 64 + 16 + 16 + 16;
 
 /// How nearly parallel to the ground a ray may be before [`plane_hit`] treats
 /// it as missing the plane, matching `static const float PARALLEL_EPSILON` in
@@ -309,8 +309,8 @@ pub fn composite(style: &GridStyle, fine: f32, coarse: f32, fade: f32) -> [f32; 
 /// produces and the order every other block this crate writes is in — see
 /// `crcbl_shaders::ssao::SsaoParams`, whose `proj` pair these two are siblings
 /// of.
-fn params_bytes(inv_view_proj: Mat4, view_proj: Mat4, style: &GridStyle) -> [u8; PARAMS_SIZE] {
-    let mut bytes = [0u8; PARAMS_SIZE];
+fn params_bytes(inv_view_proj: Mat4, view_proj: Mat4, style: &GridStyle) -> [u8; PARAMS_BYTES] {
+    let mut bytes = [0u8; PARAMS_BYTES];
     let mut at = 0;
     let rows = [
         style.spacing,
@@ -329,7 +329,7 @@ fn params_bytes(inv_view_proj: Mat4, view_proj: Mat4, style: &GridStyle) -> [u8;
         bytes[at..at + 4].copy_from_slice(&value.to_le_bytes());
         at += 4;
     }
-    debug_assert_eq!(at, PARAMS_SIZE, "the block is written whole");
+    debug_assert_eq!(at, PARAMS_BYTES, "the block is written whole");
     bytes
 }
 
@@ -433,7 +433,7 @@ impl Grid {
         for _ in 0..frames {
             let buffer = device.create_buffer(&BufferDesc {
                 label: Some("grid params"),
-                size: PARAMS_SIZE as u64,
+                size: PARAMS_BYTES as u64,
                 usage: BufferUsage::UNIFORM,
                 memory: MemoryLocation::HostUpload,
             })?;
@@ -1075,7 +1075,7 @@ mod tests {
         };
         let bytes = params_bytes(Mat4::IDENTITY, Mat4::from_scale(Vec3::splat(2.0)), &style);
 
-        assert_eq!(bytes.len(), PARAMS_SIZE);
+        assert_eq!(bytes.len(), PARAMS_BYTES);
         assert_eq!(&bytes[0..4], &1.0f32.to_le_bytes(), "inv_view_proj[0][0]");
         assert_eq!(&bytes[64..68], &2.0f32.to_le_bytes(), "view_proj[0][0]");
         assert_eq!(&bytes[128..132], &2.0f32.to_le_bytes(), "spacing");

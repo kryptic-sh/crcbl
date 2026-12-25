@@ -263,11 +263,11 @@ struct KernelContext_0
 
 /// Bytes of the kernel's uniform block: six `uint`s, tightly packed.
 ///
-/// Mirrors `crcbl_shaders::indirect_count_args::PARAMS_SIZE`, which
+/// Mirrors `crcbl_shaders::indirect_count_args::PARAMS_BYTES`, which
 /// `the_uniform_block_is_the_one_the_shader_crate_declares` pins it to. It is
 /// restated here rather than imported for the reason [`PACK_MSL`] is copied:
 /// the shader crate is a dev-dependency and shipping code cannot see it.
-pub(crate) const PARAMS_SIZE: usize = 24;
+pub(crate) const PARAMS_BYTES: usize = 24;
 
 /// The kernel's uniform block, matching `struct PackParams` in
 /// `shaders/indirect_count_args.slang`.
@@ -288,8 +288,8 @@ struct Params {
 impl Params {
     /// The block as the bytes `setBytes:length:atIndex:` sends, little-endian
     /// and in declaration order.
-    fn to_bytes(self) -> [u8; PARAMS_SIZE] {
-        let mut bytes = [0u8; PARAMS_SIZE];
+    fn to_bytes(self) -> [u8; PARAMS_BYTES] {
+        let mut bytes = [0u8; PARAMS_BYTES];
         for (slot, value) in [
             self.count_word,
             self.first_word,
@@ -313,7 +313,7 @@ impl Params {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct CountPlan {
     /// The uniform block, already packed, for `setBytes:length:atIndex:`.
-    pub(crate) params: [u8; PARAMS_SIZE],
+    pub(crate) params: [u8; PARAMS_BYTES],
     /// Bytes the packed buffer must hold: one structure per issued draw, with
     /// nothing between them.
     pub(crate) packed_bytes: u64,
@@ -469,7 +469,7 @@ mod tests {
     }
 
     /// Reads one `u32` field of a packed uniform block.
-    fn word(params: &[u8; PARAMS_SIZE], slot: usize) -> u32 {
+    fn word(params: &[u8; PARAMS_BYTES], slot: usize) -> u32 {
         u32::from_le_bytes(params[slot * 4..slot * 4 + 4].try_into().expect("4 bytes"))
     }
 
@@ -686,10 +686,13 @@ mod tests {
     /// the right length, which produces a plausible picture and no error.
     ///
     /// **What turns it red.** Reordering either `to_bytes`, changing either
-    /// `PARAMS_SIZE`, or changing one workgroup size without the other.
+    /// `PARAMS_BYTES`, or changing one workgroup size without the other.
     #[test]
     fn the_uniform_block_is_the_one_the_shader_crate_declares() {
-        assert_eq!(PARAMS_SIZE, crcbl_shaders::indirect_count_args::PARAMS_SIZE);
+        assert_eq!(
+            PARAMS_BYTES,
+            crcbl_shaders::indirect_count_args::PARAMS_BYTES
+        );
         assert_eq!(
             WORKGROUP_SIZE,
             crcbl_shaders::indirect_count_args::WORKGROUP_SIZE

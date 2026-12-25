@@ -66,7 +66,7 @@ pub const WORKGROUP_SIZE: u32 = 64;
 pub const DRAW_ARG_WORDS: u32 = 4;
 
 /// Bytes of one draw's arguments.
-pub const DRAW_ARGS_SIZE: usize = DRAW_ARG_WORDS as usize * 4;
+pub const DRAW_ARGS_BYTES: usize = DRAW_ARG_WORDS as usize * 4;
 
 /// Draws one tile slot owns in the argument buffer, back to back: the cards,
 /// the shells, the fins and the mesh blades at each of their two levels of
@@ -79,7 +79,7 @@ pub const DRAW_ARGS_SIZE: usize = DRAW_ARG_WORDS as usize * 4;
 pub const DRAWS_PER_SLOT: u32 = 5;
 
 /// Bytes of one slot's draw arguments, every look's together.
-pub const SLOT_ARGS_SIZE: usize = DRAWS_PER_SLOT as usize * DRAW_ARGS_SIZE;
+pub const SLOT_ARGS_BYTES: usize = DRAWS_PER_SLOT as usize * DRAW_ARGS_BYTES;
 
 /// Which of a slot's draws the cards are.
 pub const CARD_DRAW: u32 = 0;
@@ -291,16 +291,16 @@ pub const SIZE_SALT: u32 = 0xc2b2_ae35;
 pub const TINT_SALT: u32 = 0x27d4_eb2f;
 
 /// Bytes of [`GenParams`]: seven sixteen-byte `std140` rows.
-pub const GEN_PARAMS_SIZE: usize = 16 * 7;
+pub const GEN_PARAMS_BYTES: usize = 16 * 7;
 
 /// Bytes of [`FieldBlock`]: six sixteen-byte rows and one per shell.
-pub const FIELD_BLOCK_SIZE: usize = 16 * (6 + MAX_SHELLS as usize);
+pub const FIELD_BLOCK_BYTES: usize = 16 * (6 + MAX_SHELLS as usize);
 
 /// Bytes of [`Params`]: two sixteen-byte `std140` rows.
-pub const PARAMS_SIZE: usize = 16 * 2;
+pub const PARAMS_BYTES: usize = 16 * 2;
 
 /// Bytes of [`Tile`]: two sixteen-byte `std140` rows.
-pub const TILE_SIZE: usize = 16 * 2;
+pub const TILE_BYTES: usize = 16 * 2;
 
 /// Bytes of one [`GrassBlade`] row.
 pub const BLADE_STRIDE: usize = 16 * 9;
@@ -506,8 +506,8 @@ pub struct GenParams {
 impl GenParams {
     /// The block as the bytes a uniform buffer holds, little-endian.
     #[must_use]
-    pub fn to_bytes(self) -> [u8; GEN_PARAMS_SIZE] {
-        let mut bytes = [0u8; GEN_PARAMS_SIZE];
+    pub fn to_bytes(self) -> [u8; GEN_PARAMS_BYTES] {
+        let mut bytes = [0u8; GEN_PARAMS_BYTES];
         let mut at = 0;
         for row in [self.camera, self.ground, self.cover] {
             for value in row {
@@ -531,7 +531,7 @@ impl GenParams {
     /// The block read back out of the bytes [`Self::to_bytes`] writes — here so
     /// the round trip is a test rather than a claim.
     #[must_use]
-    pub fn from_bytes(bytes: &[u8; GEN_PARAMS_SIZE]) -> Self {
+    pub fn from_bytes(bytes: &[u8; GEN_PARAMS_BYTES]) -> Self {
         let float = |index: usize| float_at(bytes, index);
         let word = |index: usize| word_at(bytes, index);
         Self {
@@ -594,8 +594,8 @@ impl Default for FieldBlock {
 impl FieldBlock {
     /// The block as the bytes a uniform buffer holds, little-endian.
     #[must_use]
-    pub fn to_bytes(&self) -> [u8; FIELD_BLOCK_SIZE] {
-        let mut bytes = [0u8; FIELD_BLOCK_SIZE];
+    pub fn to_bytes(&self) -> [u8; FIELD_BLOCK_BYTES] {
+        let mut bytes = [0u8; FIELD_BLOCK_BYTES];
         let rows = [
             self.origin.map(f32::to_bits),
             self.tiles,
@@ -670,8 +670,8 @@ pub struct Params {
 impl Params {
     /// The block as the bytes a uniform buffer holds, little-endian.
     #[must_use]
-    pub fn to_bytes(self) -> [u8; PARAMS_SIZE] {
-        let mut bytes = [0u8; PARAMS_SIZE];
+    pub fn to_bytes(self) -> [u8; PARAMS_BYTES] {
+        let mut bytes = [0u8; PARAMS_BYTES];
         let mut at = 0;
         for value in self.limits {
             bytes[at..at + 4].copy_from_slice(&value.to_le_bytes());
@@ -703,8 +703,8 @@ pub struct Tile {
 impl Tile {
     /// The block as the bytes a uniform buffer holds, little-endian.
     #[must_use]
-    pub fn to_bytes(self) -> [u8; TILE_SIZE] {
-        let mut bytes = [0u8; TILE_SIZE];
+    pub fn to_bytes(self) -> [u8; TILE_BYTES] {
+        let mut bytes = [0u8; TILE_BYTES];
         let mut at = 0;
         for value in self.tile {
             bytes[at..at + 4].copy_from_slice(&value.to_le_bytes());
@@ -1356,7 +1356,7 @@ mod tests {
             lod: [25.0, 26.0, 27.0, 28.0],
         };
         let bytes = params.to_bytes();
-        assert_eq!(bytes.len(), GEN_PARAMS_SIZE);
+        assert_eq!(bytes.len(), GEN_PARAMS_BYTES);
         assert_eq!(float_at(&bytes, 0), 1.0);
         assert_eq!(float_at(&bytes, 11), 12.0);
         assert_eq!(word_at(&bytes, 12), 13);
@@ -1382,7 +1382,7 @@ mod tests {
         block.layers[0] = [21.0, 22.0, 0.0, 0.0];
         block.layers[MAX_SHELLS as usize - 1] = [23.0, 24.0, 0.0, 0.0];
         let bytes = block.to_bytes();
-        assert_eq!(bytes.len(), FIELD_BLOCK_SIZE);
+        assert_eq!(bytes.len(), FIELD_BLOCK_BYTES);
         assert_eq!(float_at(&bytes, 3), 4.0);
         assert_eq!(word_at(&bytes, 4), 5);
         assert_eq!(float_at(&bytes, 8), 9.0);
@@ -1390,7 +1390,7 @@ mod tests {
         assert_eq!(float_at(&bytes, 19), 20.0);
         assert_eq!(float_at(&bytes, 21), 26.0);
         assert_eq!(float_at(&bytes, 25), 22.0);
-        assert_eq!(float_at(&bytes, FIELD_BLOCK_SIZE / 4 - 3), 24.0);
+        assert_eq!(float_at(&bytes, FIELD_BLOCK_BYTES / 4 - 3), 24.0);
         assert_eq!(
             declaration(GRASS, "GrassField"),
             "struct GrassField { float4 origin; uint4 tiles; float4 ground; uint4 maps; float4 \
@@ -1402,7 +1402,7 @@ mod tests {
             slot: [7, 1, 2, 0],
         };
         let bytes = tile.to_bytes();
-        assert_eq!(bytes.len(), TILE_SIZE);
+        assert_eq!(bytes.len(), TILE_BYTES);
         assert_eq!(float_at(&bytes, 1), 2.5);
         assert_eq!(word_at(&bytes, 4), 7);
         assert_eq!(
@@ -1415,7 +1415,7 @@ mod tests {
             screen: [128.5, 0.0, 0.0, 0.0],
         }
         .to_bytes();
-        assert_eq!(bytes.len(), PARAMS_SIZE);
+        assert_eq!(bytes.len(), PARAMS_BYTES);
         assert_eq!(word_at(&bytes, 0), 2);
         assert_eq!(word_at(&bytes, 1), 3);
         assert_eq!(float_at(&bytes, 4), 128.5);

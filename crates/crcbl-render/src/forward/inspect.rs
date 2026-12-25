@@ -110,7 +110,7 @@ impl ForwardRenderer {
         &self.mesh_level_buckets[mesh]
     }
 
-    /// `frame`'s indirect draw arguments, [`crcbl_shaders::draw_gen::DRAW_ARGS_SIZE`]
+    /// `frame`'s indirect draw arguments, [`crcbl_shaders::draw_gen::DRAW_INDEXED_ARGS_BYTES`]
     /// bytes per bucket — what a reader of
     /// [`level_buckets`](Self::level_buckets) copies out.
     ///

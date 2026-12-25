@@ -176,7 +176,7 @@ pub const SLICE_RATIO: f32 = 1.467_799_3;
 /// against the `Offset` decorations `slangc` emits — 0, 64, 80, 96, 100, 104,
 /// 108, 112, 116, 120, 124 — by this module's
 /// `the_cluster_params_block_writes_its_fields_in_declaration_order`.
-pub const CLUSTER_PARAMS_SIZE: usize = 128;
+pub const CLUSTER_PARAMS_BYTES: usize = 128;
 
 /// Invocations per workgroup in `light_cluster.slang`, one per froxel.
 pub const CLUSTER_WORKGROUP_SIZE: u32 = 64;
@@ -450,8 +450,8 @@ pub struct ClusterParams {
 impl ClusterParams {
     /// The bytes the parameter block holds, in `std140` order.
     #[must_use]
-    pub fn to_bytes(&self) -> [u8; CLUSTER_PARAMS_SIZE] {
-        let mut bytes = [0u8; CLUSTER_PARAMS_SIZE];
+    pub fn to_bytes(&self) -> [u8; CLUSTER_PARAMS_BYTES] {
+        let mut bytes = [0u8; CLUSTER_PARAMS_BYTES];
         let mut at = 0usize;
         let mut put = |value: [u8; 4]| {
             bytes[at..at + 4].copy_from_slice(&value);
@@ -477,7 +477,7 @@ impl ClusterParams {
         ] {
             put(value.to_le_bytes());
         }
-        debug_assert_eq!(at, CLUSTER_PARAMS_SIZE);
+        debug_assert_eq!(at, CLUSTER_PARAMS_BYTES);
         bytes
     }
 }
@@ -742,7 +742,7 @@ mod tests {
                 bytes[offset + 3],
             ])
         };
-        assert_eq!(CLUSTER_PARAMS_SIZE % 16, 0, "std140 rounds a block to 16");
+        assert_eq!(CLUSTER_PARAMS_BYTES % 16, 0, "std140 rounds a block to 16");
         assert_eq!(float_at(0), 0.5, "inverse_view_proj at offset 0");
         assert_eq!(float_at(60), 0.5, "and it is sixteen floats long");
         assert_eq!(float_at(64), 1.5, "eye at offset 64");

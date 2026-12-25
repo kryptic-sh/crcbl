@@ -97,7 +97,7 @@ pub const VERTEX_STRIDE: usize = POSITION_STRIDE + ATTRIBUTE_STRIDE;
 /// size to be a multiple of 16, and the padding is in the shader struct rather
 /// than implied so that both sides write the same number — see
 /// `DrawConstants` in `shaders/mesh.slang`.
-pub const DRAW_CONSTANTS_SIZE: usize = 16;
+pub const DRAW_CONSTANTS_BYTES: usize = 16;
 
 /// One vertex in the two-stream layout topic 43 §2
 /// decided on 2026-08-30.
@@ -353,8 +353,8 @@ pub struct DrawConstants {
 impl DrawConstants {
     /// The bytes one draw's block holds, in `std140` order.
     #[must_use]
-    pub fn to_bytes(&self) -> [u8; DRAW_CONSTANTS_SIZE] {
-        let mut bytes = [0u8; DRAW_CONSTANTS_SIZE];
+    pub fn to_bytes(&self) -> [u8; DRAW_CONSTANTS_BYTES] {
+        let mut bytes = [0u8; DRAW_CONSTANTS_BYTES];
         bytes[0..4].copy_from_slice(&self.start_at.to_le_bytes());
         bytes[4..8].copy_from_slice(&self.mesh.to_le_bytes());
         bytes[8..12].copy_from_slice(&self.mesh_at.to_le_bytes());

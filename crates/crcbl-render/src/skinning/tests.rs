@@ -124,7 +124,7 @@ fn params_of(recorder: &Recorder, pass: &Skinning, frame: usize, slot: usize) ->
     let bytes = recorder
         .buffer_bytes(pass.params[frame][slot])
         .expect("the block is live");
-    assert_eq!(bytes.len(), PARAMS_SIZE);
+    assert_eq!(bytes.len(), PARAMS_BYTES);
     let word =
         |at: usize| u32::from_le_bytes(bytes[at..at + 4].try_into().expect("four bytes of a word"));
     Params {

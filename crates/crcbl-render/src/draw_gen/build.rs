@@ -342,7 +342,7 @@ fn build_tables(
         rollback,
         &BufferDesc {
             label: Some(&format!("{stem} clear params")),
-            size: clear_counters::PARAMS_SIZE as u64,
+            size: clear_counters::PARAMS_BYTES as u64,
             usage: BufferUsage::UNIFORM,
             memory: MemoryLocation::HostUpload,
         },
@@ -411,7 +411,7 @@ fn build_frame_buffers(
             rollback,
             &BufferDesc {
                 label: Some(&format!("{stem} params {frame}")),
-                size: draw_gen::PARAMS_SIZE as u64,
+                size: draw_gen::PARAMS_BYTES as u64,
                 usage: BufferUsage::UNIFORM,
                 memory: MemoryLocation::HostUpload,
             },
@@ -441,7 +441,7 @@ fn build_frame_buffers(
             rollback,
             &BufferDesc {
                 label: Some(&format!("{stem} cull params {frame}")),
-                size: cull_shader::PARAMS_SIZE as u64,
+                size: cull_shader::PARAMS_BYTES as u64,
                 usage: BufferUsage::UNIFORM,
                 memory: MemoryLocation::HostUpload,
             },
@@ -500,7 +500,7 @@ fn build_frame_buffers(
                 label: Some(&format!("{stem} draw args {frame}")),
                 size: u64::from(draw_regions)
                     * u64::from(bucket_count)
-                    * draw_gen::DRAW_ARGS_SIZE as u64,
+                    * draw_gen::DRAW_INDEXED_ARGS_BYTES as u64,
                 usage: BufferUsage::STORAGE
                     | BufferUsage::INDIRECT
                     | BufferUsage::TRANSFER_SRC

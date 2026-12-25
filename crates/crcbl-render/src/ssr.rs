@@ -662,7 +662,7 @@ impl Ssr {
         for _ in 0..frames {
             uniforms.push(made.add(device.create_buffer(&BufferDesc {
                 label: Some("ssr params"),
-                size: ssr::PARAMS_SIZE as u64,
+                size: ssr::PARAMS_BYTES as u64,
                 usage: BufferUsage::UNIFORM,
                 memory: MemoryLocation::HostUpload,
             })?));

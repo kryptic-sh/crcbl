@@ -41,7 +41,7 @@ use crcbl::render::{
     Camera, ForwardRenderer, InstanceHandle, Projection, RenderGraph, TransientPool, ViewId,
     ViewMask,
 };
-use crcbl::shaders::draw_gen::{DRAW_ARGS_SIZE, DrawIndexedArgs};
+use crcbl::shaders::draw_gen::{DRAW_INDEXED_ARGS_BYTES, DrawIndexedArgs};
 use crcbl::shaders::mesh::{
     CUBE_INDEX_COUNT, CUBE_VERTEX_COUNT, GpuInstance, GpuMesh, PYRAMID_INDEX_COUNT, VERTEX_STRIDE,
 };
@@ -273,7 +273,7 @@ fn generate_with(
     let draws = renderer.draws();
     let frame = renderer.frame();
     let buckets = draws.bucket_count() as usize;
-    let args_bytes = buckets as u64 * DRAW_ARGS_SIZE as u64;
+    let args_bytes = buckets as u64 * DRAW_INDEXED_ARGS_BYTES as u64;
     let counts_bytes = buckets as u64 * 4;
     // The whole survivors-and-runs buffer rather than a sample of each run: a
     // start can name any word of it, and a copy that followed the start would
@@ -479,9 +479,9 @@ fn generate_with(
         capacity,
         args: (0..buckets)
             .map(|bucket| {
-                let at = bucket * DRAW_ARGS_SIZE;
+                let at = bucket * DRAW_INDEXED_ARGS_BYTES;
                 DrawIndexedArgs::from_bytes(
-                    bytes[at..at + DRAW_ARGS_SIZE]
+                    bytes[at..at + DRAW_INDEXED_ARGS_BYTES]
                         .try_into()
                         .expect("one whole structure"),
                 )

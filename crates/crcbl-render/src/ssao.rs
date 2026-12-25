@@ -549,7 +549,7 @@ impl Ssao {
             for _ in 0..frames {
                 ring.push(made.add(device.create_buffer(&BufferDesc {
                     label: Some(label),
-                    size: ssao::PARAMS_SIZE as u64,
+                    size: ssao::PARAMS_BYTES as u64,
                     usage: BufferUsage::UNIFORM,
                     memory: MemoryLocation::HostUpload,
                 })?));

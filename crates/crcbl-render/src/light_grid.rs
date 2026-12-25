@@ -48,7 +48,7 @@ use crcbl_hal::{
     PipelineLayoutDesc, PipelineLayoutHandle, ResourceState, check_portable_storage_buffers,
 };
 use crcbl_shaders::light::{
-    self, CLUSTER_DEPTH_SLICES, CLUSTER_PARAMS_SIZE, CLUSTER_STRIDE, CLUSTER_TILE_PIXELS,
+    self, CLUSTER_DEPTH_SLICES, CLUSTER_PARAMS_BYTES, CLUSTER_STRIDE, CLUSTER_TILE_PIXELS,
     CLUSTER_WORKGROUP_SIZE, GpuLight, LIGHT_STRIDE,
 };
 use glam::{Mat4, Vec3};
@@ -293,7 +293,7 @@ impl LightGrid {
             )?;
             let block = buffer(
                 "params",
-                CLUSTER_PARAMS_SIZE as u64,
+                CLUSTER_PARAMS_BYTES as u64,
                 BufferUsage::UNIFORM,
                 MemoryLocation::HostUpload,
             )?;

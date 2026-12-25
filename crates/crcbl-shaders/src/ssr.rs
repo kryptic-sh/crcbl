@@ -23,7 +23,7 @@
 ///
 /// `std140` gives each row sixteen-byte alignment, so the three matrices, the
 /// probe-volume header and the pyramid row fill the block without tail padding.
-pub const PARAMS_SIZE: usize = 64 + 64 + 64 + crate::probe::PROBE_VOLUME_SIZE + 16 + 48 + 16;
+pub const PARAMS_BYTES: usize = 64 + 64 + 64 + crate::probe::PROBE_VOLUME_BYTES + 16 + 48 + 16;
 
 /// The roughness at which SSR's sharpness ramp reaches zero, matching
 /// `static const float ROUGHNESS_CUTOFF` in `ssr.slang` — the one shader that
@@ -177,10 +177,10 @@ impl SsrParams {
     /// The block as the bytes a uniform buffer holds.
     ///
     /// Little-endian throughout. There is no padding to write: the matrices and
-    /// probe volume fill [`PARAMS_SIZE`] exactly.
+    /// probe volume fill [`PARAMS_BYTES`] exactly.
     #[must_use]
-    pub fn to_bytes(self) -> [u8; PARAMS_SIZE] {
-        let mut bytes = [0u8; PARAMS_SIZE];
+    pub fn to_bytes(self) -> [u8; PARAMS_BYTES] {
+        let mut bytes = [0u8; PARAMS_BYTES];
         let mut at = 0;
         for value in self
             .inv_proj
@@ -191,9 +191,9 @@ impl SsrParams {
             bytes[at..at + 4].copy_from_slice(&value.to_le_bytes());
             at += 4;
         }
-        bytes[at..at + crate::probe::PROBE_VOLUME_SIZE]
+        bytes[at..at + crate::probe::PROBE_VOLUME_BYTES]
             .copy_from_slice(&self.probe_volume.to_bytes());
-        at += crate::probe::PROBE_VOLUME_SIZE;
+        at += crate::probe::PROBE_VOLUME_BYTES;
         // The pyramid row: the level count, the march's extent, and one lane of
         // the padding a sixteen-byte row leaves. It stays zero, which is what
         // the array was initialised to.
@@ -211,7 +211,7 @@ impl SsrParams {
             }
         }
         debug_assert_eq!(
-            at, PARAMS_SIZE,
+            at, PARAMS_BYTES,
             "the matrices, probe volume, pyramid row, sky and sun fill the block exactly"
         );
         bytes
@@ -662,7 +662,7 @@ mod tests {
         }
         .to_bytes();
 
-        assert_eq!(bytes.len(), PARAMS_SIZE);
+        assert_eq!(bytes.len(), PARAMS_BYTES);
         assert_eq!(&bytes[0..4], &1.0f32.to_le_bytes());
         assert_eq!(&bytes[124..128], &2.0f32.to_le_bytes());
         assert_eq!(&bytes[128..132], &3.0f32.to_le_bytes());
@@ -675,7 +675,7 @@ mod tests {
         assert_eq!(&bytes[probes + 32..probes + 36], &4.0f32.to_le_bytes());
         // The pyramid row past the header: the level count in `x`, the march's
         // extent in `yz`, and nothing in the lane `std140` padded it out to.
-        let hiz = probes + crate::probe::PROBE_VOLUME_SIZE;
+        let hiz = probes + crate::probe::PROBE_VOLUME_BYTES;
         assert_eq!(&bytes[hiz..hiz + 4], &3u32.to_le_bytes());
         assert_eq!(&bytes[hiz + 4..hiz + 8], &640u32.to_le_bytes());
         assert_eq!(&bytes[hiz + 8..hiz + 12], &360u32.to_le_bytes());
@@ -696,6 +696,6 @@ mod tests {
             &crate::sky::ATMOSPHERE_ON.to_le_bytes(),
             "the sun row's `w` is the arm the frame takes"
         );
-        assert_eq!(sky + 64, PARAMS_SIZE);
+        assert_eq!(sky + 64, PARAMS_BYTES);
     }
 }

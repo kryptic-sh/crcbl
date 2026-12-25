@@ -3,7 +3,7 @@
 //! not.
 
 use crcbl_hal::{CompareOp, Device};
-use crcbl_shaders::grass::TILE_SIZE;
+use crcbl_shaders::grass::TILE_BYTES;
 
 use super::*;
 use crate::grass::field::tests::{flat_cover, flat_ground, one_blade};
@@ -197,7 +197,7 @@ fn the_binding_constants_are_the_shaders_declaration_order() {
 #[test]
 fn the_tile_stride_clears_every_devices_alignment() {
     use crcbl_hal::Limits;
-    assert!(TILE_SIZE as u64 <= u64::from(TILE_STRIDE));
+    assert!(TILE_BYTES as u64 <= u64::from(TILE_STRIDE));
     for limits in [Limits::minimum(), Limits::desktop()] {
         assert_eq!(
             u64::from(TILE_STRIDE) % limits.min_uniform_buffer_offset_alignment,

@@ -392,7 +392,7 @@ pub struct PyramidInputs<'p> {
 /// itself.
 #[derive(Clone, Copy, Debug)]
 pub struct GeneratedDraws {
-    /// The indirect arguments, [`draw_gen::DRAW_ARGS_SIZE`] bytes per bucket.
+    /// The indirect arguments, [`draw_gen::DRAW_INDEXED_ARGS_BYTES`] bytes per bucket.
     ///
     /// **A buffer of its own**, unlike the counts and dispatch extents below,
     /// and for the one reason that survives the storage-buffer squeeze the module
@@ -410,7 +410,7 @@ pub struct GeneratedDraws {
     /// for a bucket with something in it and `0` for one without, which is what
     /// [`GeometryPath::IndirectCount`](crcbl_hal::GeometryPath::IndirectCount)'s
     /// call reads. At [`DrawGen::mesh_args_offset`]`(b)` are its
-    /// [`draw_gen::MESH_ARGS_SIZE`] bytes of `(clusters, surviving instances,
+    /// [`draw_gen::MESH_ARGS_BYTES`] bytes of `(clusters, surviving instances,
     /// 1)` — or, where [`DrawGenDesc::task_lanes`] is non-zero,
     /// [`task_extents`](crcbl_shaders::meshlet::task_extents) of those two —
     /// which is what
@@ -429,7 +429,7 @@ pub struct GeneratedDraws {
     pub counts_id: BufferId,
     /// Byte offset in [`counts`](Self::counts) of region 0's first flat task
     /// dispatch: behind every region this generator allocates, one
-    /// [`draw_gen::MESH_ARGS_SIZE`] structure per
+    /// [`draw_gen::MESH_ARGS_BYTES`] structure per
     /// [flat segment](draw_gen::flat_segment) a region, which is where a flat
     /// call's arguments are — see [`DrawGen::flat_args_offset`]. Per generator
     /// rather than per renderer, because it sits behind however many regions
@@ -1046,7 +1046,7 @@ mod tests {
         // What a generator cost before there were regions: the runs with one
         // start per bucket, one argument structure and one count region.
         let before = (3 * u64::from(CAPACITY) + u64::from(BUCKETS)) * 4
-            + u64::from(BUCKETS) * (draw_gen::DRAW_ARGS_SIZE as u64 + 16);
+            + u64::from(BUCKETS) * (draw_gen::DRAW_INDEXED_ARGS_BYTES as u64 + 16);
         assert_eq!(before, 244_148);
         let cascades = crate::shadow::CASCADES as u64;
         let slots = crate::shadow::LIGHT_SLOTS as u64;

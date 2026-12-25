@@ -219,7 +219,7 @@ const IMAGE_FORMAT: Format = Format::Rgba8UnormSrgb;
 /// `uniform` struct's size up to a multiple of 16, so a binding sized to the
 /// Rust struct is one naga validation error rather than a saving. The trailing
 /// bytes are never written and never read.
-const CONSTANTS_UNIFORM_SIZE: u64 = 16;
+const CONSTANTS_UNIFORM_BYTES: u64 = 16;
 
 /// How many frames of vertex, index and constants buffers
 /// [`UiRenderer::new`] and [`UiRenderer::with_images`] keep in flight.

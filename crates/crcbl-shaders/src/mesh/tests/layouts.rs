@@ -2,7 +2,7 @@
 
 use super::super::*;
 use super::shader_float;
-use crate::probe::{PROBE_VOLUME_SIZE, ProbeVolume};
+use crate::probe::{PROBE_VOLUME_BYTES, ProbeVolume};
 
 /// [`DECLARED_BINDINGS`] is what `mesh.slang` actually declares.
 ///
@@ -146,20 +146,20 @@ fn the_uniform_block_matches_the_offsets_slangc_emits() {
         128 + cascades,
         144 + cascades,
         144 + cascades + lights,
-        144 + cascades + lights + PROBE_VOLUME_SIZE,
-        160 + cascades + lights + PROBE_VOLUME_SIZE,
-        176 + cascades + lights + PROBE_VOLUME_SIZE,
+        144 + cascades + lights + PROBE_VOLUME_BYTES,
+        160 + cascades + lights + PROBE_VOLUME_BYTES,
+        176 + cascades + lights + PROBE_VOLUME_BYTES,
         // The sky's first row, spelled through the constant a second crate
         // reads it at rather than as a number here: the gap check below
         // pins it against the two rows either side, which are read out of
         // the disassembly like every other entry.
         SKY_SH_R_OFFSET,
-        208 + cascades + lights + PROBE_VOLUME_SIZE,
-        224 + cascades + lights + PROBE_VOLUME_SIZE,
-        240 + cascades + lights + PROBE_VOLUME_SIZE,
-        304 + cascades + lights + PROBE_VOLUME_SIZE,
-        320 + cascades + lights + PROBE_VOLUME_SIZE,
-        320 + cascades + lights + PROBE_VOLUME_SIZE + rects,
+        208 + cascades + lights + PROBE_VOLUME_BYTES,
+        224 + cascades + lights + PROBE_VOLUME_BYTES,
+        240 + cascades + lights + PROBE_VOLUME_BYTES,
+        304 + cascades + lights + PROBE_VOLUME_BYTES,
+        320 + cascades + lights + PROBE_VOLUME_BYTES,
+        320 + cascades + lights + PROBE_VOLUME_BYTES + rects,
     ];
     let sizes = [
         64usize,
@@ -170,7 +170,7 @@ fn the_uniform_block_matches_the_offsets_slangc_emits() {
         16,
         16,
         lights,
-        PROBE_VOLUME_SIZE,
+        PROBE_VOLUME_BYTES,
         16,
         16,
         16,
@@ -329,7 +329,7 @@ fn the_uniform_block_matches_the_offsets_slangc_emits() {
     // now ends. Every lane, because all four are `float`s of one width and
     // a permutation between the two budgets is an overlay whose ramp is
     // anchored on the wrong one — a picture, not an error.
-    let lod = probes + PROBE_VOLUME_SIZE;
+    let lod = probes + PROBE_VOLUME_BYTES;
     assert_eq!(
         [at(lod), at(lod + 4), at(lod + 8), at(lod + 12)],
         [70.0, 71.0, 72.0, 73.0],
@@ -712,9 +712,9 @@ fn every_vertex_carries_its_uv_in_the_third_attribute_word() {
 #[test]
 fn the_draw_block_matches_the_offsets_slangc_emits() {
     // `OpMemberDecorate %DrawConstants_std140 n Offset …`: 0, 4, 8, 12.
-    assert_eq!(DRAW_CONSTANTS_SIZE, 16);
+    assert_eq!(DRAW_CONSTANTS_BYTES, 16);
     assert_eq!(
-        DRAW_CONSTANTS_SIZE % 16,
+        DRAW_CONSTANTS_BYTES % 16,
         0,
         "std140 rounds a uniform block's size up to a multiple of 16, so a \
          block that is not one already is a block the shader and the CPU \

@@ -8,10 +8,10 @@ use crcbl_hal::{
     SamplerHandle, StoreOp,
 };
 use crcbl_shaders::grass::{
-    BLADE_FAR_DRAW, BLADE_NEAR_DRAW, CARD_DRAW, DRAW_ARGS_SIZE, FIN_DRAW, GEN_PARAMS_SIZE,
-    GenParams, PARAMS_SIZE, Params, SHELL_DRAW, SLOT_ARGS_SIZE, TILE_SIZE, WORKGROUP_SIZE,
+    BLADE_FAR_DRAW, BLADE_NEAR_DRAW, CARD_DRAW, DRAW_ARGS_BYTES, FIN_DRAW, GEN_PARAMS_BYTES,
+    GenParams, PARAMS_BYTES, Params, SHELL_DRAW, SLOT_ARGS_BYTES, TILE_BYTES, WORKGROUP_SIZE,
 };
-use crcbl_shaders::wind::{PARAMS_SIZE as WIND_PARAMS_SIZE, WindParams};
+use crcbl_shaders::wind::{PARAMS_BYTES as WIND_PARAMS_BYTES, WindParams};
 
 use crate::graph::{BufferId, ImageId, ImportedBuffer, RenderGraph};
 use crate::partial::Partial;
@@ -109,7 +109,7 @@ impl GenGroup {
                 resource: BindingResource::Buffer {
                     buffer: field.tiles,
                     offset: 0,
-                    size: TILE_SIZE as u64,
+                    size: TILE_BYTES as u64,
                 },
             },
             buffer(gen_binding::BLADES, field.blades),
@@ -239,19 +239,19 @@ impl Grass {
         for _ in 0..frames {
             raster_params.push(made.add(device.create_buffer(&BufferDesc {
                 label: Some("grass params"),
-                size: PARAMS_SIZE as u64,
+                size: PARAMS_BYTES as u64,
                 usage: BufferUsage::UNIFORM,
                 memory: MemoryLocation::HostUpload,
             })?));
             gen_params.push(made.add(device.create_buffer(&BufferDesc {
                 label: Some("grass generate params"),
-                size: GEN_PARAMS_SIZE as u64,
+                size: GEN_PARAMS_BYTES as u64,
                 usage: BufferUsage::UNIFORM,
                 memory: MemoryLocation::HostUpload,
             })?));
             wind_params.push(made.add(device.create_buffer(&BufferDesc {
                 label: Some("grass wind params"),
-                size: WIND_PARAMS_SIZE as u64,
+                size: WIND_PARAMS_BYTES as u64,
                 usage: BufferUsage::UNIFORM,
                 memory: MemoryLocation::HostUpload,
             })?));
@@ -572,7 +572,7 @@ fn add_raster_pass<'a>(
                     resource: BindingResource::Buffer {
                         buffer: field.tiles,
                         offset: 0,
-                        size: TILE_SIZE as u64,
+                        size: TILE_BYTES as u64,
                     },
                 },
                 buffer(binding::INSTANCES, field.instances),
@@ -663,10 +663,10 @@ fn add_raster_pass<'a>(
                     encoder.bind_group(0, group, &[slot * TILE_STRIDE], raster_pipeline_layout);
                     encoder.draw_indirect(&DrawIndirect {
                         args: field.args,
-                        offset: u64::from(slot) * SLOT_ARGS_SIZE as u64
-                            + u64::from(draw) * DRAW_ARGS_SIZE as u64,
+                        offset: u64::from(slot) * SLOT_ARGS_BYTES as u64
+                            + u64::from(draw) * DRAW_ARGS_BYTES as u64,
                         draw_count: 1,
-                        stride: DRAW_ARGS_SIZE as u32,
+                        stride: DRAW_ARGS_BYTES as u32,
                     });
                 }
             }

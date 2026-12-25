@@ -54,7 +54,7 @@ use crcbl_render::skinning::{SkinRange, SkinnedRegion, Skinning, SkinningDesc};
 use crcbl_render::{MeshPool, MeshPoolDesc, RenderGraph, TransientPool};
 use crcbl_shaders::mesh::{ATTRIBUTE_STRIDE, MeshVertex, POSITION_STRIDE, VERTEX_STRIDE};
 use crcbl_shaders::skinning::{
-    JOINT_STRIDE, PARAMS_SIZE, Params, SKIN_BINDING_STRIDE, SkinBinding, WORKGROUP_SIZE,
+    JOINT_STRIDE, PARAMS_BYTES, Params, SKIN_BINDING_STRIDE, SkinBinding, WORKGROUP_SIZE,
 };
 use crcbl_shaders::vertex::UvRange;
 use glam::{Mat3, Mat4, Quat, Vec3};
@@ -321,7 +321,7 @@ impl SkinProbe {
         let upload = device
             .create_buffer(&BufferDesc {
                 label: Some("skinning probe upload"),
-                size: PARAMS_SIZE as u64 + joint_bytes() + binding_bytes() + pool_bytes(),
+                size: PARAMS_BYTES as u64 + joint_bytes() + binding_bytes() + pool_bytes(),
                 usage: BufferUsage::TRANSFER_SRC,
                 memory: MemoryLocation::HostUpload,
             })
@@ -329,7 +329,7 @@ impl SkinProbe {
         let params = device
             .create_buffer(&BufferDesc {
                 label: Some("skinning probe params"),
-                size: PARAMS_SIZE as u64,
+                size: PARAMS_BYTES as u64,
                 usage: BufferUsage::UNIFORM | BufferUsage::TRANSFER_DST,
                 memory: MemoryLocation::DeviceLocal,
             })

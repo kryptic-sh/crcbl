@@ -18,8 +18,8 @@
 /// Bytes of the uniform block: two `float2`s.
 ///
 /// Sixteen bytes of value, which is already a whole constant-buffer row, so
-/// nothing is rounded up here the way [`crate::fxaa::PARAMS_SIZE`] is.
-pub const PARAMS_SIZE: usize = 16;
+/// nothing is rounded up here the way [`crate::fxaa::PARAMS_BYTES`] is.
+pub const PARAMS_BYTES: usize = 16;
 
 /// The uniform block, matching `struct UpscaleParams` in `shaders/upscale.slang`.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -52,12 +52,12 @@ impl UpscaleParams {
 
     /// The block as the bytes a uniform buffer holds.
     ///
-    /// Little-endian, and the whole [`PARAMS_SIZE`] is written for
+    /// Little-endian, and the whole [`PARAMS_BYTES`] is written for
     /// [`crate::tonemap::TonemapParams::to_bytes`]'s reason: a partial write
     /// leaves the tail of the buffer undefined.
     #[must_use]
-    pub fn to_bytes(self) -> [u8; PARAMS_SIZE] {
-        let mut bytes = [0u8; PARAMS_SIZE];
+    pub fn to_bytes(self) -> [u8; PARAMS_BYTES] {
+        let mut bytes = [0u8; PARAMS_BYTES];
         bytes[0..4].copy_from_slice(&self.source_extent[0].to_le_bytes());
         bytes[4..8].copy_from_slice(&self.source_extent[1].to_le_bytes());
         bytes[8..12].copy_from_slice(&self.inv_source[0].to_le_bytes());
@@ -271,7 +271,7 @@ mod tests {
             inv_source: [0.5, 0.25],
         };
         let bytes = params.to_bytes();
-        assert_eq!(bytes.len(), PARAMS_SIZE);
+        assert_eq!(bytes.len(), PARAMS_BYTES);
         assert_eq!(&bytes[0..4], &256.0f32.to_le_bytes());
         assert_eq!(&bytes[4..8], &192.0f32.to_le_bytes());
         assert_eq!(&bytes[8..12], &0.5f32.to_le_bytes());

@@ -28,7 +28,7 @@ use crate::texture::{
 use super::opacity::LAYER_FORMAT;
 use super::textures::TextureGroups;
 use super::{
-    CONSTANTS_BINDING, CONSTANTS_UNIFORM_SIZE, FRAMES_IN_FLIGHT, FrameTextures,
+    CONSTANTS_BINDING, CONSTANTS_UNIFORM_BYTES, FRAMES_IN_FLIGHT, FrameTextures,
     GLYPH_PAGES_BINDING, IMAGE_ATLAS_BINDING, IMAGE_FORMAT, IMAGE_SAMPLER_BINDING,
     INITIAL_RING_BYTES, UiRenderer, frame_entries,
 };
@@ -658,7 +658,7 @@ fn build_frame_buffers(
         rollback.buffers.push(ib);
         let cb = device.create_buffer(&BufferDesc {
             label: Some("ui constants"),
-            size: CONSTANTS_UNIFORM_SIZE,
+            size: CONSTANTS_UNIFORM_BYTES,
             usage: BufferUsage::UNIFORM,
             memory: MemoryLocation::HostUpload,
         })?;

@@ -407,7 +407,7 @@ impl Bloom {
         for _ in 0..frames * Self::MAX_PASSES as usize {
             uniforms.push(made.add(device.create_buffer(&BufferDesc {
                 label: Some("bloom params"),
-                size: bloom::PARAMS_SIZE as u64,
+                size: bloom::PARAMS_BYTES as u64,
                 usage: BufferUsage::UNIFORM,
                 memory: MemoryLocation::HostUpload,
             })?));

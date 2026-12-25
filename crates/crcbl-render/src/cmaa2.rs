@@ -71,7 +71,7 @@ use crcbl_hal::{
     PipelineLayoutDesc, PipelineLayoutHandle, ResourceState, SampleType, ShaderStages, StoreOp,
     check_portable_storage_buffers,
 };
-use crcbl_shaders::cmaa2::{ACCUM_WORDS, Cmaa2Params, PARAMS_SIZE, WORD_BYTES, WORKGROUP_SIZE};
+use crcbl_shaders::cmaa2::{ACCUM_WORDS, Cmaa2Params, PARAMS_BYTES, WORD_BYTES, WORKGROUP_SIZE};
 use crcbl_shaders::{CMAA2_APPLY, CMAA2_EDGES, CMAA2_SHAPES};
 
 use std::cell::Cell;
@@ -300,7 +300,7 @@ impl Cmaa2 {
         for _ in 0..frames {
             uniforms.push(made.add(device.create_buffer(&BufferDesc {
                 label: Some("cmaa2 params"),
-                size: PARAMS_SIZE as u64,
+                size: PARAMS_BYTES as u64,
                 usage: BufferUsage::UNIFORM,
                 memory: MemoryLocation::HostUpload,
             })?));

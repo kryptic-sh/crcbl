@@ -96,7 +96,7 @@ use crcbl_hal::{
 };
 use crcbl_shaders::sky::{ATMOSPHERE_OFF, ATMOSPHERE_ON};
 use crcbl_shaders::volumetric::{
-    FROXEL_STRIDE, LIGHTING_STRIDE, LOCAL_COLUMN_OFF, LOCAL_COLUMN_ON, PARAMS_SIZE,
+    FROXEL_STRIDE, LIGHTING_STRIDE, LOCAL_COLUMN_OFF, LOCAL_COLUMN_ON, PARAMS_BYTES,
     VolumetricParams, WORKGROUP_SIZE,
 };
 use crcbl_shaders::{VOLUMETRIC, VOLUMETRIC_COMPOSITE};
@@ -175,7 +175,7 @@ pub(crate) struct VolumetricReads {
 #[derive(Clone, Copy, Debug)]
 pub struct FroxelBuffers {
     /// The parameter block both compute passes and the composite read —
-    /// [`crcbl_shaders::volumetric::PARAMS_SIZE`] bytes, in the layout
+    /// [`crcbl_shaders::volumetric::PARAMS_BYTES`] bytes, in the layout
     /// [`VolumetricParams::from_bytes`] decodes.
     pub params: BufferHandle,
     /// The column: [`FROXEL_STRIDE`] bytes per froxel, holding the **exclusive
@@ -655,7 +655,7 @@ impl Volumetric {
         for frame in 0..frames {
             let block = made.add(device.create_buffer(&BufferDesc {
                 label: Some(&format!("volumetric params {frame}")),
-                size: PARAMS_SIZE as u64,
+                size: PARAMS_BYTES as u64,
                 // `TRANSFER_SRC` for the reason the froxel volume carries it: a
                 // test reads the block back rather than deriving a second copy
                 // of it, so what it models the column from is what the shaders

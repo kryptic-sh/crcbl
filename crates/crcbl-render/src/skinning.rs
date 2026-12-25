@@ -120,7 +120,7 @@ use crcbl_hal::{
     PipelineLayoutDesc, PipelineLayoutHandle, ResourceState, check_portable_storage_buffers,
 };
 use crcbl_shaders::skinning::{
-    JOINT_STRIDE, PARAMS_SIZE, Params, SKIN_BINDING_STRIDE, SkinBinding, WORKGROUP_SIZE,
+    JOINT_STRIDE, PARAMS_BYTES, Params, SKIN_BINDING_STRIDE, SkinBinding, WORKGROUP_SIZE,
 };
 use glam::Mat4;
 
@@ -722,7 +722,7 @@ impl Skinning {
             for range in 0..desc.ranges {
                 let block = buffer(
                     &format!("params {range}"),
-                    PARAMS_SIZE as u64,
+                    PARAMS_BYTES as u64,
                     BufferUsage::UNIFORM,
                 )?;
                 let group = device.create_bind_group(&BindGroupDesc {

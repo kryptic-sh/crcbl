@@ -9331,7 +9331,7 @@ pub(crate) mod tests {
     }
 
     /// Bytes of one indexed indirect argument structure.
-    const ARGS_BYTES: usize = crcbl_shaders::draw_gen::DRAW_ARGS_SIZE;
+    const ARGS_BYTES: usize = crcbl_shaders::draw_gen::DRAW_INDEXED_ARGS_BYTES;
 
     /// Uploads `bytes` into a `DeviceLocal` buffer left in
     /// [`ResourceState::IndirectArgument`], which is where `ExecuteIndirect`
@@ -14020,7 +14020,7 @@ pub(crate) mod tests {
                                 BindingResource::Buffer {
                                     buffer: params_buffer,
                                     offset: 0,
-                                    size: crcbl_shaders::compute_probe::PARAMS_SIZE as u64,
+                                    size: crcbl_shaders::compute_probe::PARAMS_BYTES as u64,
                                 }
                             } else {
                                 BindingResource::whole_buffer(params_buffer)

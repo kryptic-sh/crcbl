@@ -39,7 +39,7 @@ use crcbl::hal::{
     SubmitInfo,
 };
 use crcbl::shaders::wind::{
-    MAX_CPU_GPU_ERROR, PARAMS_SIZE, PROBE_PARAMS_SIZE, ProbeParams, WORKGROUP_SIZE,
+    MAX_CPU_GPU_ERROR, PARAMS_BYTES, PROBE_PARAMS_BYTES, ProbeParams, WORKGROUP_SIZE,
 };
 use crcbl_assets::MemorySource;
 use crcbl_wind::{
@@ -296,8 +296,8 @@ impl WindProbe {
                 })
                 .expect("a uniform buffer")
         };
-        let params = uniform("wind params", PARAMS_SIZE as u64);
-        let probe_params = uniform("wind probe params", PROBE_PARAMS_SIZE as u64);
+        let params = uniform("wind params", PARAMS_BYTES as u64);
+        let probe_params = uniform("wind probe params", PROBE_PARAMS_BYTES as u64);
 
         let points_buffer = device
             .create_buffer(&BufferDesc {
@@ -587,8 +587,8 @@ impl WindProbe {
             headless,
             layers,
             [
-                (params_upload, params, PARAMS_SIZE as u64),
-                (probe_upload, probe_params, PROBE_PARAMS_SIZE as u64),
+                (params_upload, params, PARAMS_BYTES as u64),
+                (probe_upload, probe_params, PROBE_PARAMS_BYTES as u64),
                 (points_upload, points_buffer, point_bytes.len() as u64),
             ],
             [

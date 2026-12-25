@@ -23,7 +23,7 @@ pub const WORKGROUP_SIZE: u32 = 64;
 /// Bytes of the uniform block: six `uint`s, tightly packed.
 ///
 /// **Not rounded up to a multiple of 16**, unlike
-/// [`crate::clear_counters::PARAMS_SIZE`], and the difference is the target
+/// [`crate::clear_counters::PARAMS_BYTES`], and the difference is the target
 /// list. `std140` rounds the size of a block a *uniform buffer* holds, and this
 /// block is never in one: the only artifact anybody loads is the MSL, where the
 /// struct is tightly packed at 24 bytes and the backend sends it inline with
@@ -31,7 +31,7 @@ pub const WORKGROUP_SIZE: u32 = 64;
 /// declaring a buffer's size. The member offsets are the same either way, which
 /// `the_pack_params_block_matches_the_offsets_slangc_emits` pins against the
 /// decorations `slangc` actually emitted.
-pub const PARAMS_SIZE: usize = 24;
+pub const PARAMS_BYTES: usize = 24;
 
 /// The uniform block, matching `struct PackParams` in
 /// `shaders/indirect_count_args.slang`.
@@ -66,8 +66,8 @@ impl Params {
     /// The block as the bytes the kernel reads, little-endian and in
     /// declaration order.
     #[must_use]
-    pub fn to_bytes(&self) -> [u8; PARAMS_SIZE] {
-        let mut bytes = [0u8; PARAMS_SIZE];
+    pub fn to_bytes(&self) -> [u8; PARAMS_BYTES] {
+        let mut bytes = [0u8; PARAMS_BYTES];
         for (slot, value) in [
             self.count_word,
             self.first_word,
@@ -115,7 +115,7 @@ mod tests {
     #[test]
     fn the_pack_params_block_matches_the_offsets_slangc_emits() {
         // `OpMemberDecorate %PackParams_std140 n Offset …`: 0, 4, 8, 12, 16, 20.
-        assert_eq!(PARAMS_SIZE, 24);
+        assert_eq!(PARAMS_BYTES, 24);
         let bytes = Params {
             count_word: 1,
             first_word: 8,

@@ -70,7 +70,7 @@ use crcbl_hal::{
     PipelineLayoutHandle, PrimitiveState, ResourceState, SampleType, SamplerHandle, ShaderEntry,
     ShaderModuleDesc, ShaderStages, StoreOp, check_portable_storage_buffers,
 };
-use crcbl_shaders::water::{MEDIUM_STRIDE, PARAMS_SIZE, VERTEX_STRIDE, WaterParams};
+use crcbl_shaders::water::{MEDIUM_STRIDE, PARAMS_BYTES, VERTEX_STRIDE, WaterParams};
 use crcbl_shaders::{Stage, WATER, WATER_COPY};
 
 use crate::graph::{BufferId, ImageId, ImportedBuffer, RenderGraph};
@@ -447,7 +447,7 @@ impl Water {
         for _ in 0..frames {
             uniforms.push(made.add(device.create_buffer(&BufferDesc {
                 label: Some("water params"),
-                size: PARAMS_SIZE as u64,
+                size: PARAMS_BYTES as u64,
                 usage: BufferUsage::UNIFORM,
                 memory: MemoryLocation::HostUpload,
             })?));

@@ -353,7 +353,7 @@ impl StartsProbe {
         );
         let params = buffer(
             "starts probe params",
-            crcbl::shaders::draw_gen::PARAMS_SIZE as u64,
+            crcbl::shaders::draw_gen::PARAMS_BYTES as u64,
             BufferUsage::UNIFORM,
             MemoryLocation::HostUpload,
         );

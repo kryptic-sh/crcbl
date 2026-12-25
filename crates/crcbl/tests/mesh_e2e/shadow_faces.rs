@@ -34,7 +34,7 @@ use crcbl::render::{
     Camera, DirectionalLight, ForwardRenderer, Light, PointLight, Projection, TransientPool,
 };
 use crcbl::shaders::cull::{ENTRY_FACE_SHIFT, FACE_COUNT, INSTANCE_SURVIVOR_WORD, STATS_WORDS};
-use crcbl::shaders::draw_gen::{DRAW_ARGS_SIZE, FACE_REGION_BASE};
+use crcbl::shaders::draw_gen::{DRAW_INDEXED_ARGS_BYTES, FACE_REGION_BASE};
 
 /// The frame this file renders at: the suite's own.
 const EXTENT: (u32, u32) = crate::mesh_scene::MESH_EXTENT;
@@ -133,7 +133,7 @@ fn dark() -> DirectionalLight {
 /// Every draw region's instance counts for one of `renderer`'s shadow culls,
 /// out of that cull's argument buffer: `[region][bucket]`.
 fn face_counts(words: &[u32], buckets: u32) -> [u64; FACE_COUNT] {
-    let stride = DRAW_ARGS_SIZE / 4;
+    let stride = DRAW_INDEXED_ARGS_BYTES / 4;
     core::array::from_fn(|face| {
         let region = FACE_REGION_BASE as usize + face;
         (0..buckets as usize)

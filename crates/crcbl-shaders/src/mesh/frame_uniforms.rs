@@ -1,7 +1,7 @@
 //! The frame uniform block `mesh.slang` reads: its layout, shadow-atlas
 //! constants and the view constants that ride in it.
 
-use crate::probe::{PROBE_VOLUME_SIZE, ProbeVolume};
+use crate::probe::{PROBE_VOLUME_BYTES, ProbeVolume};
 
 /// How many cascades the sun's shadow map is split into.
 ///
@@ -207,7 +207,7 @@ const _: () = assert!(
 ///
 /// One `float4x4` (64), two `float4` (16 each), [`SHADOW_CASCADES`] more
 /// `float4x4`, two closing `float4`, a `uint4`, [`SHADOW_LIGHT_TILES`] more
-/// `float4x4`, the irradiance clipmap's [`PROBE_VOLUME_SIZE`] header, the LOD and
+/// `float4x4`, the irradiance clipmap's [`PROBE_VOLUME_BYTES`] header, the LOD and
 /// fog rows, the sky's three spherical-harmonic rows, the previous frame's
 /// `float4x4`, the vertex pool's `uint4`, [`SHADOW_ATLAS_TILES`] `float4` of
 /// atlas rectangles and the shadow filter's closing `uint4`. Checked against the
@@ -217,7 +217,7 @@ pub const FRAME_UNIFORMS_SIZE: usize = 96
     + 64 * SHADOW_CASCADES
     + 48
     + 64 * SHADOW_LIGHT_TILES
-    + PROBE_VOLUME_SIZE
+    + PROBE_VOLUME_BYTES
     + 16
     + 32
     + 48
@@ -241,7 +241,7 @@ pub const FRAME_UNIFORMS_SIZE: usize = 96
 /// `the_uniform_block_matches_the_offsets_slangc_emits`, which walks the whole
 /// block and would report a gap either side of this row.
 pub const SKY_SH_R_OFFSET: usize =
-    192 + 64 * SHADOW_CASCADES + 64 * SHADOW_LIGHT_TILES + PROBE_VOLUME_SIZE;
+    192 + 64 * SHADOW_CASCADES + 64 * SHADOW_LIGHT_TILES + PROBE_VOLUME_BYTES;
 
 /// The frame's non-geometry inputs, matching `struct FrameUniforms` in
 /// `shaders/mesh.slang`.
@@ -355,7 +355,7 @@ pub struct FrameUniforms {
     /// member's offset moved, so every golden blessed before each of them
     /// existed still matches. The clipmap is the one change that could not keep
     /// that discipline — this member grew from three `std140` rows to
-    /// [`PROBE_VOLUME_SIZE`] and moved every member after it — and no golden
+    /// [`PROBE_VOLUME_BYTES`] and moved every member after it — and no golden
     /// moved anyway, because the offsets are a contract between this struct and
     /// `mesh.slang`'s block, and the two changed together.
     ///
@@ -723,8 +723,8 @@ impl FrameUniforms {
         // The grid header, written by the type that owns its layout rather than
         // unpacked here: it is three `std140` rows with two padding lanes in
         // them, and a second spelling of that is a second place for it to drift.
-        bytes[at..at + PROBE_VOLUME_SIZE].copy_from_slice(&self.probes.to_bytes());
-        at += PROBE_VOLUME_SIZE;
+        bytes[at..at + PROBE_VOLUME_BYTES].copy_from_slice(&self.probes.to_bytes());
+        at += PROBE_VOLUME_BYTES;
         put(&mut bytes, &mut at, &self.lod_params);
         put(&mut bytes, &mut at, &self.fog_params);
         put(&mut bytes, &mut at, &self.fog_color);

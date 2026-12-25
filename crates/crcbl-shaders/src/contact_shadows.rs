@@ -11,7 +11,7 @@
 /// `std140` gives a `float4x4` four sixteen-byte columns and a `float4` one row,
 /// and the total is already a multiple of sixteen, so there is no tail padding
 /// to write. See [`ContactShadowParams::to_bytes`].
-pub const PARAMS_SIZE: usize = 64 + 64 + 16;
+pub const PARAMS_BYTES: usize = 64 + 64 + 16;
 
 /// The reversed-Z far plane, matching `static const float DEPTH_FAR` in
 /// `shaders/contact_shadows.slang`.
@@ -70,13 +70,13 @@ impl ContactShadowParams {
     ///
     /// Little-endian throughout, and the padding word after [`to_light`] is
     /// written rather than left alone for [`crate::ssao::SsaoParams::to_bytes`]'s
-    /// reason: the buffer is [`PARAMS_SIZE`] wide and a partial write leaves the
+    /// reason: the buffer is [`PARAMS_BYTES`] wide and a partial write leaves the
     /// tail undefined.
     ///
     /// [`to_light`]: Self::to_light
     #[must_use]
-    pub fn to_bytes(self) -> [u8; PARAMS_SIZE] {
-        let mut bytes = [0u8; PARAMS_SIZE];
+    pub fn to_bytes(self) -> [u8; PARAMS_BYTES] {
+        let mut bytes = [0u8; PARAMS_BYTES];
         let mut at = 0;
         for value in self
             .inv_proj
@@ -87,7 +87,7 @@ impl ContactShadowParams {
             bytes[at..at + 4].copy_from_slice(&value.to_le_bytes());
             at += 4;
         }
-        debug_assert_eq!(at + 4, PARAMS_SIZE, "one padding word closes the row");
+        debug_assert_eq!(at + 4, PARAMS_BYTES, "one padding word closes the row");
         bytes
     }
 }
@@ -132,7 +132,7 @@ mod tests {
             to_light: [3.0, 4.0, 5.0],
         };
         let bytes = params.to_bytes();
-        assert_eq!(bytes.len(), PARAMS_SIZE);
+        assert_eq!(bytes.len(), PARAMS_BYTES);
         assert_eq!(&bytes[0..4], &1.0f32.to_le_bytes());
         assert_eq!(&bytes[64..68], &2.0f32.to_le_bytes());
         assert_eq!(&bytes[128..132], &3.0f32.to_le_bytes());

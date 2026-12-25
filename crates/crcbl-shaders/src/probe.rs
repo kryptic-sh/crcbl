@@ -74,7 +74,7 @@
 mod volume;
 
 pub use volume::{
-    LEVEL_BAND, PROBE_LEVELS, PROBE_VOLUME_SIZE, ProbeSteps, ProbeVolume, irradiance_at,
+    LEVEL_BAND, PROBE_LEVELS, PROBE_VOLUME_BYTES, ProbeSteps, ProbeVolume, irradiance_at,
     level_irradiance_at,
 };
 

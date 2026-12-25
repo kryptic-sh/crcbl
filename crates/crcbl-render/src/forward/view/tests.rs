@@ -892,8 +892,8 @@ fn a_fixed_view_is_lit_by_its_key_light_and_nothing_of_the_frames() {
     let ambient = 80..92;
     let sky = mesh::SKY_SH_R_OFFSET..mesh::SKY_SH_R_OFFSET + 48;
     let fog = mesh::SKY_SH_R_OFFSET - 32..mesh::SKY_SH_R_OFFSET;
-    let probes_at = mesh::SKY_SH_R_OFFSET - 48 - crcbl_shaders::probe::PROBE_VOLUME_SIZE;
-    let probes = probes_at..probes_at + crcbl_shaders::probe::PROBE_VOLUME_SIZE;
+    let probes_at = mesh::SKY_SH_R_OFFSET - 48 - crcbl_shaders::probe::PROBE_VOLUME_BYTES;
+    let probes = probes_at..probes_at + crcbl_shaders::probe::PROBE_VOLUME_BYTES;
     // The atlas rectangles are the block's last rows but the filter's one.
     let atlas = mesh::FRAME_UNIFORMS_SIZE - 16 - 16 * shadow::TILES..mesh::FRAME_UNIFORMS_SIZE - 16;
     let zeroes = |range: &std::ops::Range<usize>| vec![0u8; range.len()];
@@ -1026,15 +1026,15 @@ fn a_fixed_view_s_reflections_see_its_environment_and_nothing_of_the_frames() {
         .expect("live");
     assert_eq!(
         fixed.len(),
-        crcbl_shaders::ssr::PARAMS_SIZE,
+        crcbl_shaders::ssr::PARAMS_BYTES,
         "the whole block"
     );
 
     // The sky's three rows and the atmosphere row close the block; the probe
     // header follows the three matrices — see `ssr::SsrParams::to_bytes`.
-    let air = crcbl_shaders::ssr::PARAMS_SIZE - 16..crcbl_shaders::ssr::PARAMS_SIZE;
+    let air = crcbl_shaders::ssr::PARAMS_BYTES - 16..crcbl_shaders::ssr::PARAMS_BYTES;
     let sky = air.start - 48..air.start;
-    let probes = 192..192 + crcbl_shaders::probe::PROBE_VOLUME_SIZE;
+    let probes = 192..192 + crcbl_shaders::probe::PROBE_VOLUME_BYTES;
     let band = [ENVIRONMENT.x, ENVIRONMENT.y, ENVIRONMENT.z, 0.0];
     let uniform: Vec<u8> = [band; 3]
         .iter()

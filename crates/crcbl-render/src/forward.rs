@@ -586,8 +586,8 @@ const LOD_ERROR_BUDGET: f32 = 1.0;
 /// Bytes one bucket's draw-constant block occupies, whichever of the two blocks
 /// it holds.
 ///
-/// The larger of [`mesh::DRAW_CONSTANTS_SIZE`] and
-/// [`CLUSTER_DRAW_CONSTANTS_SIZE`](crcbl_shaders::meshlet::CLUSTER_DRAW_CONSTANTS_SIZE),
+/// The larger of [`mesh::DRAW_CONSTANTS_BYTES`] and
+/// [`CLUSTER_DRAW_CONSTANTS_BYTES`](crcbl_shaders::meshlet::CLUSTER_DRAW_CONSTANTS_BYTES),
 /// because which one a bucket holds is the geometry path's decision and the
 /// buffer, its dynamic stride and the range the bind group names are all fixed
 /// before that decision reaches them.
@@ -598,10 +598,10 @@ const LOD_ERROR_BUDGET: f32 = 1.0;
 /// path's `group_stride` read back as zero and every instance descended against
 /// instance zero's LOD state.
 const DRAW_CONSTANTS_BLOCK: u64 =
-    if mesh::DRAW_CONSTANTS_SIZE > crcbl_shaders::meshlet::CLUSTER_DRAW_CONSTANTS_SIZE {
-        mesh::DRAW_CONSTANTS_SIZE as u64
+    if mesh::DRAW_CONSTANTS_BYTES > crcbl_shaders::meshlet::CLUSTER_DRAW_CONSTANTS_BYTES {
+        mesh::DRAW_CONSTANTS_BYTES as u64
     } else {
-        crcbl_shaders::meshlet::CLUSTER_DRAW_CONSTANTS_SIZE as u64
+        crcbl_shaders::meshlet::CLUSTER_DRAW_CONSTANTS_BYTES as u64
     };
 
 /// How far below the budget an already-expanded group is held before it

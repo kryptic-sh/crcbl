@@ -446,7 +446,7 @@ fn the_clipmap_header_is_the_counts_the_level_row_and_a_trio_per_level() {
         steps,
     };
     let bytes = volume.to_bytes();
-    assert_eq!(bytes.len(), PROBE_VOLUME_SIZE);
+    assert_eq!(bytes.len(), PROBE_VOLUME_BYTES);
     let float_at = |at: usize| f32::from_le_bytes(bytes[at..at + 4].try_into().expect("4"));
     let word_at = |at: usize| u32::from_le_bytes(bytes[at..at + 4].try_into().expect("4"));
     assert_eq!([word_at(0), word_at(4), word_at(8)], volume.counts);
@@ -569,7 +569,7 @@ fn the_clipmap_header_is_the_counts_the_level_row_and_a_trio_per_level() {
 
     assert_eq!(
         ProbeVolume::default().to_bytes(),
-        [0u8; PROBE_VOLUME_SIZE],
+        [0u8; PROBE_VOLUME_BYTES],
         "the degenerate volume is a block of zeroes, which is what an \
          unwritten uniform block already holds"
     );

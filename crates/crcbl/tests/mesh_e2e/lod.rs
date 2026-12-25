@@ -163,7 +163,7 @@ pub(crate) fn selected_level(
     renderer: &ForwardRenderer,
     mesh: usize,
 ) -> Option<usize> {
-    use crcbl::shaders::draw_gen::{DRAW_ARGS_SIZE, DrawIndexedArgs};
+    use crcbl::shaders::draw_gen::{DRAW_INDEXED_ARGS_BYTES, DrawIndexedArgs};
 
     let device = headless.device.as_ref();
     let buckets = renderer.level_buckets(mesh);
@@ -172,7 +172,7 @@ pub(crate) fn selected_level(
         "this device selects per cluster, so no bucket is a level"
     );
     let args = renderer.draw_args(renderer.frame());
-    let bytes = DRAW_ARGS_SIZE as u64 * u64::from(buckets[buckets.len() - 1] + 1);
+    let bytes = DRAW_INDEXED_ARGS_BYTES as u64 * u64::from(buckets[buckets.len() - 1] + 1);
 
     let staging = device
         .create_buffer(&BufferDesc {
@@ -226,9 +226,9 @@ pub(crate) fn selected_level(
 
     let mut drew: Vec<usize> = Vec::new();
     for (level, &bucket) in buckets.iter().enumerate() {
-        let at = bucket as usize * DRAW_ARGS_SIZE;
+        let at = bucket as usize * DRAW_INDEXED_ARGS_BYTES;
         let args = DrawIndexedArgs::from_bytes(
-            words[at..at + DRAW_ARGS_SIZE]
+            words[at..at + DRAW_INDEXED_ARGS_BYTES]
                 .try_into()
                 .expect("one argument structure"),
         );

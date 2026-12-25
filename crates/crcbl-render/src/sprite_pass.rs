@@ -218,7 +218,7 @@ pub struct SpriteConstants {
 /// This is the *binding* size, not the stride between one batch's block and the
 /// next — see [`SpriteRenderer::constant_stride`], which rounds it up to the
 /// device's dynamic-offset alignment.
-pub const CONSTANTS_SIZE: u64 = size_of::<SpriteConstants>() as u64;
+pub const CONSTANTS_BYTES: u64 = size_of::<SpriteConstants>() as u64;
 
 // ---------------------------------------------------------------------------
 // The caller's vocabulary
@@ -531,7 +531,7 @@ pub struct SpriteRenderer {
     constant_capacity: Vec<u64>,
     /// Bytes between one batch's constant block and the next.
     ///
-    /// [`CONSTANTS_SIZE`] rounded up to the device's
+    /// [`CONSTANTS_BYTES`] rounded up to the device's
     /// `min_uniform_buffer_offset_alignment`, because a dynamic offset must be a
     /// multiple of it — 256 on WebGPU, 64 on a typical desktop Vulkan driver.
     /// Read from the device at construction rather than assumed: a hard-coded
@@ -674,7 +674,7 @@ impl SpriteRenderer {
         // nobody can bind a dynamic uniform on at all.
         let alignment = device.caps().limits.min_uniform_buffer_offset_alignment;
         let constant_stride =
-            u32::try_from(CONSTANTS_SIZE.next_multiple_of(alignment)).map_err(|_| {
+            u32::try_from(CONSTANTS_BYTES.next_multiple_of(alignment)).map_err(|_| {
                 HalError::InvalidDescriptor(format!(
                     "min_uniform_buffer_offset_alignment is {alignment}, which no dynamic \
                      offset can express"
@@ -797,7 +797,7 @@ impl SpriteRenderer {
     /// dynamic offset [`add_pass`](Self::add_pass) binds set 0 with for batch
     /// `n`: `n * constant_stride()`.
     ///
-    /// [`CONSTANTS_SIZE`] rounded up to the device's
+    /// [`CONSTANTS_BYTES`] rounded up to the device's
     /// `min_uniform_buffer_offset_alignment`. Public so a test can predict the
     /// offsets rather than restate a number the device chose.
     #[must_use]
@@ -1275,7 +1275,7 @@ const fn frame_entries(constants: BufferHandle, instances: BufferHandle) -> [Bin
             resource: BindingResource::Buffer {
                 buffer: constants,
                 offset: 0,
-                size: CONSTANTS_SIZE,
+                size: CONSTANTS_BYTES,
             },
         },
         BindGroupEntry {
@@ -1363,7 +1363,7 @@ fn constant_blocks(
             base: batches.get(index).map_or(0, |batch| batch.instances.start),
             pad: 0,
         };
-        bytes[index * stride..index * stride + CONSTANTS_SIZE as usize]
+        bytes[index * stride..index * stride + CONSTANTS_BYTES as usize]
             .copy_from_slice(bytemuck::bytes_of(&constants));
     }
     bytes

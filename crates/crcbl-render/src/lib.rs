@@ -282,7 +282,7 @@ pub use skinning::{
     normal_basis, skin_vertex,
 };
 pub use sprite_pass::{
-    ATLAS_FORMAT, ATLAS_FORMATS, AtlasDesc, AtlasSlot, CONSTANTS_SIZE, INSTANCE_STRIDE,
+    ATLAS_FORMAT, ATLAS_FORMATS, AtlasDesc, AtlasSlot, CONSTANTS_BYTES, INSTANCE_STRIDE,
     SAMPLE_PIXEL, SAMPLE_SMOOTH, SheetDesc, SheetError, SheetId, SlotCopy, Sprite, SpriteConstants,
     SpriteInstance, SpriteRenderer, sheet_lane,
 };

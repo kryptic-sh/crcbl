@@ -14,7 +14,7 @@
 /// `std140` gives a `float4x4` four sixteen-byte columns and a `float4` one row,
 /// and the total is already a multiple of sixteen, so there is no tail padding
 /// to write. See [`SsaoParams::to_bytes`].
-pub const PARAMS_SIZE: usize = 64 + 64 + 64 + 16;
+pub const PARAMS_BYTES: usize = 64 + 64 + 64 + 16;
 
 /// The reversed-Z far plane, matching `static const float DEPTH_FAR` in
 /// `shaders/ssao.slang`.
@@ -373,14 +373,14 @@ impl SsaoParams {
     /// The block as the bytes a uniform buffer holds.
     ///
     /// Little-endian throughout, and every word of the row is written: the
-    /// buffer is [`PARAMS_SIZE`] wide and a partial write leaves the tail
+    /// buffer is [`PARAMS_BYTES`] wide and a partial write leaves the tail
     /// undefined, which is [`crate::compute_probe::Params`]'s reason. The row's
     /// last word was that padding until [`bent_normals`] took it.
     ///
     /// [`bent_normals`]: Self::bent_normals
     #[must_use]
-    pub fn to_bytes(self) -> [u8; PARAMS_SIZE] {
-        let mut bytes = [0u8; PARAMS_SIZE];
+    pub fn to_bytes(self) -> [u8; PARAMS_BYTES] {
+        let mut bytes = [0u8; PARAMS_BYTES];
         let mut at = 0;
         for value in self
             .inv_proj
@@ -402,7 +402,7 @@ impl SsaoParams {
         // `bent_normals` there.
         bytes[at..at + 4].copy_from_slice(&f32::from(u8::from(self.bent_normals)).to_le_bytes());
         at += 4;
-        debug_assert_eq!(at, PARAMS_SIZE, "the row closes the block");
+        debug_assert_eq!(at, PARAMS_BYTES, "the row closes the block");
         bytes
     }
 }
@@ -962,7 +962,7 @@ mod tests {
         };
         let bytes = params.to_bytes();
 
-        assert_eq!(bytes.len(), PARAMS_SIZE);
+        assert_eq!(bytes.len(), PARAMS_BYTES);
         assert_eq!(&bytes[0..4], &1.0f32.to_le_bytes());
         assert_eq!(&bytes[124..128], &2.0f32.to_le_bytes());
         // The third matrix, which is where the bent direction's rotation rides

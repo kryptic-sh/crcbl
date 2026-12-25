@@ -218,7 +218,7 @@ impl SkyPass {
         for _ in 0..frames {
             let buffer = made.add(device.create_buffer(&BufferDesc {
                 label: Some("sky params"),
-                size: sky::PARAMS_SIZE as u64,
+                size: sky::PARAMS_BYTES as u64,
                 usage: BufferUsage::UNIFORM,
                 memory: MemoryLocation::HostUpload,
             })?);

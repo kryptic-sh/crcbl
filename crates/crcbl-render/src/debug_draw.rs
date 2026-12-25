@@ -131,7 +131,7 @@ pub struct DebugVertex {
 }
 
 /// Bytes of `debug_draw.slang`'s constant block: one `float4x4`.
-const CONSTANTS_SIZE: u64 = 64;
+const CONSTANTS_BYTES: u64 = 64;
 
 /// Starting size of each frame's segment buffer, in bytes.
 const INITIAL_RING_BYTES: u64 = 4096;
@@ -510,7 +510,7 @@ impl Gpu {
             rollback.buffers.push(segments);
             let block = device.create_buffer(&BufferDesc {
                 label: Some("debug draw camera"),
-                size: CONSTANTS_SIZE,
+                size: CONSTANTS_BYTES,
                 usage: BufferUsage::UNIFORM,
                 memory: MemoryLocation::HostUpload,
             })?;

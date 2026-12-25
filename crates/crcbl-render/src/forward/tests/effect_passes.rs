@@ -1332,7 +1332,7 @@ fn four_slices_reach_the_frame_the_shader_reads() {
     };
     let at_shipping = block_of(ssao::SLICE_COUNT_DEFAULT);
     let at_max = block_of(ssao::SLICE_COUNT_MAX);
-    let count_word: Vec<usize> = (0..ssao::PARAMS_SIZE)
+    let count_word: Vec<usize> = (0..ssao::PARAMS_BYTES)
         .filter(|at| at_shipping[*at] != at_max[*at])
         .collect();
 

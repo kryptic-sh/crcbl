@@ -183,7 +183,7 @@ impl AtlasView {
         for _ in 0..frames {
             uniforms.push(made.add(device.create_buffer(&BufferDesc {
                 label: Some("shadow atlas view params"),
-                size: atlas_view::PARAMS_SIZE as u64,
+                size: atlas_view::PARAMS_BYTES as u64,
                 usage: BufferUsage::UNIFORM,
                 memory: MemoryLocation::HostUpload,
             })?));

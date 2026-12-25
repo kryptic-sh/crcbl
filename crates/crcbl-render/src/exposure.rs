@@ -44,7 +44,7 @@ use crcbl_hal::{
 };
 use crcbl_shaders::EXPOSURE;
 use crcbl_shaders::exposure::{
-    BIN_COUNT, BIN_STRIDE, ExposureParams, HISTOGRAM_TILE_SIDE, MEASURED_SIZE, PARAMS_SIZE,
+    BIN_COUNT, BIN_STRIDE, ExposureParams, HISTOGRAM_TILE_SIDE, MEASURED_BYTES, PARAMS_BYTES,
     WORKGROUP_SIZE,
 };
 
@@ -272,7 +272,7 @@ impl Exposure {
         for frame in 0..frames {
             params.push(made.add(device.create_buffer(&BufferDesc {
                 label: Some(&format!("exposure params {frame}")),
-                size: PARAMS_SIZE as u64,
+                size: PARAMS_BYTES as u64,
                 usage: BufferUsage::UNIFORM,
                 memory: MemoryLocation::HostUpload,
             })?));
@@ -288,7 +288,7 @@ impl Exposure {
             })?));
             let slot = made.add(device.create_buffer(&BufferDesc {
                 label: Some(&format!("exposure measured {frame}")),
-                size: MEASURED_SIZE as u64,
+                size: MEASURED_BYTES as u64,
                 // `STORAGE` in three stages: written by the reduce, read by the
                 // tonemap, and read again by the *next* frame's reduce as the
                 // exposure to adapt away from. `TRANSFER_DST` for the start-up

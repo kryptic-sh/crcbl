@@ -306,7 +306,7 @@ impl CullProbe {
         let params = device
             .create_buffer(&BufferDesc {
                 label: Some("cull params"),
-                size: crcbl::shaders::cull::PARAMS_SIZE as u64,
+                size: crcbl::shaders::cull::PARAMS_BYTES as u64,
                 usage: BufferUsage::UNIFORM,
                 memory: MemoryLocation::HostUpload,
             })

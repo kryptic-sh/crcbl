@@ -681,7 +681,7 @@ pub(crate) fn read_the_cut(quarry: &Quarry) -> Option<Vec<usize>> {
 /// `None` on the mesh path, where a mesh is one bucket and the level is chosen
 /// per cluster — see [`read_the_cut`], which is that path's observable.
 fn read_the_uniform_cut(quarry: &Quarry) -> Option<Uniform> {
-    use crcbl::shaders::draw_gen::{DRAW_ARGS_SIZE, DrawIndexedArgs};
+    use crcbl::shaders::draw_gen::{DRAW_INDEXED_ARGS_BYTES, DrawIndexedArgs};
 
     let buckets = quarry.renderer.level_buckets(0);
     if buckets.is_empty() {
@@ -689,7 +689,7 @@ fn read_the_uniform_cut(quarry: &Quarry) -> Option<Uniform> {
     }
     let device = quarry.ctx.device();
     let args = quarry.renderer.draw_args(quarry.renderer.frame());
-    let bytes = DRAW_ARGS_SIZE as u64 * u64::from(buckets[buckets.len() - 1] + 1);
+    let bytes = DRAW_INDEXED_ARGS_BYTES as u64 * u64::from(buckets[buckets.len() - 1] + 1);
 
     let staging = device
         .create_buffer(&BufferDesc {
@@ -746,9 +746,9 @@ fn read_the_uniform_cut(quarry: &Quarry) -> Option<Uniform> {
 
     let mut drew = None;
     for (level, bucket) in buckets.iter().enumerate() {
-        let at = *bucket as usize * DRAW_ARGS_SIZE;
+        let at = *bucket as usize * DRAW_INDEXED_ARGS_BYTES;
         let args = DrawIndexedArgs::from_bytes(
-            words[at..at + DRAW_ARGS_SIZE]
+            words[at..at + DRAW_INDEXED_ARGS_BYTES]
                 .try_into()
                 .expect("one argument structure"),
         );

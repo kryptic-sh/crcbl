@@ -399,9 +399,9 @@ fn the_compiled_shader_turns_the_quad_from_the_lanes_fourth_component() {
 /// padding `std140` insists on.
 #[test]
 fn the_constants_are_the_matrix_then_the_viewport_then_the_base() {
-    assert_eq!(CONSTANTS_SIZE, 80);
+    assert_eq!(CONSTANTS_BYTES, 80);
     assert_eq!(
-        CONSTANTS_SIZE % 16,
+        CONSTANTS_BYTES % 16,
         0,
         "naga rejects a uniform block whose size is not a multiple of 16"
     );
@@ -671,7 +671,7 @@ fn each_batchs_constant_block_carries_that_batchs_first_instance() {
     // per-batch block is easy to leave stale in.
     for index in 0..3 {
         let start = index * stride as usize;
-        let floats = as_floats(&blocks[start..start + CONSTANTS_SIZE as usize]);
+        let floats = as_floats(&blocks[start..start + CONSTANTS_BYTES as usize]);
         assert_eq!(floats[0], 1.0, "block {index} lost the identity matrix");
         assert_eq!(
             &floats[16..18],
@@ -693,7 +693,7 @@ fn each_batchs_constant_block_carries_that_batchs_first_instance() {
 ///
 /// **80 is in the list of strides on purpose.** A device whose
 /// `min_uniform_buffer_offset_alignment` is 16 gets a stride of exactly
-/// [`CONSTANTS_SIZE`], which is not a power of two — and rounding the *byte*
+/// [`CONSTANTS_BYTES`], which is not a power of two — and rounding the *byte*
 /// count to a power of two instead of the block count passes every check at
 /// 128 and 256 and lands on a partial block there. `Limits::desktop` reports
 /// 64 and WebGPU reports 256, so nothing else in this suite would notice.

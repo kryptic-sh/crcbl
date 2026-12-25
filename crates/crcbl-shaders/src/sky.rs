@@ -207,7 +207,7 @@ pub(crate) fn smoothstep(u: f32) -> f32 {
 /// world-space ray, three rows are the gradient that ray is evaluated against,
 /// and the fourth row is [`SkyParams::atmosphere`] — the sun the sky-view LUT
 /// was built around, and the switch between the two skies.
-pub const PARAMS_SIZE: usize = 64 + 64 + 48 + 16 + 16;
+pub const PARAMS_BYTES: usize = 64 + 64 + 48 + 16 + 16;
 
 /// The uniform block, matching `struct SkyParams` in `shaders/sky.slang`.
 ///
@@ -268,8 +268,8 @@ pub const ATMOSPHERE_ON: f32 = 1.0;
 impl SkyParams {
     /// The block, in the byte layout the shader declares.
     #[must_use]
-    pub fn to_bytes(self) -> [u8; PARAMS_SIZE] {
-        let mut bytes = [0u8; PARAMS_SIZE];
+    pub fn to_bytes(self) -> [u8; PARAMS_BYTES] {
+        let mut bytes = [0u8; PARAMS_BYTES];
         let mut at = 0;
         for value in self
             .inv_proj
@@ -283,7 +283,7 @@ impl SkyParams {
             at += 4;
         }
         debug_assert_eq!(
-            at, PARAMS_SIZE,
+            at, PARAMS_BYTES,
             "the two matrices, the three gradient rows, the sun row and the disc row fill the \
              block exactly"
         );
@@ -665,8 +665,8 @@ mod tests {
         .to_bytes();
         // The **sun** row's `w`, which is a `float4` back from the end of the
         // block rather than at it: [`SkyParams::sun_disc`] follows it.
-        let arm = |bytes: &[u8; PARAMS_SIZE]| {
-            let at = PARAMS_SIZE - size_of::<[f32; 4]>() - size_of::<f32>();
+        let arm = |bytes: &[u8; PARAMS_BYTES]| {
+            let at = PARAMS_BYTES - size_of::<[f32; 4]>() - size_of::<f32>();
             f32::from_le_bytes(bytes[at..at + 4].try_into().expect("four"))
         };
         assert_eq!(

@@ -37,6 +37,24 @@ effect, test-only and docs-only changes, CI repairs — is deliberately left out
   the Rust prefixes (`ADAPTER`, `SURFACE_CAPS`, `COPY_CHAIN`, `RECONFIGURE`,
   `INDIRECT_DRAW`). `compute_pipeline`, `dispatch_indirect` and
   `Features::INDIRECT_FIRST_INSTANCE` keep their names.
+- **Byte-size constants in the render and shader crates are named `*_BYTES`.**
+  In `crcbl-shaders`, `PARAMS_SIZE` becomes `PARAMS_BYTES` in every block
+  module, including `grass`; `CONSTANTS_SIZE` becomes `CONSTANTS_BYTES` in
+  `push_constant_probe` and `push_constant_raster`; and these keep their scopes
+  under the new suffix: `DRAW_CONSTANTS_SIZE` → `DRAW_CONSTANTS_BYTES`,
+  `CLUSTER_DRAW_CONSTANTS_SIZE` → `CLUSTER_DRAW_CONSTANTS_BYTES`,
+  `CLUSTER_PARAMS_SIZE` → `CLUSTER_PARAMS_BYTES`, `MESH_ARGS_SIZE` →
+  `MESH_ARGS_BYTES`, `SLOT_ARGS_SIZE` → `SLOT_ARGS_BYTES`, `GEN_PARAMS_SIZE` →
+  `GEN_PARAMS_BYTES`, `GATHER_PARAMS_SIZE` → `GATHER_PARAMS_BYTES`,
+  `PROBE_PARAMS_SIZE` → `PROBE_PARAMS_BYTES`, `PROBE_VOLUME_SIZE` →
+  `PROBE_VOLUME_BYTES`, `FIELD_BLOCK_SIZE` → `FIELD_BLOCK_BYTES`,
+  `MEASURED_SIZE` → `MEASURED_BYTES` and `grass::TILE_SIZE` →
+  `grass::TILE_BYTES`. `DRAW_ARGS_SIZE` splits by owner:
+  `draw_gen::DRAW_ARGS_SIZE` is `DRAW_INDEXED_ARGS_BYTES` and
+  `grass::DRAW_ARGS_SIZE` is `DRAW_ARGS_BYTES`. In `crcbl-render`,
+  `sprite_pass::CONSTANTS_SIZE` — and its re-export from the crate root — is
+  `CONSTANTS_BYTES`. `FRAME_UNIFORMS_SIZE`, `DFG_SIZE`, `LTC_SIZE` and the
+  `*_WORKGROUP_SIZE` family keep their names.
 
 ### Changed
 

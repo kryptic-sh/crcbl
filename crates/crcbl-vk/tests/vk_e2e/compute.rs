@@ -200,7 +200,7 @@ impl ComputeProbe {
         let params_buffer = device
             .create_buffer(&BufferDesc {
                 label: Some("compute probe params"),
-                size: crcbl_shaders::compute_probe::PARAMS_SIZE as u64,
+                size: crcbl_shaders::compute_probe::PARAMS_BYTES as u64,
                 usage: BufferUsage::UNIFORM | BufferUsage::TRANSFER_DST,
                 memory: MemoryLocation::DeviceLocal,
             })

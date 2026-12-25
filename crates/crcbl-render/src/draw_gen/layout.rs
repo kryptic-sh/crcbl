@@ -95,7 +95,7 @@ impl DrawGen {
     /// [`args_offset`](Self::args_offset).
     #[must_use]
     pub const fn args_region_offset(&self, region: u32) -> u64 {
-        region as u64 * self.bucket_count as u64 * draw_gen::DRAW_ARGS_SIZE as u64
+        region as u64 * self.bucket_count as u64 * draw_gen::DRAW_INDEXED_ARGS_BYTES as u64
     }
 
     /// How far region `region`'s draw counts and dispatch extents sit behind
@@ -106,7 +106,7 @@ impl DrawGen {
     /// together.
     #[must_use]
     pub const fn counts_region_offset(&self, region: u32) -> u64 {
-        region as u64 * self.bucket_count as u64 * (4 + draw_gen::MESH_ARGS_SIZE as u64)
+        region as u64 * self.bucket_count as u64 * (4 + draw_gen::MESH_ARGS_BYTES as u64)
     }
 
     /// What [`DrawGenDesc::mode`](super::DrawGenDesc::mode) built this generator for.
@@ -180,7 +180,7 @@ impl DrawGen {
     /// Byte offset of bucket `bucket`'s argument structure.
     #[must_use]
     pub const fn args_offset(&self, bucket: u32) -> u64 {
-        bucket as u64 * draw_gen::DRAW_ARGS_SIZE as u64
+        bucket as u64 * draw_gen::DRAW_INDEXED_ARGS_BYTES as u64
     }
 
     /// Byte offset of bucket `bucket`'s draw count, which is at the front of the
@@ -198,7 +198,7 @@ impl DrawGen {
     /// never zero — see the module docs.
     #[must_use]
     pub const fn mesh_args_offset(&self, bucket: u32) -> u64 {
-        self.bucket_count as u64 * 4 + bucket as u64 * draw_gen::MESH_ARGS_SIZE as u64
+        self.bucket_count as u64 * 4 + bucket as u64 * draw_gen::MESH_ARGS_BYTES as u64
     }
 
     /// The buffer of per-bucket instance runs for `frame`, which the drawing
@@ -266,7 +266,7 @@ impl DrawGen {
         self.visible_count[frame]
     }
 
-    /// `frame`'s indirect arguments, [`draw_gen::DRAW_ARGS_SIZE`] bytes per
+    /// `frame`'s indirect arguments, [`draw_gen::DRAW_INDEXED_ARGS_BYTES`] bytes per
     /// bucket. The same buffer [`GeneratedDraws::args`](super::GeneratedDraws::args) names.
     ///
     /// # Panics

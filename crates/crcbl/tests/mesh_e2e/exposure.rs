@@ -29,7 +29,7 @@ use crcbl::render::{
     ExposureBuffers, ForwardRenderer, Projection, RenderEffects, TransientPool,
 };
 use crcbl::shaders::exposure::{
-    BIN_COUNT, BIN_STRIDE, MEASURED_SIZE, adapt, bin_of, luma, measure,
+    BIN_COUNT, BIN_STRIDE, MEASURED_BYTES, adapt, bin_of, luma, measure,
 };
 
 /// How many texels the cube frame covers, which is what both histograms have to
@@ -173,8 +173,8 @@ fn read_back(headless: &Headless, buffers: ExposureBuffers) -> (Vec<u32>, f32) {
         ),
         (
             buffers.measured,
-            staging("measured exposure", MEASURED_SIZE as u64),
-            MEASURED_SIZE as u64,
+            staging("measured exposure", MEASURED_BYTES as u64),
+            MEASURED_BYTES as u64,
         ),
     ];
 

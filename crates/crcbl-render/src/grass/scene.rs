@@ -4,7 +4,7 @@
 use crcbl_hal::{
     BufferDesc, BufferHandle, BufferUsage, Device, Format, HalError, ImageViewType, MemoryLocation,
 };
-use crcbl_shaders::grass::{FIELD_BLOCK_SIZE, GenParams, SLOT_ARGS_SIZE, TILE_SIZE, Tile};
+use crcbl_shaders::grass::{FIELD_BLOCK_BYTES, GenParams, SLOT_ARGS_BYTES, TILE_BYTES, Tile};
 
 use crate::texture::{
     PendingUpload, UploadBatch, UploadedTexture, upload_texture, upload_texture_mip_layers,
@@ -316,7 +316,7 @@ impl Resident {
             ),
             (
                 "grass draw args",
-                u64::from(slots) * SLOT_ARGS_SIZE as u64,
+                u64::from(slots) * SLOT_ARGS_BYTES as u64,
                 BufferUsage::STORAGE | BufferUsage::INDIRECT | BufferUsage::TRANSFER_SRC,
                 MemoryLocation::DeviceLocal,
             ),
@@ -343,7 +343,7 @@ impl Resident {
             ),
             (
                 "grass field",
-                FIELD_BLOCK_SIZE as u64,
+                FIELD_BLOCK_BYTES as u64,
                 BufferUsage::UNIFORM,
                 MemoryLocation::HostUpload,
             ),
@@ -412,7 +412,7 @@ impl Resident {
                 slot: [slot, slot % field.tiles()[0], slot / field.tiles()[0], 0],
             };
             let at = slot as usize * TILE_STRIDE as usize;
-            tiles[at..at + TILE_SIZE].copy_from_slice(&block.to_bytes());
+            tiles[at..at + TILE_BYTES].copy_from_slice(&block.to_bytes());
         }
         device.write_buffer(self.tiles, 0, &tiles)?;
         device.write_buffer(

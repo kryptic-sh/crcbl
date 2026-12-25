@@ -7,7 +7,7 @@
 
 /// Bytes of the uniform block: a `float` and three `uint`s, one sixteen-byte
 /// row. See [`TonemapParams::to_bytes`].
-pub const PARAMS_SIZE: usize = 16;
+pub const PARAMS_BYTES: usize = 16;
 
 /// The exposure a renderer nobody has configured applies.
 ///
@@ -157,11 +157,11 @@ impl Default for TonemapParams {
 impl TonemapParams {
     /// The block as the bytes a uniform buffer holds.
     ///
-    /// Little-endian, and every word of the [`PARAMS_SIZE`] is written: a
+    /// Little-endian, and every word of the [`PARAMS_BYTES`] is written: a
     /// partial write would leave the tail of the buffer undefined.
     #[must_use]
-    pub fn to_bytes(self) -> [u8; PARAMS_SIZE] {
-        let mut bytes = [0u8; PARAMS_SIZE];
+    pub fn to_bytes(self) -> [u8; PARAMS_BYTES] {
+        let mut bytes = [0u8; PARAMS_BYTES];
         bytes[..4].copy_from_slice(&self.exposure.to_le_bytes());
         bytes[4..8].copy_from_slice(&self.curve.as_u32().to_le_bytes());
         bytes[8..12].copy_from_slice(&u32::from(self.auto_exposure).to_le_bytes());
@@ -395,7 +395,7 @@ mod tests {
             coverage_alpha: true,
         }
         .to_bytes();
-        assert_eq!(bytes.len(), PARAMS_SIZE);
+        assert_eq!(bytes.len(), PARAMS_BYTES);
         assert_eq!(&bytes[0..4], &2.5f32.to_le_bytes());
         assert_eq!(&bytes[4..8], &1u32.to_le_bytes());
         assert_eq!(&bytes[8..12], &1u32.to_le_bytes());

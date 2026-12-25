@@ -25,7 +25,7 @@
 /// `std140` aligns a `float2` to eight bytes, so the two scalars follow it at
 /// offsets 8 and 12 and the row closes at sixteen with no tail padding. See
 /// [`BloomParams::to_bytes`].
-pub const PARAMS_SIZE: usize = 16;
+pub const PARAMS_BYTES: usize = 16;
 
 /// The Karis switch on the chain's **first** downsample.
 ///
@@ -78,12 +78,12 @@ pub struct BloomParams {
 impl BloomParams {
     /// The block as the bytes a uniform buffer holds.
     ///
-    /// Little-endian throughout, and the whole [`PARAMS_SIZE`] is written for
+    /// Little-endian throughout, and the whole [`PARAMS_BYTES`] is written for
     /// [`crate::ssao::SsaoParams::to_bytes`]'s reason: the buffer is that wide
     /// and a partial write leaves the tail undefined.
     #[must_use]
-    pub fn to_bytes(self) -> [u8; PARAMS_SIZE] {
-        let mut bytes = [0u8; PARAMS_SIZE];
+    pub fn to_bytes(self) -> [u8; PARAMS_BYTES] {
+        let mut bytes = [0u8; PARAMS_BYTES];
         let mut at = 0;
         for value in [
             self.inv_source[0],
@@ -94,7 +94,7 @@ impl BloomParams {
             bytes[at..at + 4].copy_from_slice(&value.to_le_bytes());
             at += 4;
         }
-        debug_assert_eq!(at, PARAMS_SIZE, "the row closes with no tail padding");
+        debug_assert_eq!(at, PARAMS_BYTES, "the row closes with no tail padding");
         bytes
     }
 }
@@ -244,7 +244,7 @@ mod tests {
         }
         .to_bytes();
 
-        assert_eq!(bytes.len(), PARAMS_SIZE);
+        assert_eq!(bytes.len(), PARAMS_BYTES);
         assert_eq!(&bytes[0..4], &0.25f32.to_le_bytes());
         assert_eq!(&bytes[4..8], &0.5f32.to_le_bytes());
         assert_eq!(&bytes[8..12], &1.0f32.to_le_bytes());

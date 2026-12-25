@@ -49,7 +49,7 @@ use crcbl_hal::{
 };
 use crcbl_shaders::probe::ProbeVolume;
 use crcbl_shaders::probe_gather::{
-    GATHER_PARAMS_SIZE, GATHER_WORKGROUP_SIZE, GatherParams, PRODUCER_STRIDE, PunctualProducer,
+    GATHER_PARAMS_BYTES, GATHER_WORKGROUP_SIZE, GatherParams, PRODUCER_STRIDE, PunctualProducer,
 };
 
 use crate::draw_gen::{bound, compute_pipeline, storage, uniform};
@@ -239,7 +239,7 @@ impl ProbeGather {
         for frame in 0..desc.probes.len() {
             let block = device.create_buffer(&BufferDesc {
                 label: Some(&format!("{label} params {frame}")),
-                size: GATHER_PARAMS_SIZE as u64,
+                size: GATHER_PARAMS_BYTES as u64,
                 usage: BufferUsage::UNIFORM,
                 memory: MemoryLocation::HostUpload,
             })?;

@@ -58,7 +58,7 @@ const _: () = assert!(STARTS_WORKGROUP_SIZE.is_power_of_two());
 /// which `std140` pads out to the next multiple of 16. Checked against the
 /// `Offset` decorations `slangc` emits by this module's
 /// `the_draw_gen_params_block_matches_the_offsets_slangc_emits`.
-pub const PARAMS_SIZE: usize = 96;
+pub const PARAMS_BYTES: usize = 96;
 
 /// How many **draw regions** the per-bucket words are laid out for.
 ///
@@ -256,11 +256,11 @@ impl Params {
     ///
     /// The padding is written rather than left alone, for the reason
     /// [`crate::compute_probe::Params::to_bytes`] gives: a buffer allocated for
-    /// this block is [`PARAMS_SIZE`] bytes wide and a partial write leaves the
+    /// this block is [`PARAMS_BYTES`] bytes wide and a partial write leaves the
     /// rest undefined.
     #[must_use]
-    pub fn to_bytes(&self) -> [u8; PARAMS_SIZE] {
-        let mut bytes = [0u8; PARAMS_SIZE];
+    pub fn to_bytes(&self) -> [u8; PARAMS_BYTES] {
+        let mut bytes = [0u8; PARAMS_BYTES];
         let mut put = |at: usize, word: [u8; 4]| bytes[at..at + 4].copy_from_slice(&word);
         for (slot, value) in [
             self.bucket_count,
@@ -726,7 +726,7 @@ pub const DRAW_ARGS_WORDS: usize = 5;
 ///
 /// [`DrawIndirect`]: https://docs.rs/crcbl-hal
 /// [`DrawIndirectCount`]: https://docs.rs/crcbl-hal
-pub const DRAW_ARGS_SIZE: usize = DRAW_ARGS_WORDS * 4;
+pub const DRAW_INDEXED_ARGS_BYTES: usize = DRAW_ARGS_WORDS * 4;
 
 /// One indexed indirect draw's arguments, matching what `draw_gen.slang` writes.
 ///
@@ -759,8 +759,8 @@ pub struct DrawIndexedArgs {
 impl DrawIndexedArgs {
     /// The arguments as the bytes an indirect buffer holds.
     #[must_use]
-    pub fn to_bytes(&self) -> [u8; DRAW_ARGS_SIZE] {
-        let mut bytes = [0u8; DRAW_ARGS_SIZE];
+    pub fn to_bytes(&self) -> [u8; DRAW_INDEXED_ARGS_BYTES] {
+        let mut bytes = [0u8; DRAW_INDEXED_ARGS_BYTES];
         for (slot, value) in [
             self.index_count,
             self.instance_count,
@@ -783,7 +783,7 @@ impl DrawIndexedArgs {
     /// The arguments decoded from the bytes an indirect buffer holds — the
     /// shape a readback compares against the draws a CPU would have recorded.
     #[must_use]
-    pub fn from_bytes(bytes: &[u8; DRAW_ARGS_SIZE]) -> Self {
+    pub fn from_bytes(bytes: &[u8; DRAW_INDEXED_ARGS_BYTES]) -> Self {
         let word = |slot: usize| {
             u32::from_le_bytes(
                 bytes[slot * 4..slot * 4 + 4]
@@ -809,7 +809,7 @@ pub const MESH_ARGS_WORDS: usize = 3;
 /// [`DrawIndirect`] over this buffer carries.
 ///
 /// [`DrawIndirect`]: https://docs.rs/crcbl-hal
-pub const MESH_ARGS_SIZE: usize = MESH_ARGS_WORDS * 4;
+pub const MESH_ARGS_BYTES: usize = MESH_ARGS_WORDS * 4;
 
 /// One mesh-shading dispatch's workgroup counts, matching what `draw_gen.slang`
 /// writes and what `CommandEncoder::draw_mesh_tasks_indirect` reads.
@@ -840,8 +840,8 @@ pub struct MeshTasksArgs {
 impl MeshTasksArgs {
     /// The arguments as the bytes an indirect buffer holds.
     #[must_use]
-    pub fn to_bytes(&self) -> [u8; MESH_ARGS_SIZE] {
-        let mut bytes = [0u8; MESH_ARGS_SIZE];
+    pub fn to_bytes(&self) -> [u8; MESH_ARGS_BYTES] {
+        let mut bytes = [0u8; MESH_ARGS_BYTES];
         for (slot, value) in [self.group_count_x, self.group_count_y, self.group_count_z]
             .into_iter()
             .enumerate()
@@ -855,7 +855,7 @@ impl MeshTasksArgs {
     /// The arguments decoded from the bytes an indirect buffer holds — the
     /// shape a readback compares against the dispatch a CPU would have sized.
     #[must_use]
-    pub fn from_bytes(bytes: &[u8; MESH_ARGS_SIZE]) -> Self {
+    pub fn from_bytes(bytes: &[u8; MESH_ARGS_BYTES]) -> Self {
         let word = |slot: usize| {
             u32::from_le_bytes(
                 bytes[slot * 4..slot * 4 + 4]
@@ -914,9 +914,9 @@ mod tests {
     fn the_draw_gen_params_block_matches_the_offsets_slangc_emits() {
         // `OpMemberDecorate %DrawGenParams_std140 n Offset …`: 0, 4, 8, 12, 16,
         // 20, 24, 28, 32, 48, 64, 68, 72, 76, 80, 84.
-        assert_eq!(PARAMS_SIZE, 96);
+        assert_eq!(PARAMS_BYTES, 96);
         assert_eq!(
-            PARAMS_SIZE % 16,
+            PARAMS_BYTES % 16,
             0,
             "std140 rounds a uniform block's size up to a multiple of 16, so a block that is not \
              one already is a block the shader and the CPU disagree about the width of"
