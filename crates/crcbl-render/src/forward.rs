@@ -234,16 +234,18 @@ mod skin_cull;
 mod view;
 
 use bindings::{
-    AMBIENT_OCCLUSION_BINDING, BASE_COLOR_PAGE_BINDING, CLUSTER_CULL_BINDING,
-    CLUSTER_CULL_STATS_BINDING, CLUSTER_DRAW_ARGS_BINDING, CLUSTER_GROUP_STATE_BINDING,
-    CLUSTER_SELECT_BINDING, CLUSTER_SELECTION_BINDING, CLUSTERS_BINDING, CONTACT_SHADOW_BINDING,
-    EMISSIVE_PAGE_BINDING, LEVEL_GROUP_TABLE_BINDING, LIGHT_GRID_BINDING, LIGHT_LIST_BINDING,
-    LTC_TABLE_BINDING, MRO_PAGE_BINDING, MeshGroup, NORMAL_PAGE_BINDING, PAGE_SAMPLER_BINDING,
-    PROBE_TABLE_BINDING, PROBE_VISIBILITY_BINDING, SHADOW_ATLAS_BINDING, SHADOW_SAMPLER_BINDING,
-    SPECULAR_DFG_BINDING, SharedBindings,
+    AMBIENT_OCCLUSION_BINDING, BASE_COLOR_PAGE_BINDING, CONTACT_SHADOW_BINDING,
+    EMISSIVE_PAGE_BINDING, MRO_PAGE_BINDING, MeshGroup, NORMAL_PAGE_BINDING, PAGE_SAMPLER_BINDING,
+    PROBE_VISIBILITY_BINDING, SharedBindings,
 };
-use load::ResidentMesh;
-use pipelines::{MeshModules, SidedPipelines, entry};
+#[cfg(all(test, not(target_arch = "wasm32")))]
+use bindings::{
+    CLUSTER_CULL_BINDING, CLUSTER_CULL_STATS_BINDING, CLUSTER_GROUP_STATE_BINDING,
+    CLUSTER_SELECT_BINDING, CLUSTER_SELECTION_BINDING,
+};
+use build::{BucketTables, BuildEnv, BuiltScene};
+use load::{ScenePages, SceneTables};
+use pipelines::{MeshModules, MeshPipelines, SidedPipelines, Tonemap, entry};
 
 use pages::{PageBindings, RetiredPage, upload_page};
 
@@ -257,7 +259,7 @@ use release::Rollback;
 
 use record::{MaterialPages, import_read_write, read_draw_sources};
 use shadow_pass::{
-    CASCADE_ZERO_VIEW, SHADOW_CULLS, SHADOW_VIEWS, ShadowCommit, ShadowReads, TileBuffers,
+    CASCADE_ZERO_VIEW, SHADOW_CULLS, SHADOW_VIEWS, ShadowCommit, ShadowReads, ShadowViews,
     shadow_cull, shadow_view,
 };
 
@@ -994,7 +996,7 @@ pub struct ForwardRenderer {
     mesh_ids: Vec<u32>,
     /// Level 0's pool handle for each description mesh that can be skinned, in
     /// [`SceneDesc::meshes`] order, and [`None`] for the ones that cannot — see
-    /// [`ResidentMesh::skinnable`].
+    /// [`load::ResidentMesh::skinnable`].
     ///
     /// What [`ForwardRenderer::reserve_skinned`] resolves an
     /// [`InstanceDesc::mesh`] index through. Kept rather than looked up, because
@@ -1421,7 +1423,7 @@ pub struct ForwardRenderer {
     shadow_atlas: ImageHandle,
     shadow_atlas_view: ImageViewHandle,
     /// A 1×1 depth image that exists so the depth-only pipeline's bind group can
-    /// fill [`SHADOW_ATLAS_BINDING`] without naming the atlas it is writing.
+    /// fill [`bindings::SHADOW_ATLAS_BINDING`] without naming the atlas it is writing.
     ///
     /// Both halves of that sentence are forced:
     ///
@@ -1518,7 +1520,7 @@ pub struct ForwardRenderer {
     /// the same indirect call the colour pass does, so it needs the same
     /// arguments, and there is no "cull only" constructor to reach for. The cost
     /// is [`DrawGen`]'s own buffers and per-instance state — see
-    /// [`TileBuffers::group_state`], which is where that price is written down,
+    /// [`shadow_pass::TileBuffers::group_state`], which is where that price is written down,
     /// and [`SHADOW_CULLS`], which is why a point light has one of these rather
     /// than six.
     ///
@@ -1798,7 +1800,7 @@ pub struct ForwardRenderer {
     /// see [`crate::probe_visibility`].
     probe_occluders: crate::probe_visibility::Occluders,
     /// The split-sum `DFG` table as an `Rgba8Unorm` image — binding
-    /// [`SPECULAR_DFG_BINDING`], read by multi-scatter energy compensation and
+    /// [`bindings::SPECULAR_DFG_BINDING`], read by multi-scatter energy compensation and
     /// by every area light's specular term.
     ///
     /// Uploaded once from `crcbl_shaders::dfg::pair_texels` and never written
@@ -1808,7 +1810,7 @@ pub struct ForwardRenderer {
     /// table is absent, because there is no path on which the lobe is.
     specular_dfg: UploadedTexture,
     /// The linearly transformed cosine fit as an `Rgba16Float` image — binding
-    /// [`LTC_TABLE_BINDING`], and the whole of an area light's specular shape.
+    /// [`bindings::LTC_TABLE_BINDING`], and the whole of an area light's specular shape.
     ///
     /// Uploaded once from `crcbl_shaders::ltc::texels`, on the table above it's
     /// terms exactly and for the same reason: it is a property of the lobe, and

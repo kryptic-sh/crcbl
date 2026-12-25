@@ -265,7 +265,7 @@ pub(super) struct MeshGroup {
     ///
     /// **A buffer per pass** as well, because the colour pass and a cascade
     /// judge the same groups under different budgets — see
-    /// [`TileBuffers::group_state`].
+    /// [`shadow_pass::TileBuffers::group_state`].
     pub(super) group_state: Option<BufferHandle>,
     /// Binding [`SHADOW_ATLAS_BINDING`]. The atlas for the pass that reads it,
     /// and the placeholder for the pass that writes it — see
@@ -544,5 +544,708 @@ impl MeshGroup {
         });
         entries.sort_by_key(|entry| entry.binding);
         entries
+    }
+}
+
+impl ForwardRenderer {
+    /// Creates the mesh bind group layout the scene and every view build against.
+    pub(super) fn build_mesh_layout(
+        env: &BuildEnv<'_, '_, '_>,
+        rollback: &mut Rollback,
+    ) -> Result<BindGroupLayoutHandle, HalError> {
+        let device = env.device;
+        let emit = env.emit;
+        let culls_clusters = env.culls_clusters;
+
+        // --- the mesh pass ---
+        //
+        // No `BindingFlags` anywhere: this layout is legal on **both** tiers,
+        // because a lit mesh is not a Tier A feature. The bindless shape — a
+        // trailing `VARIABLE_COUNT | PARTIALLY_BOUND | UPDATE_AFTER_BIND`
+        // texture array — is topic 03's, at P3.
+        // **Which stage pulls the geometry**, and the only thing the two shapes
+        // of this layout disagree about for bindings 0 to 8. `ShaderStages::MESH`
+        // is outside `GRAPHICS` and `ALL`, so it is named rather than implied,
+        // and every backend refuses a layout carrying it on a device without
+        // `Features::MESH_SHADER` — which is exactly the device that never
+        // reaches this arm.
+        //
+        // **`TASK` joins it when there is an amplification stage**, and the
+        // union is deliberately over every binding rather than the eight
+        // `taskMain` actually reads. Slang's Metal backend materialises every
+        // global in every entry point of a module — the argument bindings 6 to
+        // 8 already carry — so a layout that named only the task stage's own
+        // reads would be a layout `msl/mesh_cluster.metal` disagrees with, on a
+        // runner this team cannot debug on.
+        let geometry = match (emit.is_mesh(), culls_clusters) {
+            (true, true) => ShaderStages::MESH.union(ShaderStages::TASK),
+            (true, false) => ShaderStages::MESH,
+            (false, _) => ShaderStages::VERTEX,
+        };
+
+        let mesh_entries = Self::mesh_layout_entries(geometry, emit);
+
+        let mesh_desc = BindGroupLayoutDesc {
+            label: Some(MESH_LAYOUT_LABEL),
+            entries: &mesh_entries,
+        };
+        // **This layout is at the guaranteed limit with no headroom on the
+        // raster path, in both raster stages**: the vertex stage takes every
+        // storage buffer a WebGPU device promises, and since bindings 1 to 5
+        // gained FRAGMENT visibility for Metal's debug layer the fragment stage
+        // takes the same number. A ninth in either is a renderer that cannot be
+        // built in a browser or on SwiftShader, so it fails here rather than at
+        // somebody else's `createPipelineLayout` — see
+        // [`crcbl_hal::check_portable_storage_buffers`], which also says why the
+        // mesh path's extra reads are outside the count.
+        // `Some("mesh")`, which is the *pipeline* layout's label, not
+        // `mesh_desc.label` — the error text reads "pipeline layout {label}
+        // binds …", so naming the bind group layout there sends the reader to
+        // the wrong object.
+        check_portable_storage_buffers(Some("mesh"), &[&mesh_desc])?;
+        let mesh_layout = device.create_bind_group_layout(&mesh_desc)?;
+        rollback.bind_group_layouts.push(mesh_layout);
+
+        Ok(mesh_layout)
+    }
+
+    /// Every entry of the mesh layout, in binding order.
+    fn mesh_layout_entries(geometry: ShaderStages, emit: EmitTail) -> Vec<BindGroupLayoutEntry> {
+        let mut mesh_entries = Self::mesh_common_layout_entries(geometry);
+        mesh_entries.extend(Self::mesh_page_layout_entries(geometry));
+        mesh_entries.extend(Self::mesh_cluster_buffer_layout_entries(geometry, emit));
+        mesh_entries.extend(Self::mesh_shadow_layout_entries(geometry));
+        mesh_entries.extend(Self::mesh_cluster_state_layout_entries(geometry, emit));
+        mesh_entries.extend(Self::mesh_scene_layout_entries(geometry));
+        mesh_entries.extend(Self::mesh_level_group_layout_entries(geometry, emit));
+        mesh_entries.extend(Self::mesh_material_layout_entries(geometry));
+        mesh_entries.sort_by_key(|entry| entry.binding);
+        mesh_entries
+    }
+
+    /// Bindings every geometry path reads: the frame block, instance ring and
+    /// shared tables through the material table.
+    fn mesh_common_layout_entries(geometry: ShaderStages) -> Vec<BindGroupLayoutEntry> {
+        vec![
+            BindGroupLayoutEntry {
+                binding: 0,
+                visibility: geometry.union(ShaderStages::FRAGMENT),
+                kind: BindingKind::UniformBuffer { dynamic: false },
+                count: 1,
+                flags: BindingFlags::empty(),
+            },
+            BindGroupLayoutEntry {
+                binding: 1,
+                // **Both stages, and here it is the FRAGMENT half that needs
+                // saying** — binding 6 and 7 are the mirror image, where the
+                // fragment stage plainly reads the row and the vertex half is
+                // the one Slang forces. Slang's Metal backend materialises
+                // every module global into every entry point, so
+                // `msl/mesh.metal`'s `fragmentMain` takes this buffer whether
+                // its body dereferences it or not — and Metal's debug layer
+                // answers a declared-but-unbound fragment argument with
+                // `missing Buffer binding at index N`, once per draw. Vulkan,
+                // D3D12 and WebGPU all accept a visibility wider than the
+                // shader's reads, so naming FRAGMENT costs them nothing but the
+                // entry itself.
+                //
+                // **It does not cost a redundant bind on Metal either**, and
+                // that is what makes it safe rather than a trade: `crcbl-mtl`
+                // consults `MTLPipelineOption::BindingInfo` reflection and
+                // issues the fragment-stage bind only where `MTLBinding::isUsed`
+                // says the compiled function kept the argument. This entry is
+                // the permission; the reflection is the decision.
+                visibility: geometry.union(ShaderStages::FRAGMENT),
+                kind: BindingKind::StorageBuffer {
+                    // The shader says `StructuredBuffer`, not
+                    // `RWStructuredBuffer`, so this is the truth rather than a
+                    // hint — and it is what lets the graph merge read-after-read.
+                    read_only: true,
+                    dynamic: false,
+                    stride: size_of::<u32>() as u32,
+                },
+                count: 1,
+                flags: BindingFlags::empty(),
+            },
+            BindGroupLayoutEntry {
+                binding: 2,
+                // Both stages, for binding 1's reason exactly.
+                visibility: geometry.union(ShaderStages::FRAGMENT),
+                kind: BindingKind::StorageBuffer {
+                    // `StructuredBuffer` again: the vertex stage reads its
+                    // instance and writes nothing. The *host* writes this one
+                    // every frame, which is a mapped write rather than a shader
+                    // one and does not make it read-write here.
+                    read_only: true,
+                    dynamic: false,
+                    stride: crcbl_shaders::mesh::INSTANCE_STRIDE as u32,
+                },
+                count: 1,
+                flags: BindingFlags::empty(),
+            },
+            BindGroupLayoutEntry {
+                binding: 3,
+                // Both stages, for binding 1's reason exactly.
+                visibility: geometry.union(ShaderStages::FRAGMENT),
+                // `dynamic: true`, and it is the whole mechanism: it is what
+                // lets a draw say where its run of instances starts without
+                // `draw_indexed`'s own base instance, which the module docs and
+                // `mesh.slang`'s header explain the targets disagree about.
+                // Same shape, for the same reason, as `crate::sprite_pass`'s.
+                kind: BindingKind::UniformBuffer { dynamic: true },
+                count: 1,
+                flags: BindingFlags::empty(),
+            },
+            BindGroupLayoutEntry {
+                binding: 4,
+                // Both stages, for binding 1's reason exactly.
+                visibility: geometry.union(ShaderStages::FRAGMENT),
+                kind: BindingKind::StorageBuffer {
+                    // The mesh table. `StructuredBuffer` again — the vertex
+                    // stage looks its mesh up and writes nothing — and one
+                    // buffer shared by every frame's group, because unlike the
+                    // instance array nothing rewrites it between frames.
+                    read_only: true,
+                    dynamic: false,
+                    stride: crcbl_shaders::mesh::MESH_ENTRY_STRIDE as u32,
+                },
+                count: 1,
+                flags: BindingFlags::empty(),
+            },
+            BindGroupLayoutEntry {
+                binding: 5,
+                // Both stages, for binding 1's reason exactly.
+                visibility: geometry.union(ShaderStages::FRAGMENT),
+                kind: BindingKind::StorageBuffer {
+                    // The per-bucket runs of surviving instances. Read-only
+                    // here and written by the draw-argument pass, which is a
+                    // different bind group and a different pass — the graph is
+                    // what orders the two.
+                    read_only: true,
+                    dynamic: false,
+                    stride: size_of::<u32>() as u32,
+                },
+                count: 1,
+                flags: BindingFlags::empty(),
+            },
+            BindGroupLayoutEntry {
+                binding: 6,
+                // **Both stages, and the union is not belt-and-braces.** The
+                // fragment stage is where `mesh.slang` now reads the table, so
+                // it plainly needs it — a pipeline layout that leaves it out is
+                // refused outright by wgpu and reported as
+                // `VUID-VkGraphicsPipelineCreateInfo-layout-07988` by Vulkan.
+                // The vertex half has to stay because Slang's Metal backend
+                // materialises every global in every entry point: `vertexMain`
+                // in `msl/mesh.metal` still takes `materials [[buffer(6)]]`
+                // whether it reads it or not, so dropping VERTEX would break
+                // Metal alone, on a runner this team cannot debug on.
+                visibility: geometry.union(ShaderStages::FRAGMENT),
+                kind: BindingKind::StorageBuffer {
+                    // The material table. One buffer in every frame's group,
+                    // like the mesh table above and unlike the instance ring:
+                    // a material is written when it is created, not per frame.
+                    read_only: true,
+                    dynamic: false,
+                    stride: crcbl_shaders::mesh::MATERIAL_STRIDE as u32,
+                },
+                count: 1,
+                flags: BindingFlags::empty(),
+            },
+        ]
+    }
+
+    /// The base-colour page and the sampler that reads it.
+    fn mesh_page_layout_entries(geometry: ShaderStages) -> Vec<BindGroupLayoutEntry> {
+        vec![
+            BindGroupLayoutEntry {
+                binding: BASE_COLOR_PAGE_BINDING,
+                // Both stages, for binding 6's reason exactly: the fragment
+                // stage samples it, and Slang's Metal backend materialises
+                // every global in every entry point — `vertexMain` in
+                // `msl/mesh.metal` takes the texture whether it reads it or
+                // not, so a layout without VERTEX would break Metal alone.
+                visibility: geometry.union(ShaderStages::FRAGMENT),
+                // **`D2Array`, and the layout is where wgpu wants to hear it.**
+                // The other three backends read the dimension off the bound
+                // view and never consult this; WebGPU compares the two at
+                // pipeline creation and refuses the pair, which is what a
+                // layout claiming `D2` over an array view got — "expects
+                // dimension = D2, but given a view with dimension = D2Array".
+                kind: BindingKind::SampledImage {
+                    view_type: ImageViewType::D2Array,
+                    sample_type: SampleType::Float,
+                },
+                // **`count: 1`, and this is the binding-model decision.** One
+                // `D2Array` image whose *layers* the material rows index is
+                // `BindingModel::ArrayPages`; an array of `count` descriptors
+                // indexed per fragment would be `Bindless` and would need
+                // `Features::DESCRIPTOR_INDEXING`, which `crcbl-mtl` withdraws.
+                // So this layout is legal on every device, exactly as the six
+                // buffers above are, and no `BindingFlags` appear anywhere in
+                // this file yet.
+                count: 1,
+                flags: BindingFlags::empty(),
+            },
+            BindGroupLayoutEntry {
+                binding: PAGE_SAMPLER_BINDING,
+                visibility: geometry.union(ShaderStages::FRAGMENT),
+                kind: BindingKind::Sampler { comparison: false },
+                count: 1,
+                flags: BindingFlags::empty(),
+            },
+        ]
+    }
+
+    /// The mesh-only cluster buffers and the cluster-cull pair.
+    fn mesh_cluster_buffer_layout_entries(
+        geometry: ShaderStages,
+        emit: EmitTail,
+    ) -> Vec<BindGroupLayoutEntry> {
+        let mut mesh_entries = Vec::with_capacity(6);
+
+        if emit.is_mesh() {
+            // §3.5's four extra reads, and only on the path that has them.
+            // Adding them unconditionally would make every device declare four
+            // buffers `mesh.slang` does not name — and WebGPU, which checks a
+            // bind group against its layout entry for entry, would then need
+            // four buffers created for a path that never reads them.
+            //
+            // `read_only: true` on all four, which is the truth rather than a
+            // hint: the mesh stage indexes them and writes nothing, and it is
+            // what lets the graph merge read-after-read.
+            //
+            // Four different element types, so four strides, in binding order:
+            // the clusters (`Meshlet`), the cluster vertex and corner pools
+            // (`uint` each), and the per-cluster draw arguments
+            // (`DrawIndexedArgs`, the indirect layout every API agrees on).
+            let cluster_strides = [
+                crcbl_shaders::meshlet::MESHLET_STRIDE as u32,
+                size_of::<u32>() as u32,
+                size_of::<u32>() as u32,
+                crcbl_hal::indirect::DRAW_INDEXED_ARGS_BYTES as u32,
+            ];
+            mesh_entries.extend(
+                (CLUSTERS_BINDING..=CLUSTER_DRAW_ARGS_BINDING)
+                    .zip(cluster_strides)
+                    .map(|(binding, stride)| {
+                        BindGroupLayoutEntry {
+                            binding,
+                            // **Not the fragment stage.** These four are the geometry
+                            // stage's alone, and `mesh_cluster.slang` has no fragment entry
+                            // point of its own to materialise them into — its fragment
+                            // stage is `mesh.slang`'s, which does not declare mesh-only
+                            // buffers.
+                            visibility: geometry,
+                            kind: BindingKind::StorageBuffer {
+                                read_only: true,
+                                dynamic: false,
+                                stride,
+                            },
+                            count: 1,
+                            flags: BindingFlags::empty(),
+                        }
+                    }),
+            );
+        }
+        // Both mesh entry points retain these declarations. Omitting unused
+        // task buffers would shift later native buffer indices on the plain
+        // mesh path, so the layout includes them on both paths.
+        if emit.is_mesh() {
+            mesh_entries.push(BindGroupLayoutEntry {
+                binding: CLUSTER_CULL_BINDING,
+                visibility: geometry,
+                // **The same block the instance cull reads**, not a copy: one
+                // camera, one frustum, and no way for the two rejections to
+                // disagree about which. `dynamic: false` because there is one
+                // block per frame rather than one per bucket.
+                kind: BindingKind::UniformBuffer { dynamic: false },
+                count: 1,
+                flags: BindingFlags::empty(),
+            });
+            mesh_entries.push(BindGroupLayoutEntry {
+                binding: CLUSTER_CULL_STATS_BINDING,
+                visibility: geometry,
+                kind: BindingKind::StorageBuffer {
+                    // **The one writable binding this pass has.** The stage adds
+                    // to a counter, so `read_only: false` is the truth rather
+                    // than a hint, and it is what makes the graph order this
+                    // write after the draw-argument pass's read of the same
+                    // buffer.
+                    read_only: false,
+                    dynamic: false,
+                    stride: size_of::<u32>() as u32,
+                },
+                count: 1,
+                flags: BindingFlags::empty(),
+            });
+        }
+
+        mesh_entries
+    }
+
+    /// The shadow atlas and its comparison sampler.
+    fn mesh_shadow_layout_entries(geometry: ShaderStages) -> Vec<BindGroupLayoutEntry> {
+        // Topic 18's cascades, read by the fragment stage and declared last —
+        // above `mesh_cluster.slang`'s range rather than inside it, for the
+        // reason `SHADOW_ATLAS_BINDING` gives.
+        //
+        // Both carry `geometry` in their visibility beside `FRAGMENT`, for
+        // binding 7's reason exactly: Slang's Metal backend materialises every
+        // global into every entry point, and `msl/mesh.metal`'s `vertexMain`
+        // takes `shadow_atlas [[texture(1)]]` and `shadow_sampler
+        // [[sampler(1)]]` whether it reads them or not.
+        vec![
+            BindGroupLayoutEntry {
+                binding: SHADOW_ATLAS_BINDING,
+                visibility: geometry.union(ShaderStages::FRAGMENT),
+                kind: BindingKind::SampledImage {
+                    view_type: ImageViewType::D2,
+                    // **`Depth`, and this is the field the seam grew for this
+                    // pass.** WebGPU will only bind a `D32Float` view through a
+                    // depth sample type, and its shader side agrees — the WGSL
+                    // artifact declares `texture_depth_2d`. The other three
+                    // backends take the interpretation off the view's format and
+                    // never read this.
+                    sample_type: SampleType::Depth,
+                },
+                count: 1,
+                flags: BindingFlags::empty(),
+            },
+            BindGroupLayoutEntry {
+                binding: SHADOW_SAMPLER_BINDING,
+                visibility: geometry.union(ShaderStages::FRAGMENT),
+                // The sampler-side twin of the line above: `sampler_comparison` in
+                // the WGSL, `SamplerComparisonState` in the HLSL, and a
+                // `compareEnable` on the Vulkan sampler object. The layout has to
+                // say so on WebGPU and cannot on the other three.
+                kind: BindingKind::Sampler { comparison: true },
+                count: 1,
+                flags: BindingFlags::empty(),
+            },
+        ]
+    }
+
+    /// The mesh-only DAG selection state buffers.
+    fn mesh_cluster_state_layout_entries(
+        geometry: ShaderStages,
+        emit: EmitTail,
+    ) -> Vec<BindGroupLayoutEntry> {
+        let mut mesh_entries = Vec::with_capacity(3);
+
+        // DAG geometry and selection state, in the mesh-only binding range.
+        if emit.is_mesh() {
+            mesh_entries.push(BindGroupLayoutEntry {
+                binding: CLUSTER_SELECT_BINDING,
+                visibility: geometry,
+                // Read-only and read by **both** mesh entry points, unlike the
+                // pair below: a cluster's `vertex_base` is which level of a DAG
+                // its geometry lives in, which an un-amplified stage needs just
+                // as much as an amplified one.
+                kind: BindingKind::StorageBuffer {
+                    read_only: true,
+                    dynamic: false,
+                    stride: crcbl_shaders::cluster_select::CLUSTER_SELECT_STRIDE as u32,
+                },
+                count: 1,
+                flags: BindingFlags::empty(),
+            });
+        }
+        // Both on the whole mesh path, for the two above's reason exactly: the
+        // amplification stage is the only writer and the only reader, and the
+        // Metal argument table counts entries rather than reading binding
+        // numbers.
+        if emit.is_mesh() {
+            mesh_entries.push(BindGroupLayoutEntry {
+                binding: CLUSTER_SELECTION_BINDING,
+                visibility: geometry,
+                kind: BindingKind::StorageBuffer {
+                    // The second writable binding: the amplification stage
+                    // records the cut it chose, one word per resident cluster.
+                    read_only: false,
+                    dynamic: false,
+                    stride: size_of::<u32>() as u32,
+                },
+                count: 1,
+                flags: BindingFlags::empty(),
+            });
+            mesh_entries.push(BindGroupLayoutEntry {
+                binding: CLUSTER_GROUP_STATE_BINDING,
+                visibility: geometry,
+                kind: BindingKind::StorageBuffer {
+                    // Topic 25's hysteresis state, and read-only
+                    // here: the draw-argument pass is its only writer, which is
+                    // what lets a stage with one workgroup per cluster use a
+                    // decision that has to survive a frame.
+                    read_only: true,
+                    dynamic: false,
+                    stride: size_of::<u32>() as u32,
+                },
+                count: 1,
+                flags: BindingFlags::empty(),
+            });
+        }
+
+        mesh_entries
+    }
+
+    /// The fragment-stage scene tables every geometry path reads.
+    fn mesh_scene_layout_entries(geometry: ShaderStages) -> Vec<BindGroupLayoutEntry> {
+        // The shared fragment light list and froxel grid are bound on every
+        // path and in every group, unlike the four
+        // conditional ranges above: `mesh.slang`'s fragment stage reads them
+        // whatever geometry produced the primitive, so there is no configuration
+        // in which the layout can omit them.
+        //
+        // `geometry` joins `FRAGMENT` in the visibility for binding 7's reason
+        // exactly: Slang's Metal backend materialises every global into every
+        // entry point, so the vertex and mesh stages take these buffers whether
+        // they read them or not.
+        vec![
+            BindGroupLayoutEntry {
+                binding: LIGHT_LIST_BINDING,
+                visibility: geometry.union(ShaderStages::FRAGMENT),
+                kind: BindingKind::StorageBuffer {
+                    read_only: true,
+                    dynamic: false,
+                    stride: crcbl_shaders::light::LIGHT_STRIDE as u32,
+                },
+                count: 1,
+                flags: BindingFlags::empty(),
+            },
+            BindGroupLayoutEntry {
+                binding: LIGHT_GRID_BINDING,
+                visibility: geometry.union(ShaderStages::FRAGMENT),
+                kind: BindingKind::StorageBuffer {
+                    // **Read-only here**, and written by the clustering pass through
+                    // a layout of its own. The graph is what orders the two.
+                    read_only: true,
+                    dynamic: false,
+                    stride: size_of::<u32>() as u32,
+                },
+                count: 1,
+                flags: BindingFlags::empty(),
+            },
+            // Topic 46's occlusion channel, last of the set
+            // — see [`AMBIENT_OCCLUSION_BINDING`] on why last is structural rather
+            // than tidy.
+            //
+            // `geometry` beside `FRAGMENT` for binding 7's reason exactly, and
+            // `msl/mesh.metal` is the proof rather than the theory: its `vertexMain`
+            // takes `ambient_occlusion [[texture(2)]]` whether it reads it or not.
+            BindGroupLayoutEntry {
+                binding: AMBIENT_OCCLUSION_BINDING,
+                visibility: geometry.union(ShaderStages::FRAGMENT),
+                kind: BindingKind::SampledImage {
+                    view_type: ImageViewType::D2,
+                    // **`Float`, unlike the shadow atlas above.** This one is an
+                    // ordinary `R8Unorm` colour image and the WGSL artifact declares
+                    // `texture_2d<f32>` for it; `Depth` here would be a layout
+                    // claiming a depth format the view does not have.
+                    sample_type: SampleType::Float,
+                },
+                count: 1,
+                flags: BindingFlags::empty(),
+            },
+            // The irradiance grid, past the occlusion channel — see
+            // [`PROBE_TABLE_BINDING`] on why the list only ever grows at its top.
+            //
+            // `geometry` beside `FRAGMENT` for binding 7's reason exactly, and
+            // `msl/mesh.metal` is again the proof rather than the theory: its
+            // `vertexMain` takes `probes [[buffer(9)]]` whether it reads it or not.
+            BindGroupLayoutEntry {
+                binding: PROBE_TABLE_BINDING,
+                visibility: geometry.union(ShaderStages::FRAGMENT),
+                kind: BindingKind::StorageBuffer {
+                    // **Read-only, and it stays read-only when the updater lands.**
+                    // The rows are device-local now — see [`crate::probe`], which is
+                    // where that is argued — so the seam no longer forces this;
+                    // what forces it is that the shading path does not write a
+                    // probe and this layout has no headroom to pretend otherwise.
+                    // The raster path is at the WebGPU per-stage storage-buffer
+                    // ceiling already, which the check at the end of the layout
+                    // holds it to, so `read_only: false` here would buy a write
+                    // nothing performs at the price of a binding budget there is
+                    // none of. The irradiance probes' gather is a
+                    // compute pass with a layout of its own, and that is where the
+                    // writable binding of these rows belongs.
+                    read_only: true,
+                    dynamic: false,
+                    stride: crcbl_shaders::probe::PROBE_STRIDE as u32,
+                },
+                count: 1,
+                flags: BindingFlags::empty(),
+            },
+        ]
+    }
+
+    /// The mesh-only DAG group-record table.
+    fn mesh_level_group_layout_entries(
+        geometry: ShaderStages,
+        emit: EmitTail,
+    ) -> Vec<BindGroupLayoutEntry> {
+        let mut mesh_entries = Vec::with_capacity(1);
+
+        if emit.is_mesh() {
+            // DAG group records follow the common buffer prefix; the
+            // remaining mesh-only buffers are sorted after them below.
+            //
+            // **Conditional like the mesh-only bindings**, and not for tidiness:
+            // the raster path's layout is at the WebGPU storage-buffer ceiling
+            // already, so a row bound unconditionally would be a renderer that
+            // cannot be built in a browser. The mesh path's own reads sit outside
+            // that count because `ShaderStages::MESH` is not one of the three
+            // stages it sums.
+            mesh_entries.push(BindGroupLayoutEntry {
+                binding: LEVEL_GROUP_TABLE_BINDING,
+                // Only the geometry stage reads this table: the
+                // heatmap's colour is chosen where the cluster is known, and
+                // `mesh.slang`'s fragment stage — which is this pipeline's —
+                // does not declare this buffer.
+                visibility: geometry,
+                kind: BindingKind::StorageBuffer {
+                    // Read-only and read by **both** mesh entry points, like
+                    // CLUSTER_SELECT_BINDING: an un-amplified stage draws through the same
+                    // `emit_cluster`, so a row present for one and absent for the
+                    // other is a descriptor read out of an empty slot.
+                    read_only: true,
+                    dynamic: false,
+                    stride: size_of::<u32>() as u32,
+                },
+                count: 1,
+                flags: BindingFlags::empty(),
+            });
+        }
+
+        mesh_entries
+    }
+
+    /// The lookup tables and channels the fragment stage samples.
+    fn mesh_material_layout_entries(geometry: ShaderStages) -> Vec<BindGroupLayoutEntry> {
+        // The `DFG` table, above everything — see [`SPECULAR_DFG_BINDING`].
+        //
+        // `geometry` beside `FRAGMENT` for binding 7's reason exactly: Slang's
+        // Metal backend materialises every global into every entry point, so
+        // `msl/mesh.metal`'s `vertexMain` takes `specular_dfg [[texture(3)]]`
+        // whether it reads it or not.
+        let mut mesh_entries = vec![
+            BindGroupLayoutEntry {
+                binding: SPECULAR_DFG_BINDING,
+                visibility: geometry.union(ShaderStages::FRAGMENT),
+                kind: BindingKind::SampledImage {
+                    view_type: ImageViewType::D2,
+                    // `Float`, as the occlusion channel above: an `Rgba8Unorm`
+                    // colour image, declared `texture_2d<f32>` by the WGSL artifact.
+                    sample_type: SampleType::Float,
+                },
+                count: 1,
+                flags: BindingFlags::empty(),
+            },
+            // §2's normal page, above everything — see [`NORMAL_PAGE_BINDING`].
+            //
+            // `geometry` beside `FRAGMENT` for binding 7's reason exactly: Slang's
+            // Metal backend materialises every global into every entry point, so
+            // `msl/mesh.metal`'s `vertexMain` takes the page whether it samples it
+            // or not. **A sampled image and not a storage buffer**, which costs this
+            // layout nothing at the WebGPU ceiling checked below — that limit counts
+            // storage buffers, and this row is a texture.
+            BindGroupLayoutEntry {
+                binding: NORMAL_PAGE_BINDING,
+                visibility: geometry.union(ShaderStages::FRAGMENT),
+                kind: BindingKind::SampledImage {
+                    view_type: ImageViewType::D2Array,
+                    // `Float`: an `Rgba8Unorm` image, declared
+                    // `texture_2d_array<f32>` by the WGSL artifact — the same
+                    // sample type the sRGB base-colour page reports, since both
+                    // decode to floats.
+                    sample_type: SampleType::Float,
+                },
+                count: 1,
+                flags: BindingFlags::empty(),
+            },
+            // The area lights' table, above the page — see [`LTC_TABLE_BINDING`].
+            //
+            // `geometry` beside `FRAGMENT` for the two rows above it's reason.
+            // `Float` because `Rgba16Float` is a filterable sampled format on every
+            // target this engine opens, and the WGSL artifact declares it
+            // `texture_2d<f32>` — the shader only ever `Load`s it, but the layout
+            // has to say what the module declared.
+            BindGroupLayoutEntry {
+                binding: LTC_TABLE_BINDING,
+                visibility: geometry.union(ShaderStages::FRAGMENT),
+                kind: BindingKind::SampledImage {
+                    view_type: ImageViewType::D2,
+                    sample_type: SampleType::Float,
+                },
+                count: 1,
+                flags: BindingFlags::empty(),
+            },
+            // Topic 45's contact-shadow channel, last of the set —
+            // see [`CONTACT_SHADOW_BINDING`] on why last is structural rather than
+            // tidy.
+            //
+            // `geometry` beside `FRAGMENT` and `Float` for the occlusion channel's
+            // reasons exactly: it is the same `R8Unorm` shape, and Slang's Metal
+            // backend materialises every global into every entry point whether that
+            // stage reads it or not.
+            BindGroupLayoutEntry {
+                binding: CONTACT_SHADOW_BINDING,
+                visibility: geometry.union(ShaderStages::FRAGMENT),
+                kind: BindingKind::SampledImage {
+                    view_type: ImageViewType::D2,
+                    sample_type: SampleType::Float,
+                },
+                count: 1,
+                flags: BindingFlags::empty(),
+            },
+            // The irradiance probes' per-probe visibility maps, last
+            // of the set — see [`PROBE_VISIBILITY_BINDING`] on why last is
+            // structural.
+            //
+            // `D2Array` has to be *declared*, not merely bound: WebGPU compares the
+            // dimension a layout entry claims against the view handed to it at
+            // pipeline creation, which is the normal page's own note.
+            // `UnfilterableFloat` for the same reason and measured the same way: the
+            // image is `Rg32Float`, which is unfilterable without WebGPU's
+            // `float32-filterable`, and this slot declared `Float` made Chromium
+            // refuse the whole mesh bind group — "None of the supported sample types
+            // (UnfilterableFloat) ... match the expected sample types (Float)" —
+            // which took every 3D demo's frame to black. Reading it only with `Load`
+            // does not lift that: the check is on the layout against the view's
+            // format, not on how the shader gets at it.
+            BindGroupLayoutEntry {
+                binding: PROBE_VISIBILITY_BINDING,
+                visibility: geometry.union(ShaderStages::FRAGMENT),
+                kind: BindingKind::SampledImage {
+                    view_type: ImageViewType::D2Array,
+                    sample_type: SampleType::UnfilterableFloat,
+                },
+                count: 1,
+                flags: BindingFlags::empty(),
+            },
+        ];
+        // §2's other two pages, last of the set — see [`MRO_PAGE_BINDING`] and
+        // [`EMISSIVE_PAGE_BINDING`] on why last is structural rather than tidy.
+        //
+        // `geometry` beside `FRAGMENT`, `D2Array` and `Float` are the normal
+        // page's three answers exactly, and for its reasons: Slang's Metal
+        // backend materialises every global into every entry point, WebGPU
+        // compares the declared dimension against the bound view, and both
+        // images are `Rgba8Unorm`-family formats that decode to filterable
+        // floats.
+        for binding in [MRO_PAGE_BINDING, EMISSIVE_PAGE_BINDING] {
+            mesh_entries.push(BindGroupLayoutEntry {
+                binding,
+                visibility: geometry.union(ShaderStages::FRAGMENT),
+                kind: BindingKind::SampledImage {
+                    view_type: ImageViewType::D2Array,
+                    sample_type: SampleType::Float,
+                },
+                count: 1,
+                flags: BindingFlags::empty(),
+            });
+        }
+
+        mesh_entries
     }
 }

@@ -464,4 +464,322 @@ impl ForwardRenderer {
         }
         Ok(residents)
     }
+
+    /// Brings the description's meshes resident and reads out the handles later
+    /// stages name.
+    fn build_scene_geometry(
+        env: &BuildEnv<'_, '_, '_>,
+        rollback: &mut Rollback,
+        service: &mut dyn FnMut(),
+    ) -> Result<SceneGeometry, HalError> {
+        let device = env.device;
+        let queue = env.queue;
+        let scene = env.scene;
+
+        let (pool, residents) = Self::build_geometry(device, queue, scene, service)?;
+        // What an `InstanceDesc::mesh` index resolves through: one id per
+        // description mesh, in description order, and each of them that mesh's
+        // **level 0** whatever the path — because it is the entry the cull pass
+        // reads a bounding box out of, and a DAG's coarser levels approximate
+        // the same surface inside the same box.
+        let mesh_ids: Vec<u32> = residents.iter().map(ResidentMesh::id).collect();
+        // The scene's own triangles, kept for the probe-visibility capture and
+        // for nothing else — and kept at all only when the description reserves
+        // a probe, so a scene without one pays no memory for this rung. Taken
+        // here because `scene` is the caller's and is read once.
+        let probe_occluders = crate::probe_visibility::Occluders::from_scene(scene, &mesh_ids);
+        // The same list one level down: what a caller reserving a skinned region
+        // names its mesh with. Read here beside the ids rather than from
+        // `residents` later, because the descriptions this came from are the
+        // caller's and are read once.
+        let skinnable_meshes: Vec<Option<MeshHandle>> =
+            residents.iter().map(|mesh| mesh.skinnable).collect();
+        // The handles are `Copy`, so they can be read out before the pool
+        // becomes the rollback's — which it must be before the first `?` below,
+        // or a failed pipeline would leak two device-local buffers. The index
+        // pool is not named here at all: it is bound at draw time rather than
+        // descriptor-written, so only the vertex pool and the mesh table reach a
+        // bind group.
+        let vertices = pool.vertex_buffer();
+        let mesh_table = pool.table_buffer();
+        rollback.pool = Some(pool);
+
+        Ok(SceneGeometry {
+            residents,
+            mesh_ids,
+            probe_occluders,
+            skinnable_meshes,
+            vertices,
+            mesh_table,
+        })
+    }
+
+    /// Uploads the material pages and creates the page sampler both name.
+    fn build_scene_pages(
+        env: &BuildEnv<'_, '_, '_>,
+        rollback: &mut Rollback,
+        service: &mut dyn FnMut(),
+    ) -> Result<ScenePages, HalError> {
+        let device = env.device;
+        let queue = env.queue;
+        let scene = env.scene;
+
+        // §3.2's texture side, before the table that indexes it: a material row
+        // is written with a layer number, so the layer has to exist to be named.
+        //
+        // **One loop over [`PageKind::ALL`]**, because the kinds differ only in
+        // three answers the kind itself owns — its format, its mip filter and
+        // its device label — and everything else about creating a page is the
+        // same code. Two hand-written copies were what let the normal page be
+        // created through the colour page's filter for as long as nobody
+        // compared the two, and rung 3 adds two more kinds to get wrong.
+        //
+        // **`Rgba8UnormSrgb` on the base-colour page, `Rgba8Unorm` on the
+        // normal page, and that is the colour-space decision.** A base-colour
+        // description's texels are sRGB-encoded, which is what glTF defines a
+        // base-colour texture to be, so the format is what makes the sampler
+        // decode them — and `mesh.slang` then multiplies a linear texel by a
+        // linear `base_color` and lights in linear, exactly as it did before
+        // there was a texture. A normal texel is a *number* and nothing decodes
+        // it. See `PageKind::format`, and topic 44's rung 2.
+        //
+        // Every layer's length against its kind's extent was settled by
+        // `check_scene` above, before this device object existed.
+        //
+        // **Every layer goes up with its mip chain**, built here on the host by
+        // [`crate::mip`] — topic 43's filtering rung.
+        // The chain is what a trilinear sampler needs to stop shimmering on a
+        // minified surface, and it is built at upload rather than by a compute
+        // pass because the page's format is what decodes it and a host chain is
+        // the same bytes on every backend.
+        //
+        // **A kind with no layers takes one texel.** `upload_texture_mip_layers`
+        // refuses a zero-layer image and every bind group has to fill both page
+        // bindings, so a page nothing names is created 1×1 in its own format
+        // holding [`PAGE_PLACEHOLDER_TEXEL`] — which the shader never reads,
+        // and which is magenta so that a frame says so if it ever does.
+        //
+        // The upload itself is [`upload_page`], shared with
+        // [`ForwardRenderer::replace_page`] so a page reloaded under a running
+        // renderer is built exactly as this one was. A layer's chain is host
+        // work proportional to its texels, so a page of many large layers is
+        // serviced one layer at a time.
+        let mut pages: [Option<UploadedTexture>; PageKind::ALL.len()] = [None; PageKind::ALL.len()];
+        let mut page_extents = [(1, 1); PageKind::ALL.len()];
+        let mut page_layers = [0; PageKind::ALL.len()];
+        for kind in PageKind::ALL {
+            let layers = scene.page.layers(kind);
+            let (page, extent) = upload_page(
+                device,
+                queue,
+                kind,
+                scene.page.extent(kind),
+                layers,
+                service,
+            )?;
+            rollback.textures.push(page);
+            page_extents[kind.index()] = (extent, extent);
+            page_layers[kind.index()] = layers.len();
+            pages[kind.index()] = Some(page);
+            service();
+        }
+        let [
+            Some(base_color_page),
+            Some(normal_page),
+            Some(mro_page),
+            Some(emissive_page),
+        ] = pages
+        else {
+            unreachable!("the loop above fills a slot for every PageKind::ALL entry");
+        };
+
+        // The page's sampler at the device's default — see `create_page_sampler`
+        // for what it filters, and `set_anisotropy` for how a caller moves it.
+        let anisotropy = Self::anisotropy_for(&device.caps());
+        let base_color_sampler = Self::create_page_sampler(device, anisotropy)?;
+        rollback.samplers.push(base_color_sampler);
+        // What every slot's groups are built naming, and what each moves off
+        // only at its own frame — see `ForwardRenderer::adopt_pages`.
+        let page_bindings = PageBindings {
+            sampler: base_color_sampler,
+            views: [
+                base_color_page.view,
+                normal_page.view,
+                mro_page.view,
+                emissive_page.view,
+            ],
+        };
+
+        Ok(ScenePages {
+            base_color: base_color_page,
+            normal: normal_page,
+            mro: mro_page,
+            emissive: emissive_page,
+            extents: page_extents,
+            layers: page_layers,
+            anisotropy,
+            sampler: base_color_sampler,
+            bindings: page_bindings,
+        })
+    }
+
+    /// Creates the probe table, fills it from the description and builds its
+    /// updater where the volume asks for one.
+    fn build_probe_table(
+        env: &BuildEnv<'_, '_, '_>,
+        rollback: &mut Rollback,
+        service: &mut dyn FnMut(),
+    ) -> Result<Vec<BufferHandle>, HalError> {
+        let device = env.device;
+        let queue = env.queue;
+        let scene = env.scene;
+
+        // Topic 50's irradiance grid: the table is created here once, and
+        // `crate::probe_gather`'s compute pass rewrites its rows every frame —
+        // see [`crate::probe`]. **Created even for a description with no probes**, because
+        // every group of this layout has to fill [`bindings::PROBE_TABLE_BINDING`] and the
+        // honest filler for "no probes were authored" is the zeroed row the
+        // shader's clamp lands on.
+        let probe_table = ProbeTable::new(
+            device,
+            queue,
+            &ProbeTableDesc {
+                label: Some("forward"),
+                capacity: scene.capacities.probes,
+                frames: FRAMES_IN_FLIGHT,
+            },
+        )?;
+        // Into the rollback before it is filled, so a copy that fails releases
+        // the buffers rather than leaking them.
+        rollback.probes = Some(probe_table);
+        let probe_table = rollback.probes.as_ref().expect("just stored");
+        probe_table.fill(device, queue, &scene.probes.probes)?;
+        // Read out here, like the instance ring's below and for the same
+        // reason: the handles are `Copy`, and the loop that builds the bind
+        // groups mutates the rollback the table now lives in.
+        let probe_buffers: Vec<BufferHandle> = (0..FRAMES_IN_FLIGHT)
+            .map(|frame| probe_table.buffer(frame))
+            .collect();
+        // The irradiance probes' updater, built **only** for a
+        // description that asked for it. A volume left at
+        // [`ProbeUpdate::Authored`] gets no pipeline, no buffers and no pass, so
+        // the default really is the frame every scene drew before this landed.
+        let probe_gather = match scene.probes.update {
+            ProbeUpdate::Authored => None,
+            ProbeUpdate::EveryFrame => Some(ProbeGather::new(
+                device,
+                &ProbeGatherDesc {
+                    label: Some("forward probes"),
+                    volume: scene.probes.volume,
+                    probes: &probe_buffers,
+                },
+            )?),
+        };
+        rollback.probe_gather = probe_gather;
+        service();
+
+        Ok(probe_buffers)
+    }
+
+    /// Creates the instance ring every generator and pass culls from.
+    fn build_instances(
+        env: &BuildEnv<'_, '_, '_>,
+        rollback: &mut Rollback,
+    ) -> Result<Vec<BufferHandle>, HalError> {
+        let device = env.device;
+        let scene = env.scene;
+
+        // **Empty.** Every object in the scene arrives through
+        // [`ForwardRenderer::add_instance`], including the demo scene's cube: a
+        // renderer that inserted one of its description's meshes here would put
+        // an object in a caller's frame that the caller never asked for.
+        let instances = InstancePool::new(
+            device,
+            &InstancePoolDesc {
+                label: Some("forward instances"),
+                capacity: scene.capacities.instances,
+                frames_in_flight: FRAMES_IN_FLIGHT,
+            },
+        )?;
+        // Same handle-then-hand-over dance as the geometry pool above: the
+        // buffers are `Copy` and are read out before the pool becomes the
+        // rollback's, which it must be before the first `?` below — after which
+        // nothing needs the pool again until `begin_frame`.
+        let instance_buffers: Vec<BufferHandle> = instances.buffers().to_vec();
+        rollback.instances = Some(instances);
+
+        Ok(instance_buffers)
+    }
+
+    /// Creates the scene tables that depend on the description's order and rows.
+    pub(super) fn build_scene_tables(
+        env: &BuildEnv<'_, '_, '_>,
+        rollback: &mut Rollback,
+        service: &mut dyn FnMut(),
+    ) -> Result<SceneTables, HalError> {
+        let device = env.device;
+        let scene = env.scene;
+        let geometry = Self::build_scene_geometry(env, rollback, service)?;
+        let pages = Self::build_scene_pages(env, rollback, service)?;
+
+        // The material table, before the instances: an instance is written with
+        // the material id it carries, so the row has to exist to be named.
+        let (materials, material_ids) = Self::build_materials(device, scene)?;
+        let material_buffer = materials.buffer();
+        rollback.materials = Some(materials);
+
+        let probe_buffers = Self::build_probe_table(env, rollback, service)?;
+        let instance_buffers = Self::build_instances(env, rollback)?;
+        Ok(SceneTables {
+            residents: geometry.residents,
+            mesh_ids: geometry.mesh_ids,
+            skinnable_meshes: geometry.skinnable_meshes,
+            probe_occluders: geometry.probe_occluders,
+            vertices: geometry.vertices,
+            mesh_table: geometry.mesh_table,
+            pages,
+            material_ids,
+            material_buffer,
+            probe_buffers,
+            instance_buffers,
+        })
+    }
+}
+
+/// The geometry pool's handles and the description's resident-mesh mapping.
+struct SceneGeometry {
+    residents: Vec<ResidentMesh>,
+    mesh_ids: Vec<u32>,
+    probe_occluders: crate::probe_visibility::Occluders,
+    skinnable_meshes: Vec<Option<MeshHandle>>,
+    vertices: BufferHandle,
+    mesh_table: BufferHandle,
+}
+
+/// The four material pages, their sampler and the bindings that name them.
+pub(super) struct ScenePages {
+    pub(super) base_color: UploadedTexture,
+    pub(super) normal: UploadedTexture,
+    pub(super) mro: UploadedTexture,
+    pub(super) emissive: UploadedTexture,
+    pub(super) extents: [(u32, u32); PageKind::ALL.len()],
+    pub(super) layers: [usize; PageKind::ALL.len()],
+    pub(super) anisotropy: f32,
+    pub(super) sampler: SamplerHandle,
+    pub(super) bindings: PageBindings,
+}
+
+/// Every scene table the renderer owns, built before the first pipeline.
+pub(super) struct SceneTables {
+    pub(super) residents: Vec<ResidentMesh>,
+    pub(super) mesh_ids: Vec<u32>,
+    pub(super) skinnable_meshes: Vec<Option<MeshHandle>>,
+    pub(super) probe_occluders: crate::probe_visibility::Occluders,
+    pub(super) vertices: BufferHandle,
+    pub(super) mesh_table: BufferHandle,
+    pub(super) pages: ScenePages,
+    pub(super) material_ids: Vec<u32>,
+    pub(super) material_buffer: BufferHandle,
+    pub(super) probe_buffers: Vec<BufferHandle>,
+    pub(super) instance_buffers: Vec<BufferHandle>,
 }

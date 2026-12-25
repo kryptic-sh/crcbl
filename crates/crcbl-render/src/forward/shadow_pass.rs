@@ -1145,4 +1145,352 @@ impl ForwardRenderer {
     pub fn set_shadow_view_tamper(&mut self, tamper: Option<fn(&mut mesh::FrameUniforms)>) {
         self.shadow_view_tamper = tamper;
     }
+
+    /// Creates the shadow atlas, its placeholder and both views.
+    pub(super) fn build_shadow_atlas_images(
+        device: &dyn Device,
+        rollback: &mut Rollback,
+    ) -> Result<ShadowAtlasImages, HalError> {
+        // --- the shadow map's own resources ---
+        //
+        // Before the bind groups, because every one of them names the atlas or
+        // the placeholder standing in for it.
+        let (atlas_width, atlas_height) = shadow::atlas_extent();
+        let shadow_atlas = device.create_image(&ImageDesc {
+            label: Some("shadow atlas"),
+            image_type: ImageType::D2,
+            format: Format::D32Float,
+            extent: crcbl_hal::Extent3d::d2(atlas_width, atlas_height),
+            mip_levels: 1,
+            samples: 1,
+            // `TRANSFER_SRC` so a test can copy the cascades back and check
+            // that something was written into them. A shadow map that stayed at
+            // its clear value produces a frame that looks entirely plausible —
+            // everything is lit — so the readback is the only thing that can
+            // tell a working pass from one that drew nothing.
+            usage: ImageUsage::DEPTH_STENCIL_ATTACHMENT
+                .union(ImageUsage::SAMPLED)
+                .union(ImageUsage::TRANSFER_SRC),
+        })?;
+        rollback.images.push(shadow_atlas);
+        let shadow_atlas_view = device.create_image_view(&ImageViewDesc {
+            label: Some("shadow atlas"),
+            image: shadow_atlas,
+            view_type: ImageViewType::D2,
+            format: Format::D32Float,
+            range: ImageSubresourceRange::all(Format::D32Float),
+        })?;
+        rollback.image_views.push(shadow_atlas_view);
+
+        let shadow_placeholder = device.create_image(&ImageDesc {
+            label: Some("shadow placeholder"),
+            image_type: ImageType::D2,
+            format: Format::D32Float,
+            extent: crcbl_hal::Extent3d::d2(1, 1),
+            mip_levels: 1,
+            samples: 1,
+            usage: ImageUsage::DEPTH_STENCIL_ATTACHMENT.union(ImageUsage::SAMPLED),
+        })?;
+        rollback.images.push(shadow_placeholder);
+        let shadow_placeholder_view = device.create_image_view(&ImageViewDesc {
+            label: Some("shadow placeholder"),
+            image: shadow_placeholder,
+            view_type: ImageViewType::D2,
+            format: Format::D32Float,
+            range: ImageSubresourceRange::all(Format::D32Float),
+        })?;
+        rollback.image_views.push(shadow_placeholder_view);
+
+        Ok(ShadowAtlasImages {
+            atlas: shadow_atlas,
+            atlas_view: shadow_atlas_view,
+            placeholder: shadow_placeholder,
+            placeholder_view: shadow_placeholder_view,
+        })
+    }
+
+    /// Creates the shadow cull generators and extracts their per-frame handles.
+    fn create_shadow_draws(
+        env: &BuildEnv<'_, '_, '_>,
+        uploads: &mut UploadBatch<'_>,
+        built: &BuiltScene,
+        rollback: &mut Rollback,
+        service: &mut dyn FnMut(),
+    ) -> Result<Vec<TileBuffers>, HalError> {
+        let device = env.device;
+        let culls_clusters = env.culls_clusters;
+        let scene = env.scene;
+        let tables = &built.tables;
+        let buckets = &built.buckets;
+        let clusters = &built.clusters;
+        let instance_buffers: &[BufferHandle] = &tables.instance_buffers;
+        let mesh_table = tables.mesh_table;
+        let bucket_meshes: &[u32] = &buckets.bucket_meshes;
+        let bucket_modes: &[u32] = &buckets.bucket_modes;
+        let bucket_clusters: &[u32] = &clusters.bucket_clusters;
+        let bucket_cluster_bases: &[u32] = &clusters.bucket_cluster_bases;
+        let mesh_levels: &[level_select::MeshLevels] = &buckets.mesh_levels;
+        let level_groups: &[level_select::LevelGroup] = &buckets.level_groups;
+        let level_meshes: &[u32] = &buckets.level_meshes;
+
+        // §3.3's cull, once per cascade and once per shadowed light. Each gets
+        // its own `DrawGen` and therefore its own frustum, survivor list and
+        // indirect arguments — which is what "one cull dispatch per cascade
+        // against the same instance/geometry pools" means, and why the instance
+        // ring and the mesh table below are the same handles the camera's cull
+        // was given.
+        //
+        // **One per light rather than one per tile**, which is topic 18's fourth
+        // decision and what `SHADOW_CULLS` is: a point light's six faces cull
+        // against the light's sphere once and draw that one visible set through
+        // six matrices.
+        //
+        // **Built for every slot, including the ones no light may ever hold.** A
+        // generator's buffers are sized by the instance capacity rather than by
+        // the scene, so building one on demand would mean allocating device
+        // memory inside `begin_frame` — and a frame that cannot allocate is a
+        // frame that cannot draw. The unused ones cost memory and no dispatch:
+        // `add_shadow_pass` records passes for the occupied slots alone.
+        for cull in 0..SHADOW_CULLS {
+            // Into the rollback as each is built, on the same terms as the
+            // camera's: a failure two culls in has to release the first one,
+            // and the rollback is the only thing that knows about it.
+            let label = if cull < shadow::CASCADES {
+                format!("shadow cascade {cull}")
+            } else {
+                format!("shadow light {}", cull - shadow::CASCADES)
+            };
+            let draws = DrawGen::new(
+                device,
+                uploads,
+                rollback
+                    .draw_pipelines
+                    .as_ref()
+                    .unwrap_or_else(|| unreachable!("built ahead of the camera")),
+                &DrawGenDesc {
+                    label: Some(&label),
+                    instances: instance_buffers,
+                    mesh_table,
+                    bucket_meshes,
+                    bucket_modes,
+                    bucket_clusters,
+                    bucket_cluster_bases,
+                    mesh_levels,
+                    level_groups,
+                    level_meshes,
+                    instance_capacity: scene.capacities.instances,
+                    // No view's: a shadow map is drawn from everything resident
+                    // that casts, so an instance a camera hides still casts its
+                    // shadow and one `set_instance_casts_shadow` turned off does
+                    // not — on every geometry path, since this is the cull they
+                    // all draw from. The reflective shadow maps draw these same
+                    // survivors, so such an instance bounces no light either.
+                    hidden_view: mesh::GpuInstance::CASTS_NO_SHADOW,
+                    // A light slot may hold a point light, whose six faces cull
+                    // separately into six regions of the one generator; a
+                    // cascade never does.
+                    mode: if cull < shadow::CASCADES {
+                        crcbl_shaders::draw_gen::DrawMode::Plain
+                    } else {
+                        crcbl_shaders::draw_gen::DrawMode::Faces
+                    },
+                    task_lanes: view::task_lanes(culls_clusters),
+                },
+            )?;
+            rollback.shadow_draws.push(draws);
+            service();
+        }
+        // The handles are `Copy` and are read out here for the same reason the
+        // camera's are: the pool they came from is the rollback's now.
+        let tile_buffers: Vec<TileBuffers> = rollback
+            .shadow_draws
+            .iter()
+            .map(|draws| TileBuffers {
+                runs: (0..instance_buffers.len())
+                    .map(|frame| draws.runs(frame))
+                    .collect(),
+                args: (0..instance_buffers.len())
+                    .map(|frame| draws.args(frame))
+                    .collect(),
+                cull_params: (0..instance_buffers.len())
+                    .map(|frame| draws.cull_params(frame))
+                    .collect(),
+                cull_stats: (0..instance_buffers.len())
+                    .map(|frame| draws.visible_count(frame))
+                    .collect(),
+                group_state: draws.group_state(),
+            })
+            .collect();
+
+        Ok(tile_buffers)
+    }
+
+    /// Builds every shadow view's uniform block and bind group.
+    fn create_shadow_groups(
+        env: &BuildEnv<'_, '_, '_>,
+        built: &BuiltScene,
+        tile_buffers: &[TileBuffers],
+        rollback: &mut Rollback,
+        service: &mut dyn FnMut(),
+    ) -> Result<ShadowViews, HalError> {
+        let device = env.device;
+        let emit = env.emit;
+        let tables = &built.tables;
+        let clusters = &built.clusters;
+        let images = &built.images;
+        let instance_buffers: &[BufferHandle] = &tables.instance_buffers;
+        let vertices = tables.vertices;
+        let draw_constants = built.draw_constants.buffer;
+        let mesh_table = tables.mesh_table;
+        let material_buffer = tables.material_buffer;
+        let page_bindings = tables.pages.bindings;
+        let probe_buffers: &[BufferHandle] = &tables.probe_buffers;
+        let mesh_layout = built.mesh_layout;
+        let shadow_sampler = images.shadow_sampler;
+        let tile_selection = &clusters.tile_selection;
+        let specular_dfg = images.specular_dfg;
+        let ltc_table = images.ltc_table;
+        let shadow_placeholder_view = images.shadow_placeholder_view;
+        let ambient_occlusion_placeholder = images.ambient_occlusion_placeholder;
+        let contact_shadow_placeholder = images.contact_shadow_placeholder;
+        let probe_visibility_placeholder = images.probe_visibility_placeholder;
+        let primary = rollback.primary.as_ref().expect("just stored");
+
+        let mut shadow_uniforms = Vec::with_capacity(FRAMES_IN_FLIGHT);
+        let mut shadow_groups = Vec::with_capacity(FRAMES_IN_FLIGHT);
+        let mut shadow_selection = Vec::with_capacity(FRAMES_IN_FLIGHT);
+        let mut shadow_group_entries = Vec::with_capacity(FRAMES_IN_FLIGHT);
+        for (frame, &slot_instances) in instance_buffers.iter().enumerate() {
+            // Everything a group of this layout names that is the same in all of
+            // this frame's — the camera's list and table buffers included, which
+            // a shadow view binds because the layout declares them and reads
+            // nothing of. The per-group half is what `MeshGroup` below varies,
+            // and the two exist so the colour pass's group and the shadow pass's
+            // are one description rather than two that agree today.
+            let shared = SharedBindings {
+                vertices,
+                draw_constants,
+                mesh_table,
+                materials: material_buffer,
+                pages: page_bindings,
+                clusters: rollback.clusters.as_ref(),
+                shadow_sampler,
+                lights: primary.lights.lights(frame),
+                light_grid: primary.lights.grid(frame),
+                probes: probe_buffers[frame],
+                tables: primary.draws.tables(),
+                specular_dfg: specular_dfg.view,
+                ltc_table: ltc_table.view,
+            };
+
+            // The same layout again, once per shadow view, differing in exactly
+            // the things a view is: which matrix, and which cull's survivors.
+            //
+            // **The view's own uniforms and the cull's shared buffers**, which
+            // is the whole of what a point light's six faces are: one visible
+            // set, six matrices. `shadow_cull` is the map from a view to the
+            // generator behind it, and it is a compile-time one because a bind
+            // group names its buffers when it is created — where a face's *tile*
+            // is decided per frame and reaches the device as a viewport.
+            let mut frame_shadow_uniforms = Vec::with_capacity(SHADOW_VIEWS);
+            let mut frame_shadow_groups = Vec::with_capacity(SHADOW_VIEWS);
+            let mut frame_shadow_selection = Vec::with_capacity(SHADOW_VIEWS);
+            let mut frame_shadow_entries = Vec::with_capacity(SHADOW_VIEWS);
+            for view in 0..SHADOW_VIEWS {
+                let buffers = &tile_buffers[if view < shadow::CASCADES {
+                    view
+                } else {
+                    shadow_cull((view - shadow::CASCADES) / shadow::POINT_FACES)
+                }];
+                let tile_uniforms = device.create_buffer(&BufferDesc {
+                    label: Some("shadow view uniforms"),
+                    size: mesh::FRAME_UNIFORMS_SIZE as u64,
+                    usage: BufferUsage::UNIFORM,
+                    memory: MemoryLocation::HostUpload,
+                })?;
+                rollback.buffers.push(tile_uniforms);
+                let entries = MeshGroup {
+                    uniforms: tile_uniforms,
+                    instances: slot_instances,
+                    runs: buffers.runs[frame],
+                    args: buffers.args[frame],
+                    // The amplification stage culls clusters against whatever
+                    // frustum is in this block, and against
+                    // `frame.camera_position` — which in a view's copy is the
+                    // *light*. So the per-cluster cull rejects what faces away
+                    // from the light, which is the right question for a shadow
+                    // map and the wrong one to have asked with the camera's
+                    // frustum.
+                    cull_params: buffers.cull_params[frame],
+                    cull_stats: buffers.cull_stats[frame],
+                    // **This view's own**, and not the colour pass's: that pass
+                    // is recorded last and would write over it. See
+                    // `ForwardRenderer::shadow_selection`.
+                    cluster_selection: tile_selection.get(view).map(|ring| ring[frame]),
+                    // Its cull's — see `TileBuffers::group_state`, which is
+                    // where that budget is argued.
+                    group_state: emit.is_mesh().then_some(buffers.group_state),
+                    shadow_map: shadow_placeholder_view,
+                    // A cascade shades nothing — the pipeline has no fragment
+                    // stage — so this slot exists only because Metal
+                    // materialises every global into every entry point.
+                    ambient_occlusion: ambient_occlusion_placeholder.view,
+                    contact_shadow: contact_shadow_placeholder.view,
+                    probe_visibility: probe_visibility_placeholder.view,
+                }
+                .entries(&shared);
+                let group = device.create_bind_group(&BindGroupDesc {
+                    label: Some("shadow view"),
+                    layout: mesh_layout,
+                    entries: &entries,
+                    variable_count: None,
+                })?;
+                rollback.bind_groups.push(group);
+                frame_shadow_uniforms.push(tile_uniforms);
+                frame_shadow_groups.push(group);
+                frame_shadow_entries.push(entries);
+                frame_shadow_selection.extend(tile_selection.get(view).map(|ring| ring[frame]));
+            }
+            shadow_uniforms.push(frame_shadow_uniforms);
+            shadow_groups.push(frame_shadow_groups);
+            shadow_group_entries.push(frame_shadow_entries);
+            shadow_selection.push(frame_shadow_selection);
+            service();
+        }
+
+        Ok(ShadowViews {
+            uniforms: shadow_uniforms,
+            groups: shadow_groups,
+            selection: shadow_selection,
+            group_entries: shadow_group_entries,
+        })
+    }
+
+    /// Creates each shadow cull and then the shadow views' bind groups.
+    pub(super) fn build_shadow_views(
+        env: &BuildEnv<'_, '_, '_>,
+        uploads: &mut UploadBatch<'_>,
+        built: &BuiltScene,
+        rollback: &mut Rollback,
+        service: &mut dyn FnMut(),
+    ) -> Result<ShadowViews, HalError> {
+        let tile_buffers = Self::create_shadow_draws(env, uploads, built, rollback, service)?;
+        Self::create_shadow_groups(env, built, &tile_buffers, rollback, service)
+    }
+}
+
+/// The shadow atlas, its one-texel stand-in and both views.
+pub(super) struct ShadowAtlasImages {
+    pub(super) atlas: ImageHandle,
+    pub(super) atlas_view: ImageViewHandle,
+    pub(super) placeholder: ImageHandle,
+    pub(super) placeholder_view: ImageViewHandle,
+}
+
+/// Every shadow view's uniform buffers, bind groups and entries.
+pub(super) struct ShadowViews {
+    pub(super) uniforms: Vec<Vec<BufferHandle>>,
+    pub(super) groups: Vec<Vec<BindGroupHandle>>,
+    pub(super) selection: Vec<Vec<BufferHandle>>,
+    pub(super) group_entries: Vec<Vec<Vec<BindGroupEntry>>>,
 }

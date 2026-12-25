@@ -221,6 +221,356 @@ impl ForwardRenderer {
         device.destroy_shader_module(module);
         pipeline
     }
+
+    /// Creates the shared draw-generation pipelines, the mesh pipeline layout
+    /// and the mesh pass's pipeline shapes.
+    pub(super) fn build_mesh_pipelines(
+        env: &BuildEnv<'_, '_, '_>,
+        buckets: &BucketTables,
+        mesh_layout: BindGroupLayoutHandle,
+        rollback: &mut Rollback,
+        service: &mut dyn FnMut(),
+    ) -> Result<MeshPipelines, HalError> {
+        let device = env.device;
+
+        // The pipelines every generator dispatches, the camera's and each
+        // shadow cull's, compiled once here and shared — with the occlusion
+        // phases, because every camera's generator is built for them.
+        rollback.draw_pipelines = Some(DrawGenPipelines::new(device, true, service)?);
+        let mesh_pipeline_layout =
+            Self::create_mesh_pipeline_layout(device, mesh_layout, rollback)?;
+        Self::create_mesh_pipelines(env, buckets, mesh_pipeline_layout, rollback, service)
+    }
+
+    /// The pipeline layout every mesh-pass pipeline binds.
+    fn create_mesh_pipeline_layout(
+        device: &dyn Device,
+        mesh_layout: BindGroupLayoutHandle,
+        rollback: &mut Rollback,
+    ) -> Result<PipelineLayoutHandle, HalError> {
+        let mesh_set_layouts = [mesh_layout];
+        let mesh_pipeline_layout = device.create_pipeline_layout(&PipelineLayoutDesc {
+            label: Some("mesh"),
+            bind_group_layouts: &mesh_set_layouts,
+            // The camera goes in the mesh layout's frame block rather than here:
+            // `Features::PUSH_CONSTANTS` is absent on Tier B and the seam is
+            // explicit that the substitute is a data-layout decision. So this
+            // file needs no tier branch at all — it has been on Tier B's shape
+            // since P1, and `crate::ui_pass` is where the split actually bites.
+            push_constants: None,
+        })?;
+        rollback.pipeline_layouts.push(mesh_pipeline_layout);
+
+        Ok(mesh_pipeline_layout)
+    }
+
+    /// Compiles the mesh pass's pipelines in the one shared batch.
+    fn create_mesh_pipelines(
+        env: &BuildEnv<'_, '_, '_>,
+        buckets: &BucketTables,
+        mesh_pipeline_layout: PipelineLayoutHandle,
+        rollback: &mut Rollback,
+        service: &mut dyn FnMut(),
+    ) -> Result<MeshPipelines, HalError> {
+        let device = env.device;
+        let scene = env.scene;
+        let emit = env.emit;
+        let culls_clusters = env.culls_clusters;
+        let scene_modes = &buckets.scene_modes;
+
+        // The colour pass's pipeline and its depth-only twin, out of one set of
+        // modules — see [`MeshModules`], which is where the two shapes and the
+        // reasons for them live. Both are created before either is unwrapped and
+        // the modules are released between, so a failing creation leaks nothing.
+        //
+        // **Each shape has a twin per material side** — see
+        // [`SidedPipelines`], which is where the cull modes and the reason for a
+        // pipeline rather than a per-draw state live. The shadow tile clear is
+        // the one exception: its triangle comes out of `SV_VertexID` and it
+        // already culls nothing.
+        //
+        // Beside them: the cutout twin of the depth shape, which a frame whose
+        // material table masks alpha is recorded with instead (see
+        // [`MeshModules::depth_masked_pipeline`]); the one that resets a tile,
+        // which the cadence rung needs and the attachment's load operation
+        // cannot express ([`MeshModules::depth_clear_pipeline`]); and the
+        // irradiance probes' reflective shadow map ([`MeshModules::rsm_pipeline`]).
+        //
+        // **Only what this scene can draw with is compiled.** The bucket table
+        // is final — nothing adds a material or changes a probe volume's
+        // update after `build` — so `scene_modes` and the volume are the whole
+        // of what any frame of this renderer will ask for. The single-sided
+        // colour and depth shapes and the tile clear are built for every
+        // scene; each `CullMode::None` twin only where a bucket is
+        // double-sided, the cutout shape only where one masks, and the
+        // reflective shadow map only where the probes are updated. An opaque,
+        // single-sided scene without an updated volume, such as the demo
+        // scene, compiles only those.
+        //
+        // **They are one [`pipeline_batch`], compiled side by side** where
+        // the device allows it: on a cold driver cache each is a shader
+        // compilation, and this is the build's longest run of them. `service`
+        // runs before each round of the batch, or before each pipeline where the
+        // batch is serial — see [`ForwardRenderer::with_scene_serviced`].
+        //
+        // **The camera's froxel volume and reflection march are members too**,
+        // which is why this batch runs before the camera is built rather than
+        // after it: each has one costly compile — the scatter pass and the
+        // march — that `View::build` would otherwise make one after the other
+        // beside nothing. Their layouts are created first and held by `pending`
+        // until the batch has made every pipeline against them; the passes
+        // themselves stay in the view, built eagerly — see
+        // [`VolumetricPipelines`] and [`SsrPipelines`].
+        let holds = |mode: u32| scene_modes.contains(&mode);
+        // The single-sided shapes are built even where `DEPTH_MODES[0]` is not
+        // held: they are the template the frame's draw lists are partitioned
+        // from, and the rare scene with no opaque single-sided material pays a
+        // compile each for them.
+        let [_, masked, double, masked_double] = DEPTH_MODES;
+        let any_double = holds(double) || holds(masked_double);
+        let any_masked = holds(masked) || holds(masked_double);
+        let updates_probes = scene.probes.update == ProbeUpdate::EveryFrame;
+        let mut pending = Partial::new(device);
+        let view_layouts = ViewPipelineLayouts::new(device, &mut pending)?;
+        let modules = MeshModules::new(device, emit, culls_clusters)?;
+        let layout = mesh_pipeline_layout;
+        let [back, none] = MeshModules::SIDES;
+        let raster = |made: Result<GraphicsPipelineHandle, HalError>| made.map(Pipeline::Graphics);
+        let color = |cull| {
+            raster(modules.color_pipeline(device, layout, PolygonMode::Fill, cull, "forward"))
+        };
+        let depth = |cull| raster(modules.depth_pipeline(device, layout, cull));
+        let depth_masked = |cull| raster(modules.depth_masked_pipeline(device, layout, cull));
+        let rsm = |cull| raster(modules.rsm_pipeline(device, layout, cull));
+        // Each member beside whether this scene needs it, in one fixed order the
+        // results are read back out of below.
+        let members: [(bool, &pipeline_batch::Job<'_, _>); 9] = [
+            (true, &|| color(back)),
+            (any_double, &|| color(none)),
+            (true, &|| depth(back)),
+            (holds(double), &|| depth(none)),
+            (any_masked, &|| depth_masked(back)),
+            (holds(masked_double), &|| depth_masked(none)),
+            (true, &|| {
+                raster(modules.depth_clear_pipeline(device, layout))
+            }),
+            (updates_probes, &|| rsm(back)),
+            (updates_probes && any_double, &|| rsm(none)),
+        ];
+        // The view passes' costly pair leads the batch, so it is in the first
+        // round whatever a round's size, and the mesh pass's members follow it
+        // into the earliest rounds left. Their other members, never timed alone
+        // and taken to be cheap, trail every mesh member. A view made later
+        // lists the same members alone — see [`ViewPipelineLayouts`].
+        let leading = view_layouts.leading(device);
+        let trailing = view_layouts.trailing(device);
+        let jobs: Vec<&pipeline_batch::Job<'_, _>> = leading
+            .iter()
+            .map(|job| job as &pipeline_batch::Job<'_, _>)
+            .chain(
+                members
+                    .iter()
+                    .filter_map(|(needed, job)| needed.then_some(*job)),
+            )
+            .chain(
+                trailing
+                    .iter()
+                    .map(|job| job as &pipeline_batch::Job<'_, _>),
+            )
+            .collect();
+        let mut made = pipeline_batch::create_listed(device, service, &jobs).into_iter();
+        let mut next = || {
+            made.next()
+                .unwrap_or_else(|| unreachable!("one result per job"))
+        };
+        let leading = leading.each_ref().map(|_| next());
+        let results: [Option<Result<Pipeline, HalError>>; 9] =
+            members.map(|(needed, _)| needed.then(&mut next));
+        let trailing = trailing.each_ref().map(|_| next());
+        modules.destroy(device);
+        // Register every successful creation before propagating any error.
+        // Results later in this batch may own pipelines even when the first
+        // result failed; dropping an unvisited Result does not release a HAL
+        // handle. The outer rollback owns the mesh pass's until build
+        // succeeds, and `pending` the view passes' until each set is whole.
+        for pipeline in results.iter().flatten().flatten() {
+            rollback.pipelines.push(pipeline.graphics());
+        }
+        let ViewPipelines { volumetric, ssr } = view_layouts.finish(pending, leading, trailing)?;
+        rollback.volumetric_pipelines = Some(volumetric);
+        rollback.ssr_pipelines = Some(ssr);
+        let [
+            mesh_single,
+            mesh_double,
+            shadow_single,
+            shadow_double,
+            depth_masked_single,
+            depth_masked_double,
+            shadow_clear_pipeline,
+            rsm_single,
+            rsm_double,
+        ] = results.map(|result| result.map(|made| made.map(Pipeline::graphics)).transpose());
+        let built = |single: Option<GraphicsPipelineHandle>, double| {
+            single.map(|single| SidedPipelines { single, double })
+        };
+        let mesh_pipeline = built(mesh_single?, mesh_double?).unwrap_or_else(|| {
+            unreachable!("the colour pass's single-sided shape is always built")
+        });
+        let shadow_pipeline = built(shadow_single?, shadow_double?)
+            .unwrap_or_else(|| unreachable!("the depth pass's single-sided shape is always built"));
+        let depth_masked_pipeline = built(depth_masked_single?, depth_masked_double?);
+        let shadow_clear_pipeline = shadow_clear_pipeline?
+            .unwrap_or_else(|| unreachable!("the tile clear is always built"));
+        let rsm_pipeline = built(rsm_single?, rsm_double?);
+
+        Ok(MeshPipelines {
+            mesh_pipeline_layout,
+            mesh_pipeline,
+            shadow_pipeline,
+            depth_masked_pipeline,
+            shadow_clear_pipeline,
+            rsm_pipeline,
+        })
+    }
+
+    /// Creates the tonemap layout, pipeline and sampler.
+    pub(super) fn build_tonemap(
+        env: &BuildEnv<'_, '_, '_>,
+        rollback: &mut Rollback,
+        service: &mut dyn FnMut(),
+    ) -> Result<Tonemap, HalError> {
+        let device = env.device;
+        let target_format = env.target_format;
+
+        // --- the tonemap pass ---
+        let tonemap_entries = [
+            BindGroupLayoutEntry {
+                binding: 0,
+                visibility: ShaderStages::FRAGMENT,
+                kind: BindingKind::SampledImage {
+                    view_type: ImageViewType::D2,
+                    sample_type: SampleType::Float,
+                },
+                count: 1,
+                flags: BindingFlags::empty(),
+            },
+            BindGroupLayoutEntry {
+                binding: 1,
+                visibility: ShaderStages::FRAGMENT,
+                kind: BindingKind::Sampler { comparison: false },
+                count: 1,
+                flags: BindingFlags::empty(),
+            },
+            // The exposure — see [`set_exposure`](Self::set_exposure). A uniform
+            // buffer rather than a push constant, which is [`crate::ui_pass`]'s
+            // decision restated: WebGPU has no push constants at all, so a range
+            // here would split this pass into a tier A and a tier B form —
+            // two layouts, two buffers and, because one Slang entry point reads
+            // either a `[[vk::push_constant]]` block or a `[[vk::binding]]`ed
+            // one and never both, a second copy of `tonemap.slang`. Four bytes
+            // once a frame do not buy that.
+            //
+            // `FRAGMENT` alone, and the artifact agrees: `spirv/tonemap.spv`
+            // lists `%params` in the fragment `OpEntryPoint`'s interface and not
+            // in the vertex one, because the vertex stage generates three
+            // corners out of `SV_VertexID` and reads nothing.
+            BindGroupLayoutEntry {
+                binding: 2,
+                visibility: ShaderStages::FRAGMENT,
+                kind: BindingKind::UniformBuffer { dynamic: false },
+                count: 1,
+                flags: BindingFlags::empty(),
+            },
+            // The measured exposure — see [`crate::exposure`]. **Bound on every
+            // frame, whether or not anything measured**, because a binding that
+            // comes and goes is a second pipeline layout and a second group
+            // cache keyed on which one is live, to save four bytes. The block
+            // above carries the switch that decides whether the shader reads it.
+            BindGroupLayoutEntry {
+                binding: 3,
+                visibility: ShaderStages::FRAGMENT,
+                kind: BindingKind::StorageBuffer {
+                    // Written by `exposure.slang`'s reduce and read here —
+                    // `StructuredBuffer` in this shader, which is the truth
+                    // rather than a hint.
+                    read_only: true,
+                    dynamic: false,
+                    stride: size_of::<u32>() as u32,
+                },
+                count: 1,
+                flags: BindingFlags::empty(),
+            },
+        ];
+        let tonemap_desc = BindGroupLayoutDesc {
+            label: Some("tonemap scene"),
+            entries: &tonemap_entries,
+        };
+        check_portable_storage_buffers(Some("tonemap"), &[&tonemap_desc])?;
+        let tonemap_layout = device.create_bind_group_layout(&tonemap_desc)?;
+        rollback.bind_group_layouts.push(tonemap_layout);
+        let tonemap_set_layouts = [tonemap_layout];
+        let tonemap_pipeline_layout = device.create_pipeline_layout(&PipelineLayoutDesc {
+            label: Some("tonemap"),
+            bind_group_layouts: &tonemap_set_layouts,
+            push_constants: None,
+        })?;
+        rollback.pipeline_layouts.push(tonemap_pipeline_layout);
+        let tonemap_vertex = entry(&TONEMAP, Stage::Vertex)?;
+        let tonemap_fragment = entry(&TONEMAP, Stage::Fragment)?;
+        let tonemap_module = device.create_shader_module(&ShaderModuleDesc {
+            label: Some("tonemap.slang"),
+            spirv: TONEMAP.spirv(),
+            wgsl: TONEMAP.wgsl(),
+            msl: TONEMAP.msl(),
+            // A container per entry point, for the reason the mesh module below
+            // gives.
+            dxil: &TONEMAP.dxil_containers(),
+        })?;
+        let tonemap_targets = [ColorTargetState::opaque(target_format)];
+        let tonemap_pipeline = device.create_graphics_pipeline(&GraphicsPipelineDesc {
+            label: Some("tonemap"),
+            layout: tonemap_pipeline_layout,
+            vertex: ShaderEntry {
+                module: tonemap_module,
+                entry_point: tonemap_vertex,
+            },
+            fragment: Some(ShaderEntry {
+                module: tonemap_module,
+                entry_point: tonemap_fragment,
+            }),
+            // The full-screen triangle is deliberately oversized, so two of its
+            // vertices are outside the viewport and its winding is not worth
+            // reasoning about. `CullMode::None` is the honest setting.
+            primitive: PrimitiveState::default(),
+            depth_stencil: None,
+            multisample: MultisampleState::default(),
+            color_targets: &tonemap_targets,
+        });
+        device.destroy_shader_module(tonemap_module);
+        let tonemap_pipeline = tonemap_pipeline?;
+        rollback.pipelines.push(tonemap_pipeline);
+        service();
+
+        // Nearest, not linear: see `tonemap.slang` on why a 1:1 blit must not
+        // leave a golden image depending on two rasterisers agreeing about
+        // texel-centre arithmetic.
+        let sampler = device.create_sampler(&SamplerDesc {
+            label: Some("tonemap scene"),
+            mag_filter: FilterMode::Nearest,
+            min_filter: FilterMode::Nearest,
+            mip_filter: FilterMode::Nearest,
+            address_mode: [SamplerAddressMode::ClampToEdge; 3],
+            ..SamplerDesc::default()
+        })?;
+        rollback.samplers.push(sampler);
+
+        Ok(Tonemap {
+            layout: tonemap_layout,
+            pipeline_layout: tonemap_pipeline_layout,
+            pipeline: tonemap_pipeline,
+            sampler,
+        })
+    }
 }
 
 /// The shader modules a mesh pipeline is built from, with its entry points
@@ -957,4 +1307,22 @@ pub fn named_entry(
             shader.name()
         ))
     })
+}
+
+/// The mesh pass's pipeline layout and every pipeline it binds.
+pub(super) struct MeshPipelines {
+    pub(super) mesh_pipeline_layout: PipelineLayoutHandle,
+    pub(super) mesh_pipeline: SidedPipelines,
+    pub(super) shadow_pipeline: SidedPipelines,
+    pub(super) depth_masked_pipeline: Option<SidedPipelines>,
+    pub(super) shadow_clear_pipeline: GraphicsPipelineHandle,
+    pub(super) rsm_pipeline: Option<SidedPipelines>,
+}
+
+/// The tonemap pass's layout, pipeline and sampler.
+pub(super) struct Tonemap {
+    pub(super) layout: BindGroupLayoutHandle,
+    pub(super) pipeline_layout: PipelineLayoutHandle,
+    pub(super) pipeline: GraphicsPipelineHandle,
+    pub(super) sampler: SamplerHandle,
 }
