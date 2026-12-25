@@ -300,3 +300,15 @@ unsafe_op_in_unsafe_fn = "deny"
 
 [workspace.lints.clippy]
 all = { level = "warn", priority = -1 }
+
+# Line tables only in dev and in the test profile that inherits it: every test
+# binary links the workspace crates, and full DWARF debug info is most of its
+# size and link-time disk I/O. Backtraces still name files and lines; for
+# variables in a debugger, build once with `CARGO_PROFILE_DEV_DEBUG=full`.
+[profile.dev]
+debug = "line-tables-only"
+
+# Third-party dependencies do not need debug info in dev/test builds; dropping
+# it shrinks `.rlib`s and reduces linker disk I/O further.
+[profile.dev.package."*"]
+debug = false
