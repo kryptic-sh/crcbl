@@ -486,7 +486,6 @@ impl ForwardRenderer {
             )?),
         };
         rollback.probe_gather = probe_gather;
-        let probe_gather = rollback.probe_gather.take();
         service();
 
         // **Empty.** Every object in the scene arrives through
@@ -2403,7 +2402,7 @@ impl ForwardRenderer {
             depth_masked_pipeline,
             shadow_clear_pipeline,
             rsm_pipeline,
-            probe_gather,
+            probe_gather: rollback.probe_gather.take(),
             probe_update: scene.probes.update,
             // Overwritten by the first `begin_frame`, which is the only reader's
             // only source. Zero is the honest placeholder: no cascade has been

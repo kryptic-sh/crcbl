@@ -544,6 +544,84 @@ fn a_build_failing_in_its_pipeline_batch_leaks_nothing() {
     recorder.assert_valid();
 }
 
+/// **A renderer's probe gather stays in its rollback until the build is whole**,
+/// so a failure after it was built leaks nothing.
+///
+/// It used to be taken back out of the rollback on the line after it was placed
+/// there, so a failure from the instance pool onwards dropped the gather without
+/// destroying its layout, pipeline and buffers. The failure lands on the first
+/// instance-pool buffer, which the build creates after the gather is whole.
+#[test]
+fn a_build_failing_after_the_probe_gather_leaks_nothing() {
+    let (recorder, device, queue) = open();
+    let device = device.as_ref();
+    let mut scene = scene::demo();
+    scene.capacities.probes = 1;
+    scene.probes = scene::ProbeGrid {
+        volume: crcbl_shaders::probe::ProbeVolume {
+            origin: [0.0; 3],
+            inv_spacing: [1.0; 3],
+            counts: [1, 1, 1],
+            levels: 1,
+            steps: crcbl_shaders::probe::ProbeSteps::default(),
+        },
+        probes: vec![crcbl_shaders::probe::GpuProbe::ZERO],
+        update: ProbeUpdate::EveryFrame,
+    };
+    let before = recorder.total_live_objects();
+    recorder.clear();
+    let renderer = ForwardRenderer::with_scene(device, queue, Format::Rgba8UnormSrgb, &scene)
+        .expect("the null backend accepts every descriptor");
+    let created = creations(&recorder);
+    renderer.destroy(device);
+    assert_eq!(
+        recorder.total_live_objects(),
+        before,
+        "the renderer with a probe gather leaked on the success path"
+    );
+    let gather = created
+        .iter()
+        .rposition(|(_, label)| {
+            label
+                .as_deref()
+                .is_some_and(|label| label.starts_with("forward probes producers "))
+        })
+        .unwrap_or_else(|| panic!("the build created no probe gather: {created:?}"));
+    let instances = created
+        .iter()
+        .position(|created| {
+            *created
+                == (
+                    ObjectKind::Buffer,
+                    Some("forward instances instances 0".into()),
+                )
+        })
+        .unwrap_or_else(|| panic!("the build created no instance pool: {created:?}"));
+    assert!(
+        gather < instances,
+        "the failure does not land after the probe gather was built: {created:?}"
+    );
+    recorder.clear();
+    recorder.fail_create_after(u32::try_from(instances).expect("fits"));
+    let error = ForwardRenderer::with_scene(device, queue, Format::Rgba8UnormSrgb, &scene)
+        .expect_err("the build went on although the instance pool failed");
+    assert!(
+        !recorder.create_failure_pending(),
+        "the build failed before reaching creation {instances}: {error}"
+    );
+    assert!(
+        matches!(error, HalError::OutOfDeviceMemory),
+        "the build did not propagate the failure at creation {instances}: {error}"
+    );
+    assert_eq!(
+        recorder.total_live_objects(),
+        before,
+        "the build leaked the probe gather when creation {instances}, {:?}, failed",
+        created[instances]
+    );
+    recorder.assert_valid();
+}
+
 /// **A view made after the renderer builds both its pipeline sets or neither**:
 /// `ViewPipelines::new` failed at each creation leaves nothing alive — and in
 /// particular where a member fails after its batch has made others, which it
