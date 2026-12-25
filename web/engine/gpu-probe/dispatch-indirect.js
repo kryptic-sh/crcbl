@@ -5,7 +5,7 @@ import { readUtf8 } from '../wasm.js';
 /**
  * The `DISPATCH_INDIRECT_*` codes
  * `__crcbl_web_gpu_probe_dispatch_indirect_state` answers, from
- * `crates/crcbl-webgpu/src/probe.rs`.
+ * `crates/crcbl-webgpu/src/probe/dispatch_indirect.rs`.
  *
  * The indirect-dispatch probe is a readback at heart — its setup frame ends in
  * the same `request_readback` — so its codes mirror {@link READBACK} exactly.
