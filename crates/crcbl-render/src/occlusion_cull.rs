@@ -283,93 +283,14 @@ impl OcclusionPyramid {
         if count == 0 {
             return Ok(());
         }
-        let mut levels: Vec<Level> = Vec::with_capacity(count as usize);
-        let built = (|| -> Result<Chain, HalError> {
-            for level in 1..=count {
-                let (width, height) = level_extent(extent, level);
-                let image = device.create_image(&ImageDesc {
-                    label: Some(&format!("occlusion pyramid {level}")),
-                    image_type: ImageType::D2,
-                    format: Format::D32Float,
-                    extent: crcbl_hal::Extent3d::d2(width, height),
-                    mip_levels: 1,
-                    samples: 1,
-                    // `TRANSFER_SRC` so a test can read a level back and hold it
-                    // against the CPU reduction.
-                    usage: ImageUsage::DEPTH_STENCIL_ATTACHMENT
-                        .union(ImageUsage::SAMPLED)
-                        .union(ImageUsage::TRANSFER_SRC),
-                })?;
-                let view = match device.create_image_view(&ImageViewDesc {
-                    label: Some(&format!("occlusion pyramid {level}")),
-                    image,
-                    view_type: ImageViewType::D2,
-                    format: Format::D32Float,
-                    range: ImageSubresourceRange::all(Format::D32Float),
-                }) {
-                    Ok(view) => view,
-                    Err(error) => {
-                        device.destroy_image(image);
-                        return Err(error);
-                    }
-                };
-                levels.push(Level { image, view });
-            }
-            let deepest = levels[levels.len() - 1];
-            let cull_entries: Vec<BindGroupEntry> = (0..OCCLUSION_MAX_LEVELS)
-                .map(|binding| BindGroupEntry {
-                    binding,
-                    array_index: 0,
-                    resource: BindingResource::ImageView(
-                        levels.get(binding as usize).unwrap_or(&deepest).view,
-                    ),
-                })
-                .collect();
-            let cull_group = device.create_bind_group(&BindGroupDesc {
-                label: Some("occlusion pyramid"),
-                layout: cull_layout,
-                entries: &cull_entries,
-                variable_count: None,
-            })?;
-            let mut reduce_groups = Vec::with_capacity(levels.len().saturating_sub(1));
-            for source in &levels[..levels.len() - 1] {
-                match device.create_bind_group(&BindGroupDesc {
-                    label: Some("occlusion hiz"),
-                    layout: self.layout,
-                    entries: &[BindGroupEntry {
-                        binding: 0,
-                        array_index: 0,
-                        resource: BindingResource::ImageView(source.view),
-                    }],
-                    variable_count: None,
-                }) {
-                    Ok(group) => reduce_groups.push(group),
-                    Err(error) => {
-                        for group in reduce_groups {
-                            device.destroy_bind_group(group);
-                        }
-                        device.destroy_bind_group(cull_group);
-                        return Err(error);
-                    }
-                }
-            }
-            Ok(Chain {
-                extent,
-                levels: levels.clone(),
-                cull_group,
-                reduce_groups,
-            })
-        })();
-        match built {
+        let levels = create_levels(device, extent, count)?;
+        match create_chain(device, self.layout, extent, cull_layout, &levels) {
             Ok(chain) => {
                 self.chain = Some(chain);
                 Ok(())
             }
             Err(error) => {
-                for level in levels {
-                    device.destroy_image_view(level.view);
-                    device.destroy_image(level.image);
-                }
+                destroy_levels(device, levels);
                 Err(error)
             }
         }
@@ -544,16 +465,123 @@ impl OcclusionPyramid {
     }
 }
 
+/// Creates the chain's level images and views, level 1 first; on failure it
+/// destroys the ones it already created before returning the error.
+fn create_levels(
+    device: &dyn Device,
+    extent: (u32, u32),
+    count: u32,
+) -> Result<Vec<Level>, HalError> {
+    let mut levels: Vec<Level> = Vec::with_capacity(count as usize);
+    for level in 1..=count {
+        let (width, height) = level_extent(extent, level);
+        let image = match device.create_image(&ImageDesc {
+            label: Some(&format!("occlusion pyramid {level}")),
+            image_type: ImageType::D2,
+            format: Format::D32Float,
+            extent: crcbl_hal::Extent3d::d2(width, height),
+            mip_levels: 1,
+            samples: 1,
+            // `TRANSFER_SRC` so a test can read a level back and hold it
+            // against the CPU reduction.
+            usage: ImageUsage::DEPTH_STENCIL_ATTACHMENT
+                .union(ImageUsage::SAMPLED)
+                .union(ImageUsage::TRANSFER_SRC),
+        }) {
+            Ok(image) => image,
+            Err(error) => {
+                destroy_levels(device, levels);
+                return Err(error);
+            }
+        };
+        let view = match device.create_image_view(&ImageViewDesc {
+            label: Some(&format!("occlusion pyramid {level}")),
+            image,
+            view_type: ImageViewType::D2,
+            format: Format::D32Float,
+            range: ImageSubresourceRange::all(Format::D32Float),
+        }) {
+            Ok(view) => view,
+            Err(error) => {
+                device.destroy_image(image);
+                destroy_levels(device, levels);
+                return Err(error);
+            }
+        };
+        levels.push(Level { image, view });
+    }
+    Ok(levels)
+}
+
+/// Creates the cull group and the reduction groups over `levels`.
+fn create_chain(
+    device: &dyn Device,
+    layout: BindGroupLayoutHandle,
+    extent: (u32, u32),
+    cull_layout: BindGroupLayoutHandle,
+    levels: &[Level],
+) -> Result<Chain, HalError> {
+    let deepest = levels[levels.len() - 1];
+    let cull_entries: Vec<BindGroupEntry> = (0..OCCLUSION_MAX_LEVELS)
+        .map(|binding| BindGroupEntry {
+            binding,
+            array_index: 0,
+            resource: BindingResource::ImageView(
+                levels.get(binding as usize).unwrap_or(&deepest).view,
+            ),
+        })
+        .collect();
+    let cull_group = device.create_bind_group(&BindGroupDesc {
+        label: Some("occlusion pyramid"),
+        layout: cull_layout,
+        entries: &cull_entries,
+        variable_count: None,
+    })?;
+    let mut reduce_groups = Vec::with_capacity(levels.len().saturating_sub(1));
+    for source in &levels[..levels.len() - 1] {
+        match device.create_bind_group(&BindGroupDesc {
+            label: Some("occlusion hiz"),
+            layout,
+            entries: &[BindGroupEntry {
+                binding: 0,
+                array_index: 0,
+                resource: BindingResource::ImageView(source.view),
+            }],
+            variable_count: None,
+        }) {
+            Ok(group) => reduce_groups.push(group),
+            Err(error) => {
+                for group in reduce_groups {
+                    device.destroy_bind_group(group);
+                }
+                device.destroy_bind_group(cull_group);
+                return Err(error);
+            }
+        }
+    }
+    Ok(Chain {
+        extent,
+        levels: levels.to_vec(),
+        cull_group,
+        reduce_groups,
+    })
+}
+
+/// Releases every level's image view and image, in creation order.
+fn destroy_levels(device: &dyn Device, levels: Vec<Level>) {
+    for level in levels {
+        device.destroy_image_view(level.view);
+        device.destroy_image(level.image);
+    }
+}
+
 /// Releases one chain's groups, views and images.
 fn destroy_chain(device: &dyn Device, chain: Chain) {
     device.destroy_bind_group(chain.cull_group);
     for group in chain.reduce_groups {
         device.destroy_bind_group(group);
     }
-    for level in chain.levels {
-        device.destroy_image_view(level.view);
-        device.destroy_image(level.image);
-    }
+    destroy_levels(device, chain.levels);
 }
 
 #[cfg(test)]

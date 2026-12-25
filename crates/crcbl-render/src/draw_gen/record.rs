@@ -6,7 +6,7 @@ use crcbl_hal::{ComputePipelineHandle, PipelineLayoutHandle, ResourceState};
 use crcbl_shaders::draw_gen::DrawMode;
 use crcbl_shaders::{clear_counters, cull as cull_shader, draw_gen};
 
-use crate::graph::{ImportedBuffer, RenderGraph};
+use crate::graph::{BufferId, ImportedBuffer, RenderGraph};
 
 use super::{DrawGen, GeneratedDraws, PyramidInputs, SMALL_FEATURE_ONLY};
 
@@ -93,7 +93,11 @@ impl DrawGen {
             graph,
             frame,
             instance_count,
-            Some((occlusion.early, occlusion.cull_pipeline_layout, pyramid)),
+            Some(CullPhase {
+                early: occlusion.early,
+                layout: occlusion.cull_pipeline_layout,
+                pyramid,
+            }),
         )
     }
 
@@ -186,12 +190,28 @@ impl DrawGen {
         graph: &mut RenderGraph<'_>,
         frame: usize,
         instance_count: u32,
-        occlusion: Option<(
-            ComputePipelineHandle,
-            PipelineLayoutHandle,
-            &PyramidInputs<'_>,
-        )>,
+        occlusion: Option<CullPhase<'_>>,
     ) -> GeneratedDraws {
+        let buffers = self.import_buffers(graph, frame);
+        self.add_clear_pass(graph, frame, &buffers);
+        self.add_cull_pass(graph, frame, instance_count, occlusion, &buffers);
+        self.add_draw_args_passes(graph, frame, instance_count, &buffers);
+
+        GeneratedDraws {
+            args: self.args[frame],
+            args_id: buffers.args,
+            counts: self.counts[frame],
+            counts_id: buffers.counts,
+            flat_args_offset: self.flat_args_offset(0, 0),
+            runs_id: buffers.runs,
+            group_state_id: buffers.group_state,
+            visible_count_id: buffers.visible_count,
+        }
+    }
+
+    /// Imports this frame's buffers, each in the state the previous frame that
+    /// used the slot left it in.
+    fn import_buffers(&self, graph: &mut RenderGraph<'_>, frame: usize) -> FrameBuffers {
         // Each buffer arrives in the state the *previous* frame that used this
         // slot left it in, which is the state declared as final below. Vacuous
         // on the first frame, when nothing has been written and there is nothing
@@ -250,7 +270,17 @@ impl DrawGen {
             self.group_state,
             ResourceState::ShaderReadWrite,
         );
+        FrameBuffers {
+            visible_count,
+            runs,
+            args,
+            counts,
+            group_state,
+        }
+    }
 
+    /// Records the frame's `clear-counters` pass.
+    fn add_clear_pass(&self, graph: &mut RenderGraph<'_>, frame: usize, buffers: &FrameBuffers) {
         // The zero every atomic below counts up from, and the first thing in the
         // frame that touches any of the three. Its barrier into the cull pass is
         // the graph's, out of the `ShaderReadWrite` declared on both sides.
@@ -273,20 +303,34 @@ impl DrawGen {
             .div_ceil(clear_counters::WORKGROUP_SIZE);
         graph
             .add_compute_pass("clear-counters")
-            .use_buffer(visible_count, ResourceState::ShaderReadWrite)
-            .use_buffer(args, ResourceState::ShaderReadWrite)
+            .use_buffer(buffers.visible_count, ResourceState::ShaderReadWrite)
+            .use_buffer(buffers.args, ResourceState::ShaderReadWrite)
             // Both regions of it: the counts and the mesh-dispatch extents are
             // one buffer and therefore one declaration.
-            .use_buffer(counts, ResourceState::ShaderReadWrite)
+            .use_buffer(buffers.counts, ResourceState::ShaderReadWrite)
             .execute(move |ctx| {
                 let encoder = ctx.encoder();
                 encoder.bind_compute_pipeline(clear_pipeline);
                 encoder.bind_group(0, clear_group, &[], clear_layout);
                 encoder.dispatch(clear_groups, 1, 1);
             });
+    }
 
+    /// Records the frame's `cull` pass.
+    fn add_cull_pass(
+        &self,
+        graph: &mut RenderGraph<'_>,
+        frame: usize,
+        instance_count: u32,
+        occlusion: Option<CullPhase<'_>>,
+        buffers: &FrameBuffers,
+    ) {
         let (cull_pipeline, cull_layout, pyramid_group) = match occlusion {
-            Some((pipeline, layout, pyramid)) => (pipeline, layout, Some(pyramid.group)),
+            Some(occlusion) => (
+                occlusion.early,
+                occlusion.layout,
+                Some(occlusion.pyramid.group),
+            ),
             None => (
                 self.pipelines.cull_pipeline,
                 self.pipelines.cull_pipeline_layout,
@@ -305,11 +349,11 @@ impl DrawGen {
                 // `ShaderReadWrite` rather than a write-only state for both: a
                 // storage-buffer descriptor permits reads whatever the shader does
                 // with it, and the counter is genuinely read-modify-written.
-                .use_buffer(runs, ResourceState::ShaderReadWrite)
-                .use_buffer(visible_count, ResourceState::ShaderReadWrite);
+                .use_buffer(buffers.runs, ResourceState::ShaderReadWrite)
+                .use_buffer(buffers.visible_count, ResourceState::ShaderReadWrite);
             // The previous frame's pyramid, read before this frame's reduction
             // writes over it: the declaration is what orders the two.
-            for &level in occlusion.map_or(&[][..], |(_, _, pyramid)| pyramid.levels) {
+            for &level in occlusion.map_or(&[][..], |occlusion| occlusion.pyramid.levels) {
                 pass = pass.read_image(level);
             }
             pass.execute(move |ctx| {
@@ -322,7 +366,16 @@ impl DrawGen {
                 encoder.dispatch(cull_groups, 1, 1);
             });
         }
+    }
 
+    /// Records the three draw-argument passes: route, prefix sum and scatter.
+    fn add_draw_args_passes(
+        &self,
+        graph: &mut RenderGraph<'_>,
+        frame: usize,
+        instance_count: u32,
+        buffers: &FrameBuffers,
+    ) {
         let gen_layout = self.pipelines.gen_pipeline_layout;
         let gen_group = self.gen_groups[frame];
         // One `binMain` invocation owns bucket `i` *and* routes visible instance
@@ -368,14 +421,14 @@ impl DrawGen {
             }
             graph
                 .add_compute_pass(label)
-                .read_buffer(visible_count)
+                .read_buffer(buffers.visible_count)
                 // Read for the survivor list and written for the routes, the runs
                 // and their starts, which share it — one declaration, and
                 // `ShaderReadWrite` is what it really is.
-                .use_buffer(runs, ResourceState::ShaderReadWrite)
-                .use_buffer(args, ResourceState::ShaderReadWrite)
-                .use_buffer(counts, ResourceState::ShaderReadWrite)
-                .use_buffer(group_state, ResourceState::ShaderReadWrite)
+                .use_buffer(buffers.runs, ResourceState::ShaderReadWrite)
+                .use_buffer(buffers.args, ResourceState::ShaderReadWrite)
+                .use_buffer(buffers.counts, ResourceState::ShaderReadWrite)
+                .use_buffer(buffers.group_state, ResourceState::ShaderReadWrite)
                 .execute(move |ctx| {
                     let encoder = ctx.encoder();
                     encoder.bind_compute_pipeline(pipeline);
@@ -383,16 +436,23 @@ impl DrawGen {
                     encoder.dispatch(groups, 1, 1);
                 });
         }
-
-        GeneratedDraws {
-            args: self.args[frame],
-            args_id: args,
-            counts: self.counts[frame],
-            counts_id: counts,
-            flat_args_offset: self.flat_args_offset(0, 0),
-            runs_id: runs,
-            group_state_id: group_state,
-            visible_count_id: visible_count,
-        }
     }
+}
+
+/// The frame's imported buffers, in the state the previous frame left them.
+struct FrameBuffers {
+    visible_count: BufferId,
+    runs: BufferId,
+    args: BufferId,
+    counts: BufferId,
+    group_state: BufferId,
+}
+
+/// The occlusion cull a frame records in place of the frustum one: the early
+/// occlusion pipeline, its layout, and the pyramid it reads.
+#[derive(Clone, Copy)]
+struct CullPhase<'a> {
+    early: ComputePipelineHandle,
+    layout: PipelineLayoutHandle,
+    pyramid: &'a PyramidInputs<'a>,
 }

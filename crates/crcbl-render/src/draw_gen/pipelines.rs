@@ -30,6 +30,16 @@ pub(super) struct OcclusionPipelines {
     pub(super) late_finish: ComputePipelineHandle,
 }
 
+/// The clearing, cull and draw-argument pipelines, before the occlusion
+/// phases' are added beside them.
+struct PassPipelines {
+    clear_pipeline: ComputePipelineHandle,
+    cull_pipeline: ComputePipelineHandle,
+    bin_pipeline: ComputePipelineHandle,
+    starts_pipeline: ComputePipelineHandle,
+    scatter_pipeline: ComputePipelineHandle,
+}
+
 /// The layouts and compute pipelines a [`DrawGen`](super::DrawGen) dispatches, built once and
 /// shared by every generator a renderer makes.
 ///
@@ -131,6 +141,58 @@ impl DrawGenPipelines {
         service: &mut dyn FnMut(),
         rollback: &mut Rollback,
     ) -> Result<Self, HalError> {
+        let (clear_layout, clear_pipeline_layout) = Self::build_clear_layouts(device, rollback)?;
+        let (cull_layout, cull_pipeline_layout) = Self::build_cull_layouts(device, rollback)?;
+        let (gen_layout, gen_pipeline_layout) = Self::build_gen_layouts(device, rollback)?;
+        let PassPipelines {
+            clear_pipeline,
+            cull_pipeline,
+            bin_pipeline,
+            starts_pipeline,
+            scatter_pipeline,
+        } = Self::build_pipelines(
+            device,
+            service,
+            rollback,
+            clear_pipeline_layout,
+            cull_pipeline_layout,
+            gen_pipeline_layout,
+        )?;
+
+        // --- the occlusion phases, where they were asked for ---
+        let occlusion = if occlusion {
+            Some(Self::build_occlusion(
+                device,
+                rollback,
+                cull_layout,
+                gen_pipeline_layout,
+                service,
+            )?)
+        } else {
+            None
+        };
+
+        Ok(Self {
+            clear_layout,
+            clear_pipeline_layout,
+            clear_pipeline,
+            cull_layout,
+            cull_pipeline_layout,
+            cull_pipeline,
+            gen_layout,
+            gen_pipeline_layout,
+            bin_pipeline,
+            starts_pipeline,
+            scatter_pipeline,
+            occlusion,
+        })
+    }
+
+    /// Builds the clearing pass's bind-group layout and its pipeline layout.
+    fn build_clear_layouts(
+        device: &dyn Device,
+        rollback: &mut Rollback,
+    ) -> Result<(BindGroupLayoutHandle, PipelineLayoutHandle), HalError> {
         // --- the clearing pass ---
         let clear_entries = [
             uniform(0),
@@ -152,7 +214,14 @@ impl DrawGenPipelines {
             push_constants: None,
         })?;
         rollback.pipeline_layouts.push(clear_pipeline_layout);
+        Ok((clear_layout, clear_pipeline_layout))
+    }
 
+    /// Builds the cull pass's bind-group layout and its pipeline layout.
+    fn build_cull_layouts(
+        device: &dyn Device,
+        rollback: &mut Rollback,
+    ) -> Result<(BindGroupLayoutHandle, PipelineLayoutHandle), HalError> {
         // --- the cull pass ---
         //
         // Binding order is `cull.slang`'s declaration order, which is a rule
@@ -183,7 +252,15 @@ impl DrawGenPipelines {
             push_constants: None,
         })?;
         rollback.pipeline_layouts.push(cull_pipeline_layout);
+        Ok((cull_layout, cull_pipeline_layout))
+    }
 
+    /// Builds the draw-argument pass's bind-group layout and its pipeline
+    /// layout.
+    fn build_gen_layouts(
+        device: &dyn Device,
+        rollback: &mut Rollback,
+    ) -> Result<(BindGroupLayoutHandle, PipelineLayoutHandle), HalError> {
         // --- the draw-argument pass ---
         //
         // **Eight storage bindings, which is every one a WebGPU device
@@ -232,7 +309,18 @@ impl DrawGenPipelines {
             push_constants: None,
         })?;
         rollback.pipeline_layouts.push(gen_pipeline_layout);
+        Ok((gen_layout, gen_pipeline_layout))
+    }
 
+    /// Compiles the clearing, cull and draw-argument pipelines as one batch.
+    fn build_pipelines(
+        device: &dyn Device,
+        service: &mut dyn FnMut(),
+        rollback: &mut Rollback,
+        clear_pipeline_layout: PipelineLayoutHandle,
+        cull_pipeline_layout: PipelineLayoutHandle,
+        gen_pipeline_layout: PipelineLayoutHandle,
+    ) -> Result<PassPipelines, HalError> {
         // --- the passes' pipelines, as one batch ---
         //
         // Every layout they need exists by now, so they compile side by side
@@ -307,32 +395,12 @@ impl DrawGenPipelines {
         let starts_pipeline = starts_pipeline?;
         let scatter_pipeline = scatter_pipeline?;
 
-        // --- the occlusion phases, where they were asked for ---
-        let occlusion = if occlusion {
-            Some(Self::build_occlusion(
-                device,
-                rollback,
-                cull_layout,
-                gen_pipeline_layout,
-                service,
-            )?)
-        } else {
-            None
-        };
-
-        Ok(Self {
-            clear_layout,
-            clear_pipeline_layout,
+        Ok(PassPipelines {
             clear_pipeline,
-            cull_layout,
-            cull_pipeline_layout,
             cull_pipeline,
-            gen_layout,
-            gen_pipeline_layout,
             bin_pipeline,
             starts_pipeline,
             scatter_pipeline,
-            occlusion,
         })
     }
 

@@ -663,6 +663,30 @@ fn upload_inputs(
     triangles: &[[[f32; 3]; 3]],
     far: f32,
 ) -> Result<Inputs, HalError> {
+    let (geometry, vertices) = upload_geometry(device, transients, triangles)?;
+    let directions = upload_directions(device, transients)?;
+    let (face_stride, params_stride) = dynamic_strides(device)?;
+    let (matrices, blocks) = upload_face_blocks(device, transients, positions, far, face_stride)?;
+    let params = upload_params(device, transients, layout, params_stride)?;
+    Ok(Inputs {
+        geometry,
+        vertices,
+        directions,
+        matrices,
+        blocks,
+        face_stride,
+        params,
+        params_stride,
+    })
+}
+
+/// Writes the world-space triangle soup the cube pass pulls its vertices from,
+/// returning the buffer and the vertex count.
+fn upload_geometry(
+    device: &dyn Device,
+    transients: &mut Transients,
+    triangles: &[[[f32; 3]; 3]],
+) -> Result<(BufferHandle, u32), HalError> {
     let vertices = u32::try_from(triangles.len() * 3).map_err(|_| {
         HalError::InvalidDescriptor(format!(
             "a probe visibility capture of {} triangles is past what one draw can name",
@@ -686,7 +710,15 @@ fn upload_inputs(
         MemoryLocation::HostUpload,
     )?;
     device.write_buffer(geometry, 0, &soup)?;
+    Ok((geometry, vertices))
+}
 
+/// Writes the direction table the resolve pass reads: one texel direction and
+/// its cube face per texel, the same for every probe.
+fn upload_directions(
+    device: &dyn Device,
+    transients: &mut Transients,
+) -> Result<BufferHandle, HalError> {
     // `texel_direction` for every texel of a layer, once, with the cube face it
     // falls in beside it: the table is the same for every probe because the
     // layout is, and evaluating it on the host is what keeps
@@ -712,7 +744,11 @@ fn upload_inputs(
         MemoryLocation::HostUpload,
     )?;
     device.write_buffer(directions, 0, &table)?;
+    Ok(directions)
+}
 
+/// The dynamic-offset strides of the face-block and parameter buffers.
+fn dynamic_strides(device: &dyn Device) -> Result<(u32, u32), HalError> {
     let alignment = device
         .caps()
         .limits
@@ -722,7 +758,18 @@ fn upload_inputs(
         .map_err(|_| dynamic_offset_refusal(alignment))?;
     let params_stride = u32::try_from(PARAMS_BYTES.next_multiple_of(alignment))
         .map_err(|_| dynamic_offset_refusal(alignment))?;
+    Ok((face_stride, params_stride))
+}
 
+/// Writes every probe's six world → face-clip matrices and the `CaptureFace`
+/// block per tile.
+fn upload_face_blocks(
+    device: &dyn Device,
+    transients: &mut Transients,
+    positions: &[Vec3],
+    far: f32,
+    face_stride: u32,
+) -> Result<(BufferHandle, BufferHandle), HalError> {
     let tiles = positions.len() * FACES as usize;
     let mut matrix_bytes = Vec::with_capacity(tiles * MATRIX_BYTES as usize);
     let mut block_bytes = vec![0u8; tiles * face_stride as usize];
@@ -759,7 +806,16 @@ fn upload_inputs(
         MemoryLocation::HostUpload,
     )?;
     device.write_buffer(blocks, 0, &block_bytes)?;
+    Ok((matrices, blocks))
+}
 
+/// Writes the `OctahedralParams` block of every chunk.
+fn upload_params(
+    device: &dyn Device,
+    transients: &mut Transients,
+    layout: &Layout,
+    params_stride: u32,
+) -> Result<BufferHandle, HalError> {
     let mut param_bytes = vec![0u8; layout.chunks as usize * params_stride as usize];
     for chunk in 0..layout.chunks {
         let (base, count) = layout.chunk(chunk);
@@ -789,17 +845,7 @@ fn upload_inputs(
         MemoryLocation::HostUpload,
     )?;
     device.write_buffer(params, 0, &param_bytes)?;
-
-    Ok(Inputs {
-        geometry,
-        vertices,
-        directions,
-        matrices,
-        blocks,
-        face_stride,
-        params,
-        params_stride,
-    })
+    Ok(params)
 }
 
 /// The `R32Float` distance atlas one chunk's tiles are drawn into, and the
