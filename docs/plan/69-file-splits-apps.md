@@ -507,9 +507,9 @@ The frame's checks. In this area as well:
   `MAX_TICK_RATE`, which `sandbox`'s `args.rs` uses: both go first.
 - The shared-copy slices edit other areas' crates: A35 `crcbl-greybox` and A37's
   `PhysicsSystem` ([plan 68](68-file-splits-libraries.md)), A37's
-  `EffectRequest` ([plan 64](64-file-splits-render.md)), and A36's `session.rs`
-  and A37's `lan/lobby.rs` in `crcbl` ([plan 65](65-file-splits-engine.md)).
-  Each goes after that area's move of the file it edits.
+  `EffectRequest` (Plan 64), and A36's `session.rs` and A37's `lan/lobby.rs` in
+  `crcbl` ([plan 65](65-file-splits-engine.md)). Each goes after that area's
+  move of the file it edits.
 - [Plan 68](68-file-splits-libraries.md)'s L43 and L44 edit app callers, so they
   wait for this plan's moves. L44's `UiState::interact` has no direct caller in
   an app, but `shard`'s panel reaches it through the drag grid: L44 goes after

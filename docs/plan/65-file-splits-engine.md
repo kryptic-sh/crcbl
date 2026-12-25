@@ -345,8 +345,8 @@ silently").
   destroyed in one pump, and focus loss with several contacts held, one of them
   on a menu (the test there is holds one).
 - **E14:** `SceneState::open`, and `begin_readback`, which records every
-  offscreen golden. Either can change a pixel: add the GPU byte proof of
-  [plan 64](64-file-splits-render.md), "Pixels and hashes".
+  offscreen golden. Either can change a pixel: add the GPU byte proof of Plan
+  64, "Pixels and hashes".
 - **E15:** `start_device`. Keep both behaviours: a refusal destroys the surface
   before it builds its text, and a failure of `swapchain_config` or
   `request_device` does not.

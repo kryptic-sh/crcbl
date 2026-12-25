@@ -102,8 +102,7 @@ build order: 53 comes before ray tracing, and 62 orders the splits. Samples have
 - [62 Files into modules: frame](62-file-splits.md): not started; waits for the
   owner
 - 63 Splits: WebGPU: done
-- [64 Splits: render](64-file-splits-render.md): not started; waits for the
-  owner
+- 64 Splits: render: done
 - [65 Splits: engine](65-file-splits-engine.md): not started; waits for the
   owner
 - [66 Splits: native GPU](66-file-splits-native-gpu.md): not started; waits for

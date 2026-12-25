@@ -5336,3 +5336,13 @@ closed-form eigen-solve came within `2.7e-3` on κ, and a κ under the true one
 drops geometry that faces the camera, so it has to be inflated by a stated
 margin. The solve is per instance, so it belongs in `draw_gen` rather than once
 per cluster.
+
+## What the deleted 64-file-splits-render plan left behind (2026-12-26)
+
+`mesh.slang` stays whole: each build follows its four non-nested `#if` blocks,
+there is no `__target_switch`, and none wraps an entry point or changes shading
+by target. Ask again if a condition nests, wraps a whole stage or changes
+shading by target. `FRAME_UNIFORMS_SIZE` keeps its name until the next change
+that edits both `mesh.slang` and `grass.slang`; the rename and the shader
+comment fixes wait in
+[the stale comments item](backlog/stale-source-comments.md).

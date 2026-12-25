@@ -11,7 +11,7 @@ all of them. Each area has its own file.
 | Area       | Holds                                                           | Plan                                                         |
 | ---------- | --------------------------------------------------------------- | ------------------------------------------------------------ |
 | WebGPU     | `crcbl-webgpu`, its JavaScript half and that half's Node checks | 63 (done)                                                    |
-| Render     | `crcbl-render`, `-frame`, `-shaders`, the render test suites    | [64-file-splits-render.md](64-file-splits-render.md)         |
+| Render     | `crcbl-render`, `-frame`, `-shaders`, the render test suites    | 64 (done)                                                    |
 | Engine     | `crcbl`, `crcbl-app`, `-cli`, `-server`, `-client`              | [65-file-splits-engine.md](65-file-splits-engine.md)         |
 | Native GPU | `crcbl-hal`, `-vk`, `-mtl`, `-dx12`, `-dcomp`, the seam suite   | [66-file-splits-native-gpu.md](66-file-splits-native-gpu.md) |
 | Shell      | `crcbl-shell`, `-x11`, `-wayland` and their probes and scanner  | [67-file-splits-shell.md](67-file-splits-shell.md)           |
@@ -272,9 +272,9 @@ Backlog notes each writer folds in: Native GPU's notes are in plan 66, and the
 DX3 one is deleted from the backlog; Shell's `ffi.rs` note is folded into plan
 67 and deleted from the backlog; Engine's note is folded into plan 65; Web and
 CI's note that `browser-e2e.mjs` had outgrown one file is folded into plan 70
-and deleted from the backlog; Render has `mesh.slang`: can each build of it
-still be followed through its conditionals, and if not, what split works without
-`#include`?
+and deleted from the backlog; Render's `mesh.slang` note is answered in
+[the rendering record](../rendering.md): each build follows its conditionals, so
+the shader stays whole.
 
 ## Names across the repository
 
