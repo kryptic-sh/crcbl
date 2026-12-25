@@ -91,6 +91,7 @@ use glam::Mat4;
 
 use crate::counters::FrameCounters;
 use crate::graph::{ImageId, RenderGraph};
+use crate::partial::Partial;
 use crate::texture::{UploadedTexture, upload_texture};
 
 pub mod atlas;
@@ -564,33 +565,33 @@ impl SpriteRenderer {
         queue: QueueHandle,
         target_format: Format,
     ) -> Result<Self, HalError> {
-        let mut rollback = Rollback::default();
-        match Self::build(device, queue, target_format, &mut rollback) {
-            Ok(renderer) => Ok(renderer),
-            Err(error) => {
-                rollback.run(device);
-                Err(error)
+        let mut made = Partial::new(device);
+        let built = Self::build(device, queue, target_format, &mut made);
+        match built {
+            Ok(renderer) => {
+                made.keep();
+                Ok(renderer)
             }
+            Err(error) => Err(error),
         }
     }
 
     /// The body of [`SpriteRenderer::new`], recording what it has created into
-    /// `rollback` as it goes.
+    /// `made` as it goes.
     fn build(
         device: &dyn Device,
         queue: QueueHandle,
         target_format: Format,
-        rollback: &mut Rollback,
+        made: &mut Partial<'_>,
     ) -> Result<Self, HalError> {
-        let sampler = device.create_sampler(&SamplerDesc {
+        let sampler = made.add(device.create_sampler(&SamplerDesc {
             label: Some("sprite linear"),
             mag_filter: FilterMode::Linear,
             min_filter: FilterMode::Linear,
             mip_filter: FilterMode::Nearest,
             address_mode: [SamplerAddressMode::ClampToEdge; 3],
             ..SamplerDesc::default()
-        })?;
-        rollback.samplers.push(sampler);
+        })?);
 
         let frame_layout_entries = [
             BindGroupLayoutEntry {
@@ -653,10 +654,8 @@ impl SpriteRenderer {
         // rather than a per-set budget, so checking either set on its own would
         // under-count — see [`crcbl_hal::check_portable_storage_buffers`].
         check_portable_storage_buffers(Some("sprite"), &[&frame_desc, &sheet_desc])?;
-        let frame_layout = device.create_bind_group_layout(&frame_desc)?;
-        rollback.bind_group_layouts.push(frame_layout);
-        let sheet_layout = device.create_bind_group_layout(&sheet_desc)?;
-        rollback.bind_group_layouts.push(sheet_layout);
+        let frame_layout = made.add(device.create_bind_group_layout(&frame_desc)?);
+        let sheet_layout = made.add(device.create_bind_group_layout(&sheet_desc)?);
 
         // A dynamic offset must be a multiple of the device's alignment, and the
         // block has to fit inside one stride. `u32` because that is what a
@@ -679,27 +678,24 @@ impl SpriteRenderer {
         let mut constant_capacity = Vec::with_capacity(FRAMES_IN_FLIGHT);
         let mut batches = Vec::with_capacity(FRAMES_IN_FLIGHT);
         for _ in 0..FRAMES_IN_FLIGHT {
-            let instances = device.create_buffer(&BufferDesc {
+            let instances = made.add(device.create_buffer(&BufferDesc {
                 label: Some("sprite instances"),
                 size: INITIAL_RING_BYTES,
                 usage: BufferUsage::STORAGE,
                 memory: MemoryLocation::HostUpload,
-            })?;
-            rollback.buffers.push(instances);
-            let constants = device.create_buffer(&BufferDesc {
+            })?);
+            let constants = made.add(device.create_buffer(&BufferDesc {
                 label: Some("sprite constants"),
                 size: initial_constant_bytes,
                 usage: BufferUsage::UNIFORM,
                 memory: MemoryLocation::HostUpload,
-            })?;
-            rollback.buffers.push(constants);
-            let group = device.create_bind_group(&BindGroupDesc {
+            })?);
+            let group = made.add(device.create_bind_group(&BindGroupDesc {
                 label: Some("sprite frame"),
                 layout: frame_layout,
                 entries: &frame_entries(constants, instances),
                 variable_count: None,
-            })?;
-            rollback.bind_groups.push(group);
+            })?);
 
             instance_buffers.push(instances);
             constant_buffers.push(constants);
@@ -710,14 +706,13 @@ impl SpriteRenderer {
         }
 
         let set_layouts = [frame_layout, sheet_layout];
-        let pipeline_layout = device.create_pipeline_layout(&PipelineLayoutDesc {
+        let pipeline_layout = made.add(device.create_pipeline_layout(&PipelineLayoutDesc {
             label: Some("sprite"),
             bind_group_layouts: &set_layouts,
             // None on every tier. That is the whole of "one shader, no tier
             // split" on this side of the seam.
             push_constants: None,
-        })?;
-        rollback.pipeline_layouts.push(pipeline_layout);
+        })?);
 
         // Entry points resolved before the module exists, as in `ui_pass`: a
         // manifest that disagreed with the artifact would otherwise fail inside
@@ -751,8 +746,7 @@ impl SpriteRenderer {
             color_targets: &targets,
         });
         device.destroy_shader_module(module);
-        let pipeline = created?;
-        rollback.pipelines.push(pipeline);
+        let pipeline = made.add(created?);
 
         Ok(Self {
             pipeline_layout,
@@ -1367,47 +1361,6 @@ fn constant_blocks(
 fn grown_constants(needed: u64, stride: u32) -> u64 {
     let stride = u64::from(stride);
     needed.div_ceil(stride).next_power_of_two() * stride
-}
-
-/// What a partly-built [`SpriteRenderer`] has to give back.
-///
-/// `build` creates a dozen objects with `?` between them and the seam's
-/// `destroy_*` is explicit, so a failure half way through would otherwise leak
-/// everything created before it. [`crate::ui_pass`] and [`crate::forward`] carry
-/// the same shape for the same reason.
-#[derive(Default)]
-struct Rollback {
-    buffers: Vec<BufferHandle>,
-    bind_groups: Vec<BindGroupHandle>,
-    bind_group_layouts: Vec<BindGroupLayoutHandle>,
-    pipeline_layouts: Vec<PipelineLayoutHandle>,
-    pipelines: Vec<GraphicsPipelineHandle>,
-    samplers: Vec<SamplerHandle>,
-}
-
-impl Rollback {
-    /// Releases everything, in the same dependency order as
-    /// [`SpriteRenderer::destroy`].
-    fn run(self, device: &dyn Device) {
-        for handle in self.bind_groups {
-            device.destroy_bind_group(handle);
-        }
-        for handle in self.buffers {
-            device.destroy_buffer(handle);
-        }
-        for handle in self.samplers {
-            device.destroy_sampler(handle);
-        }
-        for handle in self.pipelines {
-            device.destroy_graphics_pipeline(handle);
-        }
-        for handle in self.pipeline_layouts {
-            device.destroy_pipeline_layout(handle);
-        }
-        for handle in self.bind_group_layouts {
-            device.destroy_bind_group_layout(handle);
-        }
-    }
 }
 
 // `Instance::create_device` is native-only: see the `crcbl_hal::device` module docs.

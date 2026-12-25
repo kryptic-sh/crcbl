@@ -183,10 +183,7 @@ mod record;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 
-use crcbl_hal::{
-    BindGroupHandle, BindGroupLayoutHandle, BufferHandle, ComputePipelineHandle, Device, HalError,
-    PipelineLayoutHandle,
-};
+use crcbl_hal::{BindGroupHandle, BufferHandle, Device, HalError};
 use crcbl_shaders::draw_gen::DrawMode;
 use crcbl_shaders::{cull as cull_shader, draw_gen};
 use glam::Mat4;
@@ -735,50 +732,6 @@ impl DrawGen {
     }
 }
 
-/// What a partly-built [`DrawGen`] or [`DrawGenPipelines`] has to give back.
-///
-/// Each `build` creates its objects with `?` between them and the seam's
-/// `destroy_*` is explicit, so a failure half way through would otherwise leak
-/// everything created before it. A generator's holds buffers and bind groups;
-/// the shared set's holds layouts and pipelines.
-#[derive(Debug, Default)]
-pub(super) struct Rollback {
-    pub(super) buffers: Vec<BufferHandle>,
-    pub(super) bind_groups: Vec<BindGroupHandle>,
-    pub(super) bind_group_layouts: Vec<BindGroupLayoutHandle>,
-    pub(super) pipeline_layouts: Vec<PipelineLayoutHandle>,
-    pub(super) pipelines: Vec<ComputePipelineHandle>,
-}
-
-impl Rollback {
-    /// Forgets everything, once the objects have an owner that will destroy
-    /// them.
-    pub(super) fn disarm(&mut self) {
-        *self = Self::default();
-    }
-
-    /// Releases everything: pipelines before their layouts, bind groups before
-    /// theirs, and buffers last — the order [`DrawGen::destroy`] and
-    /// [`DrawGenPipelines`]' own release follow between them.
-    pub(super) fn run(self, device: &dyn Device) {
-        for handle in self.pipelines {
-            device.destroy_compute_pipeline(handle);
-        }
-        for handle in self.pipeline_layouts {
-            device.destroy_pipeline_layout(handle);
-        }
-        for handle in self.bind_groups {
-            device.destroy_bind_group(handle);
-        }
-        for handle in self.bind_group_layouts {
-            device.destroy_bind_group_layout(handle);
-        }
-        for handle in self.buffers {
-            device.destroy_buffer(handle);
-        }
-    }
-}
-
 // `Instance::create_device` is native-only: see the `crcbl_hal::device` module docs.
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod tests {
@@ -1057,6 +1010,146 @@ mod tests {
             renderer_after, 4_610_312,
             "4.40 MiB a frame in flight, against 1.63 MiB before"
         );
+        recorder.assert_valid();
+    }
+
+    /// Every creation failing in turn leaves nothing behind, for the shared
+    /// pipeline set and for a generator built against it.
+    #[test]
+    fn a_build_failing_at_any_creation_leaks_nothing() {
+        let (recorder, device, queue) = open();
+        let device = device.as_ref();
+
+        let before = recorder.total_live_objects();
+        let mut failed = 0;
+        for creates in 0.. {
+            recorder.fail_create_after(creates);
+            match DrawGenPipelines::new(device, true, &mut || {}) {
+                Err(error) => {
+                    assert!(
+                        !recorder.create_failure_pending(),
+                        "the pipeline set failed before reaching creation {creates}: {error}"
+                    );
+                    assert!(
+                        matches!(error, HalError::OutOfDeviceMemory),
+                        "the pipeline set did not propagate the injected failure at creation \
+                         {creates}: {error}"
+                    );
+                    assert_eq!(
+                        recorder.total_live_objects(),
+                        before,
+                        "the pipeline set leaked when creation {creates} failed"
+                    );
+                    failed += 1;
+                }
+                Ok(pipelines) => {
+                    assert!(
+                        recorder.create_failure_pending(),
+                        "the pipeline set succeeded through its injected failure at creation \
+                         {creates}"
+                    );
+                    recorder.cancel_create_failure();
+                    DrawGenPipelines::release(pipelines, device);
+                    assert_eq!(
+                        recorder.total_live_objects(),
+                        before,
+                        "the pipeline set leaked on the success path"
+                    );
+                    break;
+                }
+            }
+        }
+        assert!(
+            failed > 0,
+            "the pipeline set created nothing, so this checked nothing"
+        );
+
+        let storage = |label: &str, size: u64| {
+            device
+                .create_buffer(&BufferDesc {
+                    label: Some(label),
+                    size,
+                    usage: BufferUsage::STORAGE,
+                    memory: MemoryLocation::HostUpload,
+                })
+                .expect("a storage buffer")
+        };
+        let instances = [storage("instances", 4)];
+        let mesh_table = storage("mesh table", 4);
+        let bucket_meshes = vec![0u32];
+        let zeroes = vec![0u32];
+        let mesh_levels = vec![MeshLevels {
+            first_level: 0,
+            ..MeshLevels::FLAT
+        }];
+        let pipelines = DrawGenPipelines::new(device, false, &mut || {})
+            .expect("the null backend builds the pipelines");
+        let desc = DrawGenDesc {
+            label: Some("draw gen test"),
+            instances: &instances,
+            mesh_table,
+            bucket_meshes: &bucket_meshes,
+            bucket_modes: &zeroes,
+            bucket_clusters: &zeroes,
+            bucket_cluster_bases: &zeroes,
+            mesh_levels: &mesh_levels,
+            level_groups: &[],
+            level_meshes: &bucket_meshes,
+            instance_capacity: 8,
+            hidden_view: 0,
+            mode: DrawMode::Plain,
+            task_lanes: 0,
+        };
+        let before = recorder.total_live_objects();
+        let mut failed = 0;
+        for creates in 0.. {
+            let mut uploads = UploadBatch::new(device, queue, "draw gen test");
+            recorder.fail_create_after(creates);
+            match DrawGen::new(device, &mut uploads, &pipelines, &desc) {
+                Err(error) => {
+                    assert!(
+                        !recorder.create_failure_pending(),
+                        "the generator failed before reaching creation {creates}: {error}"
+                    );
+                    assert!(
+                        matches!(error, HalError::OutOfDeviceMemory),
+                        "the generator did not propagate the injected failure at creation \
+                         {creates}: {error}"
+                    );
+                    drop(uploads);
+                    assert_eq!(
+                        recorder.total_live_objects(),
+                        before,
+                        "the generator leaked when creation {creates} failed"
+                    );
+                    failed += 1;
+                }
+                Ok(draws) => {
+                    assert!(
+                        recorder.create_failure_pending(),
+                        "the generator succeeded through its injected failure at creation \
+                         {creates}"
+                    );
+                    recorder.cancel_create_failure();
+                    uploads.submit().expect("the hysteresis state fills");
+                    draws.destroy(device);
+                    assert_eq!(
+                        recorder.total_live_objects(),
+                        before,
+                        "the generator leaked on the success path"
+                    );
+                    break;
+                }
+            }
+        }
+        assert!(
+            failed > 0,
+            "the generator created nothing, so this checked nothing"
+        );
+        DrawGenPipelines::release(pipelines, device);
+        device.destroy_buffer(mesh_table);
+        device.destroy_buffer(instances[0]);
+        assert_eq!(recorder.total_live_objects(), 0);
         recorder.assert_valid();
     }
 }

@@ -11,9 +11,10 @@ use crcbl_shaders::draw_gen::DrawMode;
 use crcbl_shaders::{clear_counters, cull as cull_shader, draw_gen};
 
 use crate::compute::bound;
+use crate::partial::Partial;
 use crate::texture::UploadBatch;
 
-use super::{DrawGen, DrawGenDesc, DrawGenPipelines, Rollback};
+use super::{DrawGen, DrawGenDesc, DrawGenPipelines};
 
 impl DrawGen {
     /// Builds every bind group per frame and every buffer between the passes,
@@ -80,12 +81,15 @@ impl DrawGen {
             "one cluster base per bucket: a shorter table would leave a range of buckets drawn \
              in one call reading a cluster base that belongs to another bucket, or to nothing"
         );
-        let mut rollback = Rollback::default();
-        match Self::build(device, uploads, pipelines, desc, &mut rollback) {
-            Ok(built) => Ok(built),
+        let mut made = Partial::new(device);
+        let built = Self::build(device, uploads, pipelines, desc, &mut made);
+        match built {
+            Ok(built) => {
+                made.keep();
+                Ok(built)
+            }
             Err(error) => {
                 uploads.abandon();
-                rollback.run(device);
                 Err(error)
             }
         }
@@ -96,7 +100,7 @@ impl DrawGen {
         uploads: &mut UploadBatch<'_>,
         pipelines: &Arc<DrawGenPipelines>,
         desc: &DrawGenDesc<'_>,
-        rollback: &mut Rollback,
+        made: &mut Partial<'_>,
     ) -> Result<Self, HalError> {
         let stem = desc.label.unwrap_or("draw generation");
         let bucket_count = u32::try_from(desc.bucket_meshes.len())
@@ -129,12 +133,11 @@ impl DrawGen {
             runs_words,
         };
 
-        let tables = build_tables(&spec, device, uploads, desc, rollback)?;
+        let tables = build_tables(&spec, device, uploads, desc, made)?;
         let frames = desc.instances.len();
-        let buffers = build_frame_buffers(&spec, device, desc, rollback, &tables)?;
-        let groups = build_bind_groups(device, desc, pipelines, &buffers, &tables, rollback)?;
+        let buffers = build_frame_buffers(&spec, device, desc, made, &tables)?;
+        let groups = build_bind_groups(device, desc, pipelines, &buffers, &tables, made)?;
 
-        rollback.disarm();
         Ok(Self {
             tables: tables.tables,
             table_offsets: tables.table_offsets,
@@ -225,15 +228,13 @@ struct FrameGroups {
     gen_groups: Vec<BindGroupHandle>,
 }
 
-/// Creates a buffer and records it for rollback.
+/// Creates a buffer and records it in `made`.
 fn create_buffer(
     device: &dyn Device,
-    rollback: &mut Rollback,
+    made: &mut Partial<'_>,
     desc: &BufferDesc<'_>,
 ) -> Result<BufferHandle, HalError> {
-    let handle = device.create_buffer(desc)?;
-    rollback.buffers.push(handle);
-    Ok(handle)
+    Ok(made.add(device.create_buffer(desc)?))
 }
 
 /// Packs and uploads the host-written tables, the hysteresis state's zeroing
@@ -243,7 +244,7 @@ fn build_tables(
     device: &dyn Device,
     uploads: &mut UploadBatch<'_>,
     desc: &DrawGenDesc<'_>,
-    rollback: &mut Rollback,
+    made: &mut Partial<'_>,
 ) -> Result<TableSetup, HalError> {
     let stem = spec.stem;
     let capacity = spec.capacity;
@@ -276,7 +277,7 @@ fn build_tables(
     })?;
     let tables = create_buffer(
         device,
-        rollback,
+        made,
         &BufferDesc {
             label: Some(&format!("{stem} tables")),
             size: packed.bytes.len() as u64,
@@ -314,7 +315,7 @@ fn build_tables(
     let group_state_bytes = u64::from(capacity) * u64::from(group_stride) * 4;
     let group_state = create_buffer(
         device,
-        rollback,
+        made,
         &BufferDesc {
             label: Some(&format!("{stem} lod group state")),
             size: group_state_bytes,
@@ -339,7 +340,7 @@ fn build_tables(
 
     let clear_params = create_buffer(
         device,
-        rollback,
+        made,
         &BufferDesc {
             label: Some(&format!("{stem} clear params")),
             size: clear_counters::PARAMS_BYTES as u64,
@@ -384,7 +385,7 @@ fn build_frame_buffers(
     spec: &BuildSpec<'_>,
     device: &dyn Device,
     desc: &DrawGenDesc<'_>,
-    rollback: &mut Rollback,
+    made: &mut Partial<'_>,
     tables: &TableSetup,
 ) -> Result<FrameBuffers, HalError> {
     let stem = spec.stem;
@@ -408,7 +409,7 @@ fn build_frame_buffers(
         // right bucket count rather than reading a zeroed block.
         let params = create_buffer(
             device,
-            rollback,
+            made,
             &BufferDesc {
                 label: Some(&format!("{stem} params {frame}")),
                 size: draw_gen::PARAMS_BYTES as u64,
@@ -438,7 +439,7 @@ fn build_frame_buffers(
         gen_params.push(params);
         cull_params.push(create_buffer(
             device,
-            rollback,
+            made,
             &BufferDesc {
                 label: Some(&format!("{stem} cull params {frame}")),
                 size: cull_shader::PARAMS_BYTES as u64,
@@ -465,7 +466,7 @@ fn build_frame_buffers(
         // readback — see [`crcbl_shaders::cull::STATS_WORDS`].
         visible_count.push(create_buffer(
             device,
-            rollback,
+            made,
             &BufferDesc {
                 label: Some(&format!("{stem} cull stats {frame}")),
                 size: u64::from(cull_shader::STATS_WORDS) * 4,
@@ -485,7 +486,7 @@ fn build_frame_buffers(
         // per bucket is all the bucket count still costs here.
         runs.push(create_buffer(
             device,
-            rollback,
+            made,
             &BufferDesc {
                 label: Some(&format!("{stem} visible and bucket runs {frame}")),
                 size: u64::from(runs_words) * 4,
@@ -495,7 +496,7 @@ fn build_frame_buffers(
         )?);
         args.push(create_buffer(
             device,
-            rollback,
+            made,
             &BufferDesc {
                 label: Some(&format!("{stem} draw args {frame}")),
                 size: u64::from(draw_regions)
@@ -519,7 +520,7 @@ fn build_frame_buffers(
         // module docs on why a binding had to go.
         counts.push(create_buffer(
             device,
-            rollback,
+            made,
             &BufferDesc {
                 label: Some(&format!(
                     "{stem} draw counts and mesh dispatch args {frame}"
@@ -552,14 +553,14 @@ fn build_bind_groups(
     pipelines: &Arc<DrawGenPipelines>,
     buffers: &FrameBuffers,
     tables: &TableSetup,
-    rollback: &mut Rollback,
+    made: &mut Partial<'_>,
 ) -> Result<FrameGroups, HalError> {
     let frames = desc.instances.len();
     let mut clear_groups = Vec::with_capacity(frames);
     let mut cull_groups = Vec::with_capacity(frames);
     let mut gen_groups = Vec::with_capacity(frames);
     for frame in 0..frames {
-        let group = device.create_bind_group(&BindGroupDesc {
+        let group = made.add(device.create_bind_group(&BindGroupDesc {
             label: Some("clear counters"),
             layout: pipelines.clear_layout,
             entries: &[
@@ -569,14 +570,13 @@ fn build_bind_groups(
                 bound(3, buffers.counts[frame]),
             ],
             variable_count: None,
-        })?;
-        rollback.bind_groups.push(group);
+        })?);
         clear_groups.push(group);
 
         // **This frame's slot of every ring, not a shared buffer.** Binding
         // one buffer here for every group would undo the ring and put a
         // frame's writes where the previous frame is still reading.
-        let group = device.create_bind_group(&BindGroupDesc {
+        let group = made.add(device.create_bind_group(&BindGroupDesc {
             label: Some("cull"),
             layout: pipelines.cull_layout,
             entries: &[
@@ -591,11 +591,10 @@ fn build_bind_groups(
                 bound(4, buffers.visible_count[frame]),
             ],
             variable_count: None,
-        })?;
-        rollback.bind_groups.push(group);
+        })?);
         cull_groups.push(group);
 
-        let group = device.create_bind_group(&BindGroupDesc {
+        let group = made.add(device.create_bind_group(&BindGroupDesc {
             label: Some("draw args"),
             layout: pipelines.gen_layout,
             entries: &[
@@ -610,8 +609,7 @@ fn build_bind_groups(
                 bound(8, tables.group_state),
             ],
             variable_count: None,
-        })?;
-        rollback.bind_groups.push(group);
+        })?);
         gen_groups.push(group);
     }
 

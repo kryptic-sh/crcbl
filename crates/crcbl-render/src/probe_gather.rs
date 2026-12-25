@@ -54,6 +54,7 @@ use crcbl_shaders::probe_gather::{
 
 use crate::draw_gen::{bound, compute_pipeline, storage, uniform};
 use crate::graph::{BufferId, ImageId, RenderGraph};
+use crate::partial::Partial;
 use crate::ssao::cached_group;
 
 /// Bytes one probe's position occupies in the table the shader reads: a
@@ -150,12 +151,15 @@ impl ProbeGather {
             ));
         }
         let label = desc.label.unwrap_or("probe gather");
-        let mut rollback = Rollback::default();
-        let result = Self::build(device, desc, label, rows, &mut rollback);
-        if result.is_err() {
-            rollback.run(device);
+        let mut made = Partial::new(device);
+        let built = Self::build(device, desc, label, rows, &mut made);
+        match built {
+            Ok(gather) => {
+                made.keep();
+                Ok(gather)
+            }
+            Err(error) => Err(error),
         }
-        result
     }
 
     fn build(
@@ -163,7 +167,7 @@ impl ProbeGather {
         desc: &ProbeGatherDesc<'_>,
         label: &str,
         rows: u32,
-        rollback: &mut Rollback,
+        made: &mut Partial<'_>,
     ) -> Result<Self, HalError> {
         // **`probe_gather.slang`'s declaration order**, which is the only order
         // Metal and D3D12 agree about — see `crcbl_shaders::declaration_order`.
@@ -214,50 +218,44 @@ impl ProbeGather {
             entries: &entries,
         };
         check_portable_storage_buffers(Some(label), &[&layout_desc])?;
-        let layout = device.create_bind_group_layout(&layout_desc)?;
-        rollback.layouts.push(layout);
-        let pipeline_layout = device.create_pipeline_layout(&PipelineLayoutDesc {
+        let layout = made.add(device.create_bind_group_layout(&layout_desc)?);
+        let pipeline_layout = made.add(device.create_pipeline_layout(&PipelineLayoutDesc {
             label: Some(label),
             bind_group_layouts: &[layout],
             push_constants: None,
-        })?;
-        rollback.pipeline_layouts.push(pipeline_layout);
-        let pipeline = compute_pipeline(
+        })?);
+        let pipeline = made.add(compute_pipeline(
             device,
             label,
             &crcbl_shaders::PROBE_GATHER,
             pipeline_layout,
             GATHER_WORKGROUP_SIZE,
-        )?;
-        rollback.pipelines.push(pipeline);
+        )?);
 
-        let positions = device.create_buffer(&BufferDesc {
+        let positions = made.add(device.create_buffer(&BufferDesc {
             label: Some(&format!("{label} positions")),
             size: u64::from(rows) * POSITION_STRIDE,
             usage: BufferUsage::STORAGE,
             memory: MemoryLocation::HostUpload,
-        })?;
-        rollback.buffers.push(positions);
+        })?);
         device.write_buffer(positions, 0, &position_table(&desc.volume))?;
 
         let mut params = Vec::with_capacity(desc.probes.len());
         let mut producers = Vec::with_capacity(desc.probes.len());
         for frame in 0..desc.probes.len() {
-            let block = device.create_buffer(&BufferDesc {
+            let block = made.add(device.create_buffer(&BufferDesc {
                 label: Some(&format!("{label} params {frame}")),
                 size: GATHER_PARAMS_BYTES as u64,
                 usage: BufferUsage::UNIFORM,
                 memory: MemoryLocation::HostUpload,
-            })?;
-            rollback.buffers.push(block);
+            })?);
             params.push(block);
-            let table = device.create_buffer(&BufferDesc {
+            let table = made.add(device.create_buffer(&BufferDesc {
                 label: Some(&format!("{label} producers {frame}")),
                 size: (PRODUCER_ROWS * PRODUCER_STRIDE) as u64,
                 usage: BufferUsage::STORAGE,
                 memory: MemoryLocation::HostUpload,
-            })?;
-            rollback.buffers.push(table);
+            })?);
             producers.push(table);
         }
 
@@ -522,32 +520,6 @@ fn position_table(volume: &ProbeVolume) -> Vec<u8> {
     bytes
 }
 
-/// What a failed [`ProbeGather::new`] has to give back, in the order it must.
-#[derive(Default)]
-struct Rollback {
-    pipelines: Vec<ComputePipelineHandle>,
-    pipeline_layouts: Vec<PipelineLayoutHandle>,
-    layouts: Vec<BindGroupLayoutHandle>,
-    buffers: Vec<BufferHandle>,
-}
-
-impl Rollback {
-    fn run(self, device: &dyn Device) {
-        for pipeline in self.pipelines {
-            device.destroy_compute_pipeline(pipeline);
-        }
-        for layout in self.pipeline_layouts {
-            device.destroy_pipeline_layout(layout);
-        }
-        for layout in self.layouts {
-            device.destroy_bind_group_layout(layout);
-        }
-        for buffer in self.buffers {
-            device.destroy_buffer(buffer);
-        }
-    }
-}
-
 // `Instance::create_device` is native-only: see the `crcbl_hal::device` module docs.
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod tests {
@@ -729,6 +701,80 @@ mod tests {
         assert_eq!(recorder.total_live_objects(), before);
 
         table.destroy(device.as_ref());
+        recorder.assert_valid();
+    }
+
+    /// Every creation failing in turn leaves nothing behind, and a build that
+    /// finishes releases everything on destroy.
+    #[test]
+    fn a_gather_failing_at_any_creation_leaks_nothing() {
+        let recorder = Recorder::new();
+        let instance = NullInstance::gpu_driven().with_recorder(recorder.clone());
+        let adapter = instance.adapters().remove(0);
+        let device = instance
+            .create_device(&DeviceDesc::for_adapter(adapter.id))
+            .expect("the null backend always opens");
+        let queue = device.queue(QueueKind::Graphics).expect("always present");
+        let volume = volume();
+        let table = crate::probe::ProbeTable::new(
+            device.as_ref(),
+            queue,
+            &crate::probe::ProbeTableDesc {
+                label: Some("test"),
+                capacity: volume.total(),
+                frames: 1,
+            },
+        )
+        .expect("the null backend accepts every descriptor");
+        let desc = ProbeGatherDesc {
+            label: Some("test"),
+            volume,
+            probes: &[table.buffer(0)],
+        };
+        let before = recorder.total_live_objects();
+        let mut failed = 0;
+        for creates in 0.. {
+            recorder.fail_create_after(creates);
+            match ProbeGather::new(device.as_ref(), &desc) {
+                Err(error) => {
+                    assert!(
+                        !recorder.create_failure_pending(),
+                        "the build failed before reaching creation {creates}: {error}"
+                    );
+                    assert!(
+                        matches!(error, HalError::OutOfDeviceMemory),
+                        "the build did not propagate the injected failure at creation {creates}: \
+                         {error}"
+                    );
+                    assert_eq!(
+                        recorder.total_live_objects(),
+                        before,
+                        "the build leaked when creation {creates} failed"
+                    );
+                    failed += 1;
+                }
+                Ok(gather) => {
+                    assert!(
+                        recorder.create_failure_pending(),
+                        "the build succeeded through its injected failure at creation {creates}"
+                    );
+                    recorder.cancel_create_failure();
+                    gather.destroy(device.as_ref());
+                    assert_eq!(
+                        recorder.total_live_objects(),
+                        before,
+                        "the gather leaked on the success path"
+                    );
+                    break;
+                }
+            }
+        }
+        assert!(
+            failed > 0,
+            "the build created nothing, so this checked nothing"
+        );
+        table.destroy(device.as_ref());
+        assert_eq!(recorder.total_live_objects(), 0);
         recorder.assert_valid();
     }
 
