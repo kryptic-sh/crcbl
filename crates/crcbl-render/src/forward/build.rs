@@ -324,6 +324,74 @@ impl ForwardRenderer {
                 .features
                 .contains(crcbl_hal::Features::TASK_SHADER);
 
+        let env = BuildEnv {
+            device,
+            queue,
+            scene,
+            target_format,
+            emit,
+            culls_clusters,
+            range_limit,
+        };
+
+        let tables = Self::build_scene_tables(&env, rollback, service)?;
+        let buckets = Self::build_bucket_tables(&env, &tables);
+        let clusters = Self::build_clusters(&env, &tables, &buckets, rollback, service)?;
+        let mesh_layout = Self::build_mesh_layout(&env, rollback)?;
+        let draw_constants = Self::build_draw_constants_buffer(&env, &buckets, rollback)?;
+        let images = Self::build_scene_images(&env, uploads, rollback, service)?;
+        let pipelines = Self::build_mesh_pipelines(&env, &buckets, mesh_layout, rollback, service)?;
+        let built = BuiltScene {
+            tables,
+            buckets,
+            clusters,
+            mesh_layout,
+            draw_constants,
+            images,
+            pipelines,
+        };
+
+        Self::build_primary_view(&env, uploads, &built, rollback, service)?;
+        let writes = {
+            let primary = rollback.primary.as_ref().expect("just stored");
+            Self::write_draw_constants(&env, &built, primary)?
+        };
+        let shadow_views = Self::build_shadow_views(&env, uploads, &built, rollback, service)?;
+        let tonemap = Self::build_tonemap(&env, rollback, service)?;
+
+        // No field, so no pass: the frame every caller of this type drew
+        // before grass existed. The two calm wind layers are one texel each
+        // and are what makes a field with no weather set still.
+        //
+        // **Before the literal that builds the renderer, not inside it**: the
+        // literal moves the camera, the shared draw pipelines and the pools out
+        // of the rollback, so a failure inside it would leak them.
+        // `GrassScene::new` releases its own half on failure, and the literal
+        // then has nothing that can fail.
+        let grass = GrassScene::new(device, uploads, FRAMES_IN_FLIGHT)?;
+
+        Ok(Self::assemble(
+            &env,
+            built,
+            writes,
+            shadow_views,
+            tonemap,
+            rollback,
+            grass,
+        ))
+    }
+
+    /// Brings the description's meshes resident and reads out the handles later
+    /// stages name.
+    fn build_scene_geometry(
+        env: &BuildEnv<'_, '_, '_>,
+        rollback: &mut Rollback,
+        service: &mut dyn FnMut(),
+    ) -> Result<SceneGeometry, HalError> {
+        let device = env.device;
+        let queue = env.queue;
+        let scene = env.scene;
+
         let (pool, residents) = Self::build_geometry(device, queue, scene, service)?;
         // What an `InstanceDesc::mesh` index resolves through: one id per
         // description mesh, in description order, and each of them that mesh's
@@ -351,6 +419,26 @@ impl ForwardRenderer {
         let vertices = pool.vertex_buffer();
         let mesh_table = pool.table_buffer();
         rollback.pool = Some(pool);
+
+        Ok(SceneGeometry {
+            residents,
+            mesh_ids,
+            probe_occluders,
+            skinnable_meshes,
+            vertices,
+            mesh_table,
+        })
+    }
+
+    /// Uploads the material pages and creates the page sampler both name.
+    fn build_scene_pages(
+        env: &BuildEnv<'_, '_, '_>,
+        rollback: &mut Rollback,
+        service: &mut dyn FnMut(),
+    ) -> Result<ScenePages, HalError> {
+        let device = env.device;
+        let queue = env.queue;
+        let scene = env.scene;
 
         // §3.2's texture side, before the table that indexes it: a material row
         // is written with a layer number, so the layer has to exist to be named.
@@ -438,11 +526,29 @@ impl ForwardRenderer {
             ],
         };
 
-        // The material table, before the instances: an instance is written with
-        // the material id it carries, so the row has to exist to be named.
-        let (materials, material_ids) = Self::build_materials(device, scene)?;
-        let material_buffer = materials.buffer();
-        rollback.materials = Some(materials);
+        Ok(ScenePages {
+            base_color: base_color_page,
+            normal: normal_page,
+            mro: mro_page,
+            emissive: emissive_page,
+            extents: page_extents,
+            layers: page_layers,
+            anisotropy,
+            sampler: base_color_sampler,
+            bindings: page_bindings,
+        })
+    }
+
+    /// Creates the probe table, fills it from the description and builds its
+    /// updater where the volume asks for one.
+    fn build_probe_table(
+        env: &BuildEnv<'_, '_, '_>,
+        rollback: &mut Rollback,
+        service: &mut dyn FnMut(),
+    ) -> Result<Vec<BufferHandle>, HalError> {
+        let device = env.device;
+        let queue = env.queue;
+        let scene = env.scene;
 
         // Topic 50's irradiance grid: the table is created here once, and
         // `crate::probe_gather`'s compute pass rewrites its rows every frame —
@@ -488,6 +594,17 @@ impl ForwardRenderer {
         rollback.probe_gather = probe_gather;
         service();
 
+        Ok(probe_buffers)
+    }
+
+    /// Creates the instance ring every generator and pass culls from.
+    fn build_instances(
+        env: &BuildEnv<'_, '_, '_>,
+        rollback: &mut Rollback,
+    ) -> Result<Vec<BufferHandle>, HalError> {
+        let device = env.device;
+        let scene = env.scene;
+
         // **Empty.** Every object in the scene arrives through
         // [`ForwardRenderer::add_instance`], including the demo scene's cube: a
         // renderer that inserted one of its description's meshes here would put
@@ -506,6 +623,49 @@ impl ForwardRenderer {
         // nothing needs the pool again until `begin_frame`.
         let instance_buffers: Vec<BufferHandle> = instances.buffers().to_vec();
         rollback.instances = Some(instances);
+
+        Ok(instance_buffers)
+    }
+
+    /// Creates the scene tables that depend on the description's order and rows.
+    fn build_scene_tables(
+        env: &BuildEnv<'_, '_, '_>,
+        rollback: &mut Rollback,
+        service: &mut dyn FnMut(),
+    ) -> Result<SceneTables, HalError> {
+        let device = env.device;
+        let scene = env.scene;
+        let geometry = Self::build_scene_geometry(env, rollback, service)?;
+        let pages = Self::build_scene_pages(env, rollback, service)?;
+
+        // The material table, before the instances: an instance is written with
+        // the material id it carries, so the row has to exist to be named.
+        let (materials, material_ids) = Self::build_materials(device, scene)?;
+        let material_buffer = materials.buffer();
+        rollback.materials = Some(materials);
+
+        let probe_buffers = Self::build_probe_table(env, rollback, service)?;
+        let instance_buffers = Self::build_instances(env, rollback)?;
+        Ok(SceneTables {
+            residents: geometry.residents,
+            mesh_ids: geometry.mesh_ids,
+            skinnable_meshes: geometry.skinnable_meshes,
+            probe_occluders: geometry.probe_occluders,
+            vertices: geometry.vertices,
+            mesh_table: geometry.mesh_table,
+            pages,
+            material_ids,
+            material_buffer,
+            probe_buffers,
+            instance_buffers,
+        })
+    }
+
+    /// The bucket table, one run per material mode the description holds.
+    fn bucket_lists(env: &BuildEnv<'_, '_, '_>, tables: &SceneTables) -> BucketLists {
+        let scene = env.scene;
+        let emit = env.emit;
+        let residents = &tables.residents;
 
         // The two compute passes, and the buffers the draws come out of. Built
         // here rather than beside the pipelines below because the mesh bind
@@ -568,7 +728,7 @@ impl ForwardRenderer {
         // the arithmetic; mode slot `s` of the mesh is `s` runs further on.
         let mut mode_run: Vec<u32> = Vec::new();
         let mut bucket_bases: Vec<usize> = Vec::with_capacity(residents.len());
-        for resident in &residents {
+        for resident in residents {
             bucket_bases.push(mode_run.len());
             mode_run
                 .extend_from_slice(&resident.levels[..buckets_for(resident.levels.len(), emit)]);
@@ -582,6 +742,22 @@ impl ForwardRenderer {
         }
         let bucket_count = u32::try_from(bucket_meshes.len())
             .unwrap_or_else(|_| unreachable!("a table of a few buckets"));
+
+        BucketLists {
+            scene_modes,
+            mode_run,
+            bucket_bases,
+            bucket_meshes,
+            bucket_modes,
+            bucket_count,
+        }
+    }
+
+    /// The mesh-level and cluster-DAG tables every generator indexes.
+    fn level_tables(env: &BuildEnv<'_, '_, '_>, tables: &SceneTables) -> LevelTables {
+        let scene = env.scene;
+        let emit = env.emit;
+        let residents = &tables.residents;
 
         // Topic 25's selection tables, and the one thing that
         // decides whether `draw_gen.slang` takes a uniform cut at all.
@@ -679,6 +855,51 @@ impl ForwardRenderer {
                 level_meshes.extend_from_slice(&residents[index].levels);
             }
         }
+
+        LevelTables {
+            mesh_levels,
+            level_groups,
+            level_meshes,
+            first_groups,
+        }
+    }
+
+    /// The bucket and level tables, built once in description order.
+    fn build_bucket_tables(env: &BuildEnv<'_, '_, '_>, tables: &SceneTables) -> BucketTables {
+        let lists = Self::bucket_lists(env, tables);
+        let levels = Self::level_tables(env, tables);
+        BucketTables {
+            scene_modes: lists.scene_modes,
+            mode_run: lists.mode_run,
+            bucket_bases: lists.bucket_bases,
+            bucket_meshes: lists.bucket_meshes,
+            bucket_modes: lists.bucket_modes,
+            bucket_count: lists.bucket_count,
+            mesh_levels: levels.mesh_levels,
+            level_groups: levels.level_groups,
+            level_meshes: levels.level_meshes,
+            first_groups: levels.first_groups,
+        }
+    }
+
+    /// Builds the mesh-path cluster pool and the shadow selection rings.
+    fn build_clusters(
+        env: &BuildEnv<'_, '_, '_>,
+        tables: &SceneTables,
+        buckets: &BucketTables,
+        rollback: &mut Rollback,
+        service: &mut dyn FnMut(),
+    ) -> Result<ClusterTables, HalError> {
+        let device = env.device;
+        let emit = env.emit;
+        let scene = env.scene;
+        let residents = &tables.residents;
+        let instance_buffers: &[BufferHandle] = &tables.instance_buffers;
+        let scene_modes = &buckets.scene_modes;
+        let mode_run = &buckets.mode_run;
+        let bucket_bases = &buckets.bucket_bases;
+        let bucket_meshes = &buckets.bucket_meshes;
+        let first_groups = &buckets.first_groups;
 
         // §3.5's clusters, on the path that reads them and on no other. The
         // records are `crcbl-shaders`' — cooked, because the builder is
@@ -791,6 +1012,23 @@ impl ForwardRenderer {
             }
         }
 
+        Ok(ClusterTables {
+            bucket_clusters,
+            bucket_cluster_bases,
+            mesh_clusters,
+            tile_selection,
+        })
+    }
+
+    /// Creates the mesh bind group layout the scene and every view build against.
+    fn build_mesh_layout(
+        env: &BuildEnv<'_, '_, '_>,
+        rollback: &mut Rollback,
+    ) -> Result<BindGroupLayoutHandle, HalError> {
+        let device = env.device;
+        let emit = env.emit;
+        let culls_clusters = env.culls_clusters;
+
         // --- the mesh pass ---
         //
         // No `BindingFlags` anywhere: this layout is legal on **both** tiers,
@@ -816,7 +1054,51 @@ impl ForwardRenderer {
             (true, false) => ShaderStages::MESH,
             (false, _) => ShaderStages::VERTEX,
         };
-        let mut mesh_entries = vec![
+
+        let mesh_entries = Self::mesh_layout_entries(geometry, emit);
+
+        let mesh_desc = BindGroupLayoutDesc {
+            label: Some(MESH_LAYOUT_LABEL),
+            entries: &mesh_entries,
+        };
+        // **This layout is at the guaranteed limit with no headroom on the
+        // raster path, in both raster stages**: the vertex stage takes every
+        // storage buffer a WebGPU device promises, and since bindings 1 to 5
+        // gained FRAGMENT visibility for Metal's debug layer the fragment stage
+        // takes the same number. A ninth in either is a renderer that cannot be
+        // built in a browser or on SwiftShader, so it fails here rather than at
+        // somebody else's `createPipelineLayout` — see
+        // [`crcbl_hal::check_portable_storage_buffers`], which also says why the
+        // mesh path's extra reads are outside the count.
+        // `Some("mesh")`, which is the *pipeline* layout's label, not
+        // `mesh_desc.label` — the error text reads "pipeline layout {label}
+        // binds …", so naming the bind group layout there sends the reader to
+        // the wrong object.
+        check_portable_storage_buffers(Some("mesh"), &[&mesh_desc])?;
+        let mesh_layout = device.create_bind_group_layout(&mesh_desc)?;
+        rollback.bind_group_layouts.push(mesh_layout);
+
+        Ok(mesh_layout)
+    }
+
+    /// Every entry of the mesh layout, in binding order.
+    fn mesh_layout_entries(geometry: ShaderStages, emit: EmitTail) -> Vec<BindGroupLayoutEntry> {
+        let mut mesh_entries = Self::mesh_common_layout_entries(geometry);
+        mesh_entries.extend(Self::mesh_page_layout_entries(geometry));
+        mesh_entries.extend(Self::mesh_cluster_buffer_layout_entries(geometry, emit));
+        mesh_entries.extend(Self::mesh_shadow_layout_entries(geometry));
+        mesh_entries.extend(Self::mesh_cluster_state_layout_entries(geometry, emit));
+        mesh_entries.extend(Self::mesh_scene_layout_entries(geometry));
+        mesh_entries.extend(Self::mesh_level_group_layout_entries(geometry, emit));
+        mesh_entries.extend(Self::mesh_material_layout_entries(geometry));
+        mesh_entries.sort_by_key(|entry| entry.binding);
+        mesh_entries
+    }
+
+    /// Bindings every geometry path reads: the frame block, instance ring and
+    /// shared tables through the material table.
+    fn mesh_common_layout_entries(geometry: ShaderStages) -> Vec<BindGroupLayoutEntry> {
+        vec![
             BindGroupLayoutEntry {
                 binding: 0,
                 visibility: geometry.union(ShaderStages::FRAGMENT),
@@ -942,6 +1224,12 @@ impl ForwardRenderer {
                 count: 1,
                 flags: BindingFlags::empty(),
             },
+        ]
+    }
+
+    /// The base-colour page and the sampler that reads it.
+    fn mesh_page_layout_entries(geometry: ShaderStages) -> Vec<BindGroupLayoutEntry> {
+        vec![
             BindGroupLayoutEntry {
                 binding: BASE_COLOR_PAGE_BINDING,
                 // Both stages, for binding 6's reason exactly: the fragment
@@ -978,7 +1266,16 @@ impl ForwardRenderer {
                 count: 1,
                 flags: BindingFlags::empty(),
             },
-        ];
+        ]
+    }
+
+    /// The mesh-only cluster buffers and the cluster-cull pair.
+    fn mesh_cluster_buffer_layout_entries(
+        geometry: ShaderStages,
+        emit: EmitTail,
+    ) -> Vec<BindGroupLayoutEntry> {
+        let mut mesh_entries = Vec::with_capacity(6);
+
         if emit.is_mesh() {
             // §3.5's four extra reads, and only on the path that has them.
             // Adding them unconditionally would make every device declare four
@@ -1055,6 +1352,12 @@ impl ForwardRenderer {
                 flags: BindingFlags::empty(),
             });
         }
+
+        mesh_entries
+    }
+
+    /// The shadow atlas and its comparison sampler.
+    fn mesh_shadow_layout_entries(geometry: ShaderStages) -> Vec<BindGroupLayoutEntry> {
         // Topic 18's cascades, read by the fragment stage and declared last —
         // above `mesh_cluster.slang`'s range rather than inside it, for the
         // reason `SHADOW_ATLAS_BINDING` gives.
@@ -1064,33 +1367,44 @@ impl ForwardRenderer {
         // global into every entry point, and `msl/mesh.metal`'s `vertexMain`
         // takes `shadow_atlas [[texture(1)]]` and `shadow_sampler
         // [[sampler(1)]]` whether it reads them or not.
-        mesh_entries.push(BindGroupLayoutEntry {
-            binding: SHADOW_ATLAS_BINDING,
-            visibility: geometry.union(ShaderStages::FRAGMENT),
-            kind: BindingKind::SampledImage {
-                view_type: ImageViewType::D2,
-                // **`Depth`, and this is the field the seam grew for this
-                // pass.** WebGPU will only bind a `D32Float` view through a
-                // depth sample type, and its shader side agrees — the WGSL
-                // artifact declares `texture_depth_2d`. The other three
-                // backends take the interpretation off the view's format and
-                // never read this.
-                sample_type: SampleType::Depth,
+        vec![
+            BindGroupLayoutEntry {
+                binding: SHADOW_ATLAS_BINDING,
+                visibility: geometry.union(ShaderStages::FRAGMENT),
+                kind: BindingKind::SampledImage {
+                    view_type: ImageViewType::D2,
+                    // **`Depth`, and this is the field the seam grew for this
+                    // pass.** WebGPU will only bind a `D32Float` view through a
+                    // depth sample type, and its shader side agrees — the WGSL
+                    // artifact declares `texture_depth_2d`. The other three
+                    // backends take the interpretation off the view's format and
+                    // never read this.
+                    sample_type: SampleType::Depth,
+                },
+                count: 1,
+                flags: BindingFlags::empty(),
             },
-            count: 1,
-            flags: BindingFlags::empty(),
-        });
-        mesh_entries.push(BindGroupLayoutEntry {
-            binding: SHADOW_SAMPLER_BINDING,
-            visibility: geometry.union(ShaderStages::FRAGMENT),
-            // The sampler-side twin of the line above: `sampler_comparison` in
-            // the WGSL, `SamplerComparisonState` in the HLSL, and a
-            // `compareEnable` on the Vulkan sampler object. The layout has to
-            // say so on WebGPU and cannot on the other three.
-            kind: BindingKind::Sampler { comparison: true },
-            count: 1,
-            flags: BindingFlags::empty(),
-        });
+            BindGroupLayoutEntry {
+                binding: SHADOW_SAMPLER_BINDING,
+                visibility: geometry.union(ShaderStages::FRAGMENT),
+                // The sampler-side twin of the line above: `sampler_comparison` in
+                // the WGSL, `SamplerComparisonState` in the HLSL, and a
+                // `compareEnable` on the Vulkan sampler object. The layout has to
+                // say so on WebGPU and cannot on the other three.
+                kind: BindingKind::Sampler { comparison: true },
+                count: 1,
+                flags: BindingFlags::empty(),
+            },
+        ]
+    }
+
+    /// The mesh-only DAG selection state buffers.
+    fn mesh_cluster_state_layout_entries(
+        geometry: ShaderStages,
+        emit: EmitTail,
+    ) -> Vec<BindGroupLayoutEntry> {
+        let mut mesh_entries = Vec::with_capacity(3);
+
         // DAG geometry and selection state, in the mesh-only binding range.
         if emit.is_mesh() {
             mesh_entries.push(BindGroupLayoutEntry {
@@ -1144,6 +1458,11 @@ impl ForwardRenderer {
             });
         }
 
+        mesh_entries
+    }
+
+    /// The fragment-stage scene tables every geometry path reads.
+    fn mesh_scene_layout_entries(geometry: ShaderStages) -> Vec<BindGroupLayoutEntry> {
         // The shared fragment light list and froxel grid are bound on every
         // path and in every group, unlike the four
         // conditional ranges above: `mesh.slang`'s fragment stage reads them
@@ -1154,80 +1473,91 @@ impl ForwardRenderer {
         // exactly: Slang's Metal backend materialises every global into every
         // entry point, so the vertex and mesh stages take these buffers whether
         // they read them or not.
-        mesh_entries.push(BindGroupLayoutEntry {
-            binding: LIGHT_LIST_BINDING,
-            visibility: geometry.union(ShaderStages::FRAGMENT),
-            kind: BindingKind::StorageBuffer {
-                read_only: true,
-                dynamic: false,
-                stride: crcbl_shaders::light::LIGHT_STRIDE as u32,
+        vec![
+            BindGroupLayoutEntry {
+                binding: LIGHT_LIST_BINDING,
+                visibility: geometry.union(ShaderStages::FRAGMENT),
+                kind: BindingKind::StorageBuffer {
+                    read_only: true,
+                    dynamic: false,
+                    stride: crcbl_shaders::light::LIGHT_STRIDE as u32,
+                },
+                count: 1,
+                flags: BindingFlags::empty(),
             },
-            count: 1,
-            flags: BindingFlags::empty(),
-        });
-        mesh_entries.push(BindGroupLayoutEntry {
-            binding: LIGHT_GRID_BINDING,
-            visibility: geometry.union(ShaderStages::FRAGMENT),
-            kind: BindingKind::StorageBuffer {
-                // **Read-only here**, and written by the clustering pass through
-                // a layout of its own. The graph is what orders the two.
-                read_only: true,
-                dynamic: false,
-                stride: size_of::<u32>() as u32,
+            BindGroupLayoutEntry {
+                binding: LIGHT_GRID_BINDING,
+                visibility: geometry.union(ShaderStages::FRAGMENT),
+                kind: BindingKind::StorageBuffer {
+                    // **Read-only here**, and written by the clustering pass through
+                    // a layout of its own. The graph is what orders the two.
+                    read_only: true,
+                    dynamic: false,
+                    stride: size_of::<u32>() as u32,
+                },
+                count: 1,
+                flags: BindingFlags::empty(),
             },
-            count: 1,
-            flags: BindingFlags::empty(),
-        });
-        // Topic 46's occlusion channel, last of the set
-        // — see [`AMBIENT_OCCLUSION_BINDING`] on why last is structural rather
-        // than tidy.
-        //
-        // `geometry` beside `FRAGMENT` for binding 7's reason exactly, and
-        // `msl/mesh.metal` is the proof rather than the theory: its `vertexMain`
-        // takes `ambient_occlusion [[texture(2)]]` whether it reads it or not.
-        mesh_entries.push(BindGroupLayoutEntry {
-            binding: AMBIENT_OCCLUSION_BINDING,
-            visibility: geometry.union(ShaderStages::FRAGMENT),
-            kind: BindingKind::SampledImage {
-                view_type: ImageViewType::D2,
-                // **`Float`, unlike the shadow atlas above.** This one is an
-                // ordinary `R8Unorm` colour image and the WGSL artifact declares
-                // `texture_2d<f32>` for it; `Depth` here would be a layout
-                // claiming a depth format the view does not have.
-                sample_type: SampleType::Float,
+            // Topic 46's occlusion channel, last of the set
+            // — see [`AMBIENT_OCCLUSION_BINDING`] on why last is structural rather
+            // than tidy.
+            //
+            // `geometry` beside `FRAGMENT` for binding 7's reason exactly, and
+            // `msl/mesh.metal` is the proof rather than the theory: its `vertexMain`
+            // takes `ambient_occlusion [[texture(2)]]` whether it reads it or not.
+            BindGroupLayoutEntry {
+                binding: AMBIENT_OCCLUSION_BINDING,
+                visibility: geometry.union(ShaderStages::FRAGMENT),
+                kind: BindingKind::SampledImage {
+                    view_type: ImageViewType::D2,
+                    // **`Float`, unlike the shadow atlas above.** This one is an
+                    // ordinary `R8Unorm` colour image and the WGSL artifact declares
+                    // `texture_2d<f32>` for it; `Depth` here would be a layout
+                    // claiming a depth format the view does not have.
+                    sample_type: SampleType::Float,
+                },
+                count: 1,
+                flags: BindingFlags::empty(),
             },
-            count: 1,
-            flags: BindingFlags::empty(),
-        });
-        // The irradiance grid, past the occlusion channel — see
-        // [`PROBE_TABLE_BINDING`] on why the list only ever grows at its top.
-        //
-        // `geometry` beside `FRAGMENT` for binding 7's reason exactly, and
-        // `msl/mesh.metal` is again the proof rather than the theory: its
-        // `vertexMain` takes `probes [[buffer(9)]]` whether it reads it or not.
-        mesh_entries.push(BindGroupLayoutEntry {
-            binding: PROBE_TABLE_BINDING,
-            visibility: geometry.union(ShaderStages::FRAGMENT),
-            kind: BindingKind::StorageBuffer {
-                // **Read-only, and it stays read-only when the updater lands.**
-                // The rows are device-local now — see [`crate::probe`], which is
-                // where that is argued — so the seam no longer forces this;
-                // what forces it is that the shading path does not write a
-                // probe and this layout has no headroom to pretend otherwise.
-                // The raster path is at the WebGPU per-stage storage-buffer
-                // ceiling already, which the check at the end of the layout
-                // holds it to, so `read_only: false` here would buy a write
-                // nothing performs at the price of a binding budget there is
-                // none of. The irradiance probes' gather is a
-                // compute pass with a layout of its own, and that is where the
-                // writable binding of these rows belongs.
-                read_only: true,
-                dynamic: false,
-                stride: crcbl_shaders::probe::PROBE_STRIDE as u32,
+            // The irradiance grid, past the occlusion channel — see
+            // [`PROBE_TABLE_BINDING`] on why the list only ever grows at its top.
+            //
+            // `geometry` beside `FRAGMENT` for binding 7's reason exactly, and
+            // `msl/mesh.metal` is again the proof rather than the theory: its
+            // `vertexMain` takes `probes [[buffer(9)]]` whether it reads it or not.
+            BindGroupLayoutEntry {
+                binding: PROBE_TABLE_BINDING,
+                visibility: geometry.union(ShaderStages::FRAGMENT),
+                kind: BindingKind::StorageBuffer {
+                    // **Read-only, and it stays read-only when the updater lands.**
+                    // The rows are device-local now — see [`crate::probe`], which is
+                    // where that is argued — so the seam no longer forces this;
+                    // what forces it is that the shading path does not write a
+                    // probe and this layout has no headroom to pretend otherwise.
+                    // The raster path is at the WebGPU per-stage storage-buffer
+                    // ceiling already, which the check at the end of the layout
+                    // holds it to, so `read_only: false` here would buy a write
+                    // nothing performs at the price of a binding budget there is
+                    // none of. The irradiance probes' gather is a
+                    // compute pass with a layout of its own, and that is where the
+                    // writable binding of these rows belongs.
+                    read_only: true,
+                    dynamic: false,
+                    stride: crcbl_shaders::probe::PROBE_STRIDE as u32,
+                },
+                count: 1,
+                flags: BindingFlags::empty(),
             },
-            count: 1,
-            flags: BindingFlags::empty(),
-        });
+        ]
+    }
+
+    /// The mesh-only DAG group-record table.
+    fn mesh_level_group_layout_entries(
+        geometry: ShaderStages,
+        emit: EmitTail,
+    ) -> Vec<BindGroupLayoutEntry> {
+        let mut mesh_entries = Vec::with_capacity(1);
+
         if emit.is_mesh() {
             // DAG group records follow the common buffer prefix; the
             // remaining mesh-only buffers are sorted after them below.
@@ -1259,107 +1589,113 @@ impl ForwardRenderer {
             });
         }
 
+        mesh_entries
+    }
+
+    /// The lookup tables and channels the fragment stage samples.
+    fn mesh_material_layout_entries(geometry: ShaderStages) -> Vec<BindGroupLayoutEntry> {
         // The `DFG` table, above everything — see [`SPECULAR_DFG_BINDING`].
         //
         // `geometry` beside `FRAGMENT` for binding 7's reason exactly: Slang's
         // Metal backend materialises every global into every entry point, so
         // `msl/mesh.metal`'s `vertexMain` takes `specular_dfg [[texture(3)]]`
         // whether it reads it or not.
-        mesh_entries.push(BindGroupLayoutEntry {
-            binding: SPECULAR_DFG_BINDING,
-            visibility: geometry.union(ShaderStages::FRAGMENT),
-            kind: BindingKind::SampledImage {
-                view_type: ImageViewType::D2,
-                // `Float`, as the occlusion channel above: an `Rgba8Unorm`
-                // colour image, declared `texture_2d<f32>` by the WGSL artifact.
-                sample_type: SampleType::Float,
+        let mut mesh_entries = vec![
+            BindGroupLayoutEntry {
+                binding: SPECULAR_DFG_BINDING,
+                visibility: geometry.union(ShaderStages::FRAGMENT),
+                kind: BindingKind::SampledImage {
+                    view_type: ImageViewType::D2,
+                    // `Float`, as the occlusion channel above: an `Rgba8Unorm`
+                    // colour image, declared `texture_2d<f32>` by the WGSL artifact.
+                    sample_type: SampleType::Float,
+                },
+                count: 1,
+                flags: BindingFlags::empty(),
             },
-            count: 1,
-            flags: BindingFlags::empty(),
-        });
-
-        // §2's normal page, above everything — see [`NORMAL_PAGE_BINDING`].
-        //
-        // `geometry` beside `FRAGMENT` for binding 7's reason exactly: Slang's
-        // Metal backend materialises every global into every entry point, so
-        // `msl/mesh.metal`'s `vertexMain` takes the page whether it samples it
-        // or not. **A sampled image and not a storage buffer**, which costs this
-        // layout nothing at the WebGPU ceiling checked below — that limit counts
-        // storage buffers, and this row is a texture.
-        mesh_entries.push(BindGroupLayoutEntry {
-            binding: NORMAL_PAGE_BINDING,
-            visibility: geometry.union(ShaderStages::FRAGMENT),
-            kind: BindingKind::SampledImage {
-                view_type: ImageViewType::D2Array,
-                // `Float`: an `Rgba8Unorm` image, declared
-                // `texture_2d_array<f32>` by the WGSL artifact — the same
-                // sample type the sRGB base-colour page reports, since both
-                // decode to floats.
-                sample_type: SampleType::Float,
+            // §2's normal page, above everything — see [`NORMAL_PAGE_BINDING`].
+            //
+            // `geometry` beside `FRAGMENT` for binding 7's reason exactly: Slang's
+            // Metal backend materialises every global into every entry point, so
+            // `msl/mesh.metal`'s `vertexMain` takes the page whether it samples it
+            // or not. **A sampled image and not a storage buffer**, which costs this
+            // layout nothing at the WebGPU ceiling checked below — that limit counts
+            // storage buffers, and this row is a texture.
+            BindGroupLayoutEntry {
+                binding: NORMAL_PAGE_BINDING,
+                visibility: geometry.union(ShaderStages::FRAGMENT),
+                kind: BindingKind::SampledImage {
+                    view_type: ImageViewType::D2Array,
+                    // `Float`: an `Rgba8Unorm` image, declared
+                    // `texture_2d_array<f32>` by the WGSL artifact — the same
+                    // sample type the sRGB base-colour page reports, since both
+                    // decode to floats.
+                    sample_type: SampleType::Float,
+                },
+                count: 1,
+                flags: BindingFlags::empty(),
             },
-            count: 1,
-            flags: BindingFlags::empty(),
-        });
-        // The area lights' table, above the page — see [`LTC_TABLE_BINDING`].
-        //
-        // `geometry` beside `FRAGMENT` for the two rows above it's reason.
-        // `Float` because `Rgba16Float` is a filterable sampled format on every
-        // target this engine opens, and the WGSL artifact declares it
-        // `texture_2d<f32>` — the shader only ever `Load`s it, but the layout
-        // has to say what the module declared.
-        mesh_entries.push(BindGroupLayoutEntry {
-            binding: LTC_TABLE_BINDING,
-            visibility: geometry.union(ShaderStages::FRAGMENT),
-            kind: BindingKind::SampledImage {
-                view_type: ImageViewType::D2,
-                sample_type: SampleType::Float,
+            // The area lights' table, above the page — see [`LTC_TABLE_BINDING`].
+            //
+            // `geometry` beside `FRAGMENT` for the two rows above it's reason.
+            // `Float` because `Rgba16Float` is a filterable sampled format on every
+            // target this engine opens, and the WGSL artifact declares it
+            // `texture_2d<f32>` — the shader only ever `Load`s it, but the layout
+            // has to say what the module declared.
+            BindGroupLayoutEntry {
+                binding: LTC_TABLE_BINDING,
+                visibility: geometry.union(ShaderStages::FRAGMENT),
+                kind: BindingKind::SampledImage {
+                    view_type: ImageViewType::D2,
+                    sample_type: SampleType::Float,
+                },
+                count: 1,
+                flags: BindingFlags::empty(),
             },
-            count: 1,
-            flags: BindingFlags::empty(),
-        });
-        // Topic 45's contact-shadow channel, last of the set —
-        // see [`CONTACT_SHADOW_BINDING`] on why last is structural rather than
-        // tidy.
-        //
-        // `geometry` beside `FRAGMENT` and `Float` for the occlusion channel's
-        // reasons exactly: it is the same `R8Unorm` shape, and Slang's Metal
-        // backend materialises every global into every entry point whether that
-        // stage reads it or not.
-        mesh_entries.push(BindGroupLayoutEntry {
-            binding: CONTACT_SHADOW_BINDING,
-            visibility: geometry.union(ShaderStages::FRAGMENT),
-            kind: BindingKind::SampledImage {
-                view_type: ImageViewType::D2,
-                sample_type: SampleType::Float,
+            // Topic 45's contact-shadow channel, last of the set —
+            // see [`CONTACT_SHADOW_BINDING`] on why last is structural rather than
+            // tidy.
+            //
+            // `geometry` beside `FRAGMENT` and `Float` for the occlusion channel's
+            // reasons exactly: it is the same `R8Unorm` shape, and Slang's Metal
+            // backend materialises every global into every entry point whether that
+            // stage reads it or not.
+            BindGroupLayoutEntry {
+                binding: CONTACT_SHADOW_BINDING,
+                visibility: geometry.union(ShaderStages::FRAGMENT),
+                kind: BindingKind::SampledImage {
+                    view_type: ImageViewType::D2,
+                    sample_type: SampleType::Float,
+                },
+                count: 1,
+                flags: BindingFlags::empty(),
             },
-            count: 1,
-            flags: BindingFlags::empty(),
-        });
-        // The irradiance probes' per-probe visibility maps, last
-        // of the set — see [`PROBE_VISIBILITY_BINDING`] on why last is
-        // structural.
-        //
-        // `D2Array` has to be *declared*, not merely bound: WebGPU compares the
-        // dimension a layout entry claims against the view handed to it at
-        // pipeline creation, which is the normal page's own note.
-        // `UnfilterableFloat` for the same reason and measured the same way: the
-        // image is `Rg32Float`, which is unfilterable without WebGPU's
-        // `float32-filterable`, and this slot declared `Float` made Chromium
-        // refuse the whole mesh bind group — "None of the supported sample types
-        // (UnfilterableFloat) ... match the expected sample types (Float)" —
-        // which took every 3D demo's frame to black. Reading it only with `Load`
-        // does not lift that: the check is on the layout against the view's
-        // format, not on how the shader gets at it.
-        mesh_entries.push(BindGroupLayoutEntry {
-            binding: PROBE_VISIBILITY_BINDING,
-            visibility: geometry.union(ShaderStages::FRAGMENT),
-            kind: BindingKind::SampledImage {
-                view_type: ImageViewType::D2Array,
-                sample_type: SampleType::UnfilterableFloat,
+            // The irradiance probes' per-probe visibility maps, last
+            // of the set — see [`PROBE_VISIBILITY_BINDING`] on why last is
+            // structural.
+            //
+            // `D2Array` has to be *declared*, not merely bound: WebGPU compares the
+            // dimension a layout entry claims against the view handed to it at
+            // pipeline creation, which is the normal page's own note.
+            // `UnfilterableFloat` for the same reason and measured the same way: the
+            // image is `Rg32Float`, which is unfilterable without WebGPU's
+            // `float32-filterable`, and this slot declared `Float` made Chromium
+            // refuse the whole mesh bind group — "None of the supported sample types
+            // (UnfilterableFloat) ... match the expected sample types (Float)" —
+            // which took every 3D demo's frame to black. Reading it only with `Load`
+            // does not lift that: the check is on the layout against the view's
+            // format, not on how the shader gets at it.
+            BindGroupLayoutEntry {
+                binding: PROBE_VISIBILITY_BINDING,
+                visibility: geometry.union(ShaderStages::FRAGMENT),
+                kind: BindingKind::SampledImage {
+                    view_type: ImageViewType::D2Array,
+                    sample_type: SampleType::UnfilterableFloat,
+                },
+                count: 1,
+                flags: BindingFlags::empty(),
             },
-            count: 1,
-            flags: BindingFlags::empty(),
-        });
+        ];
         // §2's other two pages, last of the set — see [`MRO_PAGE_BINDING`] and
         // [`EMISSIVE_PAGE_BINDING`] on why last is structural rather than tidy.
         //
@@ -1381,27 +1717,18 @@ impl ForwardRenderer {
                 flags: BindingFlags::empty(),
             });
         }
-        mesh_entries.sort_by_key(|entry| entry.binding);
-        let mesh_desc = BindGroupLayoutDesc {
-            label: Some(MESH_LAYOUT_LABEL),
-            entries: &mesh_entries,
-        };
-        // **This layout is at the guaranteed limit with no headroom on the
-        // raster path, in both raster stages**: the vertex stage takes every
-        // storage buffer a WebGPU device promises, and since bindings 1 to 5
-        // gained FRAGMENT visibility for Metal's debug layer the fragment stage
-        // takes the same number. A ninth in either is a renderer that cannot be
-        // built in a browser or on SwiftShader, so it fails here rather than at
-        // somebody else's `createPipelineLayout` — see
-        // [`crcbl_hal::check_portable_storage_buffers`], which also says why the
-        // mesh path's extra reads are outside the count.
-        // `Some("mesh")`, which is the *pipeline* layout's label, not
-        // `mesh_desc.label` — the error text reads "pipeline layout {label}
-        // binds …", so naming the bind group layout there sends the reader to
-        // the wrong object.
-        check_portable_storage_buffers(Some("mesh"), &[&mesh_desc])?;
-        let mesh_layout = device.create_bind_group_layout(&mesh_desc)?;
-        rollback.bind_group_layouts.push(mesh_layout);
+
+        mesh_entries
+    }
+
+    /// Creates the per-bucket draw-constants buffer and its dynamic offset stride.
+    fn build_draw_constants_buffer(
+        env: &BuildEnv<'_, '_, '_>,
+        buckets: &BucketTables,
+        rollback: &mut Rollback,
+    ) -> Result<DrawConstants, HalError> {
+        let device = env.device;
+        let bucket_count = buckets.bucket_count;
 
         // A dynamic offset must be a multiple of the device's alignment, and one
         // block has to fit inside one stride. Read from the device rather than
@@ -1431,6 +1758,18 @@ impl ForwardRenderer {
             memory: MemoryLocation::HostUpload,
         })?;
         rollback.buffers.push(draw_constants);
+
+        Ok(DrawConstants {
+            buffer: draw_constants,
+            stride: draw_stride,
+        })
+    }
+
+    /// Creates the shadow atlas, its placeholder and both views.
+    fn build_shadow_atlas_images(
+        device: &dyn Device,
+        rollback: &mut Rollback,
+    ) -> Result<ShadowAtlasImages, HalError> {
         // --- the shadow map's own resources ---
         //
         // Before the bind groups, because every one of them names the atlas or
@@ -1480,6 +1819,24 @@ impl ForwardRenderer {
             range: ImageSubresourceRange::all(Format::D32Float),
         })?;
         rollback.image_views.push(shadow_placeholder_view);
+
+        Ok(ShadowAtlasImages {
+            atlas: shadow_atlas,
+            atlas_view: shadow_atlas_view,
+            placeholder: shadow_placeholder,
+            placeholder_view: shadow_placeholder_view,
+        })
+    }
+
+    /// Creates the shadow atlas and every scene-owned image and sampler.
+    fn build_scene_images(
+        env: &BuildEnv<'_, '_, '_>,
+        uploads: &mut UploadBatch<'_>,
+        rollback: &mut Rollback,
+        service: &mut dyn FnMut(),
+    ) -> Result<SceneImages, HalError> {
+        let device = env.device;
+        let atlas = Self::build_shadow_atlas_images(device, rollback)?;
 
         // The occlusion placeholder, beside the shadow one and for the same
         // reason: every group of this layout has to fill
@@ -1604,13 +1961,47 @@ impl ForwardRenderer {
         })?;
         rollback.samplers.push(shadow_sampler);
 
+        Ok(SceneImages {
+            shadow_atlas: atlas.atlas,
+            shadow_atlas_view: atlas.atlas_view,
+            shadow_placeholder: atlas.placeholder,
+            shadow_placeholder_view: atlas.placeholder_view,
+            shadow_sampler,
+            ambient_occlusion_placeholder,
+            contact_shadow_placeholder,
+            probe_visibility_placeholder,
+            specular_dfg,
+            ltc_table,
+            sky_prefilter,
+        })
+    }
+
+    /// Creates the shared draw-generation pipelines, the mesh pipeline layout
+    /// and the mesh pass's pipeline shapes.
+    fn build_mesh_pipelines(
+        env: &BuildEnv<'_, '_, '_>,
+        buckets: &BucketTables,
+        mesh_layout: BindGroupLayoutHandle,
+        rollback: &mut Rollback,
+        service: &mut dyn FnMut(),
+    ) -> Result<MeshPipelines, HalError> {
+        let device = env.device;
+
         // The pipelines every generator dispatches, the camera's and each
         // shadow cull's, compiled once here and shared — with the occlusion
         // phases, because every camera's generator is built for them.
-        let draw_pipelines = rollback
-            .draw_pipelines
-            .insert(DrawGenPipelines::new(device, true, service)?);
+        rollback.draw_pipelines = Some(DrawGenPipelines::new(device, true, service)?);
+        let mesh_pipeline_layout =
+            Self::create_mesh_pipeline_layout(device, mesh_layout, rollback)?;
+        Self::create_mesh_pipelines(env, buckets, mesh_pipeline_layout, rollback, service)
+    }
 
+    /// The pipeline layout every mesh-pass pipeline binds.
+    fn create_mesh_pipeline_layout(
+        device: &dyn Device,
+        mesh_layout: BindGroupLayoutHandle,
+        rollback: &mut Rollback,
+    ) -> Result<PipelineLayoutHandle, HalError> {
         let mesh_set_layouts = [mesh_layout];
         let mesh_pipeline_layout = device.create_pipeline_layout(&PipelineLayoutDesc {
             label: Some("mesh"),
@@ -1623,6 +2014,23 @@ impl ForwardRenderer {
             push_constants: None,
         })?;
         rollback.pipeline_layouts.push(mesh_pipeline_layout);
+
+        Ok(mesh_pipeline_layout)
+    }
+
+    /// Compiles the mesh pass's pipelines in the one shared batch.
+    fn create_mesh_pipelines(
+        env: &BuildEnv<'_, '_, '_>,
+        buckets: &BucketTables,
+        mesh_pipeline_layout: PipelineLayoutHandle,
+        rollback: &mut Rollback,
+        service: &mut dyn FnMut(),
+    ) -> Result<MeshPipelines, HalError> {
+        let device = env.device;
+        let scene = env.scene;
+        let emit = env.emit;
+        let culls_clusters = env.culls_clusters;
+        let scene_modes = &buckets.scene_modes;
 
         // The colour pass's pipeline and its depth-only twin, out of one set of
         // modules — see [`MeshModules`], which is where the two shapes and the
@@ -1769,6 +2177,61 @@ impl ForwardRenderer {
             .unwrap_or_else(|| unreachable!("the tile clear is always built"));
         let rsm_pipeline = built(rsm_single?, rsm_double?);
 
+        Ok(MeshPipelines {
+            mesh_pipeline_layout,
+            mesh_pipeline,
+            shadow_pipeline,
+            depth_masked_pipeline,
+            shadow_clear_pipeline,
+            rsm_pipeline,
+        })
+    }
+
+    /// Builds the primary view from the scene and pipeline stage outputs.
+    fn build_primary_view(
+        env: &BuildEnv<'_, '_, '_>,
+        uploads: &mut UploadBatch<'_>,
+        built: &BuiltScene,
+        rollback: &mut Rollback,
+        service: &mut dyn FnMut(),
+    ) -> Result<(), HalError> {
+        let device = env.device;
+        let target_format = env.target_format;
+        let emit = env.emit;
+        let culls_clusters = env.culls_clusters;
+        let scene = env.scene;
+        let tables = &built.tables;
+        let buckets = &built.buckets;
+        let clusters = &built.clusters;
+        let images = &built.images;
+        let instance_buffers: &[BufferHandle] = &tables.instance_buffers;
+        let mesh_table = tables.mesh_table;
+        let material_buffer = tables.material_buffer;
+        let page_bindings = tables.pages.bindings;
+        let probe_buffers: &[BufferHandle] = &tables.probe_buffers;
+        let bucket_meshes: &[u32] = &buckets.bucket_meshes;
+        let bucket_modes: &[u32] = &buckets.bucket_modes;
+        let bucket_clusters: &[u32] = &clusters.bucket_clusters;
+        let bucket_cluster_bases: &[u32] = &clusters.bucket_cluster_bases;
+        let mesh_levels: &[level_select::MeshLevels] = &buckets.mesh_levels;
+        let level_groups: &[level_select::LevelGroup] = &buckets.level_groups;
+        let level_meshes: &[u32] = &buckets.level_meshes;
+        let vertices = tables.vertices;
+        let draw_constants = built.draw_constants.buffer;
+        let mesh_layout = built.mesh_layout;
+        let draw_pipelines = rollback
+            .draw_pipelines
+            .as_ref()
+            .unwrap_or_else(|| unreachable!("built ahead of the camera"));
+        let specular_dfg = images.specular_dfg;
+        let ltc_table = images.ltc_table;
+        let sky_prefilter = images.sky_prefilter;
+        let shadow_atlas_view = images.shadow_atlas_view;
+        let shadow_sampler = images.shadow_sampler;
+        let ambient_occlusion_placeholder = images.ambient_occlusion_placeholder;
+        let contact_shadow_placeholder = images.contact_shadow_placeholder;
+        let probe_visibility_placeholder = images.probe_visibility_placeholder;
+
         // --- the camera ---
         //
         // Everything the camera's picture needs of its own, built against the
@@ -1794,16 +2257,16 @@ impl ForwardRenderer {
                 lighting: ViewLighting::Scene,
                 target_format,
                 emit,
-                instances: &instance_buffers,
+                instances: instance_buffers,
                 mesh_table,
                 draw_pipelines,
-                bucket_meshes: &bucket_meshes,
-                bucket_modes: &bucket_modes,
-                bucket_clusters: &bucket_clusters,
-                bucket_cluster_bases: &bucket_cluster_bases,
-                mesh_levels: &mesh_levels,
-                level_groups: &level_groups,
-                level_meshes: &level_meshes,
+                bucket_meshes,
+                bucket_modes,
+                bucket_clusters,
+                bucket_cluster_bases,
+                mesh_levels,
+                level_groups,
+                level_meshes,
                 instance_capacity: scene.capacities.instances,
                 light_capacity: scene.capacities.lights,
                 clusters: rollback.clusters.as_ref(),
@@ -1813,7 +2276,7 @@ impl ForwardRenderer {
                 draw_constants,
                 materials: material_buffer,
                 pages: &slot_pages,
-                probes: &probe_buffers,
+                probes: probe_buffers,
                 specular_dfg: specular_dfg.view,
                 ltc_table: ltc_table.view,
                 sky_prefilter: sky_prefilter.view,
@@ -1836,7 +2299,24 @@ impl ForwardRenderer {
             },
             service,
         )?);
-        let primary = rollback.primary.as_ref().expect("just stored");
+
+        Ok(())
+    }
+
+    /// Writes every bucket's constant block for every draw region.
+    fn write_draw_constants(
+        env: &BuildEnv<'_, '_, '_>,
+        built: &BuiltScene,
+        primary: &View,
+    ) -> Result<DrawConstantWrites, HalError> {
+        let device = env.device;
+        let emit = env.emit;
+        let bucket_count = built.buckets.bucket_count;
+        let draw_stride = built.draw_constants.stride;
+        let draw_constants = built.draw_constants.buffer;
+        let bucket_meshes: &[u32] = &built.buckets.bucket_meshes;
+        let bucket_cluster_bases: &[u32] = &built.clusters.bucket_cluster_bases;
+        let bucket_clusters: &[u32] = &built.clusters.bucket_clusters;
 
         // Written here and never again: **which word holds** a bucket's run
         // start is fixed by the bucket table and the capacity, and both are
@@ -1934,6 +2414,36 @@ impl ForwardRenderer {
             counts: draws.counts_region_offset(1),
         };
 
+        Ok(DrawConstantWrites {
+            bucket_constants,
+            region_step,
+        })
+    }
+
+    /// Creates the shadow cull generators and extracts their per-frame handles.
+    fn create_shadow_draws(
+        env: &BuildEnv<'_, '_, '_>,
+        uploads: &mut UploadBatch<'_>,
+        built: &BuiltScene,
+        rollback: &mut Rollback,
+        service: &mut dyn FnMut(),
+    ) -> Result<Vec<TileBuffers>, HalError> {
+        let device = env.device;
+        let culls_clusters = env.culls_clusters;
+        let scene = env.scene;
+        let tables = &built.tables;
+        let buckets = &built.buckets;
+        let clusters = &built.clusters;
+        let instance_buffers: &[BufferHandle] = &tables.instance_buffers;
+        let mesh_table = tables.mesh_table;
+        let bucket_meshes: &[u32] = &buckets.bucket_meshes;
+        let bucket_modes: &[u32] = &buckets.bucket_modes;
+        let bucket_clusters: &[u32] = &clusters.bucket_clusters;
+        let bucket_cluster_bases: &[u32] = &clusters.bucket_cluster_bases;
+        let mesh_levels: &[level_select::MeshLevels] = &buckets.mesh_levels;
+        let level_groups: &[level_select::LevelGroup] = &buckets.level_groups;
+        let level_meshes: &[u32] = &buckets.level_meshes;
+
         // §3.3's cull, once per cascade and once per shadowed light. Each gets
         // its own `DrawGen` and therefore its own frustum, survivor list and
         // indirect arguments — which is what "one cull dispatch per cascade
@@ -1970,15 +2480,15 @@ impl ForwardRenderer {
                     .unwrap_or_else(|| unreachable!("built ahead of the camera")),
                 &DrawGenDesc {
                     label: Some(&label),
-                    instances: &instance_buffers,
+                    instances: instance_buffers,
                     mesh_table,
-                    bucket_meshes: &bucket_meshes,
-                    bucket_modes: &bucket_modes,
-                    bucket_clusters: &bucket_clusters,
-                    bucket_cluster_bases: &bucket_cluster_bases,
-                    mesh_levels: &mesh_levels,
-                    level_groups: &level_groups,
-                    level_meshes: &level_meshes,
+                    bucket_meshes,
+                    bucket_modes,
+                    bucket_clusters,
+                    bucket_cluster_bases,
+                    mesh_levels,
+                    level_groups,
+                    level_meshes,
                     instance_capacity: scene.capacities.instances,
                     // No view's: a shadow map is drawn from everything resident
                     // that casts, so an instance a camera hides still casts its
@@ -2022,6 +2532,40 @@ impl ForwardRenderer {
                 group_state: draws.group_state(),
             })
             .collect();
+
+        Ok(tile_buffers)
+    }
+
+    /// Builds every shadow view's uniform block and bind group.
+    fn create_shadow_groups(
+        env: &BuildEnv<'_, '_, '_>,
+        built: &BuiltScene,
+        tile_buffers: &[TileBuffers],
+        rollback: &mut Rollback,
+        service: &mut dyn FnMut(),
+    ) -> Result<ShadowViews, HalError> {
+        let device = env.device;
+        let emit = env.emit;
+        let tables = &built.tables;
+        let clusters = &built.clusters;
+        let images = &built.images;
+        let instance_buffers: &[BufferHandle] = &tables.instance_buffers;
+        let vertices = tables.vertices;
+        let draw_constants = built.draw_constants.buffer;
+        let mesh_table = tables.mesh_table;
+        let material_buffer = tables.material_buffer;
+        let page_bindings = tables.pages.bindings;
+        let probe_buffers: &[BufferHandle] = &tables.probe_buffers;
+        let mesh_layout = built.mesh_layout;
+        let shadow_sampler = images.shadow_sampler;
+        let tile_selection = &clusters.tile_selection;
+        let specular_dfg = images.specular_dfg;
+        let ltc_table = images.ltc_table;
+        let shadow_placeholder_view = images.shadow_placeholder_view;
+        let ambient_occlusion_placeholder = images.ambient_occlusion_placeholder;
+        let contact_shadow_placeholder = images.contact_shadow_placeholder;
+        let probe_visibility_placeholder = images.probe_visibility_placeholder;
+        let primary = rollback.primary.as_ref().expect("just stored");
 
         let mut shadow_uniforms = Vec::with_capacity(FRAMES_IN_FLIGHT);
         let mut shadow_groups = Vec::with_capacity(FRAMES_IN_FLIGHT);
@@ -2124,6 +2668,35 @@ impl ForwardRenderer {
             shadow_selection.push(frame_shadow_selection);
             service();
         }
+
+        Ok(ShadowViews {
+            uniforms: shadow_uniforms,
+            groups: shadow_groups,
+            selection: shadow_selection,
+            group_entries: shadow_group_entries,
+        })
+    }
+
+    /// Creates each shadow cull and then the shadow views' bind groups.
+    fn build_shadow_views(
+        env: &BuildEnv<'_, '_, '_>,
+        uploads: &mut UploadBatch<'_>,
+        built: &BuiltScene,
+        rollback: &mut Rollback,
+        service: &mut dyn FnMut(),
+    ) -> Result<ShadowViews, HalError> {
+        let tile_buffers = Self::create_shadow_draws(env, uploads, built, rollback, service)?;
+        Self::create_shadow_groups(env, built, &tile_buffers, rollback, service)
+    }
+
+    /// Creates the tonemap layout, pipeline and sampler.
+    fn build_tonemap(
+        env: &BuildEnv<'_, '_, '_>,
+        rollback: &mut Rollback,
+        service: &mut dyn FnMut(),
+    ) -> Result<Tonemap, HalError> {
+        let device = env.device;
+        let target_format = env.target_format;
 
         // --- the tonemap pass ---
         let tonemap_entries = [
@@ -2247,18 +2820,124 @@ impl ForwardRenderer {
         })?;
         rollback.samplers.push(sampler);
 
-        // No field, so no pass: the frame every caller of this type drew
-        // before grass existed. The two calm wind layers are one texel each
-        // and are what makes a field with no weather set still.
-        //
-        // **Before the literal below, not inside it**: the literal moves the
-        // camera, the shared draw pipelines and the pools out of the rollback,
-        // so a failure inside it would leak them. `GrassScene::new` releases
-        // its own half on failure, and the literal then has nothing that can
-        // fail.
-        let grass = GrassScene::new(device, uploads, FRAMES_IN_FLIGHT)?;
+        Ok(Tonemap {
+            layout: tonemap_layout,
+            pipeline_layout: tonemap_pipeline_layout,
+            pipeline: tonemap_pipeline,
+            sampler,
+        })
+    }
 
-        Ok(Self {
+    /// Places every stage's output into the whole renderer.
+    fn assemble(
+        env: &BuildEnv<'_, '_, '_>,
+        built: BuiltScene,
+        writes: DrawConstantWrites,
+        shadow_views: ShadowViews,
+        tonemap: Tonemap,
+        rollback: &mut Rollback,
+        grass: GrassScene,
+    ) -> Self {
+        let device = env.device;
+        let scene = env.scene;
+        let target_format = env.target_format;
+        let emit = env.emit;
+        let culls_clusters = env.culls_clusters;
+        let range_limit = env.range_limit;
+        let BuiltScene {
+            tables,
+            buckets,
+            clusters,
+            mesh_layout,
+            draw_constants: draw_constants_resources,
+            images,
+            pipelines,
+        } = built;
+        let DrawConstants {
+            buffer: draw_constants,
+            stride: _,
+        } = draw_constants_resources;
+        let SceneTables {
+            residents,
+            mesh_ids,
+            skinnable_meshes,
+            probe_occluders,
+            vertices: _,
+            mesh_table: _,
+            pages,
+            material_ids,
+            material_buffer: _,
+            probe_buffers: _,
+            instance_buffers: _,
+        } = tables;
+        let ScenePages {
+            base_color: base_color_page,
+            normal: normal_page,
+            mro: mro_page,
+            emissive: emissive_page,
+            extents: page_extents,
+            layers: page_layers,
+            anisotropy,
+            sampler: base_color_sampler,
+            bindings: page_bindings,
+        } = pages;
+        let BucketTables {
+            scene_modes: _,
+            mode_run: _,
+            bucket_bases,
+            bucket_meshes,
+            bucket_modes,
+            bucket_count: _,
+            mesh_levels,
+            level_groups,
+            level_meshes,
+            first_groups: _,
+        } = buckets;
+        let ClusterTables {
+            bucket_clusters,
+            bucket_cluster_bases,
+            mesh_clusters,
+            tile_selection: _,
+        } = clusters;
+        let SceneImages {
+            shadow_atlas,
+            shadow_atlas_view,
+            shadow_placeholder,
+            shadow_placeholder_view,
+            shadow_sampler,
+            ambient_occlusion_placeholder,
+            contact_shadow_placeholder,
+            probe_visibility_placeholder,
+            specular_dfg,
+            ltc_table,
+            sky_prefilter,
+        } = images;
+        let MeshPipelines {
+            mesh_pipeline_layout,
+            mesh_pipeline,
+            shadow_pipeline,
+            depth_masked_pipeline,
+            shadow_clear_pipeline,
+            rsm_pipeline,
+        } = pipelines;
+        let DrawConstantWrites {
+            bucket_constants,
+            region_step,
+        } = writes;
+        let ShadowViews {
+            uniforms: shadow_uniforms,
+            groups: shadow_groups,
+            selection: shadow_selection,
+            group_entries: shadow_group_entries,
+        } = shadow_views;
+        let Tonemap {
+            layout: tonemap_layout,
+            pipeline_layout: tonemap_pipeline_layout,
+            pipeline: tonemap_pipeline,
+            sampler,
+        } = tonemap;
+
+        Self {
             pool: rollback
                 .pool
                 .take()
@@ -2521,6 +3200,167 @@ impl ForwardRenderer {
             // The build's own batch joins once it is submitted, which is after
             // this returns — see `build_on_path`.
             uploads_in_flight: Vec::new(),
-        })
+        }
     }
+}
+
+/// The build's immutable inputs, shared by every stage.
+struct BuildEnv<'d, 's, 't> {
+    device: &'d dyn Device,
+    queue: QueueHandle,
+    scene: &'s SceneDesc<'t>,
+    target_format: Format,
+    emit: EmitTail,
+    culls_clusters: bool,
+    range_limit: Option<u32>,
+}
+
+/// The geometry pool's handles and the description's resident-mesh mapping.
+struct SceneGeometry {
+    residents: Vec<ResidentMesh>,
+    mesh_ids: Vec<u32>,
+    probe_occluders: crate::probe_visibility::Occluders,
+    skinnable_meshes: Vec<Option<MeshHandle>>,
+    vertices: BufferHandle,
+    mesh_table: BufferHandle,
+}
+
+/// The four material pages, their sampler and the bindings that name them.
+struct ScenePages {
+    base_color: UploadedTexture,
+    normal: UploadedTexture,
+    mro: UploadedTexture,
+    emissive: UploadedTexture,
+    extents: [(u32, u32); PageKind::ALL.len()],
+    layers: [usize; PageKind::ALL.len()],
+    anisotropy: f32,
+    sampler: SamplerHandle,
+    bindings: PageBindings,
+}
+
+/// Every scene table the renderer owns, built before the first pipeline.
+struct SceneTables {
+    residents: Vec<ResidentMesh>,
+    mesh_ids: Vec<u32>,
+    skinnable_meshes: Vec<Option<MeshHandle>>,
+    probe_occluders: crate::probe_visibility::Occluders,
+    vertices: BufferHandle,
+    mesh_table: BufferHandle,
+    pages: ScenePages,
+    material_ids: Vec<u32>,
+    material_buffer: BufferHandle,
+    probe_buffers: Vec<BufferHandle>,
+    instance_buffers: Vec<BufferHandle>,
+}
+
+/// One material mode's bucket run, before the level tables join it.
+struct BucketLists {
+    scene_modes: Vec<u32>,
+    mode_run: Vec<u32>,
+    bucket_bases: Vec<usize>,
+    bucket_meshes: Vec<u32>,
+    bucket_modes: Vec<u32>,
+    bucket_count: u32,
+}
+
+/// The mesh-level and cluster-DAG tables buckets index.
+struct LevelTables {
+    mesh_levels: Vec<level_select::MeshLevels>,
+    level_groups: Vec<level_select::LevelGroup>,
+    level_meshes: Vec<u32>,
+    first_groups: Vec<u32>,
+}
+
+/// The bucket and level tables a mesh frame draws from.
+struct BucketTables {
+    scene_modes: Vec<u32>,
+    mode_run: Vec<u32>,
+    bucket_bases: Vec<usize>,
+    bucket_meshes: Vec<u32>,
+    bucket_modes: Vec<u32>,
+    bucket_count: u32,
+    mesh_levels: Vec<level_select::MeshLevels>,
+    level_groups: Vec<level_select::LevelGroup>,
+    level_meshes: Vec<u32>,
+    first_groups: Vec<u32>,
+}
+
+/// The mesh-path cluster pool's per-bucket arrays and shadow selection rings.
+struct ClusterTables {
+    bucket_clusters: Vec<u32>,
+    bucket_cluster_bases: Vec<u32>,
+    mesh_clusters: Vec<ClusterRange>,
+    tile_selection: Vec<Vec<BufferHandle>>,
+}
+
+/// The per-bucket draw-constants buffer and its dynamic offset stride.
+struct DrawConstants {
+    buffer: BufferHandle,
+    stride: u32,
+}
+
+/// The shadow atlas, its one-texel stand-in and both views.
+struct ShadowAtlasImages {
+    atlas: ImageHandle,
+    atlas_view: ImageViewHandle,
+    placeholder: ImageHandle,
+    placeholder_view: ImageViewHandle,
+}
+
+/// The shadow atlas, placeholders, lookup tables and shadow sampler.
+struct SceneImages {
+    shadow_atlas: ImageHandle,
+    shadow_atlas_view: ImageViewHandle,
+    shadow_placeholder: ImageHandle,
+    shadow_placeholder_view: ImageViewHandle,
+    shadow_sampler: SamplerHandle,
+    ambient_occlusion_placeholder: UploadedTexture,
+    contact_shadow_placeholder: UploadedTexture,
+    probe_visibility_placeholder: UploadedTexture,
+    specular_dfg: UploadedTexture,
+    ltc_table: UploadedTexture,
+    sky_prefilter: UploadedTexture,
+}
+
+/// The mesh pass's pipeline layout and every pipeline it binds.
+struct MeshPipelines {
+    mesh_pipeline_layout: PipelineLayoutHandle,
+    mesh_pipeline: SidedPipelines,
+    shadow_pipeline: SidedPipelines,
+    depth_masked_pipeline: Option<SidedPipelines>,
+    shadow_clear_pipeline: GraphicsPipelineHandle,
+    rsm_pipeline: Option<SidedPipelines>,
+}
+
+/// The draw-constants offsets and per-region step the renderer records.
+struct DrawConstantWrites {
+    bucket_constants: Vec<u32>,
+    region_step: RegionStep,
+}
+
+/// Every shadow view's uniform buffers, bind groups and entries.
+struct ShadowViews {
+    uniforms: Vec<Vec<BufferHandle>>,
+    groups: Vec<Vec<BindGroupHandle>>,
+    selection: Vec<Vec<BufferHandle>>,
+    group_entries: Vec<Vec<Vec<BindGroupEntry>>>,
+}
+
+/// The tonemap pass's layout, pipeline and sampler.
+struct Tonemap {
+    layout: BindGroupLayoutHandle,
+    pipeline_layout: PipelineLayoutHandle,
+    pipeline: GraphicsPipelineHandle,
+    sampler: SamplerHandle,
+}
+
+/// Everything the scene stages built, before the primary view and after it.
+struct BuiltScene {
+    tables: SceneTables,
+    buckets: BucketTables,
+    clusters: ClusterTables,
+    mesh_layout: BindGroupLayoutHandle,
+    draw_constants: DrawConstants,
+    images: SceneImages,
+    pipelines: MeshPipelines,
 }
