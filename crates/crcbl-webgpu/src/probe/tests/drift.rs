@@ -132,6 +132,10 @@ const PROBE_RS: &[crate::js_mirror::SourceFile] = &[
         include_str!("../adapter.rs"),
     ),
     (
+        "crates/crcbl-webgpu/src/probe/bc_sample.rs",
+        include_str!("../bc_sample.rs"),
+    ),
+    (
         "crates/crcbl-webgpu/src/probe/clamp.rs",
         include_str!("../clamp.rs"),
     ),
@@ -164,6 +168,10 @@ const PROBE_RS: &[crate::js_mirror::SourceFile] = &[
         include_str!("../fill.rs"),
     ),
     (
+        "crates/crcbl-webgpu/src/probe/first_instance.rs",
+        include_str!("../first_instance.rs"),
+    ),
+    (
         "crates/crcbl-webgpu/src/probe/indirect_draw.rs",
         include_str!("../indirect_draw.rs"),
     ),
@@ -178,6 +186,10 @@ const PROBE_RS: &[crate::js_mirror::SourceFile] = &[
     (
         "crates/crcbl-webgpu/src/probe/occlusion.rs",
         include_str!("../occlusion.rs"),
+    ),
+    (
+        "crates/crcbl-webgpu/src/probe/parity.rs",
+        include_str!("../parity.rs"),
     ),
     (
         "crates/crcbl-webgpu/src/probe/pass_span.rs",
@@ -210,6 +222,10 @@ const PROBE_RS: &[crate::js_mirror::SourceFile] = &[
     (
         "crates/crcbl-webgpu/src/probe/surface_caps.rs",
         include_str!("../surface_caps.rs"),
+    ),
+    (
+        "crates/crcbl-webgpu/src/probe/texture_sample.rs",
+        include_str!("../texture_sample.rs"),
     ),
     (
         "crates/crcbl-webgpu/src/probe/timestamp.rs",

@@ -4,7 +4,7 @@ import { readUtf8 } from '../wasm.js';
 
 /**
  * The `TEXTURE_SAMPLE_*` codes `__crcbl_web_gpu_probe_texture_sample_state`
- * answers, from `crates/crcbl-webgpu/src/probe.rs`.
+ * answers, from `crates/crcbl-webgpu/src/probe/texture_sample.rs`.
  *
  * The texture-sampling probe is a readback at heart — its setup frame ends in
  * the same `request_readback` — so its codes are {@link DRAW}'s **seven**, and
