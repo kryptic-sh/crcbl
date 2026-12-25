@@ -3,6 +3,29 @@
 
 use super::*;
 
+/// What building a view's draw generator and light grid left for the passes
+/// and groups that follow it.
+struct ViewGenerator {
+    frames: usize,
+    runs: Vec<BufferHandle>,
+    args: Vec<BufferHandle>,
+    cull_params: Vec<BufferHandle>,
+    cull_stats: Vec<BufferHandle>,
+    cluster_selection: Vec<BufferHandle>,
+    fixed_probes: Option<BufferHandle>,
+}
+
+/// The per-frame buffers and bind groups a view owns.
+struct ViewGroups {
+    uniforms: Vec<BufferHandle>,
+    mesh_groups: Vec<BindGroupHandle>,
+    mesh_group_entries: Vec<Vec<BindGroupEntry>>,
+    prepass_groups: Vec<BindGroupHandle>,
+    prepass_stats: Vec<BufferHandle>,
+    prepass_group_entries: Vec<Vec<BindGroupEntry>>,
+    tonemap_uniforms: Vec<BufferHandle>,
+}
+
 impl View {
     /// Creates one camera's resources against the scene `inputs` describes.
     ///
@@ -57,6 +80,21 @@ impl View {
         rollback: &mut Rollback,
         service: &mut dyn FnMut(),
     ) -> Result<Self, HalError> {
+        let generator = Self::build_view_generator(device, uploads, inputs, rollback, service)?;
+        let groups = Self::build_view_bind_groups(device, inputs, rollback, &generator)?;
+        Self::build_view_screen_passes(device, uploads, inputs, rollback, service)?;
+        Self::finish_view(device, inputs, rollback, generator, groups, service)
+    }
+
+    /// Builds the view's draw generator, cluster-selection ring, light grid
+    /// and fixed-probe row, keeping each in the rollback as it is made.
+    fn build_view_generator(
+        device: &dyn Device,
+        uploads: &mut UploadBatch<'_>,
+        inputs: &ViewInputs<'_>,
+        rollback: &mut Rollback,
+        service: &mut dyn FnMut(),
+    ) -> Result<ViewGenerator, HalError> {
         let frames = inputs.instances.len();
         let draws = DrawGen::new(
             device,
@@ -145,8 +183,6 @@ impl View {
             },
         )?);
         service();
-        let lights = rollback.lights.as_ref().expect("just stored");
-        let draws = rollback.draws.as_ref().expect("stored above");
 
         // **A fixed view's probe table is one zeroed row**, bound in place of
         // the scene's. Its frame block carries the empty probe header, and
@@ -175,7 +211,33 @@ impl View {
                 Some(buffer)
             }
         };
+        Ok(ViewGenerator {
+            frames,
+            runs,
+            args,
+            cull_params,
+            cull_stats,
+            cluster_selection,
+            fixed_probes,
+        })
+    }
 
+    /// Creates the per-frame uniforms, mesh groups and prepass groups.
+    fn build_view_bind_groups(
+        device: &dyn Device,
+        inputs: &ViewInputs<'_>,
+        rollback: &mut Rollback,
+        generator: &ViewGenerator,
+    ) -> Result<ViewGroups, HalError> {
+        let frames = generator.frames;
+        let draws = rollback.draws.as_ref().expect("stored above");
+        let lights = rollback.lights.as_ref().expect("just stored");
+        let runs = &generator.runs;
+        let args = &generator.args;
+        let cull_params = &generator.cull_params;
+        let cull_stats = &generator.cull_stats;
+        let cluster_selection = &generator.cluster_selection;
+        let fixed_probes = generator.fixed_probes;
         let mut uniforms = Vec::with_capacity(frames);
         let mut mesh_groups = Vec::with_capacity(frames);
         let mut mesh_group_entries = Vec::with_capacity(frames);
@@ -306,7 +368,28 @@ impl View {
             rollback.buffers.push(buffer);
             tonemap_uniforms.push(buffer);
         }
+        Ok(ViewGroups {
+            uniforms,
+            mesh_groups,
+            mesh_group_entries,
+            prepass_groups,
+            prepass_stats,
+            prepass_group_entries,
+            tonemap_uniforms,
+        })
+    }
 
+    /// Builds the view's screen-space passes in construction order, keeping
+    /// each in the rollback as it is made.
+    fn build_view_screen_passes(
+        device: &dyn Device,
+        uploads: &mut UploadBatch<'_>,
+        inputs: &ViewInputs<'_>,
+        rollback: &mut Rollback,
+        service: &mut dyn FnMut(),
+    ) -> Result<(), HalError> {
+        let frames = inputs.instances.len();
+        let lights = rollback.lights.as_ref().expect("just stored");
         // --- the screen-space reflection march ---
         //
         // Stored in the rollback whole, like the light grid: it owns a
@@ -395,7 +478,34 @@ impl View {
             ForwardRenderer::build_tested_fullscreen,
         )?);
         service();
+        Ok(())
+    }
 
+    /// Moves every built handle into the [`View`], clears the rollback of what
+    /// it now owns and builds the setting-driven passes.
+    fn finish_view(
+        device: &dyn Device,
+        inputs: &ViewInputs<'_>,
+        rollback: &mut Rollback,
+        generator: ViewGenerator,
+        groups: ViewGroups,
+        service: &mut dyn FnMut(),
+    ) -> Result<Self, HalError> {
+        let ViewGenerator {
+            frames,
+            cluster_selection,
+            fixed_probes,
+            ..
+        } = generator;
+        let ViewGroups {
+            uniforms,
+            mesh_groups,
+            mesh_group_entries,
+            prepass_groups,
+            prepass_stats,
+            prepass_group_entries,
+            tonemap_uniforms,
+        } = groups;
         // The water surface and the grass field are not built here: no body or
         // field exists until a caller sets one, which only a frame can see —
         // see [`View::build_content`].

@@ -56,6 +56,31 @@ pub(in crate::forward) struct ViewFrame<'a> {
     pub(in crate::forward) occlusion: OcclusionCulling,
 }
 
+/// What [`View::begin_frame`] resolved before the per-frame blocks are
+/// written.
+struct FrameBegin<'a, 'f, 's> {
+    device: &'a dyn Device,
+    camera: &'a Camera,
+    frame: &'a ViewFrame<'f>,
+    sky_view: Option<&'s PresentedSky>,
+    slot: usize,
+    extent: (u32, u32),
+    view_projection: Mat4,
+    effects: RenderEffects,
+    previous_view_projection: Option<Mat4>,
+}
+
+/// The view's lighting, resolved once for every block a frame writes.
+struct FrameLighting<'s> {
+    light: DirectionalLight,
+    probe_volume: crcbl_shaders::probe::ProbeVolume,
+    sky: crcbl_shaders::probe::GpuProbe,
+    fog: Fog,
+    atlas_rects: [[f32; 4]; shadow::TILES],
+    reflected: crcbl_shaders::sky::SkyGradient,
+    reflected_air: Option<&'s PresentedSky>,
+}
+
 impl View {
     /// Writes every per-frame block this view reads, for `camera`, into the
     /// slot `frame` names — the camera's half of
@@ -74,7 +99,6 @@ impl View {
         frame: &ViewFrame<'_>,
         sky_view: Option<&PresentedSky>,
     ) -> Result<mesh::FrameUniforms, HalError> {
-        let scene = frame.scene;
         let slot = frame.slot;
         let extent = frame.extent;
         // Read before this call advances it below: the first occlusion phase
@@ -89,6 +113,40 @@ impl View {
         // What this frame draws here, frozen for the reason the frame's own
         // effects are: this call and the passes have to agree.
         let effects = Self::drawn_effects(frame.effects, self.effects, self.lighting);
+        let begin = FrameBegin {
+            device,
+            camera,
+            frame,
+            sky_view,
+            slot,
+            extent,
+            view_projection,
+            effects,
+            previous_view_projection,
+        };
+        let lighting = self.begin_frame_lights(&begin)?;
+        let uniforms = self.write_frame_uniforms(&begin, &lighting)?;
+        self.write_screen_pass_blocks(&begin, &lighting)?;
+        self.write_content_blocks(&begin, &lighting)?;
+        self.write_post_pass_blocks(device, slot, extent)?;
+        self.begin_frame_cull(&begin)?;
+        Ok(uniforms)
+    }
+
+    /// Builds the passes the frame asks for, freezes its effects and extents,
+    /// resolves its lighting and fills the light grid and froxel volume.
+    fn begin_frame_lights<'p>(
+        &mut self,
+        begin: &FrameBegin<'_, '_, 'p>,
+    ) -> Result<FrameLighting<'p>, HalError> {
+        let device = begin.device;
+        let camera = begin.camera;
+        let frame = begin.frame;
+        let slot = begin.slot;
+        let extent = begin.extent;
+        let view_projection = begin.view_projection;
+        let effects = begin.effects;
+        let scene = frame.scene;
         // Every pass that set records and this view has not built yet, built
         // before any block below is written — see [`View::build_passes`]. Frozen
         // only once they exist, so a failed build leaves no frame asking for a
@@ -146,7 +204,7 @@ impl View {
                     frame.fog,
                     scene.atlas_rects,
                     frame.gradient,
-                    sky_view,
+                    begin.sky_view,
                 ),
                 ViewLighting::Fixed { key, environment } => {
                     key_row = [sun_row(&key)];
@@ -237,7 +295,35 @@ impl View {
         self.frame_aerial = reflected_air.is_some();
         self.frame_ssr_extent = crate::ssr::march_extent(extent, crate::ssr::resolution_scale());
 
-        let gradient = frame.gradient;
+        Ok(FrameLighting {
+            light,
+            probe_volume,
+            sky,
+            fog,
+            atlas_rects,
+            reflected,
+            reflected_air,
+        })
+    }
+
+    /// Writes the frame block, the auto-exposure ring and the tonemap block.
+    fn write_frame_uniforms(
+        &mut self,
+        begin: &FrameBegin<'_, '_, '_>,
+        lighting: &FrameLighting<'_>,
+    ) -> Result<mesh::FrameUniforms, HalError> {
+        let device = begin.device;
+        let camera = begin.camera;
+        let frame = begin.frame;
+        let slot = begin.slot;
+        let extent = begin.extent;
+        let view_projection = begin.view_projection;
+        let scene = frame.scene;
+        let light = lighting.light;
+        let probe_volume = lighting.probe_volume;
+        let sky = lighting.sky;
+        let fog = lighting.fog;
+        let atlas_rects = lighting.atlas_rects;
         let uniforms = mesh::FrameUniforms {
             view_proj: view_projection.to_cols_array(),
             camera_position: camera.eye.extend(1.0).to_array(),
@@ -379,7 +465,26 @@ impl View {
             }
             .to_bytes(),
         )?;
+        Ok(uniforms)
+    }
 
+    /// Writes the occlusion, contact-shadow, reflection and sky blocks.
+    fn write_screen_pass_blocks(
+        &mut self,
+        begin: &FrameBegin<'_, '_, '_>,
+        lighting: &FrameLighting<'_>,
+    ) -> Result<(), HalError> {
+        let device = begin.device;
+        let camera = begin.camera;
+        let frame = begin.frame;
+        let slot = begin.slot;
+        let extent = begin.extent;
+        let light = lighting.light;
+        let probe_volume = lighting.probe_volume;
+        let reflected = lighting.reflected;
+        let reflected_air = lighting.reflected_air;
+        let gradient = frame.gradient;
+        let sky_view = begin.sky_view;
         // Topic 46's occlusion block. **The projection
         // alone, not the view-projection**: the occlusion integral asks what is
         // near a surface, and view space is where "near" is isotropic and the eye
@@ -500,6 +605,22 @@ impl View {
             &gradient,
             sky_view.map(|presented| &presented.view),
         )?;
+        Ok(())
+    }
+
+    /// Writes the water and grass blocks.
+    fn write_content_blocks(
+        &self,
+        begin: &FrameBegin<'_, '_, '_>,
+        lighting: &FrameLighting<'_>,
+    ) -> Result<(), HalError> {
+        let device = begin.device;
+        let camera = begin.camera;
+        let frame = begin.frame;
+        let slot = begin.slot;
+        let extent = begin.extent;
+        let view_projection = begin.view_projection;
+        let light = lighting.light;
         // The water surface's own block: the sun its scattering is lit by and
         // whether this frame's air is the froxel column's. Written once the
         // passes are built whether or not the frame has water, on the blocks
@@ -559,6 +680,16 @@ impl View {
                 },
             )?;
         }
+        Ok(())
+    }
+
+    /// Writes the bloom, resolve-tier and upscale blocks.
+    fn write_post_pass_blocks(
+        &mut self,
+        device: &dyn Device,
+        slot: usize,
+        extent: (u32, u32),
+    ) -> Result<(), HalError> {
         // The bloom chain's blocks, one row per step: each step needs the texel
         // size of the image it reads, and the chain's shape is a function of the
         // extent alone. Written whether or not the chain is in this frame, on
@@ -588,7 +719,18 @@ impl View {
         if let Some(pass) = &self.upscale {
             pass.begin_frame(device, slot, extent)?;
         }
+        Ok(())
+    }
 
+    /// Prepares the occlusion pyramid and begins the frame's cull and
+    /// draw-argument pair.
+    fn begin_frame_cull(&mut self, begin: &FrameBegin<'_, '_, '_>) -> Result<(), HalError> {
+        let device = begin.device;
+        let frame = begin.frame;
+        let slot = begin.slot;
+        let extent = begin.extent;
+        let view_projection = begin.view_projection;
+        let previous_view_projection = begin.previous_view_projection;
         // The camera and the two selection numbers go to the cull/draw-argument
         // pair as well as into the block above, and they are handed over rather
         // than re-derived: topic 25's uniform cut runs there, the
@@ -646,6 +788,6 @@ impl View {
             },
             &cull,
         )?;
-        Ok(uniforms)
+        Ok(())
     }
 }
