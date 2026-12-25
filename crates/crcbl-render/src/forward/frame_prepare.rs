@@ -3,6 +3,109 @@
 use super::*;
 
 impl ForwardRenderer {
+    /// Rotates to the next frame's uniform buffer and instance buffer, writes
+    /// this frame's camera and light into the first, and uploads whatever
+    /// changed into the second.
+    ///
+    /// Must be called once per frame, before [`ForwardRenderer::add_passes`].
+    /// Separate from `add_passes` because the write happens on the CPU and the
+    /// passes are recorded on the GPU timeline: fusing them would hide the ring
+    /// rotation inside a function whose name says nothing about it.
+    ///
+    /// **It moves nothing.** Every object's transform is the caller's, written
+    /// through [`ForwardRenderer::set_instance`] whenever it changes, so the
+    /// transfer this records is [`InstancePool::begin_frame`]'s delta and a
+    /// frame in which nothing moved uploads no instance bytes at all. The
+    /// sandbox's spinning cube is one 80-byte write a frame because the sandbox
+    /// spins it; a still scene is free.
+    ///
+    /// It also writes this frame's **cull parameters** — the camera's frustum,
+    /// extracted from the very same view-projection the uniform block carries,
+    /// so the pass that decides what is on screen and the pass that draws it
+    /// cannot be looking at two different cameras — and zeroes the counters the
+    /// two compute passes only ever add to. See [`crate::draw_gen`] on why those
+    /// zeroes come from the host.
+    ///
+    /// # Errors
+    ///
+    /// [`HalError`] if the uniform buffer, the instance buffer or any of the
+    /// draw-generation buffers could not be written.
+    pub fn begin_frame(
+        &mut self,
+        device: &dyn Device,
+        camera: &Camera,
+        light: &DirectionalLight,
+        extent: (u32, u32),
+    ) -> Result<(), HalError> {
+        // First, before anything this frame could release or rewrite.
+        self.retire_uploads(device)?;
+        // The instance pool owns the ring, so its slot is the frame index the
+        // uniform buffer and the bind group below are picked with.
+        self.frame = self.instances.rotate();
+        self.instances.flush(device)?;
+        self.begin_frame_body(device, camera, light, extent)
+    }
+
+    /// [`begin_frame`](Self::begin_frame) for a frame that **skins**: the same
+    /// call with the skinning plan folded into it.
+    ///
+    /// It does four things in the one order that is correct, which is why it is
+    /// a call and not a note in someone's docs:
+    ///
+    /// 1. rotates the instance ring, so the frame slot exists;
+    /// 2. hands that slot and `ranges` to `skinning`, which validates them,
+    ///    uploads the palettes and **moves the ping-pong** — the only place the
+    ///    parity ever moves;
+    /// 3. points every object placed by
+    ///    [`add_skinned_instance`](Self::add_skinned_instance) at the half of its
+    ///    region the parity now names;
+    /// 4. uploads the instance delta, so those bases are the ones this frame
+    ///    draws.
+    ///
+    /// Do those three and four in the other order and the objects carry the
+    /// previous frame's half — a character posed one frame late, every frame,
+    /// with nothing to report it. A caller never sees a parity or a table id, and
+    /// so cannot get that wrong.
+    ///
+    /// Build `ranges` with [`SkinnedMesh::skin_range`], one per reserved region
+    /// this frame animates. A frame with **no** skinned object still calls this
+    /// with an empty slice — see [`Skinning::begin_frame`], whose slot would
+    /// otherwise re-dispatch whichever frame last used it.
+    ///
+    /// [`add_skinned_passes`](Self::add_skinned_passes) is the other half, and
+    /// the one that orders the dispatch before the draws.
+    ///
+    /// # Errors
+    ///
+    /// Whatever [`Skinning::begin_frame`] refuses — a joint index past its
+    /// palette, a binding count that is not the region's vertex count, more than
+    /// the pass was built for — and [`SkinningError::Hal`] for anything the seam
+    /// refused, this renderer's own uniform and instance writes included.
+    ///
+    /// # Panics
+    ///
+    /// If `skinning` was not built with at least [`FRAMES_IN_FLIGHT`] frames:
+    /// its rings are indexed by this renderer's frame slot, and
+    /// [`Skinning::begin_frame`] refuses a slot it has no buffers for.
+    pub fn begin_skinned_frame(
+        &mut self,
+        device: &dyn Device,
+        skinning: &mut Skinning,
+        ranges: &[SkinRange<'_>],
+        camera: &Camera,
+        light: &DirectionalLight,
+        extent: (u32, u32),
+    ) -> Result<(), SkinningError> {
+        // First, on `begin_frame`'s terms.
+        self.retire_uploads(device)?;
+        self.frame = self.instances.rotate();
+        skinning.begin_frame(device, self.frame, ranges)?;
+        self.point_skinned_instances(skinning.parity());
+        self.instances.flush(device)?;
+        self.begin_frame_body(device, camera, light, extent)?;
+        Ok(())
+    }
+
     /// Everything a frame's start does once its slot has been chosen and its
     /// instances uploaded — the shared body of [`begin_frame`](Self::begin_frame)
     /// and [`begin_skinned_frame`](Self::begin_skinned_frame).

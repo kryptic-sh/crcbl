@@ -382,7 +382,7 @@ impl ForwardRenderer {
     /// layer's line list on a frame that has one. One instance each, which is
     /// why [`counters`](Self::counters) adds this to both halves of its
     /// submitted/drawn pair.
-    fn direct_draws(&self) -> u64 {
+    pub(super) fn direct_draws(&self) -> u64 {
         self.recorded_fullscreen * FULLSCREEN_DRAWS
             + self.recorded_debug_draw
             + self.recorded_tile_clears
