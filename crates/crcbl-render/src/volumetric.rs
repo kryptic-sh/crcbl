@@ -873,12 +873,7 @@ impl Volumetric {
             local,
             aerial,
         } = reads;
-        let VolumetricImages {
-            depth,
-            color,
-            composited,
-            shadow_atlas,
-        } = images;
+        let VolumetricImages { shadow_atlas, .. } = images;
         // The volume arrives in the state the previous frame that used this slot
         // left it in, which is the state declared as final: the composite reads
         // it. Vacuous on the first frame, and the real prior use on every later
@@ -902,152 +897,39 @@ impl Volumetric {
                 final_state: ResourceState::ShaderRead,
             },
         );
-        let compute_layout = self.pipelines.layouts.compute_pipeline_layout;
-        let compute_group = self.compute_groups[frame];
-        let scatter = self.pipelines.scatter;
-        let integrate = self.pipelines.integrate;
-
+        let column = ColumnPass {
+            layout: self.pipelines.layouts.compute_pipeline_layout,
+            group: self.compute_groups[frame],
+            scatter: self.pipelines.scatter,
+            integrate: self.pipelines.integrate,
+        };
         // **The column only where the fog effect runs.** An atmosphere frame
         // with the effect off adds the composite alone, for the air — and the
         // block's `fog_params.w` is what tells it the column is not there, so
         // this branch and that switch are one decision made in two places,
         // both off the caller's `local`.
         if local {
-            // One invocation per froxel, and never zero: `Grid::for_frame`
-            // floors every extent at one tile and one slice, and Metal rejects
-            // an empty dispatch outright rather than treating it as a no-op.
-            let froxel_groups = grid.froxels().div_ceil(WORKGROUP_SIZE);
-            graph
-                .add_compute_pass("volumetric-scatter")
-                // `ShaderReadWrite` rather than a write-only state, on the
-                // light grid's terms: a storage-buffer descriptor permits reads
-                // whatever the shader does with it.
-                .use_buffer(volume, ResourceState::ShaderReadWrite)
-                .use_buffer(seen, ResourceState::ShaderReadWrite)
-                // The cascades this pass looks a froxel up in. A read rather
-                // than a write, and it is what orders this dispatch after the
-                // shadow pass that filled them.
-                .read_image(shadow_atlas)
-                // And the froxel lists it walks, on the mesh pass's terms: the
-                // clustering pass left them in `ShaderReadWrite`, and declaring
-                // the read is what orders this dispatch after it.
-                .read_buffer(light_grid)
-                .execute(move |ctx| {
-                    let encoder = ctx.encoder();
-                    encoder.bind_compute_pipeline(scatter);
-                    encoder.bind_group(0, compute_group, &[], compute_layout);
-                    encoder.dispatch(froxel_groups, 1, 1);
-                });
-
-            // One invocation per **tile**, not per froxel: this pass walks a
-            // column front to back and turns each froxel into the exclusive
-            // prefix of the ones in front of it, which is a serial scan over
-            // the slice axis.
-            let tile_groups = grid
-                .x
-                .max(1)
-                .saturating_mul(grid.y.max(1))
-                .div_ceil(WORKGROUP_SIZE);
-            graph
-                .add_compute_pass("volumetric-integrate")
-                // The scatter's own output, read and overwritten in place — the
-                // graph's barrier between the two comes from both declaring
-                // this one id.
-                .use_buffer(volume, ResourceState::ShaderReadWrite)
-                .execute(move |ctx| {
-                    let encoder = ctx.encoder();
-                    encoder.bind_compute_pipeline(integrate);
-                    encoder.bind_group(0, compute_group, &[], compute_layout);
-                    encoder.dispatch(tile_groups, 1, 1);
-                });
+            add_scatter_pass(graph, volume, seen, shadow_atlas, light_grid, column, grid);
+            add_integrate_pass(graph, volume, column, grid);
         }
 
-        let pipeline = self.pipelines.composite;
-        let pipeline_layout = self.pipelines.layouts.composite_pipeline_layout;
-        let layout = self.pipelines.layouts.composite_layout;
-        let params = self.params[frame];
-        let froxels = self.froxels[frame];
-        let lighting = self.lighting[frame];
-        let cached = &mut self.composite_groups[frame];
-        graph
-            .add_render_pass("volumetric-composite")
-            // `DontCare`, not `Clear`: the full-screen triangle writes every
-            // pixel of the target, so loading or clearing it is pure bandwidth.
-            .color(
-                composited,
-                LoadOp::DontCare,
-                StoreOp::Store,
-                ClearValue::default(),
-            )
-            // The forward pass left the colour in `ColorAttachment` and the
-            // prepass left the depth in `DepthStencilWrite`. Declaring the reads
-            // is what moves each into a shader-readable layout, and without them
-            // every backend reads whatever the last writer left behind.
-            //
-            // The column's two are declared on a frame that did not fill them
-            // too: the buffers are bound either way, and a read of a buffer
-            // already in `ShaderRead` is no barrier at all.
-            .read_image(color)
-            .read_image(depth)
-            .read_buffer(volume)
-            .read_buffer(seen)
-            .execute(move |ctx| {
-                let color_view = ctx.image_view(color);
-                let depth_view = ctx.image_view(depth);
-                let device = ctx.device();
-                let entries = [
-                    BindGroupEntry {
-                        binding: 0,
-                        array_index: 0,
-                        resource: BindingResource::whole_buffer(params),
-                    },
-                    // The two below are overwritten by `cached_group` with the
-                    // realised views; written here so the list is a complete
-                    // description of the layout rather than one with holes in it.
-                    BindGroupEntry {
-                        binding: 1,
-                        array_index: 0,
-                        resource: BindingResource::ImageView(depth_view),
-                    },
-                    BindGroupEntry {
-                        binding: 2,
-                        array_index: 0,
-                        resource: BindingResource::ImageView(color_view),
-                    },
-                    BindGroupEntry {
-                        binding: 3,
-                        array_index: 0,
-                        resource: BindingResource::whole_buffer(froxels),
-                    },
-                    BindGroupEntry {
-                        binding: 4,
-                        array_index: 0,
-                        resource: BindingResource::whole_buffer(lighting),
-                    },
-                    // The aerial ring's slot for this frame, which is the same
-                    // handle every time this slot comes round — so the cache
-                    // below, keyed on the two views alone, stays right.
-                    BindGroupEntry {
-                        binding: 5,
-                        array_index: 0,
-                        resource: BindingResource::whole_buffer(aerial),
-                    },
-                ];
-                let Some(group) = cached_group(
-                    cached,
-                    device,
-                    &[(1, depth_view), (2, color_view)],
-                    "volumetric composite",
-                    layout,
-                    &entries,
-                ) else {
-                    return;
-                };
-                let encoder = ctx.encoder();
-                encoder.bind_graphics_pipeline(pipeline);
-                encoder.bind_group(0, group, &[], pipeline_layout);
-                encoder.draw(0..FULLSCREEN_VERTICES, 0..1);
-            });
+        let composite = CompositePass {
+            pipeline: self.pipelines.composite,
+            pipeline_layout: self.pipelines.layouts.composite_pipeline_layout,
+            layout: self.pipelines.layouts.composite_layout,
+            params: self.params[frame],
+            froxels: self.froxels[frame],
+            lighting: self.lighting[frame],
+            aerial,
+        };
+        add_composite_pass(
+            graph,
+            &mut self.composite_groups[frame],
+            images,
+            volume,
+            seen,
+            composite,
+        );
         (volume, seen)
     }
 
@@ -1069,4 +951,204 @@ impl Volumetric {
             device.destroy_buffer(buffer);
         }
     }
+}
+
+/// The handles both column dispatches share.
+#[derive(Clone, Copy)]
+struct ColumnPass {
+    layout: PipelineLayoutHandle,
+    group: BindGroupHandle,
+    scatter: ComputePipelineHandle,
+    integrate: ComputePipelineHandle,
+}
+/// The handles the composite pass binds.
+#[derive(Clone, Copy)]
+struct CompositePass {
+    pipeline: GraphicsPipelineHandle,
+    pipeline_layout: PipelineLayoutHandle,
+    layout: BindGroupLayoutHandle,
+    params: BufferHandle,
+    froxels: BufferHandle,
+    lighting: BufferHandle,
+    aerial: BufferHandle,
+}
+
+/// Records `volumetric-scatter`: the pass that scatters each froxel from the
+/// cascades and the light grid.
+fn add_scatter_pass(
+    graph: &mut RenderGraph<'_>,
+    volume: BufferId,
+    seen: BufferId,
+    shadow_atlas: ImageId,
+    light_grid: BufferId,
+    pass: ColumnPass,
+    grid: Grid,
+) {
+    let ColumnPass {
+        layout: compute_layout,
+        group: compute_group,
+        scatter,
+        ..
+    } = pass;
+    // One invocation per froxel, and never zero: `Grid::for_frame`
+    // floors every extent at one tile and one slice, and Metal rejects
+    // an empty dispatch outright rather than treating it as a no-op.
+    let froxel_groups = grid.froxels().div_ceil(WORKGROUP_SIZE);
+    graph
+        .add_compute_pass("volumetric-scatter")
+        // `ShaderReadWrite` rather than a write-only state, on the
+        // light grid's terms: a storage-buffer descriptor permits reads
+        // whatever the shader does with it.
+        .use_buffer(volume, ResourceState::ShaderReadWrite)
+        .use_buffer(seen, ResourceState::ShaderReadWrite)
+        // The cascades this pass looks a froxel up in. A read rather
+        // than a write, and it is what orders this dispatch after the
+        // shadow pass that filled them.
+        .read_image(shadow_atlas)
+        // And the froxel lists it walks, on the mesh pass's terms: the
+        // clustering pass left them in `ShaderReadWrite`, and declaring
+        // the read is what orders this dispatch after it.
+        .read_buffer(light_grid)
+        .execute(move |ctx| {
+            let encoder = ctx.encoder();
+            encoder.bind_compute_pipeline(scatter);
+            encoder.bind_group(0, compute_group, &[], compute_layout);
+            encoder.dispatch(froxel_groups, 1, 1);
+        });
+}
+
+/// Records `volumetric-integrate`: the per-tile prefix scan down each column.
+fn add_integrate_pass(graph: &mut RenderGraph<'_>, volume: BufferId, pass: ColumnPass, grid: Grid) {
+    let ColumnPass {
+        layout: compute_layout,
+        group: compute_group,
+        integrate,
+        ..
+    } = pass;
+    // One invocation per **tile**, not per froxel: this pass walks a
+    // column front to back and turns each froxel into the exclusive
+    // prefix of the ones in front of it, which is a serial scan over
+    // the slice axis.
+    let tile_groups = grid
+        .x
+        .max(1)
+        .saturating_mul(grid.y.max(1))
+        .div_ceil(WORKGROUP_SIZE);
+    graph
+        .add_compute_pass("volumetric-integrate")
+        // The scatter's own output, read and overwritten in place — the
+        // graph's barrier between the two comes from both declaring
+        // this one id.
+        .use_buffer(volume, ResourceState::ShaderReadWrite)
+        .execute(move |ctx| {
+            let encoder = ctx.encoder();
+            encoder.bind_compute_pipeline(integrate);
+            encoder.bind_group(0, compute_group, &[], compute_layout);
+            encoder.dispatch(tile_groups, 1, 1);
+        });
+}
+
+/// Records `volumetric-composite`: the composite over the scene colour.
+fn add_composite_pass<'a>(
+    graph: &mut RenderGraph<'a>,
+    cached: &'a mut Option<(Vec<ImageViewHandle>, BindGroupHandle)>,
+    images: VolumetricImages,
+    volume: BufferId,
+    seen: BufferId,
+    pass: CompositePass,
+) {
+    let VolumetricImages {
+        depth,
+        color,
+        composited,
+        ..
+    } = images;
+    let CompositePass {
+        pipeline,
+        pipeline_layout,
+        layout,
+        params,
+        froxels,
+        lighting,
+        aerial,
+    } = pass;
+    graph
+        .add_render_pass("volumetric-composite")
+        // `DontCare`, not `Clear`: the full-screen triangle writes every
+        // pixel of the target, so loading or clearing it is pure bandwidth.
+        .color(
+            composited,
+            LoadOp::DontCare,
+            StoreOp::Store,
+            ClearValue::default(),
+        )
+        // The forward pass left the colour in `ColorAttachment` and the
+        // prepass left the depth in `DepthStencilWrite`. Declaring the reads
+        // is what moves each into a shader-readable layout, and without them
+        // every backend reads whatever the last writer left behind.
+        //
+        // The column's two are declared on a frame that did not fill them
+        // too: the buffers are bound either way, and a read of a buffer
+        // already in `ShaderRead` is no barrier at all.
+        .read_image(color)
+        .read_image(depth)
+        .read_buffer(volume)
+        .read_buffer(seen)
+        .execute(move |ctx| {
+            let color_view = ctx.image_view(color);
+            let depth_view = ctx.image_view(depth);
+            let device = ctx.device();
+            let entries = [
+                BindGroupEntry {
+                    binding: 0,
+                    array_index: 0,
+                    resource: BindingResource::whole_buffer(params),
+                },
+                // The two below are overwritten by `cached_group` with the
+                // realised views; written here so the list is a complete
+                // description of the layout rather than one with holes in it.
+                BindGroupEntry {
+                    binding: 1,
+                    array_index: 0,
+                    resource: BindingResource::ImageView(depth_view),
+                },
+                BindGroupEntry {
+                    binding: 2,
+                    array_index: 0,
+                    resource: BindingResource::ImageView(color_view),
+                },
+                BindGroupEntry {
+                    binding: 3,
+                    array_index: 0,
+                    resource: BindingResource::whole_buffer(froxels),
+                },
+                BindGroupEntry {
+                    binding: 4,
+                    array_index: 0,
+                    resource: BindingResource::whole_buffer(lighting),
+                },
+                // The aerial ring's slot for this frame, which is the same
+                // handle every time this slot comes round — so the cache
+                // below, keyed on the two views alone, stays right.
+                BindGroupEntry {
+                    binding: 5,
+                    array_index: 0,
+                    resource: BindingResource::whole_buffer(aerial),
+                },
+            ];
+            let Some(group) = cached_group(
+                cached,
+                device,
+                &[(1, depth_view), (2, color_view)],
+                "volumetric composite",
+                layout,
+                &entries,
+            ) else {
+                return;
+            };
+            let encoder = ctx.encoder();
+            encoder.bind_graphics_pipeline(pipeline);
+            encoder.bind_group(0, group, &[], pipeline_layout);
+            encoder.draw(0..FULLSCREEN_VERTICES, 0..1);
+        });
 }

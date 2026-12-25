@@ -525,152 +525,47 @@ impl Bloom {
         assert!(count > 0, "a chain with no levels records no passes");
 
         let base = frame * Self::MAX_PASSES as usize;
-        let layout = self.layout;
-        let pipeline_layout = self.pipeline_layout;
-        let down_pipeline = self.down_pipeline;
-        let up_pipeline = self.up_pipeline;
-        let sampler = self.sampler;
-        // Split so each closure below borrows a different piece of `self`; one
-        // `&mut self` shared between them is what the borrow checker refuses,
-        // and it would be refusing something genuinely wrong — a pass body may
-        // run at any point after it is declared.
-        let mut down_cache = self.down_groups[frame].iter_mut();
-        let mut up_cache = self.up_groups[frame].iter_mut();
-        let composite_cache = &mut self.composite_groups[frame];
-
-        // --- down: level 0 (the scene) into level 1, then each level into the
-        // next. `DontCare` on every target, because the full-screen triangle
-        // writes every pixel of it.
-        for level in 1..=count {
-            let source = if level == 1 {
-                scene
-            } else {
-                mips[level as usize - 2]
-            };
-            let target = mips[level as usize - 1];
-            let uniforms = self.uniforms[base + level as usize - 1];
-            let cached = down_cache
-                .next()
-                .unwrap_or_else(|| unreachable!("MAX_MIPS slots and at most MAX_MIPS levels"));
-            graph
-                .add_render_pass(format!("bloom-down-{level}"))
-                .color(
-                    target,
-                    LoadOp::DontCare,
-                    StoreOp::Store,
-                    ClearValue::default(),
-                )
-                .read_image(source)
-                .execute(move |ctx| {
-                    let view = ctx.image_view(source);
-                    let device = ctx.device();
-                    let entries = chain_entries(view, sampler, uniforms);
-                    let Some(group) =
-                        cached_group(cached, device, &[(0, view)], "bloom down", layout, &entries)
-                    else {
-                        return;
-                    };
-                    let encoder = ctx.encoder();
-                    encoder.bind_graphics_pipeline(down_pipeline);
-                    encoder.bind_group(0, group, &[], pipeline_layout);
-                    encoder.draw(0..FULLSCREEN_VERTICES, 0..1);
-                });
-        }
-
-        // --- up: the smallest level into the one above it, and so on down to
-        // level 1, which ends up holding the sum of the whole pyramid.
-        //
-        // `LoadOp::Load` and an additive pipeline, so what the downsample wrote
-        // into the target survives and this adds to it. `StoreOp::Store`
-        // because the next step up reads it.
-        for level in (1..count).rev() {
-            let source = mips[level as usize];
-            let target = mips[level as usize - 1];
-            let uniforms = self.uniforms[base + (2 * count - 1 - level) as usize];
-            let cached = up_cache
-                .next()
-                .unwrap_or_else(|| unreachable!("MAX_MIPS slots and at most MAX_MIPS-1 steps"));
-            graph
-                .add_render_pass(format!("bloom-up-{level}"))
-                .color(target, LoadOp::Load, StoreOp::Store, ClearValue::default())
-                .read_image(source)
-                .execute(move |ctx| {
-                    let view = ctx.image_view(source);
-                    let device = ctx.device();
-                    let entries = chain_entries(view, sampler, uniforms);
-                    let Some(group) =
-                        cached_group(cached, device, &[(0, view)], "bloom up", layout, &entries)
-                    else {
-                        return;
-                    };
-                    let encoder = ctx.encoder();
-                    encoder.bind_graphics_pipeline(up_pipeline);
-                    encoder.bind_group(0, group, &[], pipeline_layout);
-                    encoder.draw(0..FULLSCREEN_VERTICES, 0..1);
-                });
-        }
-
-        // --- composite: the last tent and the add, into an image of its own.
-        let composite_layout = self.composite_layout;
-        let composite_pipeline_layout = self.composite_pipeline_layout;
-        let composite_pipeline = self.composite_pipeline;
-        let level_one = mips[0];
-        let uniforms = self.uniforms[base + (2 * count - 1) as usize];
-        graph
-            .add_render_pass("bloom-composite")
-            .color(
-                composited,
-                LoadOp::DontCare,
-                StoreOp::Store,
-                ClearValue::default(),
-            )
-            .read_image(scene)
-            .read_image(level_one)
-            .execute(move |ctx| {
-                let scene_view = ctx.image_view(scene);
-                let bloom_view = ctx.image_view(level_one);
-                let device = ctx.device();
-                let entries = [
-                    BindGroupEntry {
-                        binding: 0,
-                        array_index: 0,
-                        // Overwritten by `cached_group` with the realised view,
-                        // as is the level below; written here so the list is a
-                        // complete description of the layout rather than a list
-                        // with two holes in it.
-                        resource: BindingResource::ImageView(scene_view),
-                    },
-                    BindGroupEntry {
-                        binding: 1,
-                        array_index: 0,
-                        resource: BindingResource::ImageView(bloom_view),
-                    },
-                    BindGroupEntry {
-                        binding: 2,
-                        array_index: 0,
-                        resource: BindingResource::Sampler(sampler),
-                    },
-                    BindGroupEntry {
-                        binding: 3,
-                        array_index: 0,
-                        resource: BindingResource::whole_buffer(uniforms),
-                    },
-                ];
-                let Some(group) = cached_group(
-                    composite_cache,
-                    device,
-                    &[(0, scene_view), (1, bloom_view)],
-                    "bloom composite",
-                    composite_layout,
-                    &entries,
-                ) else {
-                    return;
-                };
-                let encoder = ctx.encoder();
-                encoder.bind_graphics_pipeline(composite_pipeline);
-                encoder.bind_group(0, group, &[], composite_pipeline_layout);
-                encoder.draw(0..FULLSCREEN_VERTICES, 0..1);
-            });
+        let uniforms = &self.uniforms[base..base + Self::MAX_PASSES as usize];
+        // Each pass borrows its own cache from `self`, so the closures do not
+        // share one `&mut self`: a pass body may run at any point after it is
+        // declared.
+        let down = ChainPass {
+            layout: self.layout,
+            pipeline_layout: self.pipeline_layout,
+            pipeline: self.down_pipeline,
+            sampler: self.sampler,
+        };
+        add_down_passes(
+            graph,
+            &mut self.down_groups[frame],
+            uniforms,
+            scene,
+            mips,
+            count,
+            down,
+        );
+        let up = ChainPass {
+            layout: self.layout,
+            pipeline_layout: self.pipeline_layout,
+            pipeline: self.up_pipeline,
+            sampler: self.sampler,
+        };
+        add_up_passes(graph, &mut self.up_groups[frame], uniforms, mips, count, up);
+        let composite = ChainPass {
+            layout: self.composite_layout,
+            pipeline_layout: self.composite_pipeline_layout,
+            pipeline: self.composite_pipeline,
+            sampler: self.sampler,
+        };
+        add_composite_pass(
+            graph,
+            &mut self.composite_groups[frame],
+            uniforms[(2 * count - 1) as usize],
+            scene,
+            mips[0],
+            composited,
+            composite,
+        );
     }
 
     /// Releases everything, in dependency order. The device must be idle.
@@ -697,6 +592,195 @@ impl Bloom {
         device.destroy_bind_group_layout(self.layout);
         device.destroy_sampler(self.sampler);
     }
+}
+
+/// The handles the chain's passes share.
+#[derive(Clone, Copy)]
+struct ChainPass {
+    layout: BindGroupLayoutHandle,
+    pipeline_layout: PipelineLayoutHandle,
+    pipeline: GraphicsPipelineHandle,
+    sampler: SamplerHandle,
+}
+
+/// Records `bloom-down-1` … `bloom-down-N`: level 0 (the scene) into level 1,
+/// then each level into the next. `DontCare` on every target, because the
+/// full-screen triangle writes every pixel of it.
+fn add_down_passes<'a>(
+    graph: &mut RenderGraph<'a>,
+    cache: &'a mut [GroupCache],
+    uniforms: &[BufferHandle],
+    scene: ImageId,
+    mips: &[ImageId],
+    count: u32,
+    pass: ChainPass,
+) {
+    let ChainPass {
+        layout,
+        pipeline_layout,
+        pipeline: down_pipeline,
+        sampler,
+    } = pass;
+    let mut cache = cache.iter_mut();
+    for level in 1..=count {
+        let source = if level == 1 {
+            scene
+        } else {
+            mips[level as usize - 2]
+        };
+        let target = mips[level as usize - 1];
+        let uniforms = uniforms[level as usize - 1];
+        let cached = cache
+            .next()
+            .unwrap_or_else(|| unreachable!("MAX_MIPS slots and at most MAX_MIPS levels"));
+        graph
+            .add_render_pass(format!("bloom-down-{level}"))
+            .color(
+                target,
+                LoadOp::DontCare,
+                StoreOp::Store,
+                ClearValue::default(),
+            )
+            .read_image(source)
+            .execute(move |ctx| {
+                let view = ctx.image_view(source);
+                let device = ctx.device();
+                let entries = chain_entries(view, sampler, uniforms);
+                let Some(group) =
+                    cached_group(cached, device, &[(0, view)], "bloom down", layout, &entries)
+                else {
+                    return;
+                };
+                let encoder = ctx.encoder();
+                encoder.bind_graphics_pipeline(down_pipeline);
+                encoder.bind_group(0, group, &[], pipeline_layout);
+                encoder.draw(0..FULLSCREEN_VERTICES, 0..1);
+            });
+    }
+}
+
+/// Records `bloom-up-N-1` … `bloom-up-1`: the smallest level into the one above
+/// it, and so on down to level 1, which ends up holding the sum of the whole
+/// pyramid.
+///
+/// `LoadOp::Load` and an additive pipeline, so what the downsample wrote into
+/// the target survives and this adds to it. `StoreOp::Store` because the next
+/// step up reads it.
+fn add_up_passes<'a>(
+    graph: &mut RenderGraph<'a>,
+    cache: &'a mut [GroupCache],
+    uniforms: &[BufferHandle],
+    mips: &[ImageId],
+    count: u32,
+    pass: ChainPass,
+) {
+    let ChainPass {
+        layout,
+        pipeline_layout,
+        pipeline: up_pipeline,
+        sampler,
+    } = pass;
+    let mut cache = cache.iter_mut();
+    for level in (1..count).rev() {
+        let source = mips[level as usize];
+        let target = mips[level as usize - 1];
+        let uniforms = uniforms[(2 * count - 1 - level) as usize];
+        let cached = cache
+            .next()
+            .unwrap_or_else(|| unreachable!("MAX_MIPS slots and at most MAX_MIPS-1 steps"));
+        graph
+            .add_render_pass(format!("bloom-up-{level}"))
+            .color(target, LoadOp::Load, StoreOp::Store, ClearValue::default())
+            .read_image(source)
+            .execute(move |ctx| {
+                let view = ctx.image_view(source);
+                let device = ctx.device();
+                let entries = chain_entries(view, sampler, uniforms);
+                let Some(group) =
+                    cached_group(cached, device, &[(0, view)], "bloom up", layout, &entries)
+                else {
+                    return;
+                };
+                let encoder = ctx.encoder();
+                encoder.bind_graphics_pipeline(up_pipeline);
+                encoder.bind_group(0, group, &[], pipeline_layout);
+                encoder.draw(0..FULLSCREEN_VERTICES, 0..1);
+            });
+    }
+}
+
+/// Records `bloom-composite`: the last tent and the add, into an image of its
+/// own.
+fn add_composite_pass<'a>(
+    graph: &mut RenderGraph<'a>,
+    cached: &'a mut GroupCache,
+    uniforms: BufferHandle,
+    scene: ImageId,
+    level_one: ImageId,
+    composited: ImageId,
+    pass: ChainPass,
+) {
+    let ChainPass {
+        layout: composite_layout,
+        pipeline_layout: composite_pipeline_layout,
+        pipeline: composite_pipeline,
+        sampler,
+    } = pass;
+    graph
+        .add_render_pass("bloom-composite")
+        .color(
+            composited,
+            LoadOp::DontCare,
+            StoreOp::Store,
+            ClearValue::default(),
+        )
+        .read_image(scene)
+        .read_image(level_one)
+        .execute(move |ctx| {
+            let scene_view = ctx.image_view(scene);
+            let bloom_view = ctx.image_view(level_one);
+            let device = ctx.device();
+            let entries = [
+                BindGroupEntry {
+                    binding: 0,
+                    array_index: 0,
+                    // Overwritten by `cached_group` with the realised view,
+                    // as is the level below; written here so the list is a
+                    // complete description of the layout rather than a list
+                    // with two holes in it.
+                    resource: BindingResource::ImageView(scene_view),
+                },
+                BindGroupEntry {
+                    binding: 1,
+                    array_index: 0,
+                    resource: BindingResource::ImageView(bloom_view),
+                },
+                BindGroupEntry {
+                    binding: 2,
+                    array_index: 0,
+                    resource: BindingResource::Sampler(sampler),
+                },
+                BindGroupEntry {
+                    binding: 3,
+                    array_index: 0,
+                    resource: BindingResource::whole_buffer(uniforms),
+                },
+            ];
+            let Some(group) = cached_group(
+                cached,
+                device,
+                &[(0, scene_view), (1, bloom_view)],
+                "bloom composite",
+                composite_layout,
+                &entries,
+            ) else {
+                return;
+            };
+            let encoder = ctx.encoder();
+            encoder.bind_graphics_pipeline(composite_pipeline);
+            encoder.bind_group(0, group, &[], composite_pipeline_layout);
+            encoder.draw(0..FULLSCREEN_VERTICES, 0..1);
+        });
 }
 
 /// The down and up passes' group, as a complete description of their shared

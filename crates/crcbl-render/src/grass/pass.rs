@@ -140,6 +140,28 @@ type RasterCache = (
     Option<Vec<BufferHandle>>,
     Option<(Vec<ImageViewHandle>, BindGroupHandle)>,
 );
+/// The graph resources the grass raster pass attaches and declares.
+#[derive(Clone, Copy)]
+struct RasterTargets {
+    color: ImageId,
+    depth: ImageId,
+    shadow_atlas: ImageId,
+    instances: BufferId,
+    args: BufferId,
+    light_grid: BufferId,
+}
+/// The handles the grass raster pass binds besides the field's own.
+#[derive(Clone, Copy)]
+struct RasterBindings {
+    frame_block: BufferHandle,
+    lights: BufferHandle,
+    cluster_lights: BufferHandle,
+    wind_params: BufferHandle,
+    raster_params: BufferHandle,
+    card_sampler: SamplerHandle,
+    wind_sampler: SamplerHandle,
+    shadow_sampler: SamplerHandle,
+}
 /// Everything one camera's grass passes own.
 #[derive(Debug)]
 pub struct Grass {
@@ -315,15 +337,11 @@ impl Grass {
         let args_id = imported("grass-draw-args", field.args);
 
         let slots = field.slots;
-        let gen_layout = self.pipelines.layouts.gen_layout;
-        let gen_pipeline_layout = self.pipelines.layouts.gen_pipeline_layout;
-        let clear_pipeline = self.pipelines.clear;
-        let generate_pipeline = self.pipelines.generate;
         let gen_params = self.gen_params[frame];
         let wind_params = self.wind_params[frame];
         let wind_sampler = self.wind_sampler;
         let group_of = GenGroup {
-            layout: gen_layout,
+            layout: self.pipelines.layouts.gen_layout,
             field,
             gen_params,
             wind_params,
@@ -334,199 +352,50 @@ impl Grass {
         // a pipeline and a dynamic offset; they hold a cache each because two
         // `execute` bodies cannot share one mutable borrow, and the price of
         // that is one descriptor set per frame slot.
-        let (clear_named, clear_cached) = &mut self.clear_groups[frame];
-        graph
-            .add_compute_pass("grass-clear")
-            .use_buffer(args_id, ResourceState::ShaderReadWrite)
-            .execute(move |ctx| {
-                let device = ctx.device();
-                let Some(group) = group_of.build(device, clear_named, clear_cached) else {
-                    return;
-                };
-                let encoder = ctx.encoder();
-                encoder.bind_compute_pipeline(clear_pipeline);
-                encoder.bind_group(0, group, &[0], gen_pipeline_layout);
-                encoder.dispatch(slots.div_ceil(WORKGROUP_SIZE), 1, 1);
-            });
+        add_clear_pass(
+            graph,
+            &mut self.clear_groups[frame],
+            &self.pipelines,
+            group_of,
+            slots,
+            args_id,
+        );
+        add_generate_pass(
+            graph,
+            &mut self.gen_groups[frame],
+            &self.pipelines,
+            group_of,
+            slots,
+            args_id,
+            instances_id,
+        );
 
-        let (gen_named, gen_cached) = &mut self.gen_groups[frame];
-        graph
-            .add_compute_pass("grass-generate")
-            .use_buffer(args_id, ResourceState::ShaderReadWrite)
-            .use_buffer(instances_id, ResourceState::ShaderReadWrite)
-            .execute(move |ctx| {
-                let device = ctx.device();
-                let Some(group) = group_of.build(device, gen_named, gen_cached) else {
-                    return;
-                };
-                let encoder = ctx.encoder();
-                encoder.bind_compute_pipeline(generate_pipeline);
-                // One dispatch per tile — decision 1's cost, and the dynamic
-                // offset is what tells the shader which tile it is.
-                for slot in 0..slots {
-                    encoder.bind_group(0, group, &[slot * TILE_STRIDE], gen_pipeline_layout);
-                    encoder.dispatch(
-                        (CELLS_PER_TILE * CELLS_PER_TILE).div_ceil(WORKGROUP_SIZE),
-                        1,
-                        1,
-                    );
-                }
-            });
-
-        let raster_pipeline = self.pipelines.raster;
-        let shell_pipeline = self.pipelines.shell;
-        let fin_pipeline = self.pipelines.fin;
-        let blade_near_pipeline = self.pipelines.blade_near;
-        let blade_far_pipeline = self.pipelines.blade_far;
-        let raster_pipeline_layout = self.pipelines.layouts.raster_pipeline_layout;
-        let raster_layout = self.pipelines.layouts.raster_layout;
-        let card_sampler = self.card_sampler;
-        let shadow_sampler = self.shadow_sampler;
-        let raster_params = self.raster_params[frame];
-        let (raster_named, raster_cached) = &mut self.raster_groups[frame];
-        graph
-            .add_render_pass("grass")
-            // **Loaded**, like the water surface's attachment: the cards cover
-            // some pixels and every other one has to stay what the frame drew.
-            .color(color, LoadOp::Load, StoreOp::Store, ClearValue::default())
-            // Loaded and stored **with writes on**: a card is opaque where its
-            // cutout keeps it, so it stands in the depth buffer for the
-            // background, the pyramid and the march that follow.
-            .depth(depth, LoadOp::Load, StoreOp::Store, ClearValue::default())
-            .read_image(shadow_atlas)
-            .read_buffer(instances_id)
-            .read_buffer(light_grid)
-            .use_buffer(args_id, ResourceState::IndirectArgument)
-            .execute(move |ctx| {
-                let atlas_view = ctx.image_view(shadow_atlas);
-                let device = ctx.device();
-                let now = vec![
-                    field.instances,
-                    field.cells,
-                    field.blades,
-                    field.tiles,
-                    field.field_block,
-                    lights,
-                ];
-                if raster_named.as_ref() != Some(&now) {
-                    if let Some((_, stale)) = raster_cached.take() {
-                        device.destroy_bind_group(stale);
-                    }
-                    *raster_named = Some(now);
-                }
-                let buffer = |binding, buffer| BindGroupEntry {
-                    binding,
-                    array_index: 0,
-                    resource: BindingResource::whole_buffer(buffer),
-                };
-                let entries = [
-                    buffer(binding::FRAME, frame_block),
-                    buffer(binding::PARAMS, raster_params),
-                    BindGroupEntry {
-                        binding: binding::TILE,
-                        array_index: 0,
-                        resource: BindingResource::Buffer {
-                            buffer: field.tiles,
-                            offset: 0,
-                            size: TILE_SIZE as u64,
-                        },
-                    },
-                    buffer(binding::INSTANCES, field.instances),
-                    buffer(binding::BLADES, field.blades),
-                    BindGroupEntry {
-                        binding: binding::CARD,
-                        array_index: 0,
-                        resource: BindingResource::ImageView(field.card),
-                    },
-                    BindGroupEntry {
-                        binding: binding::CARD_SAMPLER,
-                        array_index: 0,
-                        resource: BindingResource::Sampler(card_sampler),
-                    },
-                    BindGroupEntry {
-                        binding: binding::SHADOW_ATLAS,
-                        array_index: 0,
-                        resource: BindingResource::ImageView(atlas_view),
-                    },
-                    BindGroupEntry {
-                        binding: binding::SHADOW_SAMPLER,
-                        array_index: 0,
-                        resource: BindingResource::Sampler(shadow_sampler),
-                    },
-                    buffer(binding::LIGHTS, lights),
-                    buffer(binding::CLUSTER_LIGHTS, cluster_lights),
-                    buffer(binding::FIELD, field.field_block),
-                    buffer(binding::CELLS, field.cells),
-                    BindGroupEntry {
-                        binding: binding::GROUND,
-                        array_index: 0,
-                        resource: BindingResource::ImageView(field.ground),
-                    },
-                    buffer(binding::WIND, wind_params),
-                    BindGroupEntry {
-                        binding: binding::WIND_DIRECTION,
-                        array_index: 0,
-                        resource: BindingResource::ImageView(field.wind_direction),
-                    },
-                    BindGroupEntry {
-                        binding: binding::WIND_INTENSITY,
-                        array_index: 0,
-                        resource: BindingResource::ImageView(field.wind_intensity),
-                    },
-                    BindGroupEntry {
-                        binding: binding::WIND_SAMPLER,
-                        array_index: 0,
-                        resource: BindingResource::Sampler(wind_sampler),
-                    },
-                ];
-                let Some(group) = cached_group(
-                    raster_cached,
-                    device,
-                    &[
-                        (binding::CARD, field.card),
-                        (binding::SHADOW_ATLAS, atlas_view),
-                        (binding::GROUND, field.ground),
-                        (binding::WIND_DIRECTION, field.wind_direction),
-                        (binding::WIND_INTENSITY, field.wind_intensity),
-                    ],
-                    "grass",
-                    raster_layout,
-                    &entries,
-                ) else {
-                    return;
-                };
-                let encoder = ctx.encoder();
-                // One draw per slot and look, each reading the instance count its
-                // own dispatch left — decision 1's fixed indirect slots, and an
-                // empty one draws nothing because its count is the zero the
-                // clear left. The shells, the fins and the blades are recorded
-                // only for a field that draws them, so a card field's stream is
-                // rung G1's.
-                let looks = [
-                    Some((raster_pipeline, CARD_DRAW)),
-                    field.shells.then_some((shell_pipeline, SHELL_DRAW)),
-                    (field.shells && field.fins).then_some((fin_pipeline, FIN_DRAW)),
-                    field
-                        .mesh_blades
-                        .then_some((blade_near_pipeline, BLADE_NEAR_DRAW)),
-                    field
-                        .mesh_blades
-                        .then_some((blade_far_pipeline, BLADE_FAR_DRAW)),
-                ];
-                for (pipeline, draw) in looks.into_iter().flatten() {
-                    encoder.bind_graphics_pipeline(pipeline);
-                    for slot in 0..slots {
-                        encoder.bind_group(0, group, &[slot * TILE_STRIDE], raster_pipeline_layout);
-                        encoder.draw_indirect(&DrawIndirect {
-                            args: field.args,
-                            offset: u64::from(slot) * SLOT_ARGS_SIZE as u64
-                                + u64::from(draw) * DRAW_ARGS_SIZE as u64,
-                            draw_count: 1,
-                            stride: DRAW_ARGS_SIZE as u32,
-                        });
-                    }
-                }
-            });
+        let targets = RasterTargets {
+            color,
+            depth,
+            shadow_atlas,
+            instances: instances_id,
+            args: args_id,
+            light_grid,
+        };
+        let bindings = RasterBindings {
+            frame_block,
+            lights,
+            cluster_lights,
+            wind_params,
+            raster_params: self.raster_params[frame],
+            card_sampler: self.card_sampler,
+            wind_sampler: self.wind_sampler,
+            shadow_sampler: self.shadow_sampler,
+        };
+        add_raster_pass(
+            graph,
+            &mut self.raster_groups[frame],
+            &self.pipelines,
+            targets,
+            bindings,
+            field,
+        );
     }
 
     /// Releases everything, in dependency order. The device must be idle.
@@ -556,4 +425,250 @@ impl Grass {
             device.destroy_buffer(buffer);
         }
     }
+}
+
+/// Records `grass-clear`: the dispatch that zeroes every slot's draw arguments.
+fn add_clear_pass<'a>(
+    graph: &mut RenderGraph<'a>,
+    cached: &'a mut RasterCache,
+    pipelines: &GrassPipelines,
+    group_of: GenGroup,
+    slots: u32,
+    args_id: BufferId,
+) {
+    let clear_pipeline = pipelines.clear;
+    let gen_pipeline_layout = pipelines.layouts.gen_pipeline_layout;
+    let (named, group_cache) = &mut *cached;
+    graph
+        .add_compute_pass("grass-clear")
+        .use_buffer(args_id, ResourceState::ShaderReadWrite)
+        .execute(move |ctx| {
+            let device = ctx.device();
+            let Some(group) = group_of.build(device, named, group_cache) else {
+                return;
+            };
+            let encoder = ctx.encoder();
+            encoder.bind_compute_pipeline(clear_pipeline);
+            encoder.bind_group(0, group, &[0], gen_pipeline_layout);
+            encoder.dispatch(slots.div_ceil(WORKGROUP_SIZE), 1, 1);
+        });
+}
+
+/// Records `grass-generate`: one dispatch per tile that fills the instance
+/// list of each slot.
+fn add_generate_pass<'a>(
+    graph: &mut RenderGraph<'a>,
+    cached: &'a mut RasterCache,
+    pipelines: &GrassPipelines,
+    group_of: GenGroup,
+    slots: u32,
+    args_id: BufferId,
+    instances_id: BufferId,
+) {
+    let generate_pipeline = pipelines.generate;
+    let gen_pipeline_layout = pipelines.layouts.gen_pipeline_layout;
+    let (named, group_cache) = &mut *cached;
+    graph
+        .add_compute_pass("grass-generate")
+        .use_buffer(args_id, ResourceState::ShaderReadWrite)
+        .use_buffer(instances_id, ResourceState::ShaderReadWrite)
+        .execute(move |ctx| {
+            let device = ctx.device();
+            let Some(group) = group_of.build(device, named, group_cache) else {
+                return;
+            };
+            let encoder = ctx.encoder();
+            encoder.bind_compute_pipeline(generate_pipeline);
+            // One dispatch per tile — decision 1's cost, and the dynamic
+            // offset is what tells the shader which tile it is.
+            for slot in 0..slots {
+                encoder.bind_group(0, group, &[slot * TILE_STRIDE], gen_pipeline_layout);
+                encoder.dispatch(
+                    (CELLS_PER_TILE * CELLS_PER_TILE).div_ceil(WORKGROUP_SIZE),
+                    1,
+                    1,
+                );
+            }
+        });
+}
+
+/// Records `grass`: the raster pass that draws each slot's looks.
+fn add_raster_pass<'a>(
+    graph: &mut RenderGraph<'a>,
+    cached: &'a mut RasterCache,
+    pipelines: &GrassPipelines,
+    targets: RasterTargets,
+    bindings: RasterBindings,
+    field: GrassFrame,
+) {
+    let RasterTargets {
+        color,
+        depth,
+        shadow_atlas,
+        instances: instances_id,
+        args: args_id,
+        light_grid,
+    } = targets;
+    let RasterBindings {
+        frame_block,
+        lights,
+        cluster_lights,
+        wind_params,
+        raster_params,
+        card_sampler,
+        wind_sampler,
+        shadow_sampler,
+    } = bindings;
+    let raster_pipeline = pipelines.raster;
+    let shell_pipeline = pipelines.shell;
+    let fin_pipeline = pipelines.fin;
+    let blade_near_pipeline = pipelines.blade_near;
+    let blade_far_pipeline = pipelines.blade_far;
+    let raster_pipeline_layout = pipelines.layouts.raster_pipeline_layout;
+    let raster_layout = pipelines.layouts.raster_layout;
+    let slots = field.slots;
+    let (named, group_cache) = &mut *cached;
+    graph
+        .add_render_pass("grass")
+        // **Loaded**, like the water surface's attachment: the cards cover
+        // some pixels and every other one has to stay what the frame drew.
+        .color(color, LoadOp::Load, StoreOp::Store, ClearValue::default())
+        // Loaded and stored **with writes on**: a card is opaque where its
+        // cutout keeps it, so it stands in the depth buffer for the
+        // background, the pyramid and the march that follow.
+        .depth(depth, LoadOp::Load, StoreOp::Store, ClearValue::default())
+        .read_image(shadow_atlas)
+        .read_buffer(instances_id)
+        .read_buffer(light_grid)
+        .use_buffer(args_id, ResourceState::IndirectArgument)
+        .execute(move |ctx| {
+            let atlas_view = ctx.image_view(shadow_atlas);
+            let device = ctx.device();
+            let now = vec![
+                field.instances,
+                field.cells,
+                field.blades,
+                field.tiles,
+                field.field_block,
+                lights,
+            ];
+            if named.as_ref() != Some(&now) {
+                if let Some((_, stale)) = group_cache.take() {
+                    device.destroy_bind_group(stale);
+                }
+                *named = Some(now);
+            }
+            let buffer = |binding, buffer| BindGroupEntry {
+                binding,
+                array_index: 0,
+                resource: BindingResource::whole_buffer(buffer),
+            };
+            let entries = [
+                buffer(binding::FRAME, frame_block),
+                buffer(binding::PARAMS, raster_params),
+                BindGroupEntry {
+                    binding: binding::TILE,
+                    array_index: 0,
+                    resource: BindingResource::Buffer {
+                        buffer: field.tiles,
+                        offset: 0,
+                        size: TILE_SIZE as u64,
+                    },
+                },
+                buffer(binding::INSTANCES, field.instances),
+                buffer(binding::BLADES, field.blades),
+                BindGroupEntry {
+                    binding: binding::CARD,
+                    array_index: 0,
+                    resource: BindingResource::ImageView(field.card),
+                },
+                BindGroupEntry {
+                    binding: binding::CARD_SAMPLER,
+                    array_index: 0,
+                    resource: BindingResource::Sampler(card_sampler),
+                },
+                BindGroupEntry {
+                    binding: binding::SHADOW_ATLAS,
+                    array_index: 0,
+                    resource: BindingResource::ImageView(atlas_view),
+                },
+                BindGroupEntry {
+                    binding: binding::SHADOW_SAMPLER,
+                    array_index: 0,
+                    resource: BindingResource::Sampler(shadow_sampler),
+                },
+                buffer(binding::LIGHTS, lights),
+                buffer(binding::CLUSTER_LIGHTS, cluster_lights),
+                buffer(binding::FIELD, field.field_block),
+                buffer(binding::CELLS, field.cells),
+                BindGroupEntry {
+                    binding: binding::GROUND,
+                    array_index: 0,
+                    resource: BindingResource::ImageView(field.ground),
+                },
+                buffer(binding::WIND, wind_params),
+                BindGroupEntry {
+                    binding: binding::WIND_DIRECTION,
+                    array_index: 0,
+                    resource: BindingResource::ImageView(field.wind_direction),
+                },
+                BindGroupEntry {
+                    binding: binding::WIND_INTENSITY,
+                    array_index: 0,
+                    resource: BindingResource::ImageView(field.wind_intensity),
+                },
+                BindGroupEntry {
+                    binding: binding::WIND_SAMPLER,
+                    array_index: 0,
+                    resource: BindingResource::Sampler(wind_sampler),
+                },
+            ];
+            let Some(group) = cached_group(
+                group_cache,
+                device,
+                &[
+                    (binding::CARD, field.card),
+                    (binding::SHADOW_ATLAS, atlas_view),
+                    (binding::GROUND, field.ground),
+                    (binding::WIND_DIRECTION, field.wind_direction),
+                    (binding::WIND_INTENSITY, field.wind_intensity),
+                ],
+                "grass",
+                raster_layout,
+                &entries,
+            ) else {
+                return;
+            };
+            let encoder = ctx.encoder();
+            // One draw per slot and look, each reading the instance count its
+            // own dispatch left — decision 1's fixed indirect slots, and an
+            // empty one draws nothing because its count is the zero the
+            // clear left. The shells, the fins and the blades are recorded
+            // only for a field that draws them, so a card field's stream is
+            // rung G1's.
+            let looks = [
+                Some((raster_pipeline, CARD_DRAW)),
+                field.shells.then_some((shell_pipeline, SHELL_DRAW)),
+                (field.shells && field.fins).then_some((fin_pipeline, FIN_DRAW)),
+                field
+                    .mesh_blades
+                    .then_some((blade_near_pipeline, BLADE_NEAR_DRAW)),
+                field
+                    .mesh_blades
+                    .then_some((blade_far_pipeline, BLADE_FAR_DRAW)),
+            ];
+            for (pipeline, draw) in looks.into_iter().flatten() {
+                encoder.bind_graphics_pipeline(pipeline);
+                for slot in 0..slots {
+                    encoder.bind_group(0, group, &[slot * TILE_STRIDE], raster_pipeline_layout);
+                    encoder.draw_indirect(&DrawIndirect {
+                        args: field.args,
+                        offset: u64::from(slot) * SLOT_ARGS_SIZE as u64
+                            + u64::from(draw) * DRAW_ARGS_SIZE as u64,
+                        draw_count: 1,
+                        stride: DRAW_ARGS_SIZE as u32,
+                    });
+                }
+            }
+        });
 }

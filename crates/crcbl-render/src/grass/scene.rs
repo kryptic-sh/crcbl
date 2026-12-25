@@ -53,6 +53,14 @@ pub(super) struct Resident {
     mesh_blades: bool,
     generation: GenParams,
 }
+/// The field's three textures, uploaded together so a failure can release the
+/// ones already made.
+#[derive(Clone, Copy, Debug)]
+struct FieldImages {
+    ground: UploadedTexture,
+    cover: UploadedTexture,
+    card: UploadedTexture,
+}
 /// The two wind layers, and whether a caller set them.
 #[derive(Debug)]
 pub(super) struct Wind {
@@ -223,9 +231,9 @@ impl GrassScene {
         self.wind.destroy(device);
     }
 }
-impl Resident {
-    /// Uploads everything `field` needs, releasing anything already created if a
-    /// later step fails.
+impl FieldImages {
+    /// Uploads the field's three textures, releasing the ones already made if a
+    /// later upload fails.
     fn upload(
         device: &dyn Device,
         queue: crcbl_hal::QueueHandle,
@@ -275,6 +283,28 @@ impl Resident {
                 return Err(error.into());
             }
         };
+        Ok(Self {
+            ground: ground_image,
+            cover: cover_image,
+            card: card_image,
+        })
+    }
+
+    fn destroy(&self, device: &dyn Device) {
+        self.card.destroy(device);
+        self.cover.destroy(device);
+        self.ground.destroy(device);
+    }
+}
+impl Resident {
+    /// Uploads everything `field` needs, releasing anything already created if a
+    /// later step fails.
+    fn upload(
+        device: &dyn Device,
+        queue: crcbl_hal::QueueHandle,
+        field: &GrassField,
+    ) -> Result<Self, SetError> {
+        let images = FieldImages::upload(device, queue, field)?;
 
         let slots = field.slots();
         let descs = [
@@ -331,9 +361,7 @@ impl Resident {
                     for buffer in created {
                         device.destroy_buffer(buffer);
                     }
-                    card_image.destroy(device);
-                    cover_image.destroy(device);
-                    ground_image.destroy(device);
+                    images.destroy(device);
                     return Err(error.into());
                 }
             }
@@ -345,9 +373,9 @@ impl Resident {
             tiles: created[3],
             cells: created[4],
             field_block: created[5],
-            ground: ground_image,
-            cover: cover_image,
-            card: card_image,
+            ground: images.ground,
+            cover: images.cover,
+            card: images.card,
             slots,
             shells: field.draws_shells(),
             fins: field.shells().fins,

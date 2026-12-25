@@ -159,6 +159,23 @@ type SurfaceCache = (
     Option<(Vec<ImageViewHandle>, BindGroupHandle)>,
 );
 
+/// The camera's own handles the water-copy pass binds.
+#[derive(Clone, Copy)]
+struct CopyPass {
+    pipeline: GraphicsPipelineHandle,
+    pipeline_layout: PipelineLayoutHandle,
+    layout: BindGroupLayoutHandle,
+}
+/// The camera's own handles the water surface pass binds.
+#[derive(Clone, Copy)]
+struct SurfacePass {
+    pipeline: GraphicsPipelineHandle,
+    pipeline_layout: PipelineLayoutHandle,
+    layout: BindGroupLayoutHandle,
+    params: BufferHandle,
+    shadow_sampler: SamplerHandle,
+}
+
 /// The water passes' layouts, created ahead of their pipelines so each
 /// pipeline can be one member of somebody else's [`pipeline_batch`] — see
 /// [`WaterPipelines`].
@@ -476,85 +493,19 @@ impl Water {
         images: WaterImages,
         inputs: WaterInputs,
     ) {
-        let WaterImages {
-            color,
-            depth,
-            color_copy,
-            depth_copy,
-            shadow_atlas,
-        } = images;
-
-        let copy_pipeline = self.pipelines.copy;
-        let copy_pipeline_layout = self.pipelines.layouts.copy_pipeline_layout;
-        let copy_layout = self.pipelines.layouts.copy_layout;
-        let copy_cached = &mut self.copy_groups[frame];
-        graph
-            .add_render_pass("water-copy")
-            // `DontCare` on both: the triangle writes every texel of each.
-            .color(
-                color_copy,
-                LoadOp::DontCare,
-                StoreOp::Store,
-                ClearValue::default(),
-            )
-            .depth(
-                depth_copy,
-                LoadOp::DontCare,
-                StoreOp::Store,
-                ClearValue::default(),
-            )
-            .read_image(color)
-            .read_image(depth)
-            .execute(move |ctx| {
-                let color_view = ctx.image_view(color);
-                let depth_view = ctx.image_view(depth);
-                let device = ctx.device();
-                let entries = [
-                    BindGroupEntry {
-                        binding: 0,
-                        array_index: 0,
-                        resource: BindingResource::ImageView(color_view),
-                    },
-                    BindGroupEntry {
-                        binding: 1,
-                        array_index: 0,
-                        resource: BindingResource::ImageView(depth_view),
-                    },
-                ];
-                let Some(group) = cached_group(
-                    copy_cached,
-                    device,
-                    &[(0, color_view), (1, depth_view)],
-                    "water copy",
-                    copy_layout,
-                    &entries,
-                ) else {
-                    return;
-                };
-                let encoder = ctx.encoder();
-                encoder.bind_graphics_pipeline(copy_pipeline);
-                encoder.bind_group(0, group, &[], copy_pipeline_layout);
-                encoder.draw(0..FULLSCREEN_VERTICES, 0..1);
-            });
-
-        let WaterInputs {
-            frame_block,
-            reflection_block,
-            froxels,
-            froxel_ids,
-            probes,
-            probe_id,
-            probe_visibility,
-            sky_prefilter,
-            sky_view,
-            mesh,
-        } = inputs;
+        let copy = CopyPass {
+            pipeline: self.pipelines.copy,
+            pipeline_layout: self.pipelines.layouts.copy_pipeline_layout,
+            layout: self.pipelines.layouts.copy_layout,
+        };
+        add_copy_pass(graph, &mut self.copy_groups[frame], copy, images);
         // Declared whether or not the froxel passes ran: the layout binds both
         // buffers on every frame, and a bound buffer the graph was never told
         // about is one it cannot order against a later writer. On a frame that
         // ran them this is the id their own passes used; on one that did not,
         // the import is this pass's, in the state those passes leave them in.
-        let (froxel_id, lighting_id) = froxel_ids.unwrap_or_else(|| {
+        let froxels = inputs.froxels;
+        let froxel_ids = inputs.froxel_ids.unwrap_or_else(|| {
             let mut imported = |label: &str, buffer| {
                 graph.import_buffer(
                     label,
@@ -570,100 +521,21 @@ impl Water {
                 imported("volumetric-lighting", froxels.lighting),
             )
         });
-
-        let surface_pipeline = self.pipelines.surface;
-        let surface_pipeline_layout = self.pipelines.layouts.surface_pipeline_layout;
-        let surface_layout = self.pipelines.layouts.surface_layout;
-        let params = self.uniforms[frame];
-        let shadow_sampler = self.shadow_sampler;
-        let (cached_buffers, surface_cached) = &mut self.surface_groups[frame];
-        graph
-            .add_render_pass("water")
-            // **Loaded**, like the sky pass's attachment: the surface covers
-            // some pixels and every other one has to stay what the frame drew.
-            .color(color, LoadOp::Load, StoreOp::Store, ClearValue::default())
-            // Loaded and stored **with writes on**: the surface is tested
-            // against the opaque frame and then stands in the depth buffer for
-            // every later pass that tests against it.
-            .depth(depth, LoadOp::Load, StoreOp::Store, ClearValue::default())
-            .read_image(color_copy)
-            .read_image(depth_copy)
-            .read_image(shadow_atlas)
-            .read_buffer(probe_id)
-            .read_buffer(froxel_id)
-            .read_buffer(lighting_id)
-            .execute(move |ctx| {
-                let color_view = ctx.image_view(color_copy);
-                let depth_view = ctx.image_view(depth_copy);
-                let atlas_view = ctx.image_view(shadow_atlas);
-                let device = ctx.device();
-                // The slot's mesh buffers are replaced when the bodies outgrow
-                // them, and a group naming the old ones is stale whatever its
-                // views say.
-                let named = [mesh.vertices, mesh.media];
-                if *cached_buffers != Some(named) {
-                    if let Some((_, stale)) = surface_cached.take() {
-                        device.destroy_bind_group(stale);
-                    }
-                    *cached_buffers = Some(named);
-                }
-                let buffer = |binding, buffer| BindGroupEntry {
-                    binding,
-                    array_index: 0,
-                    resource: BindingResource::whole_buffer(buffer),
-                };
-                let view = |binding, view| BindGroupEntry {
-                    binding,
-                    array_index: 0,
-                    resource: BindingResource::ImageView(view),
-                };
-                let entries = [
-                    buffer(binding::PARAMS, params),
-                    buffer(binding::FRAME, frame_block),
-                    buffer(binding::REFLECTION, reflection_block),
-                    buffer(binding::FROXEL_BLOCK, froxels.params),
-                    buffer(binding::VERTICES, mesh.vertices),
-                    buffer(binding::MEDIA, mesh.media),
-                    view(binding::COLOR, color_view),
-                    view(binding::DEPTH, depth_view),
-                    view(binding::SHADOW_ATLAS, atlas_view),
-                    BindGroupEntry {
-                        binding: binding::SHADOW_SAMPLER,
-                        array_index: 0,
-                        resource: BindingResource::Sampler(shadow_sampler),
-                    },
-                    buffer(binding::PROBES, probes),
-                    view(binding::SKY_PREFILTER, sky_prefilter),
-                    view(binding::PROBE_VISIBILITY, probe_visibility),
-                    buffer(binding::SKY_VIEW, sky_view),
-                    buffer(binding::FROXELS, froxels.froxels),
-                    buffer(binding::LIGHTING, froxels.lighting),
-                ];
-                let Some(group) = cached_group(
-                    surface_cached,
-                    device,
-                    &[
-                        (binding::COLOR, color_view),
-                        (binding::DEPTH, depth_view),
-                        (binding::SHADOW_ATLAS, atlas_view),
-                        (binding::PROBE_VISIBILITY, probe_visibility),
-                    ],
-                    "water",
-                    surface_layout,
-                    &entries,
-                ) else {
-                    return;
-                };
-                let encoder = ctx.encoder();
-                encoder.bind_graphics_pipeline(surface_pipeline);
-                encoder.bind_group(0, group, &[], surface_pipeline_layout);
-                encoder.bind_index_buffer(mesh.indices, 0, IndexFormat::Uint32);
-                // One draw per body: its own run of the shared index buffer,
-                // whose values are absolute, so the base vertex is zero.
-                for draw in &mesh.draws {
-                    encoder.draw_indexed(draw.clone(), 0, 0..1);
-                }
-            });
+        let surface = SurfacePass {
+            pipeline: self.pipelines.surface,
+            pipeline_layout: self.pipelines.layouts.surface_pipeline_layout,
+            layout: self.pipelines.layouts.surface_layout,
+            params: self.uniforms[frame],
+            shadow_sampler: self.shadow_sampler,
+        };
+        add_surface_pass(
+            graph,
+            &mut self.surface_groups[frame],
+            surface,
+            images,
+            inputs,
+            froxel_ids,
+        );
     }
 
     /// Releases everything, in dependency order. The device must be idle.
@@ -680,6 +552,202 @@ impl Water {
             device.destroy_buffer(buffer);
         }
     }
+}
+
+/// Records `water-copy`: the full-screen triangle that copies the frame's
+/// colour and depth into the images the surface reads.
+fn add_copy_pass<'a>(
+    graph: &mut RenderGraph<'a>,
+    cached: &'a mut Option<(Vec<ImageViewHandle>, BindGroupHandle)>,
+    pass: CopyPass,
+    images: WaterImages,
+) {
+    let WaterImages {
+        color,
+        depth,
+        color_copy,
+        depth_copy,
+        ..
+    } = images;
+    let CopyPass {
+        pipeline: copy_pipeline,
+        pipeline_layout: copy_pipeline_layout,
+        layout: copy_layout,
+    } = pass;
+    graph
+        .add_render_pass("water-copy")
+        // `DontCare` on both: the triangle writes every texel of each.
+        .color(
+            color_copy,
+            LoadOp::DontCare,
+            StoreOp::Store,
+            ClearValue::default(),
+        )
+        .depth(
+            depth_copy,
+            LoadOp::DontCare,
+            StoreOp::Store,
+            ClearValue::default(),
+        )
+        .read_image(color)
+        .read_image(depth)
+        .execute(move |ctx| {
+            let color_view = ctx.image_view(color);
+            let depth_view = ctx.image_view(depth);
+            let device = ctx.device();
+            let entries = [
+                BindGroupEntry {
+                    binding: 0,
+                    array_index: 0,
+                    resource: BindingResource::ImageView(color_view),
+                },
+                BindGroupEntry {
+                    binding: 1,
+                    array_index: 0,
+                    resource: BindingResource::ImageView(depth_view),
+                },
+            ];
+            let Some(group) = cached_group(
+                cached,
+                device,
+                &[(0, color_view), (1, depth_view)],
+                "water copy",
+                copy_layout,
+                &entries,
+            ) else {
+                return;
+            };
+            let encoder = ctx.encoder();
+            encoder.bind_graphics_pipeline(copy_pipeline);
+            encoder.bind_group(0, group, &[], copy_pipeline_layout);
+            encoder.draw(0..FULLSCREEN_VERTICES, 0..1);
+        });
+}
+
+/// Records `water`: the surface pass, drawing each body over the frame.
+fn add_surface_pass<'a>(
+    graph: &mut RenderGraph<'a>,
+    cached: &'a mut SurfaceCache,
+    pass: SurfacePass,
+    images: WaterImages,
+    inputs: WaterInputs,
+    froxel_ids: (BufferId, BufferId),
+) {
+    let WaterImages {
+        color,
+        depth,
+        color_copy,
+        depth_copy,
+        shadow_atlas,
+    } = images;
+    let SurfacePass {
+        pipeline: surface_pipeline,
+        pipeline_layout: surface_pipeline_layout,
+        layout: surface_layout,
+        params,
+        shadow_sampler,
+    } = pass;
+    let (froxel_id, lighting_id) = froxel_ids;
+    let WaterInputs {
+        frame_block,
+        reflection_block,
+        froxels,
+        probes,
+        probe_id,
+        probe_visibility,
+        sky_prefilter,
+        sky_view,
+        mesh,
+        ..
+    } = inputs;
+    let (cached_buffers, surface_cached) = &mut *cached;
+    graph
+        .add_render_pass("water")
+        // **Loaded**, like the sky pass's attachment: the surface covers
+        // some pixels and every other one has to stay what the frame drew.
+        .color(color, LoadOp::Load, StoreOp::Store, ClearValue::default())
+        // Loaded and stored **with writes on**: the surface is tested
+        // against the opaque frame and then stands in the depth buffer for
+        // every later pass that tests against it.
+        .depth(depth, LoadOp::Load, StoreOp::Store, ClearValue::default())
+        .read_image(color_copy)
+        .read_image(depth_copy)
+        .read_image(shadow_atlas)
+        .read_buffer(probe_id)
+        .read_buffer(froxel_id)
+        .read_buffer(lighting_id)
+        .execute(move |ctx| {
+            let color_view = ctx.image_view(color_copy);
+            let depth_view = ctx.image_view(depth_copy);
+            let atlas_view = ctx.image_view(shadow_atlas);
+            let device = ctx.device();
+            // The slot's mesh buffers are replaced when the bodies outgrow
+            // them, and a group naming the old ones is stale whatever its
+            // views say.
+            let named = [mesh.vertices, mesh.media];
+            if *cached_buffers != Some(named) {
+                if let Some((_, stale)) = surface_cached.take() {
+                    device.destroy_bind_group(stale);
+                }
+                *cached_buffers = Some(named);
+            }
+            let buffer = |binding, buffer| BindGroupEntry {
+                binding,
+                array_index: 0,
+                resource: BindingResource::whole_buffer(buffer),
+            };
+            let view = |binding, view| BindGroupEntry {
+                binding,
+                array_index: 0,
+                resource: BindingResource::ImageView(view),
+            };
+            let entries = [
+                buffer(binding::PARAMS, params),
+                buffer(binding::FRAME, frame_block),
+                buffer(binding::REFLECTION, reflection_block),
+                buffer(binding::FROXEL_BLOCK, froxels.params),
+                buffer(binding::VERTICES, mesh.vertices),
+                buffer(binding::MEDIA, mesh.media),
+                view(binding::COLOR, color_view),
+                view(binding::DEPTH, depth_view),
+                view(binding::SHADOW_ATLAS, atlas_view),
+                BindGroupEntry {
+                    binding: binding::SHADOW_SAMPLER,
+                    array_index: 0,
+                    resource: BindingResource::Sampler(shadow_sampler),
+                },
+                buffer(binding::PROBES, probes),
+                view(binding::SKY_PREFILTER, sky_prefilter),
+                view(binding::PROBE_VISIBILITY, probe_visibility),
+                buffer(binding::SKY_VIEW, sky_view),
+                buffer(binding::FROXELS, froxels.froxels),
+                buffer(binding::LIGHTING, froxels.lighting),
+            ];
+            let Some(group) = cached_group(
+                surface_cached,
+                device,
+                &[
+                    (binding::COLOR, color_view),
+                    (binding::DEPTH, depth_view),
+                    (binding::SHADOW_ATLAS, atlas_view),
+                    (binding::PROBE_VISIBILITY, probe_visibility),
+                ],
+                "water",
+                surface_layout,
+                &entries,
+            ) else {
+                return;
+            };
+            let encoder = ctx.encoder();
+            encoder.bind_graphics_pipeline(surface_pipeline);
+            encoder.bind_group(0, group, &[], surface_pipeline_layout);
+            encoder.bind_index_buffer(mesh.indices, 0, IndexFormat::Uint32);
+            // One draw per body: its own run of the shared index buffer,
+            // whose values are absolute, so the base vertex is zero.
+            for draw in &mesh.draws {
+                encoder.draw_indexed(draw.clone(), 0, 0..1);
+            }
+        });
 }
 
 /// The surface's pipeline: the grid pulled from storage, depth-tested and
@@ -792,24 +860,43 @@ mod tests {
     /// [`Water::add_passes`] — `crate::sky_pass`'s test of the same name.
     #[test]
     fn the_declared_pass_count_is_the_one_the_body_adds() {
+        fn body<'a>(source: &'a str, heading: &str, end: &str) -> &'a str {
+            source
+                .split_once(heading)
+                .unwrap_or_else(|| panic!("this file declares `{heading}`"))
+                .1
+                .split_once(end)
+                .expect("the function has a body")
+                .0
+        }
         let source = include_str!("water.rs");
-        let body = source
-            .split_once("pub(crate) fn add_passes<'a>(")
-            .expect("this file declares `add_passes`")
-            .1
-            // `"\n    }"` and not `"\n    }\n"`: a Windows checkout reads this
-            // file with CRLF endings, and the brace is followed by `\r` there.
-            .split_once("\n    }")
-            .expect("the function has a body")
-            .0;
-        let added = body.matches(".add_render_pass(").count() as u64;
+        // `"\n    }"` and not `"\n    }\n"`: a Windows checkout reads this
+        // file with CRLF endings, and the brace is followed by `\r` there.
+        let functions = [
+            ("pub(crate) fn add_passes<'a>(", "\n    }"),
+            ("fn add_copy_pass<'a>(", "\n}"),
+            ("fn add_surface_pass<'a>(", "\n}"),
+        ];
+        let added: u64 = functions
+            .iter()
+            .map(|(heading, end)| {
+                body(source, heading, end)
+                    .matches(".add_render_pass(")
+                    .count() as u64
+            })
+            .sum();
         assert_eq!(added, u64::from(Water::PASSES));
         // And one of them is the full-screen copy the counters count as a
         // triangle.
-        assert_eq!(
-            body.matches("encoder.draw(0..FULLSCREEN_VERTICES").count() as u64,
-            Water::FULLSCREEN_PASSES
-        );
+        let fullscreen: u64 = functions
+            .iter()
+            .map(|(heading, end)| {
+                body(source, heading, end)
+                    .matches("encoder.draw(0..FULLSCREEN_VERTICES")
+                    .count() as u64
+            })
+            .sum();
+        assert_eq!(fullscreen, Water::FULLSCREEN_PASSES);
     }
 
     /// **Every binding of the layout is the shader's, in order**: the constants
