@@ -47,6 +47,12 @@ impl ResidentMesh {
     }
 }
 
+/// Refuses a scene description with [`HalError::InvalidDescriptor`], naming the
+/// entry that is wrong and what is wrong with it.
+fn refuse(what: String) -> Result<(), HalError> {
+    Err(HalError::InvalidDescriptor(what))
+}
+
 impl ForwardRenderer {
     /// Everything `build` needs to be true of a description, checked **before
     /// the first device object exists**.
@@ -63,7 +69,6 @@ impl ForwardRenderer {
     /// [`HalError::InvalidDescriptor`] naming the entry that is wrong and what
     /// is wrong with it.
     pub(super) fn check_scene(scene: &SceneDesc<'_>) -> Result<(), HalError> {
-        let refuse = |what: String| Err(HalError::InvalidDescriptor(what));
         // A renderer draws meshes, and every table below is sized from them:
         // with none, the mesh table's sizing has no level to take a maximum
         // of. A scene that draws only the sky is one with meshes and no
@@ -84,6 +89,14 @@ impl ForwardRenderer {
         // bounds the shader's fetch. Checked by the type that owns the grid, on
         // `PageDesc::check`'s terms exactly — see `ProbeGrid::check`.
         scene.probes.check()?;
+        Self::check_page_references(scene)?;
+        Self::check_dag_levels(scene)?;
+        Self::check_clusters(scene)?;
+        Self::check_capacities(scene)
+    }
+
+    /// Refuses a material row naming a layer its kind's page does not carry.
+    fn check_page_references(scene: &SceneDesc<'_>) -> Result<(), HalError> {
         // A row naming a layer the page does not have is an out-of-range sample,
         // which nothing below the seam reports.
         //
@@ -121,7 +134,12 @@ impl ForwardRenderer {
                 }
             }
         }
+        Ok(())
+    }
 
+    /// Refuses a DAG mesh whose vertex arrays and levels disagree on count or
+    /// byte length.
+    fn check_dag_levels(scene: &SceneDesc<'_>) -> Result<(), HalError> {
         for (index, desc) in scene.meshes.iter().enumerate() {
             let Geometry::Dag { levels, dag, .. } = &desc.geometry else {
                 continue;
@@ -150,7 +168,11 @@ impl ForwardRenderer {
                 }
             }
         }
+        Ok(())
+    }
 
+    /// Refuses a mesh whose clusters read past its vertex array.
+    fn check_clusters(scene: &SceneDesc<'_>) -> Result<(), HalError> {
         // **Every read the mesh stage makes from a cluster array lands inside
         // it.** Checked by the type that owns the arrays, on `PageDesc::check`'s
         // terms exactly — see `MeshClusters::check`, which is where the reason
@@ -176,7 +198,11 @@ impl ForwardRenderer {
                 }
             }
         }
+        Ok(())
+    }
 
+    /// Refuses a description whose totals exceed the capacities it names.
+    fn check_capacities(scene: &SceneDesc<'_>) -> Result<(), HalError> {
         // **Capacity, summed over the whole description**, which is the one
         // refusal no pool can make for itself. `MeshPool` and `MaterialTable`
         // do refuse their own overflow, but they refuse it part way through

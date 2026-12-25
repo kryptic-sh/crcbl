@@ -532,6 +532,63 @@ pub(super) struct ShadowCommit {
     pub(super) layout: Option<Vec<shadow::TileRect>>,
 }
 
+/// The shadow atlas's plan for one frame: the imports it made and, unless the
+/// atlas is cached, what the shadow passes draw from them.
+struct ShadowAtlasPlan {
+    atlas: ImageId,
+    draw: Option<ShadowAtlasDraw>,
+}
+
+/// What the shadow passes draw this frame, resolved before any of their graph
+/// passes is recorded.
+struct ShadowAtlasDraw {
+    placeholder: ImageId,
+    punctual: Vec<PunctualFace>,
+    generated: Vec<(usize, GeneratedDraws)>,
+    views: Vec<(usize, shadow::TileRect, usize, u32)>,
+    groups: Vec<BindGroupHandle>,
+    cascade_zero: Option<(BindGroupHandle, GeneratedDraws)>,
+    punctual_views: Vec<(BindGroupHandle, shadow::TileRect, GeneratedDraws, u32)>,
+    punctual_sources: Vec<GeneratedDraws>,
+}
+
+/// What the shadow passes declare: the atlas and its placeholder, the reads
+/// they do not write, and the selection buffers to declare.
+#[derive(Clone, Copy)]
+struct ShadowPassDecls<'a> {
+    atlas: ImageId,
+    placeholder: ImageId,
+    reads: ShadowReads,
+    selection: &'a [BufferId],
+}
+
+/// The shadow atlas pass's own view of the plan: everything its pass body
+/// captures, owned so the closure can outlive this borrow.
+struct ShadowAtlasDrawPass {
+    generated: Vec<(usize, GeneratedDraws)>,
+    views: Vec<(usize, shadow::TileRect, usize, u32)>,
+    groups: Vec<BindGroupHandle>,
+}
+
+/// The sun's reflective shadow map pass, on cascade 0's draws.
+struct SunRsmPass<'a> {
+    decls: ShadowPassDecls<'a>,
+    cascade_group: BindGroupHandle,
+    cascade_draws: GeneratedDraws,
+    bucket_calls: &'a BucketDraws,
+    pipeline: SidedPipelines,
+}
+
+/// The punctual reflective shadow map pass, on the shadowed lights' faces.
+struct PunctualRsmPass<'a> {
+    decls: ShadowPassDecls<'a>,
+    faces: &'a [PunctualFace],
+    views: Vec<(BindGroupHandle, shadow::TileRect, GeneratedDraws, u32)>,
+    sources: &'a [GeneratedDraws],
+    bucket_calls: &'a BucketDraws,
+    pipeline: SidedPipelines,
+}
+
 impl ForwardRenderer {
     /// Whether this frame records the irradiance probes' two
     /// updater passes.
@@ -709,6 +766,118 @@ impl ForwardRenderer {
         selection: &[BufferId],
         reads: ShadowReads,
     ) -> (ImageId, u64, u64, Option<RsmImages>) {
+        let ShadowAtlasPlan { atlas, draw } = self.plan_shadow_atlas(graph, pool);
+        let Some(ShadowAtlasDraw {
+            placeholder,
+            punctual,
+            generated,
+            views,
+            groups,
+            cascade_zero,
+            punctual_views,
+            punctual_sources,
+        }) = draw
+        else {
+            return (atlas, 0, 0, None);
+        };
+        let bucket_draws = self.shadow_bucket_draws();
+        // Kept for the reflective shadow map below, which is the same
+        // per-bucket call list under a different pipeline — the depth prepass
+        // plays exactly this trick with the camera's.
+        let decls = ShadowPassDecls {
+            atlas,
+            placeholder,
+            reads,
+            selection,
+        };
+        let (recorded, clears) = self.record_shadow_atlas_pass(
+            graph,
+            decls,
+            ShadowAtlasDrawPass {
+                generated,
+                views,
+                groups,
+            },
+            &bucket_draws,
+        );
+
+        // --- the reflective shadow map ---
+        //
+        // The irradiance probes' updater, first half, recorded
+        // here because this is where cascade 0's bind group and its
+        // already-generated draws are. **A pass of its own at its own extent**,
+        // and [`crate::rsm`]'s header argues why it cannot ride the atlas above:
+        // one colour attachment there spans the whole 3072² image for data only
+        // one 768² tile is read from, and it would give all fourteen light tiles
+        // a fragment stage.
+        //
+        // No viewport is set: the graph opens a pass with a full-target viewport
+        // and scissor already, and every attachment here is the map's own square.
+        // Both or nothing: the map is drawn with pipelines `build` made only
+        // for a volume that is updated, so a renderer without them has no map
+        // to record and no gather to feed.
+        let (Some((cascade_group, cascade_draws)), Some(rsm_pipeline)) =
+            (cascade_zero, self.shadow.rsm_pipeline)
+        else {
+            return (atlas, recorded, clears, None);
+        };
+        let (sun, rsm_recorded) = self.record_sun_rsm_pass(
+            graph,
+            SunRsmPass {
+                decls,
+                cascade_group,
+                cascade_draws,
+                bucket_calls: &bucket_draws,
+                pipeline: rsm_pipeline,
+            },
+        );
+
+        // --- the punctual reflective shadow map ---
+        //
+        // The irradiance probes' punctual producer: the same
+        // pipeline and the same per-bucket call list as the pass above, under
+        // one viewport per shadowed light face instead of one whole map. A spot
+        // is a tile and a point light is six, which is `shadow::tile_span` — so
+        // this is the atlas pass's own view loop drawn into a second, much
+        // smaller set of targets.
+        //
+        // **Recorded whether or not the frame lights a punctual face**, unlike
+        // the map above. The clear is a legitimate answer — a frame with no
+        // shadowed punctual light has no punctual bounce, and the coverage flag
+        // in `w` says so at every texel — and a pass that came and went with the
+        // lights would be a pass list that changes shape with the scene, which
+        // is what `RENDER_PASSES` and every timing reader are written against.
+        let (punctual_targets, punctual_recorded) = self.record_punctual_rsm_pass(
+            graph,
+            PunctualRsmPass {
+                decls,
+                faces: &punctual,
+                views: punctual_views,
+                sources: &punctual_sources,
+                bucket_calls: &bucket_draws,
+                pipeline: rsm_pipeline,
+            },
+        );
+
+        let images = RsmImages {
+            sun,
+            punctual: punctual_targets,
+        };
+        (
+            atlas,
+            recorded + rsm_recorded + punctual_recorded,
+            clears,
+            Some(images),
+        )
+    }
+
+    /// Imports the shadow atlas and resolves what this frame's shadow passes
+    /// draw, or nothing beyond the atlas where the cached frame records none.
+    fn plan_shadow_atlas(
+        &self,
+        graph: &mut RenderGraph<'_>,
+        pool: &TransientPool,
+    ) -> ShadowAtlasPlan {
         let shadows = self.frame_effects.contains(RenderEffects::SHADOWS);
         let (atlas_width, atlas_height) = shadow::atlas_extent();
         let atlas = graph.import_image(
@@ -738,7 +907,7 @@ impl ForwardRenderer {
             // the updater is on: `begin_frame` keeps cascade 0 off the hold in
             // exactly that case, so a frame reaching here has nothing to draw
             // the map from. See `probe_update_runs`.
-            return (atlas, 0, 0, None);
+            return ShadowAtlasPlan { atlas, draw: None };
         }
         let placeholder = graph.import_image(
             "shadow-placeholder",
@@ -880,7 +1049,135 @@ impl ForwardRenderer {
                 ));
             }
         }
+        let groups = self.shadow.shadow_groups[self.frame].clone();
+        // **What the reflective shadow map is drawn from**, read out here rather
+        // than reconstructed by the caller: cascade 0's bind group — whose
+        // uniform block already holds that cascade's `view_proj`, which is what
+        // "reusing cascade 0's matrix" means — and the `GeneratedDraws` its cull
+        // produced a moment ago. Both are `Copy`, so recording a second pass
+        // from them costs no second cull and no second matrix.
+        //
+        // [`None`] on a frame that is not drawing cascade 0 at all: shadows off,
+        // or a `r_shadow_cadence` past one that held the group anyway. The rows
+        // then keep what the last gather wrote — see [`ProbeUpdate::EveryFrame`],
+        // which says so.
+        let cascade_zero: Option<(BindGroupHandle, GeneratedDraws)> = self
+            .shadow
+            .rsm_cull_ready
+            .then(|| {
+                generated
+                    .iter()
+                    .find(|(cull, _)| *cull == 0)
+                    .map(|(_, draws)| (groups[CASCADE_ZERO_VIEW], *draws))
+            })
+            .flatten();
+        // **What the punctual reflective shadow map is drawn from**, resolved
+        // here for `cascade_zero`'s reason and on its terms: each face's own
+        // bind group — whose uniform block already holds that face's
+        // `view_proj` — and the `GeneratedDraws` its slot's cull produced a
+        // moment ago. Both are `Copy`, so the second pass costs no second cull
+        // and no second matrix.
+        //
+        // Found by cull id rather than by position, so this list and the atlas's
+        // cannot be knocked out of step by a slot the other one skipped.
+        //
+        // And the face's draw region, on the atlas's terms: a point light whose
+        // cull tagged its casters draws each face from that face's region.
+        let punctual_views: Vec<(BindGroupHandle, shadow::TileRect, GeneratedDraws, u32)> =
+            punctual
+                .iter()
+                .filter_map(|face| {
+                    let (_, draws) = generated.iter().find(|(cull, _)| *cull == face.cull)?;
+                    let by_face = self.shadow.shadow_draws[face.cull].frame_mode(self.frame)
+                        == crcbl_shaders::draw_gen::DrawMode::Faces;
+                    Some((
+                        groups[face.view],
+                        face.tile,
+                        *draws,
+                        face_region(by_face, face.face),
+                    ))
+                })
+                .collect();
+        // The culls those faces draw from, **once each**: a point light's six
+        // faces draw one visible set, so declaring a face's sources would
+        // declare the same buffers six times in one pass.
+        let punctual_sources: Vec<GeneratedDraws> = punctual
+            .iter()
+            .map(|face| face.cull)
+            .collect::<std::collections::BTreeSet<_>>()
+            .into_iter()
+            .filter_map(|cull| {
+                let (_, draws) = generated.iter().find(|(candidate, _)| *candidate == cull)?;
+                Some(*draws)
+            })
+            .collect();
+        ShadowAtlasPlan {
+            atlas,
+            draw: Some(ShadowAtlasDraw {
+                placeholder,
+                punctual,
+                generated,
+                views,
+                groups,
+                cascade_zero,
+                punctual_views,
+                punctual_sources,
+            }),
+        }
+    }
 
+    /// The per-bucket call list every shadow pass records, inherited by the
+    /// partitions the atlas and the reflective shadow maps draw.
+    fn shadow_bucket_draws(&self) -> BucketDraws {
+        BucketDraws {
+            // Replaced per partition below; the field is what the tile clears
+            // and the reflective shadow map inherit, and neither binds it.
+            pipeline: self.shadow.shadow_pipeline.single,
+            layout: self.mesh_pipeline_layout,
+            indices: self.pool.index_buffer(),
+            emit: self.emit,
+            calls: self
+                .bucket_constants
+                .iter()
+                .enumerate()
+                .map(|(bucket, constant_offset)| {
+                    let bucket = u32::try_from(bucket)
+                        .unwrap_or_else(|_| unreachable!("a fixed table of a few buckets"));
+                    (
+                        *constant_offset,
+                        self.primary.draws.args_offset(bucket),
+                        self.primary.draws.count_offset(bucket),
+                        self.primary.draws.mesh_args_offset(bucket),
+                    )
+                })
+                .collect(),
+            region_step: self.region_step,
+            // Packed per partition, where the partition's buckets are known.
+            ranges: None,
+            flat: None,
+        }
+    }
+
+    /// Records the shadow atlas pass: the tile clears on a loaded attachment and
+    /// each tile partition's indirect draws.
+    fn record_shadow_atlas_pass(
+        &self,
+        graph: &mut RenderGraph<'_>,
+        decls: ShadowPassDecls<'_>,
+        draws: ShadowAtlasDrawPass,
+        bucket_draws: &BucketDraws,
+    ) -> (u64, u64) {
+        let ShadowPassDecls {
+            atlas,
+            placeholder,
+            reads,
+            selection,
+        } = decls;
+        let ShadowAtlasDrawPass {
+            generated,
+            views,
+            groups,
+        } = draws;
         let mut pass = graph
             .add_render_pass("shadow")
             // **Stored, unlike the scene's depth.** This is the one depth buffer
@@ -953,107 +1250,12 @@ impl ForwardRenderer {
         for (_, draws) in &generated {
             pass = read_draw_sources(pass, draws, self.emit);
         }
-
-        let groups = self.shadow.shadow_groups[self.frame].clone();
-        // **What the reflective shadow map is drawn from**, read out here rather
-        // than reconstructed by the caller: cascade 0's bind group — whose
-        // uniform block already holds that cascade's `view_proj`, which is what
-        // "reusing cascade 0's matrix" means — and the `GeneratedDraws` its cull
-        // produced a moment ago. Both are `Copy`, so recording a second pass
-        // from them costs no second cull and no second matrix.
-        //
-        // [`None`] on a frame that is not drawing cascade 0 at all: shadows off,
-        // or a `r_shadow_cadence` past one that held the group anyway. The rows
-        // then keep what the last gather wrote — see [`ProbeUpdate::EveryFrame`],
-        // which says so.
-        let cascade_zero: Option<(BindGroupHandle, GeneratedDraws)> = self
-            .shadow
-            .rsm_cull_ready
-            .then(|| {
-                generated
-                    .iter()
-                    .find(|(cull, _)| *cull == 0)
-                    .map(|(_, draws)| (groups[CASCADE_ZERO_VIEW], *draws))
-            })
-            .flatten();
-        // **What the punctual reflective shadow map is drawn from**, resolved
-        // here for `cascade_zero`'s reason and on its terms: each face's own
-        // bind group — whose uniform block already holds that face's
-        // `view_proj` — and the `GeneratedDraws` its slot's cull produced a
-        // moment ago. Both are `Copy`, so the second pass costs no second cull
-        // and no second matrix.
-        //
-        // Found by cull id rather than by position, so this list and the atlas's
-        // cannot be knocked out of step by a slot the other one skipped.
-        //
-        // And the face's draw region, on the atlas's terms: a point light whose
-        // cull tagged its casters draws each face from that face's region.
-        let punctual_views: Vec<(BindGroupHandle, shadow::TileRect, GeneratedDraws, u32)> =
-            punctual
-                .iter()
-                .filter_map(|face| {
-                    let (_, draws) = generated.iter().find(|(cull, _)| *cull == face.cull)?;
-                    let by_face = self.shadow.shadow_draws[face.cull].frame_mode(self.frame)
-                        == crcbl_shaders::draw_gen::DrawMode::Faces;
-                    Some((
-                        groups[face.view],
-                        face.tile,
-                        *draws,
-                        face_region(by_face, face.face),
-                    ))
-                })
-                .collect();
-        // The culls those faces draw from, **once each**: a point light's six
-        // faces draw one visible set, so declaring a face's sources would
-        // declare the same buffers six times in one pass.
-        let punctual_sources: Vec<GeneratedDraws> = punctual
-            .iter()
-            .map(|face| face.cull)
-            .collect::<std::collections::BTreeSet<_>>()
-            .into_iter()
-            .filter_map(|cull| {
-                let (_, draws) = generated.iter().find(|(candidate, _)| *candidate == cull)?;
-                Some(*draws)
-            })
-            .collect();
-        let bucket_draws = BucketDraws {
-            // Replaced per partition below; the field is what the tile clears
-            // and the reflective shadow map inherit, and neither binds it.
-            pipeline: self.shadow.shadow_pipeline.single,
-            layout: self.mesh_pipeline_layout,
-            indices: self.pool.index_buffer(),
-            emit: self.emit,
-            calls: self
-                .bucket_constants
-                .iter()
-                .enumerate()
-                .map(|(bucket, constant_offset)| {
-                    let bucket = u32::try_from(bucket)
-                        .unwrap_or_else(|_| unreachable!("a fixed table of a few buckets"));
-                    (
-                        *constant_offset,
-                        self.primary.draws.args_offset(bucket),
-                        self.primary.draws.count_offset(bucket),
-                        self.primary.draws.mesh_args_offset(bucket),
-                    )
-                })
-                .collect(),
-            region_step: self.region_step,
-            // Packed per partition, where the partition's buckets are known.
-            ranges: None,
-            flat: None,
-        };
-        // Kept back for the reflective shadow map below, which is the same
-        // per-bucket call list under a different pipeline — the depth prepass
-        // plays exactly this trick with the camera's. Cloned before the pass
-        // body takes the original.
-        let bucket_calls = bucket_draws.clone();
         // The atlas's own split by material mode: an opaque bucket's tile is
         // drawn with no fragment stage in a scene that has a cutout in it. Every
         // view draws every partition — one call per bucket, per range of
         // buckets, or behind a task stage one flat call, per view, under a
         // pipeline per mode.
-        let tile_partitions = self.depth_partitions(&bucket_draws);
+        let tile_partitions = self.depth_partitions(bucket_draws);
 
         // Counted off the two loops the body below runs, before it takes them:
         // every partition's calls per occupied view. `ForwardRenderer::counters`
@@ -1123,27 +1325,29 @@ impl ForwardRenderer {
                 }
             }
         });
+        (recorded, clears)
+    }
 
-        // --- the reflective shadow map ---
-        //
-        // The irradiance probes' updater, first half, recorded
-        // here because this is where cascade 0's bind group and its
-        // already-generated draws are. **A pass of its own at its own extent**,
-        // and [`crate::rsm`]'s header argues why it cannot ride the atlas above:
-        // one colour attachment there spans the whole 3072² image for data only
-        // one 768² tile is read from, and it would give all fourteen light tiles
-        // a fragment stage.
-        //
-        // No viewport is set: the graph opens a pass with a full-target viewport
-        // and scissor already, and every attachment here is the map's own square.
-        // Both or nothing: the map is drawn with pipelines `build` made only
-        // for a volume that is updated, so a renderer without them has no map
-        // to record and no gather to feed.
-        let (Some((cascade_group, cascade_draws)), Some(rsm_pipeline)) =
-            (cascade_zero, self.shadow.rsm_pipeline)
-        else {
-            return (atlas, recorded, clears, None);
-        };
+    /// Records the sun's reflective shadow map pass, over cascade 0's bind group
+    /// and draws.
+    fn record_sun_rsm_pass(
+        &self,
+        graph: &mut RenderGraph<'_>,
+        pass: SunRsmPass<'_>,
+    ) -> (RsmTargets, u64) {
+        let SunRsmPass {
+            decls,
+            cascade_group,
+            cascade_draws,
+            bucket_calls,
+            pipeline: rsm_pipeline,
+        } = pass;
+        let ShadowPassDecls {
+            placeholder,
+            reads,
+            selection,
+            ..
+        } = decls;
         let extent = rsm::extent();
         let sun = RsmTargets {
             albedo: graph.create_image("rsm-albedo", rsm::albedo_target(extent)),
@@ -1188,7 +1392,7 @@ impl ForwardRenderer {
         // Split by side, on the colour pass's terms: this stage cuts the alpha
         // mask itself, so the only thing it cannot say inside the fragment stage
         // is which faces the rasteriser keeps.
-        let rsm_partitions = self.sided_partitions(&bucket_calls, rsm_pipeline);
+        let rsm_partitions = self.sided_partitions(bucket_calls, rsm_pipeline);
         let rsm_recorded: u64 = rsm_partitions.iter().map(BucketDraws::call_count).sum();
         rsm.execute(move |ctx| {
             let encoder = ctx.encoder();
@@ -1197,22 +1401,30 @@ impl ForwardRenderer {
                 partition.record(encoder, cascade_group, &cascade_draws);
             }
         });
+        (sun, rsm_recorded)
+    }
 
-        // --- the punctual reflective shadow map ---
-        //
-        // The irradiance probes' punctual producer: the same
-        // pipeline and the same per-bucket call list as the pass above, under
-        // one viewport per shadowed light face instead of one whole map. A spot
-        // is a tile and a point light is six, which is `shadow::tile_span` — so
-        // this is the atlas pass's own view loop drawn into a second, much
-        // smaller set of targets.
-        //
-        // **Recorded whether or not the frame lights a punctual face**, unlike
-        // the map above. The clear is a legitimate answer — a frame with no
-        // shadowed punctual light has no punctual bounce, and the coverage flag
-        // in `w` says so at every texel — and a pass that came and went with the
-        // lights would be a pass list that changes shape with the scene, which
-        // is what `RENDER_PASSES` and every timing reader are written against.
+    /// Records the punctual reflective shadow map pass, over the shadowed
+    /// lights' faces.
+    fn record_punctual_rsm_pass(
+        &self,
+        graph: &mut RenderGraph<'_>,
+        pass: PunctualRsmPass<'_>,
+    ) -> (RsmTargets, u64) {
+        let PunctualRsmPass {
+            decls,
+            faces,
+            views,
+            sources,
+            bucket_calls,
+            pipeline: rsm_pipeline,
+        } = pass;
+        let ShadowPassDecls {
+            placeholder,
+            reads,
+            selection,
+            ..
+        } = decls;
         let punctual_extent = rsm::punctual_extent();
         let punctual_targets = RsmTargets {
             albedo: graph.create_image("rsm-punctual-albedo", rsm::albedo_target(punctual_extent)),
@@ -1245,16 +1457,16 @@ impl ForwardRenderer {
         // Each face's own cluster-selection buffer, which the mesh path's stages
         // write — declared on the atlas pass's terms, and only for the views
         // this pass draws.
-        for face in &punctual {
+        for face in faces {
             if let Some(&buffer) = selection.get(face.view) {
                 punctual_pass = punctual_pass.use_buffer(buffer, ResourceState::ShaderReadWrite);
             }
         }
-        for draws in &punctual_sources {
+        for draws in sources {
             punctual_pass = read_draw_sources(punctual_pass, draws, self.emit);
         }
-        let punctual_partitions = self.sided_partitions(&bucket_calls, rsm_pipeline);
-        let punctual_recorded = punctual_views.len() as u64
+        let punctual_partitions = self.sided_partitions(bucket_calls, rsm_pipeline);
+        let punctual_recorded = views.len() as u64
             * punctual_partitions
                 .iter()
                 .map(BucketDraws::call_count)
@@ -1265,23 +1477,13 @@ impl ForwardRenderer {
             // terms: one pipeline bind covers every face of that side.
             for partition in &punctual_partitions {
                 partition.open(encoder);
-                for (group, tile, draws, region) in &punctual_views {
+                for (group, tile, draws, region) in &views {
                     set_shadow_tile(encoder, *tile);
                     partition.record_region(encoder, *group, draws, *region);
                 }
             }
         });
-
-        let images = RsmImages {
-            sun,
-            punctual: punctual_targets,
-        };
-        (
-            atlas,
-            recorded + rsm_recorded + punctual_recorded,
-            clears,
-            Some(images),
-        )
+        (punctual_targets, punctual_recorded)
     }
 
     /// Which lights hold the atlas's light tiles this frame, and where each

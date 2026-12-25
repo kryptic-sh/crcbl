@@ -201,6 +201,61 @@ pub(super) fn read_draw_sources<'g, 'a>(
     }
 }
 
+/// What [`ForwardRenderer::add_frame_passes`] resolved before anything was
+/// recorded: the extents, the frame slot and the checked secondary views.
+struct FrameSetup<'v> {
+    target: ImageId,
+    target_extent: (u32, u32),
+    extent: (u32, u32),
+    upscaling: bool,
+    frame: usize,
+    instance_count: u32,
+    emit: EmitTail,
+    skinning: Option<&'v Skinning>,
+    views: &'v [ViewTarget],
+    secondary: Vec<(ViewTarget, (u32, u32))>,
+}
+
+/// The resources a frame's scene passes read, imported before any pass that
+/// names them is recorded.
+struct FrameResources {
+    tile_selection: Vec<BufferId>,
+    probe_buffer: BufferHandle,
+    probe_table: BufferId,
+    occlusion_placeholder: ImageId,
+    contact_placeholder: ImageId,
+    pages: MaterialPages,
+    effects: RenderEffects,
+    draws_sky: bool,
+    water: Option<WaterFrame>,
+    grass: Option<GrassFrame>,
+    draws_atlas_view: bool,
+}
+
+/// What the shadow pass returned for the passes recorded after it.
+struct ShadowPassOutput {
+    atlas: ImageId,
+    draws: u64,
+    tile_clears: u64,
+    rsm_images: Option<RsmImages>,
+}
+
+/// What the frame's scene passes left for the view passes.
+struct FramePassValues {
+    resources: FrameResources,
+    partitions: FramePartitions,
+    skinned: Option<BufferId>,
+    shadow_atlas: ImageId,
+    probe_visibility: ImageViewHandle,
+}
+
+/// What the frame's partitions left for every view's passes.
+struct FramePartitions {
+    wireframe: Option<SidedPipelines>,
+    prepass_partitions: Vec<BucketDraws>,
+    color_partitions: Vec<BucketDraws>,
+}
+
 impl ForwardRenderer {
     /// `draws` split by the **whole** material mode, each partition under the
     /// depth-only pipeline that honours it — what the depth prepass and every
@@ -484,6 +539,139 @@ impl ForwardRenderer {
     where
         F: FnOnce(&mut RenderGraph<'a>, ForwardOverlayTargets),
     {
+        let setup = self.check_frame_views(frame);
+
+        // **The skinning dispatch, before anything else is added.** It imports
+        // the vertex pool and hands back that node's id; every pass below that
+        // pulls vertices declares a read of it, and the graph is what turns the
+        // two declarations into the barrier between the compute write and the
+        // draws. `None` is a frame with nothing to skin, which adds no pass and
+        // declares nothing — see `Skinning::add_pass`.
+        //
+        // **Less the regions nothing this frame draws**, decided here rather
+        // than at `begin_skinned_frame` because only now has every view the
+        // frame records been begun — see `cull_skinned_regions`.
+        let skinned = self.dispatch_frame_skinning(graph, &setup);
+
+        // The camera's cull dispatch and the draw-argument dispatch, and the
+        // light clustering after them — before anything draws, and before the
+        // shadow atlas, which is where they always ran. See [`View::add_cull`].
+        let cull = self
+            .primary
+            .add_cull(graph, pool, setup.frame, setup.instance_count);
+
+        let resources = self.import_frame_resources(graph, &setup);
+        let shadow = self.record_shadow_pass(graph, pool, &resources, skinned);
+
+        let partitions = self.record_frame_counters(&resources, &setup, &shadow);
+
+        // --- the probe gather ---
+        //
+        // The irradiance probes' updater, second half: the map
+        // the pass above drew, read into every row of the table. **Here rather
+        // than beside that pass** because the write is `&mut` — the group naming
+        // the map's transient views is cached across frames, and a group naming a
+        // transient cannot be built where the others are; see
+        // [`crate::ssao::cached_group`].
+        //
+        // It is before the depth prepass and the forward pass, which is the
+        // ordering that matters: both declare a read of these rows, so the graph
+        // barriers this write against them.
+        //
+        // Which map layer a row is weighed against is the row's own index, so
+        // the view is resolved exactly as the drawing passes resolve it — the
+        // placeholder until `capture_probe_visibility` has run, and off entirely
+        // where `r_probe_visibility` is off. A gather against the placeholder
+        // occludes nothing, which is the honest answer for a scene that never
+        // captured.
+        let ShadowPassOutput {
+            atlas: shadow_atlas,
+            rsm_images,
+            ..
+        } = shadow;
+        let probe_visibility_view = match &self.probe_visibility {
+            Some(captured) if crate::probe_visibility::enabled() => captured.view,
+            _ => self.probe_visibility_placeholder.view,
+        };
+        let frame = self.frame;
+        let draws_atlas_view = resources.draws_atlas_view;
+        let probe_table = resources.probe_table;
+        let passes = self.frame_passes(
+            &setup,
+            FramePassValues {
+                resources,
+                partitions,
+                skinned,
+                shadow_atlas,
+                probe_visibility: probe_visibility_view,
+            },
+        );
+        add_probe_gather_pass(
+            graph,
+            &mut self.probe_gather,
+            frame,
+            probe_visibility_view,
+            rsm_images,
+            probe_table,
+        );
+        // From here the frame is borrowed field by field, because every view's
+        // passes hold its own caches for the life of the graph.
+        let Self {
+            primary,
+            views: built,
+            debug_draw,
+            ground_grid,
+            ground_grid_on,
+            atlas_viewer,
+            cull_stats,
+            ..
+        } = self;
+
+        // **Every secondary view before the primary camera's frame**, so a pass
+        // the primary records — an overlay compositing a scope's picture onto
+        // the lens it is seen through — reads a view that is already drawn. Each
+        // records its whole frame straight through: its own cull, its own
+        // clustering, and every pass the primary records after them, against the
+        // atlas and the probe rows the scene passes above left behind.
+        add_secondary_view_passes(built, graph, pool, &passes, &setup);
+
+        // The statistics buffer's id, read before the cull moves into the pass
+        // recording below: the copy that reads it is the frame's last pass.
+        let stats_id = cull.generated.visible_count_id;
+        let tonemapped = primary.add_passes(
+            graph,
+            &passes,
+            cull,
+            ViewOutput {
+                target: setup.target,
+                target_extent: setup.target_extent,
+                extent: setup.extent,
+            },
+            Overlays {
+                debug_draw: Some(debug_draw),
+                ground_grid: ground_grid.as_ref().filter(|_| *ground_grid_on),
+                atlas_viewer: atlas_viewer.as_mut().filter(|_| draws_atlas_view),
+            },
+            overlay,
+        );
+
+        // **Last, and that is the point.** Three passes add to the statistics
+        // buffer — the cull dispatch, the light grid's overflow counter and the
+        // amplification stage inside the forward pass — so a copy scheduled any
+        // earlier would take a total the frame had not finished writing. The
+        // graph puts it in `TransferSrc` for this and back into the state the
+        // next frame on this slot imports it in; there is not a barrier written
+        // here.
+        if let Some(stats) = cull_stats.as_mut() {
+            stats.add_copy_pass(graph, stats_id);
+        }
+
+        tonemapped
+    }
+
+    /// Destructures a frame's targets, asserts the extent it was opened at, and
+    /// checks every secondary view before anything of theirs is recorded.
+    fn check_frame_views<'v>(&self, frame: FrameTargets<'v>) -> FrameSetup<'v> {
         let FrameTargets {
             target,
             extent,
@@ -557,27 +745,42 @@ impl ForwardRenderer {
             })
             .collect();
 
-        // **The skinning dispatch, before anything else is added.** It imports
-        // the vertex pool and hands back that node's id; every pass below that
-        // pulls vertices declares a read of it, and the graph is what turns the
-        // two declarations into the barrier between the compute write and the
-        // draws. `None` is a frame with nothing to skin, which adds no pass and
-        // declares nothing — see `Skinning::add_pass`.
-        //
-        // **Less the regions nothing this frame draws**, decided here rather
-        // than at `begin_skinned_frame` because only now has every view the
-        // frame records been begun — see `cull_skinned_regions`.
-        let skinned = skinning.and_then(|skinning| {
-            self.cull_skinned_regions(skinning.planned_regions(frame), views);
+        FrameSetup {
+            target,
+            target_extent,
+            extent,
+            upscaling,
+            frame,
+            instance_count,
+            emit,
+            skinning,
+            views,
+            secondary,
+        }
+    }
+
+    /// Records the skinning dispatch where a frame skins, less the regions
+    /// nothing this frame draws.
+    fn dispatch_frame_skinning(
+        &mut self,
+        graph: &mut RenderGraph<'_>,
+        setup: &FrameSetup<'_>,
+    ) -> Option<BufferId> {
+        setup.skinning.and_then(|skinning| {
+            self.cull_skinned_regions(skinning.planned_regions(setup.frame), setup.views);
             let cull = &self.skin_cull;
-            skinning.add_pass_where(graph, frame, |region| !cull.skips(region))
-        });
+            skinning.add_pass_where(graph, setup.frame, |region| !cull.skips(region))
+        })
+    }
 
-        // The camera's cull dispatch and the draw-argument dispatch, and the
-        // light clustering after them — before anything draws, and before the
-        // shadow atlas, which is where they always ran. See [`View::add_cull`].
-        let cull = self.primary.add_cull(graph, pool, frame, instance_count);
-
+    /// Imports every resource the frame's scene passes read, after the camera's
+    /// cull and before the shadow pass.
+    fn import_frame_resources(
+        &self,
+        graph: &mut RenderGraph<'_>,
+        setup: &FrameSetup<'_>,
+    ) -> FrameResources {
+        let frame = setup.frame;
         // Topic 25's record of each cascade's cut. Each is written by
         // exactly one mesh pass, so what the graph orders here is this frame's
         // write against the next frame's use of the same slot. Each arrives in
@@ -586,7 +789,7 @@ impl ForwardRenderer {
         let tile_selection: Vec<BufferId> = self
             .shadow
             .shadow_selection
-            .get(self.frame)
+            .get(frame)
             .into_iter()
             .flatten()
             .enumerate()
@@ -683,7 +886,7 @@ impl ForwardRenderer {
         // What the frame's water draws, or `None` for a frame with none — read
         // here for `draws_sky`'s reason, and the same value every view records
         // from.
-        let water = self.water.frame(self.frame);
+        let water = self.water.frame(frame);
         // The same, for the grass field, as `begin_frame` froze it: the value
         // every view's passes were built and its blocks written for.
         let grass = self.frame_grass;
@@ -699,18 +902,66 @@ impl ForwardRenderer {
             mro: mro_page,
             emissive: emissive_page,
         };
-        let (shadow_atlas, shadow_draws, shadow_tile_clears, rsm_images) = self.add_shadow_pass(
+        FrameResources {
+            tile_selection,
+            probe_buffer,
+            probe_table,
+            occlusion_placeholder,
+            contact_placeholder,
+            pages,
+            effects,
+            draws_sky,
+            water,
+            grass,
+            draws_atlas_view,
+        }
+    }
+
+    /// Records the shadow atlas and the probe updater's maps, and returns what
+    /// the passes below them draw from.
+    fn record_shadow_pass(
+        &self,
+        graph: &mut RenderGraph<'_>,
+        pool: &TransientPool,
+        resources: &FrameResources,
+        skinned: Option<BufferId>,
+    ) -> ShadowPassOutput {
+        let (atlas, draws, tile_clears, rsm_images) = self.add_shadow_pass(
             graph,
             pool,
-            &tile_selection,
+            &resources.tile_selection,
             ShadowReads {
-                occlusion_placeholder,
-                pages,
+                occlusion_placeholder: resources.occlusion_placeholder,
+                pages: resources.pages,
                 skinned,
-                probes: probe_table,
+                probes: resources.probe_table,
             },
         );
+        ShadowPassOutput {
+            atlas,
+            draws,
+            tile_clears,
+            rsm_images,
+        }
+    }
 
+    /// Runs the frame's bucket partitions and records what this frame submits,
+    /// before any view's passes are recorded.
+    fn record_frame_counters(
+        &mut self,
+        resources: &FrameResources,
+        setup: &FrameSetup<'_>,
+        shadow: &ShadowPassOutput,
+    ) -> FramePartitions {
+        let extent = setup.extent;
+        let upscaling = setup.upscaling;
+        let frame = setup.frame;
+        let emit = setup.emit;
+        let effects = resources.effects;
+        let draws_sky = resources.draws_sky;
+        let water = resources.water.as_ref();
+        let grass = resources.grass;
+        let draws_atlas_view = resources.draws_atlas_view;
         // The wireframe twin where a caller switched the view on, and `None`
         // everywhere else — see `set_wireframe`. Written on `ground_grid`'s
         // terms, and the `filter` is what keeps "switched on" from outrunning
@@ -800,16 +1051,14 @@ impl ForwardRenderer {
         // which is why it joins the full-screen triangles rather than the
         // indirect draws — `counters` counts both as submitted *and* drawn,
         // because the CPU knows what they cover.
-        self.recorded_debug_draw = u64::from(self.debug_draw.records_pass(self.frame));
+        self.recorded_debug_draw = u64::from(self.debug_draw.records_pass(frame));
         // The shadow pass's tile resets, on the same terms: one over-sized
         // triangle of one instance per tile it redrew, and none at all on a
         // frame that cleared the whole attachment — see
         // [`MeshModules::depth_clear_pipeline`].
-        self.recorded_tile_clears = shadow_tile_clears;
+        self.recorded_tile_clears = shadow.tile_clears;
         // One indexed draw per body the frame's water holds.
-        self.recorded_water_draws = water
-            .as_ref()
-            .map_or(0, |water: &WaterFrame| water.draws.len() as u64);
+        self.recorded_water_draws = water.map_or(0, |water: &WaterFrame| water.draws.len() as u64);
         // One indirect draw per tile slot the frame's field holds, per look it
         // draws.
         self.recorded_grass_draws = grass.as_ref().map_or(0, |grass: &GrassFrame| {
@@ -838,43 +1087,46 @@ impl ForwardRenderer {
         let calls = |partitions: &[BucketDraws]| -> u64 {
             partitions.iter().map(BucketDraws::call_count).sum()
         };
-        self.recorded_draws = shadow_draws
+        self.recorded_draws = shadow.draws
             + (camera_passes - 1) * calls(&prepass_partitions)
             + calls(&color_partitions)
             + self.recorded_grass_draws
             + self.direct_draws();
-
-        // --- the probe gather ---
-        //
-        // The irradiance probes' updater, second half: the map
-        // the pass above drew, read into every row of the table. **Here rather
-        // than beside that pass** because the write is `&mut` — the group naming
-        // the map's transient views is cached across frames, and a group naming a
-        // transient cannot be built where the others are; see
-        // [`crate::ssao::cached_group`].
-        //
-        // It is before the depth prepass and the forward pass, which is the
-        // ordering that matters: both declare a read of these rows, so the graph
-        // barriers this write against them.
-        //
-        // Which map layer a row is weighed against is the row's own index, so
-        // the view is resolved exactly as the drawing passes resolve it — the
-        // placeholder until `capture_probe_visibility` has run, and off entirely
-        // where `r_probe_visibility` is off. A gather against the placeholder
-        // occludes nothing, which is the honest answer for a scene that never
-        // captured.
-        let probe_visibility_view = match &self.probe_visibility {
-            Some(captured) if crate::probe_visibility::enabled() => captured.view,
-            _ => self.probe_visibility_placeholder.view,
-        };
-        let frame = self.frame;
-        if let Some((gather, images)) = self.probe_gather.as_mut().zip(rsm_images) {
-            gather.add_pass(graph, frame, images, probe_visibility_view, probe_table);
+        FramePartitions {
+            wireframe,
+            prepass_partitions,
+            color_partitions,
         }
+    }
 
-        let passes = FramePasses {
-            slot: frame,
-            emit,
+    /// Assembles the frame's scene-pass values for every view's passes.
+    fn frame_passes(&self, setup: &FrameSetup<'_>, values: FramePassValues) -> FramePasses {
+        let FramePassValues {
+            resources,
+            partitions,
+            skinned,
+            shadow_atlas,
+            probe_visibility,
+        } = values;
+        let FrameResources {
+            probe_buffer,
+            probe_table,
+            occlusion_placeholder,
+            contact_placeholder,
+            pages,
+            draws_sky,
+            water,
+            grass,
+            ..
+        } = resources;
+        let FramePartitions {
+            wireframe,
+            prepass_partitions,
+            color_partitions,
+        } = partitions;
+        FramePasses {
+            slot: setup.frame,
+            emit: setup.emit,
             target_format: self.target_format,
             ssao_blurs: self.frame_ssao_blurs,
             draws_sky,
@@ -887,7 +1139,7 @@ impl ForwardRenderer {
             contact_placeholder,
             pages,
             shadow_atlas,
-            probe_visibility: probe_visibility_view,
+            probe_visibility,
             mesh_layout: self.mesh_layout,
             wireframe,
             prepass_partitions,
@@ -898,82 +1150,55 @@ impl ForwardRenderer {
                 pipeline_layout: self.tonemap_pipeline_layout,
                 pipeline: self.tonemap_pipeline,
             },
+        }
+    }
+}
+
+/// Records the probe gather that reads the maps the shadow pass drew.
+fn add_probe_gather_pass<'a>(
+    graph: &mut RenderGraph<'a>,
+    gather: &'a mut Option<ProbeGather>,
+    frame: usize,
+    probe_visibility_view: ImageViewHandle,
+    rsm_images: Option<RsmImages>,
+    probe_table: BufferId,
+) {
+    if let Some((gather, images)) = gather.as_mut().zip(rsm_images) {
+        gather.add_pass(graph, frame, images, probe_visibility_view, probe_table);
+    }
+}
+
+/// Records every secondary view's frame, before the primary camera's.
+fn add_secondary_view_passes<'a>(
+    views: &'a mut [Option<View>],
+    graph: &mut RenderGraph<'a>,
+    pool: &TransientPool,
+    passes: &FramePasses,
+    setup: &FrameSetup<'_>,
+) {
+    for (index, slot) in views.iter_mut().enumerate() {
+        let Some((view_target, view_extent)) = setup
+            .secondary
+            .iter()
+            .find(|(view, _)| view.view.index() == index + 1)
+        else {
+            continue;
         };
-        // From here the frame is borrowed field by field, because every view's
-        // passes hold its own caches for the life of the graph.
-        let Self {
-            primary,
-            views: built,
-            debug_draw,
-            ground_grid,
-            ground_grid_on,
-            atlas_viewer,
-            cull_stats,
-            ..
-        } = self;
-
-        // **Every secondary view before the primary camera's frame**, so a pass
-        // the primary records — an overlay compositing a scope's picture onto
-        // the lens it is seen through — reads a view that is already drawn. Each
-        // records its whole frame straight through: its own cull, its own
-        // clustering, and every pass the primary records after them, against the
-        // atlas and the probe rows the scene passes above left behind.
-        for (index, slot) in built.iter_mut().enumerate() {
-            let Some((view_target, view_extent)) = secondary
-                .iter()
-                .find(|(view, _)| view.view.index() == index + 1)
-            else {
-                continue;
-            };
-            let view = slot
-                .as_mut()
-                .unwrap_or_else(|| unreachable!("checked against the built views above"));
-            let view_cull = view.add_cull(graph, pool, frame, instance_count);
-            view.add_passes(
-                graph,
-                &passes,
-                view_cull,
-                ViewOutput {
-                    target: view_target.target,
-                    target_extent: view_target.extent,
-                    extent: *view_extent,
-                },
-                Overlays::default(),
-                |_, _| {},
-            );
-        }
-
-        // The statistics buffer's id, read before the cull moves into the pass
-        // recording below: the copy that reads it is the frame's last pass.
-        let stats_id = cull.generated.visible_count_id;
-        let tonemapped = primary.add_passes(
+        let view = slot
+            .as_mut()
+            .unwrap_or_else(|| unreachable!("checked against the built views above"));
+        let view_cull = view.add_cull(graph, pool, setup.frame, setup.instance_count);
+        view.add_passes(
             graph,
-            &passes,
-            cull,
+            passes,
+            view_cull,
             ViewOutput {
-                target,
-                target_extent,
-                extent,
+                target: view_target.target,
+                target_extent: view_target.extent,
+                extent: *view_extent,
             },
-            Overlays {
-                debug_draw: Some(debug_draw),
-                ground_grid: ground_grid.as_ref().filter(|_| *ground_grid_on),
-                atlas_viewer: atlas_viewer.as_mut().filter(|_| draws_atlas_view),
-            },
-            overlay,
+            Overlays::default(),
+            |_, _| {},
         );
-
-        // **Last, and that is the point.** Three passes add to the statistics
-        // buffer — the cull dispatch, the light grid's overflow counter and the
-        // amplification stage inside the forward pass — so a copy scheduled any
-        // earlier would take a total the frame had not finished writing. The
-        // graph puts it in `TransferSrc` for this and back into the state the
-        // next frame on this slot imports it in; there is not a barrier written
-        // here.
-        if let Some(stats) = cull_stats.as_mut() {
-            stats.add_copy_pass(graph, stats_id);
-        }
-
-        tonemapped
     }
 }
