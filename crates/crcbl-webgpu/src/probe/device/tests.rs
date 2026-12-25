@@ -6,11 +6,11 @@ use super::shim::{
 };
 use super::*;
 use crate::probe::shim::{
-    __crcbl_web_gpu_probe_adapters, __crcbl_web_gpu_probe_features_lo,
-    __crcbl_web_gpu_probe_max_image_2d, __crcbl_web_gpu_probe_state,
+    __crcbl_web_gpu_probe_adapter_features_lo, __crcbl_web_gpu_probe_adapter_max_image_2d,
+    __crcbl_web_gpu_probe_adapter_state, __crcbl_web_gpu_probe_adapters,
 };
 use crate::probe::tests::{deliver, device_caps, grant, granted, take_frame, text};
-use crate::probe::{PROBE_GRANTED, PROBE_WAITING};
+use crate::probe::{ADAPTER_GRANTED, ADAPTER_WAITING};
 use crate::web::shim::__crcbl_web_gpu_stream_len;
 use crate::{Command, ReplyWriter};
 
@@ -96,7 +96,7 @@ fn the_device_exports_do_not_answer_with_the_adapters_capabilities() {
         device_caps().limits.max_image_2d
     );
     assert_eq!(
-        __crcbl_web_gpu_probe_features_lo(),
+        __crcbl_web_gpu_probe_adapter_features_lo(),
         adapter.1.features.bits() as u32
     );
     assert_eq!(
@@ -104,7 +104,7 @@ fn the_device_exports_do_not_answer_with_the_adapters_capabilities() {
         device_caps().features.bits() as u32
     );
     assert_eq!(
-        __crcbl_web_gpu_probe_max_image_2d(),
+        __crcbl_web_gpu_probe_adapter_max_image_2d(),
         adapter.1.limits.max_image_2d
     );
     assert_eq!(
@@ -124,7 +124,7 @@ fn a_device_request_before_an_adapter_is_granted_is_refused_and_encodes_nothing(
 
     // …and it is still refused while the enumeration is in flight.
     assert_eq!(__crcbl_web_gpu_probe_adapters(), 1);
-    assert_eq!(__crcbl_web_gpu_probe_state(), PROBE_WAITING);
+    assert_eq!(__crcbl_web_gpu_probe_adapter_state(), ADAPTER_WAITING);
     assert_eq!(__crcbl_web_gpu_probe_device(), 0);
     assert_eq!(take_frame(), vec![Command::EnumerateAdapters]);
 }
@@ -168,7 +168,7 @@ fn one_drain_hands_both_probes_their_own_answer() {
     let (info, caps) = granted("both at once");
     replies.adapter(0, &info, &caps);
     deliver(replies.bytes());
-    assert_eq!(__crcbl_web_gpu_probe_state(), PROBE_GRANTED);
+    assert_eq!(__crcbl_web_gpu_probe_adapter_state(), ADAPTER_GRANTED);
 
     // The device request first: a second enumeration puts the adapter probe
     // back to `Waiting`, and the descriptor has no adapter to name then.
@@ -185,7 +185,7 @@ fn one_drain_hands_both_probes_their_own_answer() {
     // The device is asked first, so it is the call that drains. The
     // adapter's answer must survive that.
     assert_eq!(__crcbl_web_gpu_probe_device_state(), DEVICE_OPENED);
-    assert_eq!(__crcbl_web_gpu_probe_state(), PROBE_GRANTED);
+    assert_eq!(__crcbl_web_gpu_probe_adapter_state(), ADAPTER_GRANTED);
     assert_eq!(text(), "answered second");
 }
 /// A drifted format lands on whichever probe asked first, and must not read

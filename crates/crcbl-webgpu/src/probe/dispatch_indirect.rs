@@ -34,7 +34,7 @@ pub const DISPATCH_INDIRECT_PENDING: u32 = 3;
 pub const DISPATCH_INDIRECT_READY: u32 = 4;
 /// The committed reply buffer would not decode, or answered a command nobody
 /// asked; the reason is the [`DecodeError`](crate::DecodeError).
-/// [`COMPUTE_UNDECODABLE`](crate::probe::COMPUTE_UNDECODABLE)'s twin.
+/// [`DISPATCH_UNDECODABLE`](crate::probe::DISPATCH_UNDECODABLE)'s twin.
 pub const DISPATCH_INDIRECT_UNDECODABLE: u32 = 5;
 /// The browser refused the indirect dispatch's readback and said why: a
 /// [`Reply::ReadbackFailed`](crate::reply::Reply::ReadbackFailed) named this probe's poll. The reason is the
@@ -106,7 +106,7 @@ pub const PROBE_DISPATCH_INDIRECT_ARGS_OFFSET: u64 = 16;
 /// `dispatchWorkgroupsIndirect` reads.
 ///
 /// The trailing word pads the write to a length `queue.writeBuffer` accepts, as
-/// [`PROBE_INDIRECT_INDEX_BYTES`](crate::probe::PROBE_INDIRECT_INDEX_BYTES)'s fourth index does.
+/// [`PROBE_INDIRECT_DRAW_INDEX_BYTES`](crate::probe::PROBE_INDIRECT_DRAW_INDEX_BYTES)'s fourth index does.
 pub const PROBE_DISPATCH_INDIRECT_ARGS_BYTES: [u8; 32] = [
     1, 0, 0, 0, // decoy workgroupCountX = 1
     1, 0, 0, 0, // decoy workgroupCountY = 1

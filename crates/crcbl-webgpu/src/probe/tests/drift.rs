@@ -132,8 +132,20 @@ const PROBE_RS: &[crate::js_mirror::SourceFile] = &[
         include_str!("../adapter.rs"),
     ),
     (
+        "crates/crcbl-webgpu/src/probe/bc_sample.rs",
+        include_str!("../bc_sample.rs"),
+    ),
+    (
+        "crates/crcbl-webgpu/src/probe/clamp.rs",
+        include_str!("../clamp.rs"),
+    ),
+    (
         "crates/crcbl-webgpu/src/probe/copy_chain.rs",
         include_str!("../copy_chain.rs"),
+    ),
+    (
+        "crates/crcbl-webgpu/src/probe/depth.rs",
+        include_str!("../depth.rs"),
     ),
     (
         "crates/crcbl-webgpu/src/probe/device.rs",
@@ -156,12 +168,32 @@ const PROBE_RS: &[crate::js_mirror::SourceFile] = &[
         include_str!("../fill.rs"),
     ),
     (
+        "crates/crcbl-webgpu/src/probe/first_instance.rs",
+        include_str!("../first_instance.rs"),
+    ),
+    (
         "crates/crcbl-webgpu/src/probe/indirect_draw.rs",
         include_str!("../indirect_draw.rs"),
     ),
     (
         "crates/crcbl-webgpu/src/probe/limits.rs",
         include_str!("../limits.rs"),
+    ),
+    (
+        "crates/crcbl-webgpu/src/probe/msaa.rs",
+        include_str!("../msaa.rs"),
+    ),
+    (
+        "crates/crcbl-webgpu/src/probe/occlusion.rs",
+        include_str!("../occlusion.rs"),
+    ),
+    (
+        "crates/crcbl-webgpu/src/probe/parity.rs",
+        include_str!("../parity.rs"),
+    ),
+    (
+        "crates/crcbl-webgpu/src/probe/pass_span.rs",
+        include_str!("../pass_span.rs"),
     ),
     (
         "crates/crcbl-webgpu/src/probe/pipelines.rs",
@@ -184,8 +216,20 @@ const PROBE_RS: &[crate::js_mirror::SourceFile] = &[
         include_str!("../resources.rs"),
     ),
     (
+        "crates/crcbl-webgpu/src/probe/stencil.rs",
+        include_str!("../stencil.rs"),
+    ),
+    (
         "crates/crcbl-webgpu/src/probe/surface_caps.rs",
         include_str!("../surface_caps.rs"),
+    ),
+    (
+        "crates/crcbl-webgpu/src/probe/texture_sample.rs",
+        include_str!("../texture_sample.rs"),
+    ),
+    (
+        "crates/crcbl-webgpu/src/probe/timestamp.rs",
+        include_str!("../timestamp.rs"),
     ),
 ];
 
@@ -211,12 +255,12 @@ const NOT_MIRRORED: &[&str] = &[
     "PROBE_DISPATCH_INDIRECT_AXIS_SLOTS",
     "PROBE_DISPATCH_INDIRECT_SLOTS",
     "PROBE_DISPATCH_INDIRECT_MARK",
-    "PROBE_INDIRECT_TIGHT_STRIDE",
-    "PROBE_INDIRECT_STRIDE",
-    "PROBE_INDIRECT_DRAWS",
-    "PROBE_COPYCHAIN_PATTERN",
-    "PROBE_COPYCHAIN_SIZE",
-    "PROBE_COPYCHAIN_SLOTS",
+    "PROBE_INDIRECT_DRAW_TIGHT_STRIDE",
+    "PROBE_INDIRECT_DRAW_STRIDE",
+    "PROBE_INDIRECT_DRAW_DRAWS",
+    "PROBE_COPY_CHAIN_PATTERN",
+    "PROBE_COPY_CHAIN_SIZE",
+    "PROBE_COPY_CHAIN_SLOTS",
     "PROBE_FILL_PATTERN",
     "PROBE_FILL_SLOTS",
     "PROBE_DEPTH_SIZE",
@@ -276,14 +320,14 @@ fn mirror() -> Vec<crate::js_mirror::MirrorTable> {
 
     vec![
         (
-            "PROBE",
-            "PROBE",
+            "ADAPTER",
+            "ADAPTER",
             codes![
-                PROBE_UNASKED,
-                PROBE_WAITING,
-                PROBE_GRANTED,
-                PROBE_REFUSED,
-                PROBE_UNDECODABLE
+                ADAPTER_UNASKED,
+                ADAPTER_WAITING,
+                ADAPTER_GRANTED,
+                ADAPTER_REFUSED,
+                ADAPTER_UNDECODABLE
             ],
         ),
         (
@@ -298,14 +342,14 @@ fn mirror() -> Vec<crate::js_mirror::MirrorTable> {
             ],
         ),
         (
-            "CAPS",
-            "CAPS",
+            "SURFACE_CAPS",
+            "SURFACE_CAPS",
             codes![
-                CAPS_UNASKED,
-                CAPS_WAITING,
-                CAPS_ANSWERED,
-                CAPS_REFUSED,
-                CAPS_UNDECODABLE
+                SURFACE_CAPS_UNASKED,
+                SURFACE_CAPS_WAITING,
+                SURFACE_CAPS_ANSWERED,
+                SURFACE_CAPS_REFUSED,
+                SURFACE_CAPS_UNDECODABLE
             ],
         ),
         (
@@ -348,29 +392,29 @@ fn mirror() -> Vec<crate::js_mirror::MirrorTable> {
             ],
         ),
         (
-            "RECONFIG",
-            "RECONFIG",
+            "RECONFIGURE",
+            "RECONFIGURE",
             codes![
-                RECONFIG_UNASKED,
-                RECONFIG_REQUESTED,
-                RECONFIG_WAITING,
-                RECONFIG_PENDING,
-                RECONFIG_READY,
-                RECONFIG_UNDECODABLE,
-                RECONFIG_FAILED
+                RECONFIGURE_UNASKED,
+                RECONFIGURE_REQUESTED,
+                RECONFIGURE_WAITING,
+                RECONFIGURE_PENDING,
+                RECONFIGURE_READY,
+                RECONFIGURE_UNDECODABLE,
+                RECONFIGURE_FAILED
             ],
         ),
         (
-            "INDIRECT",
-            "INDIRECT",
+            "INDIRECT_DRAW",
+            "INDIRECT_DRAW",
             codes![
-                INDIRECT_UNASKED,
-                INDIRECT_REQUESTED,
-                INDIRECT_WAITING,
-                INDIRECT_PENDING,
-                INDIRECT_READY,
-                INDIRECT_UNDECODABLE,
-                INDIRECT_FAILED
+                INDIRECT_DRAW_UNASKED,
+                INDIRECT_DRAW_REQUESTED,
+                INDIRECT_DRAW_WAITING,
+                INDIRECT_DRAW_PENDING,
+                INDIRECT_DRAW_READY,
+                INDIRECT_DRAW_UNDECODABLE,
+                INDIRECT_DRAW_FAILED
             ],
         ),
         (
@@ -511,16 +555,16 @@ fn mirror() -> Vec<crate::js_mirror::MirrorTable> {
             ],
         ),
         (
-            "COMPUTE",
-            "COMPUTE",
+            "DISPATCH",
+            "DISPATCH",
             codes![
-                COMPUTE_UNASKED,
-                COMPUTE_REQUESTED,
-                COMPUTE_WAITING,
-                COMPUTE_PENDING,
-                COMPUTE_READY,
-                COMPUTE_UNDECODABLE,
-                COMPUTE_FAILED
+                DISPATCH_UNASKED,
+                DISPATCH_REQUESTED,
+                DISPATCH_WAITING,
+                DISPATCH_PENDING,
+                DISPATCH_READY,
+                DISPATCH_UNDECODABLE,
+                DISPATCH_FAILED
             ],
         ),
         (
@@ -537,16 +581,16 @@ fn mirror() -> Vec<crate::js_mirror::MirrorTable> {
             ],
         ),
         (
-            "COPYCHAIN",
-            "COPYCHAIN",
+            "COPY_CHAIN",
+            "COPY_CHAIN",
             codes![
-                COPYCHAIN_UNASKED,
-                COPYCHAIN_REQUESTED,
-                COPYCHAIN_WAITING,
-                COPYCHAIN_PENDING,
-                COPYCHAIN_READY,
-                COPYCHAIN_UNDECODABLE,
-                COPYCHAIN_FAILED
+                COPY_CHAIN_UNASKED,
+                COPY_CHAIN_REQUESTED,
+                COPY_CHAIN_WAITING,
+                COPY_CHAIN_PENDING,
+                COPY_CHAIN_READY,
+                COPY_CHAIN_UNDECODABLE,
+                COPY_CHAIN_FAILED
             ],
         ),
         (

@@ -21,9 +21,9 @@ export async function runTransfers(ctx) {
   // only a real device runs them.
   group('V — a buffer→image→image→buffer copy chain is read back red');
 
-  const PROBE_COPYCHAIN_TEXELS = 64 * 64;
+  const PROBE_COPY_CHAIN_TEXELS = 64 * 64;
   // Opaque red as the little-endian bytes an `rgba8unorm` texel holds it as.
-  const PROBE_COPYCHAIN_PATTERN_BYTES = [255, 0, 0, 255];
+  const PROBE_COPY_CHAIN_PATTERN_BYTES = [255, 0, 0, 255];
 
   const copyChainStart = await evaluate(
     page,
@@ -38,23 +38,23 @@ export async function runTransfers(ctx) {
         evaluate(
           page,
           `(async () => {
-           const { readCopyChainProbe, pollCopyChainProbe, COPYCHAIN } =
+           const { readCopyChainProbe, pollCopyChainProbe, COPY_CHAIN } =
              await import('/engine/gpu-probe.js');
            const { exports, gpu } = globalThis.crcbl;
            const r = readCopyChainProbe({ exports, memory: exports.memory });
-           if (r.state === COPYCHAIN.FAILED || r.state === COPYCHAIN.UNDECODABLE) {
+           if (r.state === COPY_CHAIN.FAILED || r.state === COPY_CHAIN.UNDECODABLE) {
              const error = gpu.replayer.takeError();
              return { done: true, state: r.name, error: r.reason || error };
            }
-           if (r.state !== COPYCHAIN.READY) {
+           if (r.state !== COPY_CHAIN.READY) {
              pollCopyChainProbe({ exports });
              return null;
            }
            // Ready: check every texel here rather than shipping 16384 numbers
            // out. \`want\` is red; a texel left at zero is a copy that did not
            // happen.
-           const want = ${JSON.stringify(PROBE_COPYCHAIN_PATTERN_BYTES)};
-           let allMatch = r.bytes.length === ${PROBE_COPYCHAIN_TEXELS} * 4;
+           const want = ${JSON.stringify(PROBE_COPY_CHAIN_PATTERN_BYTES)};
+           let allMatch = r.bytes.length === ${PROBE_COPY_CHAIN_TEXELS} * 4;
            let firstWrong = -1;
            for (let i = 0; i < r.bytes.length && allMatch; i += 1) {
              if (r.bytes[i] !== want[i % 4]) {
@@ -88,14 +88,14 @@ export async function runTransfers(ctx) {
     'the copy chain came back red in every texel — both new copies ran',
     copyChain?.done === true &&
       copyChain.allMatch === true &&
-      copyChain.len === PROBE_COPYCHAIN_TEXELS * 4,
+      copyChain.len === PROBE_COPY_CHAIN_TEXELS * 4,
     copyChain?.done !== true
       ? `no copy-chain readback in ${TIMEOUT_MS} ms — the map never resolved or the reply never reached wasm`
       : copyChain.allMatch
-        ? `${copyChain.len} bytes, every texel [${PROBE_COPYCHAIN_PATTERN_BYTES.join(', ')}] (red), not the zero-init a stub reads back`
+        ? `${copyChain.len} bytes, every texel [${PROBE_COPY_CHAIN_PATTERN_BYTES.join(', ')}] (red), not the zero-init a stub reads back`
         : `state ${copyChain.state}, ${copyChain.len ?? 0} bytes, ` +
           `first wrong at byte ${copyChain.firstWrong} (sample ${JSON.stringify(copyChain.sample)} ` +
-          `against [${PROBE_COPYCHAIN_PATTERN_BYTES.join(', ')}])` +
+          `against [${PROBE_COPY_CHAIN_PATTERN_BYTES.join(', ')}])` +
           `${copyChain.error ? ` — ${copyChain.error}` : ''}`
   );
   // The same readback, read for what it says about the no-op: the frame carries a
@@ -108,7 +108,7 @@ export async function runTransfers(ctx) {
     'the pipeline_barrier mid-frame did not disturb replay — the barriered frame is still red',
     copyChain?.done === true &&
       copyChain.allMatch === true &&
-      copyChain.len === PROBE_COPYCHAIN_TEXELS * 4,
+      copyChain.len === PROBE_COPY_CHAIN_TEXELS * 4,
     copyChain?.allMatch === true
       ? 'the frame with a pipeline_barrier in it read back red in every texel — the no-op is inert'
       : 'the barriered frame did not come back red — see the copy-chain check above for the bytes'

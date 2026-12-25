@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use crcbl_hal::{BackendKind, DeviceRequestState, HalError, PendingDevice};
 
-use crate::device::DeviceProbe;
+use crate::device::DeviceRequest;
 
 use super::channel::{HandlePool, SharedChannel, refused_replies};
 use super::device::WebGpuDevice;
@@ -12,7 +12,7 @@ use super::instance::SurfaceTable;
 
 // ── WebGpuPendingDevice ────────────────────────────────────────────────────
 
-/// A device request in flight: the [`DeviceProbe`] plus what building the
+/// A device request in flight: the [`DeviceRequest`] plus what building the
 /// [`WebGpuDevice`] needs once it settles.
 ///
 /// The polled half the seam was shaped for — `requestDevice` resolves on a later
@@ -23,7 +23,7 @@ use super::instance::SurfaceTable;
 pub struct WebGpuPendingDevice {
     channel: SharedChannel,
     pool: HandlePool,
-    probe: DeviceProbe,
+    probe: DeviceRequest,
     /// The instance's surfaces, handed to the device it opens.
     surfaces: Arc<SurfaceTable>,
     /// `true` once the device has been handed over, so a second poll is the
@@ -34,7 +34,7 @@ pub struct WebGpuPendingDevice {
 impl WebGpuPendingDevice {
     pub(crate) fn new(
         channel: SharedChannel,
-        probe: DeviceProbe,
+        probe: DeviceRequest,
         pool: HandlePool,
         surfaces: Arc<SurfaceTable>,
     ) -> Self {
@@ -76,7 +76,7 @@ impl PendingDevice for WebGpuPendingDevice {
             None => {}
         }
         match &self.probe {
-            DeviceProbe::Opened { caps } => {
+            DeviceRequest::Opened { caps } => {
                 let device = WebGpuDevice::new(
                     self.channel.clone(),
                     *caps,
@@ -86,7 +86,7 @@ impl PendingDevice for WebGpuPendingDevice {
                 self.done = true;
                 Ok(DeviceRequestState::Ready(Box::new(device)))
             }
-            DeviceProbe::Failed {
+            DeviceRequest::Failed {
                 reason,
                 unsupported,
             } => {
@@ -100,10 +100,10 @@ impl PendingDevice for WebGpuPendingDevice {
                     })
                 }
             }
-            DeviceProbe::Unasked => Err(HalError::DeviceLost(
+            DeviceRequest::Unasked => Err(HalError::DeviceLost(
                 "the WebGPU device request was never encoded".to_string(),
             )),
-            DeviceProbe::Waiting { .. } => Ok(DeviceRequestState::Pending),
+            DeviceRequest::Waiting { .. } => Ok(DeviceRequestState::Pending),
         }
     }
 }

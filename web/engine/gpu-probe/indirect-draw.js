@@ -3,7 +3,7 @@
 import { readUtf8 } from '../wasm.js';
 
 /**
- * The `INDIRECT_*` codes `__crcbl_web_gpu_probe_indirect_state` answers, from
+ * The `INDIRECT_DRAW_*` codes `__crcbl_web_gpu_probe_indirect_draw_state` answers, from
  * `crates/crcbl-webgpu/src/probe/indirect_draw.rs`.
  *
  * The indirect-draw probe is a readback at heart — its setup frame ends in the
@@ -12,7 +12,7 @@ import { readUtf8 } from '../wasm.js';
  * clear, proving an indirect `drawIndexedIndirect` put exactly what a direct draw
  * would.
  */
-export const INDIRECT = Object.freeze({
+export const INDIRECT_DRAW = Object.freeze({
   UNASKED: 0,
   REQUESTED: 1,
   WAITING: 2,
@@ -30,7 +30,9 @@ export const INDIRECT = Object.freeze({
  * @returns {string}
  */
 export function indirectStateName(state) {
-  const found = Object.entries(INDIRECT).find(([, code]) => code === state);
+  const found = Object.entries(INDIRECT_DRAW).find(
+    ([, code]) => code === state
+  );
   return found ? found[0] : `unknown(${state})`;
 }
 
@@ -52,7 +54,7 @@ export function indirectStateName(state) {
  *   yet, the probe being re-entered, or another channel being installed.
  */
 export function startIndirectProbe({ exports }) {
-  return exports.__crcbl_web_gpu_probe_indirect() === 1;
+  return exports.__crcbl_web_gpu_probe_indirect_draw() === 1;
 }
 
 /**
@@ -60,14 +62,14 @@ export function startIndirectProbe({ exports }) {
  *
  * A no-op — `false` — while a previous poll is unanswered or the bytes are
  * already in, so the gate can call it every frame. See
- * `__crcbl_web_gpu_probe_indirect_poll`.
+ * `__crcbl_web_gpu_probe_indirect_draw_poll`.
  *
  * @param {object} options
  * @param {Record<string, Function>} options.exports
  * @returns {boolean} Whether a poll was encoded this frame.
  */
 export function pollIndirectProbe({ exports }) {
-  return exports.__crcbl_web_gpu_probe_indirect_poll() === 1;
+  return exports.__crcbl_web_gpu_probe_indirect_draw_poll() === 1;
 }
 
 /**
@@ -86,14 +88,14 @@ export function pollIndirectProbe({ exports }) {
  *   under `UNDECODABLE`, and empty otherwise.
  */
 export function readIndirectProbe({ exports, memory }) {
-  const state = exports.__crcbl_web_gpu_probe_indirect_state() >>> 0;
+  const state = exports.__crcbl_web_gpu_probe_indirect_draw_state() >>> 0;
   const reason = readUtf8(
     memory,
-    exports.__crcbl_web_gpu_probe_indirect_reason_ptr(),
-    exports.__crcbl_web_gpu_probe_indirect_reason_len()
+    exports.__crcbl_web_gpu_probe_indirect_draw_reason_ptr(),
+    exports.__crcbl_web_gpu_probe_indirect_draw_reason_len()
   );
-  const ptr = exports.__crcbl_web_gpu_probe_indirect_bytes_ptr();
-  const len = exports.__crcbl_web_gpu_probe_indirect_bytes_len() >>> 0;
+  const ptr = exports.__crcbl_web_gpu_probe_indirect_draw_bytes_ptr();
+  const len = exports.__crcbl_web_gpu_probe_indirect_draw_bytes_len() >>> 0;
   const bytes =
     len === 0
       ? new Uint8Array(0)

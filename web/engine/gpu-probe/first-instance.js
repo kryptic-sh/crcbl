@@ -4,7 +4,7 @@ import { readUtf8 } from '../wasm.js';
 
 /**
  * The `FIRST_INSTANCE_*` codes `__crcbl_web_gpu_probe_first_instance_state`
- * answers, from `crates/crcbl-webgpu/src/probe.rs`.
+ * answers, from `crates/crcbl-webgpu/src/probe/first_instance.rs`.
  *
  * The first-instance probe is a readback at heart — its setup frame ends in the
  * same `request_readback` — so its codes are {@link CLAMP}'s, `UNSUPPORTED` and

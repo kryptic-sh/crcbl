@@ -40,23 +40,23 @@ fn reconfigure_bytes() -> Vec<u8> {
 #[test]
 fn the_reconfigure_handles_are_a_generation_past_the_present_probe() {
     for bits in [
-        PROBE_RECONFIG_SURFACE.to_bits(),
-        PROBE_RECONFIG_SWAPCHAIN.to_bits(),
-        PROBE_RECONFIG_IMAGE.to_bits(),
-        PROBE_RECONFIG_VIEW.to_bits(),
-        PROBE_RECONFIG_BUFFER.to_bits(),
-        PROBE_RECONFIG_COMMAND_BUFFER.to_bits(),
-        PROBE_RECONFIG_QUEUE.to_bits(),
-        PROBE_RECONFIG_READBACK.to_bits(),
+        PROBE_RECONFIGURE_SURFACE.to_bits(),
+        PROBE_RECONFIGURE_SWAPCHAIN.to_bits(),
+        PROBE_RECONFIGURE_IMAGE.to_bits(),
+        PROBE_RECONFIGURE_VIEW.to_bits(),
+        PROBE_RECONFIGURE_BUFFER.to_bits(),
+        PROBE_RECONFIGURE_COMMAND_BUFFER.to_bits(),
+        PROBE_RECONFIGURE_QUEUE.to_bits(),
+        PROBE_RECONFIGURE_READBACK.to_bits(),
     ] {
         assert_eq!(bits >> 32, 6, "every reconfigure handle is generation six");
     }
     assert_ne!(
-        PROBE_RECONFIG_IMAGE.to_bits(),
+        PROBE_RECONFIGURE_IMAGE.to_bits(),
         PROBE_PRESENT_IMAGE.to_bits()
     );
     assert_ne!(
-        PROBE_RECONFIG_READBACK.to_bits(),
+        PROBE_RECONFIGURE_READBACK.to_bits(),
         PROBE_PRESENT_READBACK.to_bits()
     );
 }
@@ -92,9 +92,9 @@ fn the_reconfigure_export_encodes_the_create_reconfigure_acquire_and_present() {
     // The swapchain is created `Rgba8Unorm` and then reconfigured `Bgra8Unorm`
     // — the format change that is the whole observable — on the same handle.
     assert!(commands.contains(&Command::CreateSwapchain {
-        swapchain: PROBE_RECONFIG_SWAPCHAIN,
+        swapchain: PROBE_RECONFIGURE_SWAPCHAIN,
         label: Some("crcbl-webgpu reconfigure swapchain".into()),
-        surface: PROBE_RECONFIG_SURFACE,
+        surface: PROBE_RECONFIGURE_SURFACE,
         format: Format::Rgba8Unorm,
         extent: (PROBE_READBACK_SIZE, PROBE_READBACK_SIZE),
         image_count: 2,
@@ -102,9 +102,9 @@ fn the_reconfigure_export_encodes_the_create_reconfigure_acquire_and_present() {
         composite_alpha: CompositeAlpha::Opaque,
     }));
     assert!(commands.contains(&Command::ReconfigureSwapchain {
-        swapchain: PROBE_RECONFIG_SWAPCHAIN,
+        swapchain: PROBE_RECONFIGURE_SWAPCHAIN,
         label: Some("crcbl-webgpu reconfigure swapchain".into()),
-        surface: PROBE_RECONFIG_SURFACE,
+        surface: PROBE_RECONFIGURE_SURFACE,
         format: Format::Bgra8Unorm,
         extent: (PROBE_READBACK_SIZE, PROBE_READBACK_SIZE),
         image_count: 2,
@@ -118,7 +118,10 @@ fn the_reconfigure_export_encodes_the_create_reconfigure_acquire_and_present() {
 fn a_reconfigure_request_before_a_device_opens_is_refused_and_encodes_nothing() {
     assert_eq!(__crcbl_web_gpu_probe_reconfigure(7), 0);
     assert_eq!(__crcbl_web_gpu_stream_len(), 0);
-    assert_eq!(__crcbl_web_gpu_probe_reconfigure_state(), RECONFIG_UNASKED);
+    assert_eq!(
+        __crcbl_web_gpu_probe_reconfigure_state(),
+        RECONFIGURE_UNASKED
+    );
 
     grant(&granted("no device yet"));
     assert_eq!(__crcbl_web_gpu_probe_device(), 1);
@@ -141,29 +144,32 @@ fn the_reconfigure_readback_reaches_the_bytes_exports_as_the_bgra_present_colour
     let poll_sequence = 2 + setup.len() as u64;
     assert_eq!(
         __crcbl_web_gpu_probe_reconfigure_state(),
-        RECONFIG_REQUESTED
+        RECONFIGURE_REQUESTED
     );
 
     assert_eq!(__crcbl_web_gpu_probe_reconfigure_poll(), 1);
-    assert_eq!(__crcbl_web_gpu_probe_reconfigure_state(), RECONFIG_WAITING);
+    assert_eq!(
+        __crcbl_web_gpu_probe_reconfigure_state(),
+        RECONFIGURE_WAITING
+    );
     assert_eq!(
         take_frame(),
         vec![Command::PollReadback {
-            readback: PROBE_RECONFIG_READBACK,
+            readback: PROBE_RECONFIGURE_READBACK,
         }]
     );
 
     let mut reconfigured = Vec::new();
     for _ in 0..(PROBE_READBACK_SIZE * PROBE_READBACK_SIZE) {
-        reconfigured.extend_from_slice(&PROBE_RECONFIG_COLOR_BYTES);
+        reconfigured.extend_from_slice(&PROBE_RECONFIGURE_COLOR_BYTES);
     }
     let mut replies = ReplyWriter::new();
-    replies.readback_ready(poll_sequence, PROBE_RECONFIG_READBACK, &reconfigured);
+    replies.readback_ready(poll_sequence, PROBE_RECONFIGURE_READBACK, &reconfigured);
     deliver(replies.bytes());
 
-    assert_eq!(__crcbl_web_gpu_probe_reconfigure_state(), RECONFIG_READY);
+    assert_eq!(__crcbl_web_gpu_probe_reconfigure_state(), RECONFIGURE_READY);
     assert_eq!(reconfigure_bytes(), reconfigured);
-    assert_eq!(&reconfigure_bytes()[..4], PROBE_RECONFIG_COLOR_BYTES);
+    assert_eq!(&reconfigure_bytes()[..4], PROBE_RECONFIGURE_COLOR_BYTES);
     // And it is the BGRA red, not RGBA's — a stub that skipped the reconfigure
     // would have left the swapchain `Rgba8Unorm` and answered this instead.
     // Spelled out rather than named: this probe's colour has one RGBA
@@ -179,7 +185,7 @@ fn a_readback_pending_reply_drops_the_reconfigure_back_to_pending() {
     let advanced = reconfig.absorb(&[(
         7,
         Reply::ReadbackPending {
-            readback: PROBE_RECONFIG_READBACK,
+            readback: PROBE_RECONFIGURE_READBACK,
         },
     )]);
     assert!(advanced);
@@ -193,7 +199,7 @@ fn a_readback_ready_reply_carries_the_reconfigure_bytes_into_ready() {
     let advanced = reconfig.absorb(&[(
         7,
         Reply::ReadbackReady {
-            readback: PROBE_RECONFIG_READBACK,
+            readback: PROBE_RECONFIGURE_READBACK,
             data: bytes.clone(),
         },
     )]);
@@ -208,7 +214,7 @@ fn a_reconfigure_probe_ignores_a_reply_for_another_sequence() {
     let advanced = reconfig.absorb(&[(
         8,
         Reply::ReadbackReady {
-            readback: PROBE_RECONFIG_READBACK,
+            readback: PROBE_RECONFIGURE_READBACK,
             data: vec![1, 2, 3, 4],
         },
     )]);
@@ -224,7 +230,7 @@ fn a_readback_failure_for_the_reconfigure_poll_carries_its_reason_into_failed() 
     let advanced = probe.absorb(&[(
         7,
         Reply::ReadbackFailed {
-            readback: PROBE_RECONFIG_READBACK,
+            readback: PROBE_RECONFIGURE_READBACK,
             reason: "AbortError: Failed to execute 'mapAsync': the buffer was destroyed".to_owned(),
         },
     )]);
@@ -245,7 +251,7 @@ fn a_reconfigure_probe_ignores_a_readback_failure_for_another_sequence() {
     let advanced = probe.absorb(&[(
         8,
         Reply::ReadbackFailed {
-            readback: PROBE_RECONFIG_READBACK,
+            readback: PROBE_RECONFIGURE_READBACK,
             reason: "AbortError: Failed to execute 'mapAsync': the buffer was destroyed".to_owned(),
         },
     )]);
@@ -253,7 +259,7 @@ fn a_reconfigure_probe_ignores_a_readback_failure_for_another_sequence() {
     assert_eq!(probe, ReadbackState::Waiting { sequence: 7 });
 }
 /// The reconfigure probe's `Failed` reaches the ABI: the state export answers
-/// [`RECONFIG_FAILED`] and the reason exports carry the browser's own words.
+/// [`RECONFIGURE_FAILED`] and the reason exports carry the browser's own words.
 #[test]
 fn the_reconfigure_failure_reaches_the_state_and_reason_exports() {
     PROBE.with(|probe| {
@@ -261,7 +267,10 @@ fn the_reconfigure_failure_reaches_the_state_and_reason_exports() {
             reason: "AbortError: Failed to execute 'mapAsync': the buffer was destroyed".to_owned(),
         };
     });
-    assert_eq!(__crcbl_web_gpu_probe_reconfigure_state(), RECONFIG_FAILED);
+    assert_eq!(
+        __crcbl_web_gpu_probe_reconfigure_state(),
+        RECONFIGURE_FAILED
+    );
     assert_eq!(
         export_reason(
             __crcbl_web_gpu_probe_reconfigure_reason_ptr,

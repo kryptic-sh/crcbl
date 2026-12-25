@@ -4,14 +4,14 @@ import { readUtf8 } from '../wasm.js';
 import { readLimitTable } from './limits.js';
 
 /**
- * The `PROBE_*` codes `__crcbl_web_gpu_probe_state` answers, from
+ * The `ADAPTER_*` codes `__crcbl_web_gpu_probe_adapter_state` answers, from
  * `crates/crcbl-webgpu/src/probe/adapter.rs`.
  *
  * `UNDECODABLE` is deliberately not folded into `REFUSED`: a refusal is a
  * browser with no GPU behind its WebGPU, and this is the two hand-written halves
  * of the format having drifted. They blame opposite ends of the build.
  */
-export const PROBE = Object.freeze({
+export const ADAPTER = Object.freeze({
   UNASKED: 0,
   WAITING: 1,
   GRANTED: 2,
@@ -26,7 +26,7 @@ export const PROBE = Object.freeze({
  * @returns {string}
  */
 export function probeStateName(state) {
-  const found = Object.entries(PROBE).find(([, code]) => code === state);
+  const found = Object.entries(ADAPTER).find(([, code]) => code === state);
   return found ? found[0] : `unknown(${state})`;
 }
 
@@ -80,11 +80,11 @@ export function readAdapterProbe({ exports, memory }) {
   // so it allocates, and an allocation may grow wasm memory and detach any view
   // built before it. `ptr`, `len` and every number read below allocate nothing,
   // which is what lets the limit table be read after the string.
-  const state = exports.__crcbl_web_gpu_probe_state();
+  const state = exports.__crcbl_web_gpu_probe_adapter_state();
   const text = readUtf8(
     memory,
-    exports.__crcbl_web_gpu_probe_text_ptr(),
-    exports.__crcbl_web_gpu_probe_text_len()
+    exports.__crcbl_web_gpu_probe_adapter_text_ptr(),
+    exports.__crcbl_web_gpu_probe_adapter_text_len()
   );
   // THE PART OF THE ANSWER A BROWSER CAN CORROBORATE. The whole of
   // `AdapterInfo` crosses the wire, but five of its seven wire fields are the
@@ -99,16 +99,16 @@ export function readAdapterProbe({ exports, memory }) {
   // `maxImage2d` stays a member of its own beside the indexed table that also
   // carries it: it is the number every existing caller reads, and the table
   // arrived later.
-  const limitCount = exports.__crcbl_web_gpu_probe_limit_count() >>> 0;
+  const limitCount = exports.__crcbl_web_gpu_probe_adapter_limit_count() >>> 0;
   const caps = {
-    featuresLo: exports.__crcbl_web_gpu_probe_features_lo() >>> 0,
-    featuresHi: exports.__crcbl_web_gpu_probe_features_hi() >>> 0,
-    maxImage2d: exports.__crcbl_web_gpu_probe_max_image_2d() >>> 0,
+    featuresLo: exports.__crcbl_web_gpu_probe_adapter_features_lo() >>> 0,
+    featuresHi: exports.__crcbl_web_gpu_probe_adapter_features_hi() >>> 0,
+    maxImage2d: exports.__crcbl_web_gpu_probe_adapter_max_image_2d() >>> 0,
     limitCount,
     limits: readLimitTable(
       limitCount,
-      (index) => exports.__crcbl_web_gpu_probe_limit_lo(index),
-      (index) => exports.__crcbl_web_gpu_probe_limit_hi(index)
+      (index) => exports.__crcbl_web_gpu_probe_adapter_limit_lo(index),
+      (index) => exports.__crcbl_web_gpu_probe_adapter_limit_hi(index)
     ),
   };
   return { state, name: probeStateName(state), text, caps };

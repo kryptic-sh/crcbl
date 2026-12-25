@@ -3,20 +3,20 @@
 use crcbl_hal::SurfaceCaps;
 
 use super::Probe;
-use crate::instance::SurfaceCapsProbe;
+use crate::instance::SurfaceCapsRequest;
 use crate::reply::SurfaceCapsFailure;
 
 /// Nothing has been asked, or there is no channel to ask through.
-pub const CAPS_UNASKED: u32 = 0;
+pub const SURFACE_CAPS_UNASKED: u32 = 0;
 /// The query is out and unanswered.
 ///
 /// Real but brief: `web/engine/gpu-replay.js` answers this command *within* the
 /// replay rather than out of a promise, so it settles on the frame the demo's
 /// loop replays it — one frame later than the call that asked, and no more.
-pub const CAPS_WAITING: u32 = 1;
+pub const SURFACE_CAPS_WAITING: u32 = 1;
 /// The surface answered; the format, the mode bits and the extent flag carry
 /// what it will accept, and the reason is empty.
-pub const CAPS_ANSWERED: u32 = 2;
+pub const SURFACE_CAPS_ANSWERED: u32 = 2;
 /// The query answered nothing; the reason says what happened and
 /// [`shim::__crcbl_web_gpu_probe_surface_caps_cause`] says which
 /// [`SurfaceCapsFailure`] it was.
@@ -24,13 +24,13 @@ pub const CAPS_ANSWERED: u32 = 2;
 /// **Not an error on this seam.** `surface_caps` is how adapter selection is
 /// done, so a query that answers nothing is a step of it — and it is still a
 /// reply rather than a thrown frame, which is what this code exists to observe.
-pub const CAPS_REFUSED: u32 = 3;
+pub const SURFACE_CAPS_REFUSED: u32 = 3;
 /// The committed reply buffer would not decode; the reason is the
-/// [`DecodeError`](crate::DecodeError). [`PROBE_UNDECODABLE`](crate::probe::PROBE_UNDECODABLE)'s twin, and
-/// distinct from [`CAPS_REFUSED`] for its reason: a refusal is an answer this
+/// [`DecodeError`](crate::DecodeError). [`ADAPTER_UNDECODABLE`](crate::probe::ADAPTER_UNDECODABLE)'s twin, and
+/// distinct from [`SURFACE_CAPS_REFUSED`] for its reason: a refusal is an answer this
 /// seam asked for, and this is the format's two hand-written sides having
 /// drifted.
-pub const CAPS_UNDECODABLE: u32 = 4;
+pub const SURFACE_CAPS_UNDECODABLE: u32 = 4;
 
 impl Probe {
     /// Encode one [`SurfaceCaps`](crate::Command::SurfaceCaps).
@@ -43,7 +43,7 @@ impl Probe {
         let Some(channel) = self.channel() else {
             return false;
         };
-        let Some(state) = SurfaceCapsProbe::request(channel) else {
+        let Some(state) = SurfaceCapsRequest::request(channel) else {
             return false;
         };
         self.caps = state;
@@ -54,18 +54,18 @@ impl Probe {
     pub(super) fn caps_state(&mut self) -> u32 {
         if let Some(error) = self.drain() {
             self.caps_reason = error.to_string();
-            return CAPS_UNDECODABLE;
+            return SURFACE_CAPS_UNDECODABLE;
         }
         match &self.caps {
-            SurfaceCapsProbe::Unasked => CAPS_UNASKED,
-            SurfaceCapsProbe::Waiting { .. } => CAPS_WAITING,
-            SurfaceCapsProbe::Answered { .. } => {
+            SurfaceCapsRequest::Unasked => SURFACE_CAPS_UNASKED,
+            SurfaceCapsRequest::Waiting { .. } => SURFACE_CAPS_WAITING,
+            SurfaceCapsRequest::Answered { .. } => {
                 self.caps_reason.clear();
-                CAPS_ANSWERED
+                SURFACE_CAPS_ANSWERED
             }
-            SurfaceCapsProbe::Refused { reason, .. } => {
+            SurfaceCapsRequest::Refused { reason, .. } => {
                 self.caps_reason.clone_from(reason);
-                CAPS_REFUSED
+                SURFACE_CAPS_REFUSED
             }
         }
     }
@@ -76,7 +76,7 @@ impl Probe {
     /// Which failure refused the capability query, or `None` if none did.
     pub(super) const fn caps_failure(&self) -> Option<SurfaceCapsFailure> {
         match &self.caps {
-            SurfaceCapsProbe::Refused { cause, .. } => Some(*cause),
+            SurfaceCapsRequest::Refused { cause, .. } => Some(*cause),
             _ => None,
         }
     }
@@ -84,7 +84,7 @@ impl Probe {
 
 pub(super) mod shim {
     use super::super::PROBE;
-    use super::CAPS_UNASKED;
+    use super::SURFACE_CAPS_UNASKED;
 
     /// Ask what a canvas surface will accept.
     ///
@@ -110,14 +110,14 @@ pub(super) mod shim {
     /// Drain the committed replies and report where the capability query has got
     /// to.
     ///
-    /// One of the `CAPS_*` codes. **May allocate**, on
-    /// [`__crcbl_web_gpu_probe_state`](crate::probe::shim::__crcbl_web_gpu_probe_state)'s terms and for its reason — and, like
+    /// One of the `SURFACE_CAPS_*` codes. **May allocate**, on
+    /// [`__crcbl_web_gpu_probe_adapter_state`](crate::probe::shim::__crcbl_web_gpu_probe_adapter_state)'s terms and for its reason — and, like
     /// it, this is the call that drains for *every* probe.
     #[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
     pub extern "C" fn __crcbl_web_gpu_probe_surface_caps_state() -> u32 {
         PROBE.with(|probe| match probe.try_borrow_mut() {
             Ok(mut probe) => probe.caps_state(),
-            Err(_) => CAPS_UNASKED,
+            Err(_) => SURFACE_CAPS_UNASKED,
         })
     }
     /// Where the reason belonging to the last
@@ -145,9 +145,9 @@ pub(super) mod shim {
     /// **`0` is a real code** —
     /// [`Backend`](crate::SurfaceCapsFailure::Backend), the only one there is —
     /// and is also what this answers when nothing was refused, on the terms
-    /// [`__crcbl_web_gpu_probe_features_lo`](crate::probe::shim::__crcbl_web_gpu_probe_features_lo) states: read it only once
+    /// [`__crcbl_web_gpu_probe_adapter_features_lo`](crate::probe::shim::__crcbl_web_gpu_probe_adapter_features_lo) states: read it only once
     /// [`__crcbl_web_gpu_probe_surface_caps_state`] has answered
-    /// [`CAPS_REFUSED`](super::CAPS_REFUSED). Allocates nothing.
+    /// [`SURFACE_CAPS_REFUSED`](super::SURFACE_CAPS_REFUSED). Allocates nothing.
     ///
     /// **One cause is not one code**, which is why this export stays: the byte
     /// it reports is the wire's, so a JavaScript half still writing a retired
@@ -167,7 +167,7 @@ pub(super) mod shim {
     /// [`granted_u32`](crate::probe::adapter::shim::granted_u32)'s terms: `0` is a legal value for each of these, so it is
     /// not a failure code, and they are read only once
     /// [`__crcbl_web_gpu_probe_surface_caps_state`] has answered
-    /// [`CAPS_ANSWERED`](super::CAPS_ANSWERED). Allocates nothing.
+    /// [`SURFACE_CAPS_ANSWERED`](super::SURFACE_CAPS_ANSWERED). Allocates nothing.
     fn accepted_u32(read: impl FnOnce(&crcbl_hal::SurfaceCaps) -> u32) -> u32 {
         PROBE.with(|probe| match probe.try_borrow() {
             Ok(probe) => probe.accepted().map_or(0, read),
@@ -185,7 +185,7 @@ pub(super) mod shim {
     /// `0` is [`FORMAT_R8_UNORM`](crate::tag::FORMAT_R8_UNORM) as well as
     /// "nothing answered", so read it only once
     /// [`__crcbl_web_gpu_probe_surface_caps_state`] has answered
-    /// [`CAPS_ANSWERED`](super::CAPS_ANSWERED).
+    /// [`SURFACE_CAPS_ANSWERED`](super::SURFACE_CAPS_ANSWERED).
     #[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
     pub extern "C" fn __crcbl_web_gpu_probe_surface_caps_format() -> u32 {
         accepted_u32(|caps| {

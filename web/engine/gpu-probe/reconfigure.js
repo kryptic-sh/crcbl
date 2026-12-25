@@ -3,7 +3,7 @@
 import { readUtf8 } from '../wasm.js';
 
 /**
- * The `RECONFIG_*` codes `__crcbl_web_gpu_probe_reconfigure_state` answers, from
+ * The `RECONFIGURE_*` codes `__crcbl_web_gpu_probe_reconfigure_state` answers, from
  * `crates/crcbl-webgpu/src/probe/reconfigure.rs`.
  *
  * The reconfigure probe is the present probe with one command more, so it too is
@@ -12,7 +12,7 @@ import { readUtf8 } from '../wasm.js';
  * colour — the proof that the reconfigure re-ran `configure` with the new format
  * rather than leaving the swapchain in its created one.
  */
-export const RECONFIG = Object.freeze({
+export const RECONFIGURE = Object.freeze({
   UNASKED: 0,
   REQUESTED: 1,
   WAITING: 2,
@@ -30,7 +30,7 @@ export const RECONFIG = Object.freeze({
  * @returns {string}
  */
 export function reconfigureStateName(state) {
-  const found = Object.entries(RECONFIG).find(([, code]) => code === state);
+  const found = Object.entries(RECONFIGURE).find(([, code]) => code === state);
   return found ? found[0] : `unknown(${state})`;
 }
 

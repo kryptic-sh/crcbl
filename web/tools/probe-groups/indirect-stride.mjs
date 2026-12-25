@@ -25,16 +25,16 @@ export async function runIndirectStride(ctx) {
   // stub that skips the draw, by a replayer that walked the arguments tightly,
   // and by one that ignored the draw count — and red is left only by an indirect
   // draw that rasterised from the offset it was told to. `crcbl_webgpu::probe`'s
-  // `PROBE_INDIRECT_ARGS_BYTES` is where that layout is written and asserted.
+  // `PROBE_INDIRECT_DRAW_ARGS_BYTES` is where that layout is written and asserted.
   // `gpu-replay.mjs` cannot reach this for group S's reason: only a real device
   // reads args from a buffer and rasterises.
   group(
     'Z — an indirect draw walking a padded stride is read back as the draw colour, not the clear'
   );
 
-  const PROBE_INDIRECT_PIXELS = 64 * 64;
-  const PROBE_INDIRECT_COLOR_BYTES = [255, 0, 0, 255];
-  const PROBE_INDIRECT_CLEAR_BYTES = [64, 128, 191, 255];
+  const PROBE_INDIRECT_DRAW_PIXELS = 64 * 64;
+  const PROBE_INDIRECT_DRAW_COLOR_BYTES = [255, 0, 0, 255];
+  const PROBE_INDIRECT_DRAW_CLEAR_BYTES = [64, 128, 191, 255];
 
   const indirectStart = await evaluate(
     page,
@@ -54,15 +54,15 @@ export async function runIndirectStride(ctx) {
         evaluate(
           page,
           `(async () => {
-           const { readIndirectProbe, pollIndirectProbe, INDIRECT } =
+           const { readIndirectProbe, pollIndirectProbe, INDIRECT_DRAW } =
              await import('/engine/gpu-probe.js');
            const { exports, gpu } = globalThis.crcbl;
            const r = readIndirectProbe({ exports, memory: exports.memory });
-           if (r.state === INDIRECT.FAILED || r.state === INDIRECT.UNDECODABLE) {
+           if (r.state === INDIRECT_DRAW.FAILED || r.state === INDIRECT_DRAW.UNDECODABLE) {
              const error = gpu.replayer.takeError();
              return { done: true, state: r.name, error: r.reason || error };
            }
-           if (r.state !== INDIRECT.READY) {
+           if (r.state !== INDIRECT_DRAW.READY) {
              // Not yet — queue another poll for the loop to replay, and wait.
              pollIndirectProbe({ exports });
              return null;
@@ -72,8 +72,8 @@ export async function runIndirectStride(ctx) {
            // was blue, so a texel still blue is an indirect draw that did not
            // happen — or one that read its second argument structure somewhere
            // other than where the padded stride put it.
-           const want = ${JSON.stringify(PROBE_INDIRECT_COLOR_BYTES)};
-           let allMatch = r.bytes.length === ${PROBE_INDIRECT_PIXELS} * 4;
+           const want = ${JSON.stringify(PROBE_INDIRECT_DRAW_COLOR_BYTES)};
+           let allMatch = r.bytes.length === ${PROBE_INDIRECT_DRAW_PIXELS} * 4;
            let firstWrong = -1;
            for (let i = 0; i < r.bytes.length && allMatch; i += 1) {
              if (r.bytes[i] !== want[i % 4]) {
@@ -108,14 +108,14 @@ export async function runIndirectStride(ctx) {
     'the indirect-drawn pixels came back as the draw colour, not the clear, every one — so the draw read its second argument structure at the padded stride',
     indirect?.done === true &&
       indirect.allMatch === true &&
-      indirect.len === PROBE_INDIRECT_PIXELS * 4,
+      indirect.len === PROBE_INDIRECT_DRAW_PIXELS * 4,
     indirect?.done !== true
       ? `no indirect readback in ${TIMEOUT_MS} ms — the map never resolved or the reply never reached wasm`
       : indirect.allMatch
-        ? `${indirect.len} bytes, every texel [${PROBE_INDIRECT_COLOR_BYTES.join(', ')}] (red), not the clear [${PROBE_INDIRECT_CLEAR_BYTES.join(', ')}] (blue)`
+        ? `${indirect.len} bytes, every texel [${PROBE_INDIRECT_DRAW_COLOR_BYTES.join(', ')}] (red), not the clear [${PROBE_INDIRECT_DRAW_CLEAR_BYTES.join(', ')}] (blue)`
         : `state ${indirect.state}, ${indirect.len ?? 0} bytes, ` +
           `first wrong at byte ${indirect.firstWrong} (sample ${JSON.stringify(indirect.sample)} ` +
-          `against [${PROBE_INDIRECT_COLOR_BYTES.join(', ')}]; the clear was [${PROBE_INDIRECT_CLEAR_BYTES.join(', ')}])` +
+          `against [${PROBE_INDIRECT_DRAW_COLOR_BYTES.join(', ')}]; the clear was [${PROBE_INDIRECT_DRAW_CLEAR_BYTES.join(', ')}])` +
           `${indirect.error ? ` — ${indirect.error}` : ''}`
   );
 }

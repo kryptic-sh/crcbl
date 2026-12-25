@@ -4,7 +4,7 @@ import { readUtf8 } from '../wasm.js';
 
 /**
  * The `BC_SAMPLE_*` codes `__crcbl_web_gpu_probe_bc_sample_state` answers, from
- * `crates/crcbl-webgpu/src/probe.rs`.
+ * `crates/crcbl-webgpu/src/probe/bc_sample.rs`.
  *
  * Group AJ's probe with a **compressed** source, so its codes are
  * {@link FIRST_INSTANCE}'s **eight** rather than {@link TEXTURE_SAMPLE}'s seven:
@@ -19,7 +19,7 @@ import { readUtf8 } from '../wasm.js';
  * GPU decoded a block nothing on this side decompressed — and the four are cube
  * corners rather than mid-tones because those are the only endpoint values two
  * specifications agree on exactly. See `PROBE_BC_SAMPLE_TOP_LEFT_565` in
- * `probe.rs` for the whole of that reasoning.
+ * `bc_sample.rs` for the whole of that reasoning.
  */
 export const BC_SAMPLE = Object.freeze({
   UNASKED: 0,

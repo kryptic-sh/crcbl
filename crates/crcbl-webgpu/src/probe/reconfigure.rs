@@ -11,29 +11,29 @@ use crcbl_hal::{
 use super::{PROBE_READBACK_SIZE, Probe, ReadbackState, probe_handle};
 
 /// Nothing has been asked, or there is no channel to ask through.
-pub const RECONFIG_UNASKED: u32 = 0;
+pub const RECONFIGURE_UNASKED: u32 = 0;
 /// The setup frame — a surface, a swapchain configured `Rgba8Unorm`, that same
 /// swapchain *reconfigured* `Bgra8Unorm`, the acquired frame, the host buffer,
 /// an encoder, a render pass that clears the acquired view to red, the copy, the
 /// submit, the present, and the request — is on the stream, and no poll has been
 /// issued.
-pub const RECONFIG_REQUESTED: u32 = 1;
+pub const RECONFIGURE_REQUESTED: u32 = 1;
 /// A [`poll_readback`](crate::StreamWriter::poll_readback) is out and its reply
 /// has not arrived.
-pub const RECONFIG_WAITING: u32 = 2;
+pub const RECONFIGURE_WAITING: u32 = 2;
 /// The last poll was answered [`Pending`](crcbl_hal::ReadbackState::Pending):
 /// the map has not resolved yet, so the next frame polls again.
-pub const RECONFIG_PENDING: u32 = 3;
+pub const RECONFIGURE_PENDING: u32 = 3;
 /// The bytes are in. [`shim::__crcbl_web_gpu_probe_reconfigure_bytes_ptr`] and
 /// [`shim::__crcbl_web_gpu_probe_reconfigure_bytes_len`] carry them — 64×64
-/// `Bgra8Unorm` texels, every one [`PROBE_RECONFIG_COLOR_BYTES`] if the
+/// `Bgra8Unorm` texels, every one [`PROBE_RECONFIGURE_COLOR_BYTES`] if the
 /// reconfigure re-ran `configure` with the new format. A stub that skipped it
 /// leaves the swapchain `Rgba8Unorm` and reads back `[255, 0, 0, 255]` instead.
-pub const RECONFIG_READY: u32 = 4;
+pub const RECONFIGURE_READY: u32 = 4;
 /// The committed reply buffer would not decode, or answered a command nobody
 /// asked; the reason is the [`DecodeError`](crate::DecodeError).
-/// [`COMPUTE_UNDECODABLE`](crate::probe::COMPUTE_UNDECODABLE)'s twin.
-pub const RECONFIG_UNDECODABLE: u32 = 5;
+/// [`DISPATCH_UNDECODABLE`](crate::probe::DISPATCH_UNDECODABLE)'s twin.
+pub const RECONFIGURE_UNDECODABLE: u32 = 5;
 /// The browser refused the reconfigure readback and said why: a
 /// [`Reply::ReadbackFailed`](crate::reply::Reply::ReadbackFailed) named this probe's poll. The reason is the
 /// browser's own words, carried by
@@ -44,7 +44,7 @@ pub const RECONFIG_UNDECODABLE: u32 = 5;
 /// nothing further is coming and the probe stops here instead of polling on
 /// to the gate's deadline — which is what used to turn a named refusal into
 /// a timeout.
-pub const RECONFIG_FAILED: u32 = 6;
+pub const RECONFIGURE_FAILED: u32 = 6;
 /// The colour the reconfigure probe clears the acquired frame to — opaque red,
 /// `vec4<f32>(0.2, 0.4, 0.6, 1.0)`.
 ///
@@ -68,26 +68,26 @@ pub const RECONFIG_FAILED: u32 = 6;
 /// exactly, and unorm conversion is round-to-nearest by specification on every
 /// backend — so the bytes below can still be compared exactly rather than
 /// within a tolerance.
-pub const PROBE_RECONFIG_COLOR: [f32; 4] = [0.2, 0.4, 0.6, 1.0];
-/// [`PROBE_RECONFIG_COLOR`] as the bytes a `Bgra8Unorm` texel holds — B, G, R,
+pub const PROBE_RECONFIGURE_COLOR: [f32; 4] = [0.2, 0.4, 0.6, 1.0];
+/// [`PROBE_RECONFIGURE_COLOR`] as the bytes a `Bgra8Unorm` texel holds — B, G, R,
 /// A, so `[153, 102, 51, 255]`. THE OBSERVABLE: only a reconfigure that actually
 /// re-ran `configure` with `Bgra8Unorm` produces these; a stub that skipped it
 /// leaves the swapchain `Rgba8Unorm` and reads back `[51, 102, 153, 255]`
 /// instead, and one that attached an sRGB view format reads back neither.
-pub const PROBE_RECONFIG_COLOR_BYTES: [u8; 4] = [153, 102, 51, 255];
+pub const PROBE_RECONFIGURE_COLOR_BYTES: [u8; 4] = [153, 102, 51, 255];
 /// The surface the reconfigure probe creates on the page's canvas. `6 << 32`.
-pub const PROBE_RECONFIG_SURFACE: SurfaceHandle = probe_handle(6 << 32);
+pub const PROBE_RECONFIGURE_SURFACE: SurfaceHandle = probe_handle(6 << 32);
 /// The swapchain the reconfigure probe configures, then reconfigures. `6 << 32`.
-pub const PROBE_RECONFIG_SWAPCHAIN: SwapchainHandle = probe_handle(6 << 32);
+pub const PROBE_RECONFIGURE_SWAPCHAIN: SwapchainHandle = probe_handle(6 << 32);
 /// The descriptor the reconfigure probe first *creates* its swapchain with — a
 /// 64×64 [`Format::Rgba8Unorm`] surface, `Fifo` and `Opaque`, on
-/// [`PROBE_RECONFIG_SURFACE`]. [`probe_reconfigure_swapchain_desc`] is what it is
+/// [`PROBE_RECONFIGURE_SURFACE`]. [`probe_reconfigure_swapchain_desc`] is what it is
 /// then reconfigured to.
 #[must_use]
 pub const fn probe_reconfigure_create_desc() -> SwapchainDesc<'static> {
     SwapchainDesc {
         label: Some("crcbl-webgpu reconfigure swapchain"),
-        surface: PROBE_RECONFIG_SURFACE,
+        surface: PROBE_RECONFIGURE_SURFACE,
         format: Format::Rgba8Unorm,
         extent: (PROBE_READBACK_SIZE, PROBE_READBACK_SIZE),
         image_count: 2,
@@ -98,7 +98,7 @@ pub const fn probe_reconfigure_create_desc() -> SwapchainDesc<'static> {
 /// The descriptor the reconfigure probe *reconfigures* its swapchain to — the
 /// create descriptor with the format changed to [`Format::Bgra8Unorm`]. The
 /// format change is the whole point: the acquired frame comes back in BGRA byte
-/// order, which is what [`PROBE_RECONFIG_COLOR_BYTES`] checks.
+/// order, which is what [`PROBE_RECONFIGURE_COLOR_BYTES`] checks.
 #[must_use]
 pub const fn probe_reconfigure_swapchain_desc() -> SwapchainDesc<'static> {
     SwapchainDesc {
@@ -107,16 +107,16 @@ pub const fn probe_reconfigure_swapchain_desc() -> SwapchainDesc<'static> {
     }
 }
 /// The image handle the acquired frame is filed under. `6 << 32`.
-pub const PROBE_RECONFIG_IMAGE: ImageHandle = probe_handle(6 << 32);
+pub const PROBE_RECONFIGURE_IMAGE: ImageHandle = probe_handle(6 << 32);
 /// The image-view handle the acquired frame's view is filed under, and the pass
 /// clears. `6 << 32`.
-pub const PROBE_RECONFIG_VIEW: ImageViewHandle = probe_handle(6 << 32);
+pub const PROBE_RECONFIGURE_VIEW: ImageViewHandle = probe_handle(6 << 32);
 /// The buffer handle the presented pixels are copied into and read back from.
 /// `6 << 32`.
-pub const PROBE_RECONFIG_BUFFER: BufferHandle = probe_handle(6 << 32);
+pub const PROBE_RECONFIGURE_BUFFER: BufferHandle = probe_handle(6 << 32);
 /// The buffer the presented pixels are copied into and read back from — the
 /// readback buffer's shape (`64 * 64 * 4` bytes, [`MemoryLocation::HostReadback`],
-/// [`BufferUsage::TRANSFER_DST`]) under [`PROBE_RECONFIG_BUFFER`].
+/// [`BufferUsage::TRANSFER_DST`]) under [`PROBE_RECONFIGURE_BUFFER`].
 #[must_use]
 pub const fn probe_reconfigure_buffer_desc() -> BufferDesc<'static> {
     BufferDesc {
@@ -127,11 +127,11 @@ pub const fn probe_reconfigure_buffer_desc() -> BufferDesc<'static> {
     }
 }
 /// The queue the reconfigure probe names in its command encoder. `6 << 32`.
-pub const PROBE_RECONFIG_QUEUE: QueueHandle = probe_handle(6 << 32);
+pub const PROBE_RECONFIGURE_QUEUE: QueueHandle = probe_handle(6 << 32);
 /// The command buffer the reconfigure probe finishes its encoder into. `6 << 32`.
-pub const PROBE_RECONFIG_COMMAND_BUFFER: CommandBufferHandle = probe_handle(6 << 32);
+pub const PROBE_RECONFIGURE_COMMAND_BUFFER: CommandBufferHandle = probe_handle(6 << 32);
 /// The in-flight readback the reconfigure probe requests and polls. `6 << 32`.
-pub const PROBE_RECONFIG_READBACK: ReadbackHandle = probe_handle(6 << 32);
+pub const PROBE_RECONFIGURE_READBACK: ReadbackHandle = probe_handle(6 << 32);
 /// The image→buffer copy that moves the acquired-and-cleared pixels into the
 /// readback buffer — tightly packed (`64 × 4 = 256` bytes per row), the whole
 /// 64×64 mip-0 slice, under the reconfigure probe's own image and buffer handles.
@@ -139,11 +139,11 @@ pub const PROBE_RECONFIG_READBACK: ReadbackHandle = probe_handle(6 << 32);
 #[must_use]
 pub const fn probe_reconfigure_copy() -> BufferImageCopy {
     BufferImageCopy {
-        buffer: PROBE_RECONFIG_BUFFER,
+        buffer: PROBE_RECONFIGURE_BUFFER,
         buffer_offset: 0,
         buffer_row_length: 0,
         buffer_image_height: 0,
-        image: PROBE_RECONFIG_IMAGE,
+        image: PROBE_RECONFIGURE_IMAGE,
         image_subresource: ImageSubresourceLayers {
             aspect: ImageAspect::COLOR,
             mip: 0,
@@ -166,15 +166,15 @@ impl Probe {
     /// [`Format::Rgba8Unorm`] ([`probe_reconfigure_create_desc`]), the *reconfigure*
     /// of that same swapchain to [`Format::Bgra8Unorm`]
     /// ([`probe_reconfigure_swapchain_desc`]), the acquire (a `getCurrentTexture`
-    /// that now hands back a `Bgra8Unorm` texture under [`PROBE_RECONFIG_IMAGE`]),
+    /// that now hands back a `Bgra8Unorm` texture under [`PROBE_RECONFIGURE_IMAGE`]),
     /// the host buffer, an encoder, a render pass that clears
-    /// [`PROBE_RECONFIG_VIEW`] to red, the copy out, the finish, the submit, the
-    /// present (a no-op) and the `request_readback` under [`PROBE_RECONFIG_READBACK`].
+    /// [`PROBE_RECONFIGURE_VIEW`] to red, the copy out, the finish, the submit, the
+    /// present (a no-op) and the `request_readback` under [`PROBE_RECONFIGURE_READBACK`].
     ///
     /// **The reconfigure is the load-bearing command**: without it the acquired
     /// frame is `Rgba8Unorm` and reads red back as `[255, 0, 0, 255]`;
     /// with it the frame is `Bgra8Unorm` and the same red reads back as
-    /// [`PROBE_RECONFIG_COLOR_BYTES`]. That byte-order difference is the whole
+    /// [`PROBE_RECONFIGURE_COLOR_BYTES`]. That byte-order difference is the whole
     /// observable — see [`shim::__crcbl_web_gpu_probe_reconfigure`].
     ///
     /// `false` until a device has opened, [`request_present`](Self::request_present)'s
@@ -188,28 +188,31 @@ impl Probe {
         };
         let encoded = channel
             .encode(|stream| {
-                stream.create_surface(PROBE_RECONFIG_SURFACE, canvas_id);
-                stream.create_swapchain(PROBE_RECONFIG_SWAPCHAIN, &probe_reconfigure_create_desc());
+                stream.create_surface(PROBE_RECONFIGURE_SURFACE, canvas_id);
+                stream.create_swapchain(
+                    PROBE_RECONFIGURE_SWAPCHAIN,
+                    &probe_reconfigure_create_desc(),
+                );
                 stream.reconfigure_swapchain(
-                    PROBE_RECONFIG_SWAPCHAIN,
+                    PROBE_RECONFIGURE_SWAPCHAIN,
                     &probe_reconfigure_swapchain_desc(),
                 );
                 stream.acquire_next_frame(
-                    PROBE_RECONFIG_SWAPCHAIN,
-                    PROBE_RECONFIG_IMAGE,
-                    PROBE_RECONFIG_VIEW,
+                    PROBE_RECONFIGURE_SWAPCHAIN,
+                    PROBE_RECONFIGURE_IMAGE,
+                    PROBE_RECONFIGURE_VIEW,
                 );
-                stream.create_buffer(PROBE_RECONFIG_BUFFER, &probe_reconfigure_buffer_desc());
+                stream.create_buffer(PROBE_RECONFIGURE_BUFFER, &probe_reconfigure_buffer_desc());
                 stream.create_command_encoder(&CommandEncoderDesc {
                     label: Some("crcbl-webgpu reconfigure encoder"),
-                    queue: PROBE_RECONFIG_QUEUE,
+                    queue: PROBE_RECONFIGURE_QUEUE,
                 });
                 let attachments = [ColorAttachment {
-                    view: PROBE_RECONFIG_VIEW,
+                    view: PROBE_RECONFIGURE_VIEW,
                     resolve: None,
                     load: LoadOp::Clear,
                     store: StoreOp::Store,
-                    clear: ClearValue::color(PROBE_RECONFIG_COLOR),
+                    clear: ClearValue::color(PROBE_RECONFIGURE_COLOR),
                 }];
                 stream.begin_render_pass(&RenderPassDesc {
                     label: Some("crcbl-webgpu reconfigure clear"),
@@ -221,18 +224,18 @@ impl Probe {
                 });
                 stream.end_render_pass();
                 stream.copy_image_to_buffer(&probe_reconfigure_copy());
-                stream.finish(PROBE_RECONFIG_COMMAND_BUFFER);
-                stream.submit(&SubmitInfo::new(&[PROBE_RECONFIG_COMMAND_BUFFER]));
+                stream.finish(PROBE_RECONFIGURE_COMMAND_BUFFER);
+                stream.submit(&SubmitInfo::new(&[PROBE_RECONFIGURE_COMMAND_BUFFER]));
                 stream.present(&PresentInfo {
-                    swapchain: PROBE_RECONFIG_SWAPCHAIN,
+                    swapchain: PROBE_RECONFIGURE_SWAPCHAIN,
                     waits: &[],
                     present_id: None,
                 });
                 stream.request_readback(
-                    PROBE_RECONFIG_READBACK,
+                    PROBE_RECONFIGURE_READBACK,
                     &ReadbackDesc {
                         label: Some("crcbl-webgpu reconfigure readback"),
-                        buffer: PROBE_RECONFIG_BUFFER,
+                        buffer: PROBE_RECONFIGURE_BUFFER,
                         offset: 0,
                         size: probe_reconfigure_buffer_desc().size,
                         after: None,
@@ -257,7 +260,7 @@ impl Probe {
             return false;
         };
         let Some(sequence) =
-            channel.encode_awaited(|stream| stream.poll_readback(PROBE_RECONFIG_READBACK))
+            channel.encode_awaited(|stream| stream.poll_readback(PROBE_RECONFIGURE_READBACK))
         else {
             return false;
         };
@@ -270,16 +273,16 @@ impl Probe {
             self.reconfig = ReadbackState::Undecodable {
                 reason: error.to_string(),
             };
-            return RECONFIG_UNDECODABLE;
+            return RECONFIGURE_UNDECODABLE;
         }
         match &self.reconfig {
-            ReadbackState::Unasked => RECONFIG_UNASKED,
-            ReadbackState::Requested => RECONFIG_REQUESTED,
-            ReadbackState::Waiting { .. } => RECONFIG_WAITING,
-            ReadbackState::Pending => RECONFIG_PENDING,
-            ReadbackState::Ready { .. } => RECONFIG_READY,
-            ReadbackState::Failed { .. } => RECONFIG_FAILED,
-            ReadbackState::Undecodable { .. } => RECONFIG_UNDECODABLE,
+            ReadbackState::Unasked => RECONFIGURE_UNASKED,
+            ReadbackState::Requested => RECONFIGURE_REQUESTED,
+            ReadbackState::Waiting { .. } => RECONFIGURE_WAITING,
+            ReadbackState::Pending => RECONFIGURE_PENDING,
+            ReadbackState::Ready { .. } => RECONFIGURE_READY,
+            ReadbackState::Failed { .. } => RECONFIGURE_FAILED,
+            ReadbackState::Undecodable { .. } => RECONFIGURE_UNDECODABLE,
         }
     }
     /// The bytes the reconfigure readback came back with, or an empty slice if it
@@ -305,7 +308,7 @@ pub(super) mod shim {
     /// **This is the decisive observation point of the reconfigure arm.** A stub
     /// that skipped the reconfigure leaves the swapchain `Rgba8Unorm`, and reading
     /// red back as `[255, 0, 0, 255]` rather than
-    /// [`PROBE_RECONFIG_COLOR_BYTES`](super::PROBE_RECONFIG_COLOR_BYTES) is how that
+    /// [`PROBE_RECONFIGURE_COLOR_BYTES`](super::PROBE_RECONFIGURE_COLOR_BYTES) is how that
     /// shows: only a `configure` re-run with `Bgra8Unorm` hands back a frame whose
     /// red is the BGRA `[0, 0, 255, 255]`.
     #[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
@@ -328,18 +331,18 @@ pub(super) mod shim {
         })
     }
     /// Drain the replies and report where the reconfigure probe's readback has got
-    /// to — one of the `RECONFIG_*` codes.
+    /// to — one of the `RECONFIGURE_*` codes.
     #[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
     pub extern "C" fn __crcbl_web_gpu_probe_reconfigure_state() -> u32 {
         PROBE.with(|probe| match probe.try_borrow_mut() {
             Ok(mut probe) => probe.reconfigure_state(),
-            Err(_) => super::RECONFIG_UNASKED,
+            Err(_) => super::RECONFIGURE_UNASKED,
         })
     }
     /// Where the reason belonging to the last
     /// [`__crcbl_web_gpu_probe_reconfigure_state`] starts — the browser's words under
-    /// [`RECONFIG_FAILED`](super::RECONFIG_FAILED), the decode error under
-    /// [`RECONFIG_UNDECODABLE`](super::RECONFIG_UNDECODABLE), and empty otherwise.
+    /// [`RECONFIGURE_FAILED`](super::RECONFIGURE_FAILED), the decode error under
+    /// [`RECONFIGURE_UNDECODABLE`](super::RECONFIGURE_UNDECODABLE), and empty otherwise.
     /// Allocates nothing.
     #[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
     pub extern "C" fn __crcbl_web_gpu_probe_reconfigure_reason_ptr() -> *const u8 {
@@ -361,7 +364,7 @@ pub(super) mod shim {
     ///
     /// Read [`__crcbl_web_gpu_probe_reconfigure_bytes_len`] bytes from here, and
     /// only once [`__crcbl_web_gpu_probe_reconfigure_state`] has answered
-    /// [`RECONFIG_READY`](super::RECONFIG_READY). Nothing here grows wasm memory,
+    /// [`RECONFIGURE_READY`](super::RECONFIGURE_READY). Nothing here grows wasm memory,
     /// so the pointer is stable until the next drain.
     #[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
     pub extern "C" fn __crcbl_web_gpu_probe_reconfigure_bytes_ptr() -> *const u8 {

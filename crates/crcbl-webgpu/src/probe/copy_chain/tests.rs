@@ -1,8 +1,8 @@
 use super::shim::{
-    __crcbl_web_gpu_probe_copychain, __crcbl_web_gpu_probe_copychain_bytes_len,
-    __crcbl_web_gpu_probe_copychain_bytes_ptr, __crcbl_web_gpu_probe_copychain_poll,
-    __crcbl_web_gpu_probe_copychain_reason_len, __crcbl_web_gpu_probe_copychain_reason_ptr,
-    __crcbl_web_gpu_probe_copychain_state,
+    __crcbl_web_gpu_probe_copy_chain, __crcbl_web_gpu_probe_copy_chain_bytes_len,
+    __crcbl_web_gpu_probe_copy_chain_bytes_ptr, __crcbl_web_gpu_probe_copy_chain_poll,
+    __crcbl_web_gpu_probe_copy_chain_reason_len, __crcbl_web_gpu_probe_copy_chain_reason_ptr,
+    __crcbl_web_gpu_probe_copy_chain_state,
 };
 use super::*;
 use crate::probe::tests::{deliver, export_reason, open_device, take_frame};
@@ -13,8 +13,8 @@ use crate::{Command, ReplyWriter};
 
 /// The copy-chain probe's bytes, read the way JS reads them.
 fn copychain_bytes() -> Vec<u8> {
-    let len = __crcbl_web_gpu_probe_copychain_bytes_len() as usize;
-    let ptr = __crcbl_web_gpu_probe_copychain_bytes_ptr();
+    let len = __crcbl_web_gpu_probe_copy_chain_bytes_len() as usize;
+    let ptr = __crcbl_web_gpu_probe_copy_chain_bytes_ptr();
     if len == 0 {
         return Vec::new();
     }
@@ -37,34 +37,34 @@ fn copychain_bytes() -> Vec<u8> {
 #[test]
 fn the_copychain_handles_are_a_generation_past_every_other_probe() {
     for bits in [
-        PROBE_COPYCHAIN_STORAGE_BUFFER.to_bits(),
-        PROBE_COPYCHAIN_HOST_BUFFER.to_bits(),
-        PROBE_COPYCHAIN_IMAGE_A.to_bits(),
-        PROBE_COPYCHAIN_IMAGE_B.to_bits(),
-        PROBE_COPYCHAIN_SHADER_MODULE.to_bits(),
-        PROBE_COPYCHAIN_BIND_GROUP_LAYOUT.to_bits(),
-        PROBE_COPYCHAIN_BIND_GROUP.to_bits(),
-        PROBE_COPYCHAIN_PIPELINE_LAYOUT.to_bits(),
-        PROBE_COPYCHAIN_PIPELINE.to_bits(),
-        PROBE_COPYCHAIN_COMMAND_BUFFER.to_bits(),
-        PROBE_COPYCHAIN_QUEUE.to_bits(),
-        PROBE_COPYCHAIN_READBACK.to_bits(),
+        PROBE_COPY_CHAIN_STORAGE_BUFFER.to_bits(),
+        PROBE_COPY_CHAIN_HOST_BUFFER.to_bits(),
+        PROBE_COPY_CHAIN_IMAGE_A.to_bits(),
+        PROBE_COPY_CHAIN_IMAGE_B.to_bits(),
+        PROBE_COPY_CHAIN_SHADER_MODULE.to_bits(),
+        PROBE_COPY_CHAIN_BIND_GROUP_LAYOUT.to_bits(),
+        PROBE_COPY_CHAIN_BIND_GROUP.to_bits(),
+        PROBE_COPY_CHAIN_PIPELINE_LAYOUT.to_bits(),
+        PROBE_COPY_CHAIN_PIPELINE.to_bits(),
+        PROBE_COPY_CHAIN_COMMAND_BUFFER.to_bits(),
+        PROBE_COPY_CHAIN_QUEUE.to_bits(),
+        PROBE_COPY_CHAIN_READBACK.to_bits(),
     ] {
         assert_eq!(bits >> 32, 4, "every copy-chain handle is generation four");
     }
     // The two buffers share a kind, so they must not share bits; likewise the
     // two textures.
     assert_ne!(
-        PROBE_COPYCHAIN_STORAGE_BUFFER.to_bits(),
-        PROBE_COPYCHAIN_HOST_BUFFER.to_bits()
+        PROBE_COPY_CHAIN_STORAGE_BUFFER.to_bits(),
+        PROBE_COPY_CHAIN_HOST_BUFFER.to_bits()
     );
     assert_ne!(
-        PROBE_COPYCHAIN_IMAGE_A.to_bits(),
-        PROBE_COPYCHAIN_IMAGE_B.to_bits()
+        PROBE_COPY_CHAIN_IMAGE_A.to_bits(),
+        PROBE_COPY_CHAIN_IMAGE_B.to_bits()
     );
     // A generation clear of the dispatch probe (`3 << 32`).
     assert_ne!(
-        PROBE_COPYCHAIN_STORAGE_BUFFER.to_bits(),
+        PROBE_COPY_CHAIN_STORAGE_BUFFER.to_bits(),
         PROBE_DISPATCH_STORAGE_BUFFER.to_bits()
     );
 }
@@ -74,7 +74,7 @@ fn the_copychain_handles_are_a_generation_past_every_other_probe() {
 #[test]
 fn the_copychain_export_encodes_the_dispatch_and_the_three_copies() {
     open_device();
-    assert_eq!(__crcbl_web_gpu_probe_copychain(), 1);
+    assert_eq!(__crcbl_web_gpu_probe_copy_chain(), 1);
     let commands = take_frame();
     let names: Vec<&str> = commands.iter().map(Command::name).collect();
     assert_eq!(
@@ -111,7 +111,7 @@ fn the_copychain_export_encodes_the_dispatch_and_the_three_copies() {
     // records nothing.
     assert!(commands.contains(&Command::PipelineBarrier {
         buffers: vec![BufferBarrier {
-            buffer: PROBE_COPYCHAIN_STORAGE_BUFFER,
+            buffer: PROBE_COPY_CHAIN_STORAGE_BUFFER,
             from: ResourceState::ShaderWrite,
             to: ResourceState::TransferSrc,
             queue_transfer: None,
@@ -128,7 +128,7 @@ fn the_copychain_export_encodes_the_dispatch_and_the_three_copies() {
         copy: probe_copychain_image_to_image(),
     }));
     assert!(commands.contains(&Command::Dispatch {
-        x: PROBE_COPYCHAIN_SIZE,
+        x: PROBE_COPY_CHAIN_SIZE,
         y: 1,
         z: 1,
     }));
@@ -136,9 +136,9 @@ fn the_copychain_export_encodes_the_dispatch_and_the_three_copies() {
 /// A copy-chain request before a device opens is refused and encodes nothing.
 #[test]
 fn a_copychain_request_before_a_device_opens_is_refused_and_encodes_nothing() {
-    assert_eq!(__crcbl_web_gpu_probe_copychain(), 0);
+    assert_eq!(__crcbl_web_gpu_probe_copy_chain(), 0);
     assert_eq!(__crcbl_web_gpu_stream_len(), 0);
-    assert_eq!(__crcbl_web_gpu_probe_copychain_state(), COPYCHAIN_UNASKED);
+    assert_eq!(__crcbl_web_gpu_probe_copy_chain_state(), COPY_CHAIN_UNASKED);
 }
 /// The whole copy-chain exchange through the exports alone: request, poll, and
 /// a `ReadbackReady` carrying the red pattern for every texel, which reaches
@@ -147,34 +147,37 @@ fn a_copychain_request_before_a_device_opens_is_refused_and_encodes_nothing() {
 #[test]
 fn the_copychain_readback_reaches_the_bytes_exports_as_the_red_pattern() {
     open_device();
-    assert_eq!(__crcbl_web_gpu_probe_copychain(), 1);
+    assert_eq!(__crcbl_web_gpu_probe_copy_chain(), 1);
     let setup = take_frame();
     let poll_sequence = 2 + setup.len() as u64;
-    assert_eq!(__crcbl_web_gpu_probe_copychain_state(), COPYCHAIN_REQUESTED);
+    assert_eq!(
+        __crcbl_web_gpu_probe_copy_chain_state(),
+        COPY_CHAIN_REQUESTED
+    );
 
-    assert_eq!(__crcbl_web_gpu_probe_copychain_poll(), 1);
-    assert_eq!(__crcbl_web_gpu_probe_copychain_state(), COPYCHAIN_WAITING);
+    assert_eq!(__crcbl_web_gpu_probe_copy_chain_poll(), 1);
+    assert_eq!(__crcbl_web_gpu_probe_copy_chain_state(), COPY_CHAIN_WAITING);
     assert_eq!(
         take_frame(),
         vec![Command::PollReadback {
-            readback: PROBE_COPYCHAIN_READBACK,
+            readback: PROBE_COPY_CHAIN_READBACK,
         }]
     );
 
     let mut red = Vec::new();
-    for _ in 0..PROBE_COPYCHAIN_SLOTS {
-        red.extend_from_slice(&PROBE_COPYCHAIN_PATTERN_BYTES);
+    for _ in 0..PROBE_COPY_CHAIN_SLOTS {
+        red.extend_from_slice(&PROBE_COPY_CHAIN_PATTERN_BYTES);
     }
     let mut replies = ReplyWriter::new();
-    replies.readback_ready(poll_sequence, PROBE_COPYCHAIN_READBACK, &red);
+    replies.readback_ready(poll_sequence, PROBE_COPY_CHAIN_READBACK, &red);
     deliver(replies.bytes());
 
-    assert_eq!(__crcbl_web_gpu_probe_copychain_state(), COPYCHAIN_READY);
+    assert_eq!(__crcbl_web_gpu_probe_copy_chain_state(), COPY_CHAIN_READY);
     assert_eq!(copychain_bytes(), red);
-    assert_eq!(&copychain_bytes()[..4], PROBE_COPYCHAIN_PATTERN_BYTES);
+    assert_eq!(&copychain_bytes()[..4], PROBE_COPY_CHAIN_PATTERN_BYTES);
     // Red is a value a zero-initialised texture cannot hold — the evidence the
     // gate reads back that both copies ran.
-    assert_ne!(PROBE_COPYCHAIN_PATTERN_BYTES, [0, 0, 0, 0]);
+    assert_ne!(PROBE_COPY_CHAIN_PATTERN_BYTES, [0, 0, 0, 0]);
 }
 /// A `ReadbackFailed` naming the poll's sequence ends the copy chain probe in
 /// `Failed` carrying the browser's words, instead of dropping it back to
@@ -185,7 +188,7 @@ fn a_readback_failure_for_the_copychain_poll_carries_its_reason_into_failed() {
     let advanced = probe.absorb(&[(
         7,
         Reply::ReadbackFailed {
-            readback: PROBE_COPYCHAIN_READBACK,
+            readback: PROBE_COPY_CHAIN_READBACK,
             reason: "AbortError: Failed to execute 'mapAsync': the buffer was destroyed".to_owned(),
         },
     )]);
@@ -206,7 +209,7 @@ fn a_copychain_probe_ignores_a_readback_failure_for_another_sequence() {
     let advanced = probe.absorb(&[(
         8,
         Reply::ReadbackFailed {
-            readback: PROBE_COPYCHAIN_READBACK,
+            readback: PROBE_COPY_CHAIN_READBACK,
             reason: "AbortError: Failed to execute 'mapAsync': the buffer was destroyed".to_owned(),
         },
     )]);
@@ -222,14 +225,14 @@ fn a_readback_pending_reply_drops_the_copychain_back_to_pending() {
     let advanced = probe.absorb(&[(
         7,
         Reply::ReadbackPending {
-            readback: PROBE_COPYCHAIN_READBACK,
+            readback: PROBE_COPY_CHAIN_READBACK,
         },
     )]);
     assert!(advanced);
     assert_eq!(probe, ReadbackState::Pending);
 }
 /// The copy chain probe's `Failed` reaches the ABI: the state export answers
-/// [`COPYCHAIN_FAILED`] and the reason exports carry the browser's own words.
+/// [`COPY_CHAIN_FAILED`] and the reason exports carry the browser's own words.
 #[test]
 fn the_copychain_failure_reaches_the_state_and_reason_exports() {
     PROBE.with(|probe| {
@@ -237,11 +240,11 @@ fn the_copychain_failure_reaches_the_state_and_reason_exports() {
             reason: "AbortError: Failed to execute 'mapAsync': the buffer was destroyed".to_owned(),
         };
     });
-    assert_eq!(__crcbl_web_gpu_probe_copychain_state(), COPYCHAIN_FAILED);
+    assert_eq!(__crcbl_web_gpu_probe_copy_chain_state(), COPY_CHAIN_FAILED);
     assert_eq!(
         export_reason(
-            __crcbl_web_gpu_probe_copychain_reason_ptr,
-            __crcbl_web_gpu_probe_copychain_reason_len,
+            __crcbl_web_gpu_probe_copy_chain_reason_ptr,
+            __crcbl_web_gpu_probe_copy_chain_reason_len,
         ),
         "AbortError: Failed to execute 'mapAsync': the buffer was destroyed"
     );

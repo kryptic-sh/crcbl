@@ -173,8 +173,8 @@ export async function runSwapchain(ctx) {
   // only a real browser has a canvas context.
   group('Y — a reconfigured swapchain presents in the new format');
 
-  const PROBE_RECONFIG_PIXELS = 64 * 64;
-  const PROBE_RECONFIG_COLOR_BYTES = [153, 102, 51, 255];
+  const PROBE_RECONFIGURE_PIXELS = 64 * 64;
+  const PROBE_RECONFIGURE_COLOR_BYTES = [153, 102, 51, 255];
 
   const reconfigStart = await evaluate(
     page,
@@ -185,12 +185,12 @@ export async function runSwapchain(ctx) {
      // the present probe already drives collides over the one GPUCanvasContext.
      // A fresh 64x64 OffscreenCanvas under a fresh id, distinct from the present
      // probe's 0x50, so both gates can run in the one page.
-     const RECONFIG_CANVAS_ID = 0x51;
-     if (!gpu.canvases.has(RECONFIG_CANVAS_ID)) {
-       gpu.canvases.set(RECONFIG_CANVAS_ID, new OffscreenCanvas(64, 64));
+     const RECONFIGURE_CANVAS_ID = 0x51;
+     if (!gpu.canvases.has(RECONFIGURE_CANVAS_ID)) {
+       gpu.canvases.set(RECONFIGURE_CANVAS_ID, new OffscreenCanvas(64, 64));
      }
      return {
-       started: startReconfigureProbe({ exports, canvasId: RECONFIG_CANVAS_ID }),
+       started: startReconfigureProbe({ exports, canvasId: RECONFIGURE_CANVAS_ID }),
      };
    })()`
   );
@@ -201,15 +201,15 @@ export async function runSwapchain(ctx) {
         evaluate(
           page,
           `(async () => {
-           const { readReconfigureProbe, pollReconfigureProbe, RECONFIG } =
+           const { readReconfigureProbe, pollReconfigureProbe, RECONFIGURE } =
              await import('/engine/gpu-probe.js');
            const { exports, gpu } = globalThis.crcbl;
            const r = readReconfigureProbe({ exports, memory: exports.memory });
-           if (r.state === RECONFIG.FAILED || r.state === RECONFIG.UNDECODABLE) {
+           if (r.state === RECONFIGURE.FAILED || r.state === RECONFIGURE.UNDECODABLE) {
              const error = gpu.replayer.takeError();
              return { done: true, state: r.name, error: r.reason || error };
            }
-           if (r.state !== RECONFIG.READY) {
+           if (r.state !== RECONFIGURE.READY) {
              // Not yet — queue another poll for the loop to replay, and wait.
              pollReconfigureProbe({ exports });
              return null;
@@ -218,8 +218,8 @@ export async function runSwapchain(ctx) {
            // out. \`want\` is the BGRA red the reconfigured (bgra8unorm) frame
            // holds; an rgba8unorm frame that skipped the reconfigure reads back
            // [255, 0, 0, 255] and fails.
-           const want = ${JSON.stringify(PROBE_RECONFIG_COLOR_BYTES)};
-           let allMatch = r.bytes.length === ${PROBE_RECONFIG_PIXELS} * 4;
+           const want = ${JSON.stringify(PROBE_RECONFIGURE_COLOR_BYTES)};
+           let allMatch = r.bytes.length === ${PROBE_RECONFIGURE_PIXELS} * 4;
            let firstWrong = -1;
            for (let i = 0; i < r.bytes.length && allMatch; i += 1) {
              if (r.bytes[i] !== want[i % 4]) {
@@ -254,14 +254,14 @@ export async function runSwapchain(ctx) {
     'the reconfigured canvas frame came back in the new format, every pixel',
     reconfig?.done === true &&
       reconfig.allMatch === true &&
-      reconfig.len === PROBE_RECONFIG_PIXELS * 4,
+      reconfig.len === PROBE_RECONFIGURE_PIXELS * 4,
     reconfig?.done !== true
       ? `no reconfigure readback in ${TIMEOUT_MS} ms — the map never resolved or the reply never reached wasm`
       : reconfig.allMatch
-        ? `${reconfig.len} bytes, every texel [${PROBE_RECONFIG_COLOR_BYTES.join(', ')}] (bgra 0.2/0.4/0.6) from the reconfigured canvas frame`
+        ? `${reconfig.len} bytes, every texel [${PROBE_RECONFIGURE_COLOR_BYTES.join(', ')}] (bgra 0.2/0.4/0.6) from the reconfigured canvas frame`
         : `state ${reconfig.state}, ${reconfig.len ?? 0} bytes, ` +
           `first wrong at byte ${reconfig.firstWrong} (sample ${JSON.stringify(reconfig.sample)} ` +
-          `against [${PROBE_RECONFIG_COLOR_BYTES.join(', ')}])` +
+          `against [${PROBE_RECONFIGURE_COLOR_BYTES.join(', ')}])` +
           `${reconfig.error ? ` — ${reconfig.error}` : ''}`
   );
 }

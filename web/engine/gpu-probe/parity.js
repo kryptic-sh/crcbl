@@ -4,7 +4,7 @@ import { readUtf8 } from '../wasm.js';
 
 /**
  * The `PARITY_*` codes `__crcbl_web_gpu_probe_parity` answers, from
- * `crates/crcbl-webgpu/src/probe.rs`.
+ * `crates/crcbl-webgpu/src/probe/parity.rs`.
  *
  * `NO_DEVICE` is ordering rather than failure — there is no `DeviceCaps` to
  * build a `WebGpuDevice` around until the device request has come back, so wait

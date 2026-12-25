@@ -129,10 +129,10 @@ export async function runSession(ctx) {
     evaluate(
       page,
       `(async () => {
-       const { readAdapterProbe, PROBE } = await import('/engine/gpu-probe.js');
+       const { readAdapterProbe, ADAPTER } = await import('/engine/gpu-probe.js');
        const { exports, memory, gpu } = globalThis.crcbl;
        const out = readAdapterProbe({ exports, memory });
-       return out.state === PROBE.WAITING
+       return out.state === ADAPTER.WAITING
          ? null
          : { ...out, delivered: gpu.stats().delivered };
      })()`
@@ -754,10 +754,10 @@ export async function runSession(ctx) {
     evaluate(
       page,
       `(async () => {
-       const { readSurfaceCapsProbe, CAPS } = await import('/engine/gpu-probe.js');
+       const { readSurfaceCapsProbe, SURFACE_CAPS } = await import('/engine/gpu-probe.js');
        const { exports, memory, gpu } = globalThis.crcbl;
        const out = readSurfaceCapsProbe({ exports, memory });
-       return out.state === CAPS.WAITING
+       return out.state === SURFACE_CAPS.WAITING
          ? null
          : { ...out, delivered: gpu.stats().delivered };
      })()`

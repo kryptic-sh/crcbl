@@ -3,7 +3,7 @@
 import { readUtf8 } from '../wasm.js';
 
 /**
- * The `CAPS_*` codes `__crcbl_web_gpu_probe_surface_caps_state` answers, from
+ * The `SURFACE_CAPS_*` codes `__crcbl_web_gpu_probe_surface_caps_state` answers, from
  * `crates/crcbl-webgpu/src/probe/surface_caps.rs`.
  *
  * `REFUSED` is **not** an error on this seam: `Instance::surface_caps` is how
@@ -12,7 +12,7 @@ import { readUtf8 } from '../wasm.js';
  * `UNDECODABLE` is the format's two halves having drifted, which blames the
  * other end of the build entirely.
  */
-export const CAPS = Object.freeze({
+export const SURFACE_CAPS = Object.freeze({
   UNASKED: 0,
   WAITING: 1,
   ANSWERED: 2,
@@ -54,8 +54,8 @@ export const PRESENT_MODE = Object.freeze({
  * @param {number} state
  * @returns {string}
  */
-export function capsStateName(state) {
-  const found = Object.entries(CAPS).find(([, code]) => code === state);
+export function surfaceCapsStateName(state) {
+  const found = Object.entries(SURFACE_CAPS).find(([, code]) => code === state);
   return found ? found[0] : `unknown(${state})`;
 }
 
@@ -138,7 +138,7 @@ export function readSurfaceCapsProbe({ exports, memory }) {
   // lists behind it. See `crates/crcbl-webgpu/src/probe/surface_caps.rs`.
   return {
     state,
-    name: capsStateName(state),
+    name: surfaceCapsStateName(state),
     reason,
     cause,
     causeName: capsFailureName(cause),

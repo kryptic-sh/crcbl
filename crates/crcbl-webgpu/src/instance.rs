@@ -1,8 +1,8 @@
 //! The instance-level questions over the stream: ask on one frame, answer on a
 //! later one.
 //!
-//! Two of them, and one probe each — [`AdapterProbe`] for the enumeration and
-//! [`SurfaceCapsProbe`] for what a canvas will accept. Both are asked on the
+//! Two of them, and one probe each — [`AdapterRequest`] for the enumeration and
+//! [`SurfaceCapsRequest`] for what a canvas will accept. Both are asked on the
 //! frame the open starts and both must have answered before the instance
 //! exists, for the reason the second section below gives.
 //!
@@ -10,7 +10,7 @@
 //! returning a `Vec`. Nothing on this seam can be: the command is written during
 //! a frame and replayed when the frame ends, WebGPU's own
 //! `navigator.gpu.requestAdapter()` is a promise on top of that, and the answer
-//! comes back through the reply channel a frame or more later. [`AdapterProbe`]
+//! comes back through the reply channel a frame or more later. [`AdapterRequest`]
 //! is the state between those two moments — the sequence the request was
 //! assigned, and what eventually named it.
 //!
@@ -19,7 +19,7 @@
 //! [`WebGpuInstance`](crate::hal::WebGpuInstance) now exists, in
 //! [`crate::hal`], and this probe is the piece it is built from: the channel
 //! carries the whole of [`AdapterInfo`], so
-//! [`AdapterProbe::adapters`] answers `Vec<AdapterInfo>` — the real return type
+//! [`AdapterRequest::adapters`] answers `Vec<AdapterInfo>` — the real return type
 //! of [`Instance::adapters`](crcbl_hal::Instance::adapters). The
 //! [open future](crate::hal::WebGpuInstanceOpen) drains the channel each frame
 //! and hands this probe the replies; when it settles `Granted`, the instance is
@@ -33,7 +33,7 @@
 //! between them, so a query at call time could not answer and an `Err` meaning
 //! "not yet" would send that caller to an adapter a browser does not have.
 //!
-//! [`SurfaceCapsProbe`] is what that fetching became: the canvas format the
+//! [`SurfaceCapsRequest`] is what that fetching became: the canvas format the
 //! browser prefers is a fact only the browser has, and the instance holds its
 //! answer so `surface_caps` can hand it back without a frame in between.
 //!
@@ -86,14 +86,14 @@
 //! ```
 //! use std::rc::Rc;
 //! use crcbl_hal::{AdapterId, AdapterInfo, BackendKind, DeviceCaps, DeviceType, Features, Limits};
-//! use crcbl_webgpu::instance::AdapterProbe;
+//! use crcbl_webgpu::instance::AdapterRequest;
 //! use crcbl_webgpu::web::StreamChannel;
 //! use crcbl_webgpu::{Command, ReplyWriter, decode_stream};
 //!
 //! let channel = Rc::new(StreamChannel::new());
 //!
 //! // The frame that asks. One call encodes the command and registers the wait.
-//! let probe = AdapterProbe::request(&channel).expect("a fresh channel has room");
+//! let probe = AdapterRequest::request(&channel).expect("a fresh channel has room");
 //! let sequence = probe.sequence().expect("a fresh request is waiting");
 //!
 //! // What JS replays, and what it answers with. The fields WebGPU cannot
@@ -140,7 +140,7 @@ use crate::writer::StreamWriter;
 /// **Not [`Eq`]**, for [`Reply`]'s reason: a granted probe holds
 /// [`Limits`](crcbl_hal::Limits), and two of its fields are `f32`.
 #[derive(Clone, Debug, Default, PartialEq)]
-pub enum AdapterProbe {
+pub enum AdapterRequest {
     /// Nothing has been asked. The state a probe is constructed in, and the one
     /// [`request`](Self::request) leaves it in if the channel had no room.
     #[default]
@@ -179,7 +179,7 @@ pub enum AdapterProbe {
     },
 }
 
-impl AdapterProbe {
+impl AdapterRequest {
     /// Ask the browser what it will grant, on this frame's stream.
     ///
     /// `None` when the channel would not take the request — a bounded waiting
@@ -272,7 +272,7 @@ impl AdapterProbe {
 /// One canvas capability query, from the frame that asked to the frame that was
 /// answered.
 ///
-/// [`AdapterProbe`]'s shape for the seam's other instance-level question, and
+/// [`AdapterRequest`]'s shape for the seam's other instance-level question, and
 /// held beside it for the reason the module docs above give:
 /// [`Instance::surface_caps`](crcbl_hal::Instance::surface_caps) is synchronous
 /// and `crcbl::engine`'s open calls it on the line after `create_surface`, so
@@ -297,11 +297,11 @@ impl AdapterProbe {
 /// and [`WebGpuInstance`](crate::hal::WebGpuInstance) answers those from its own
 /// list — nothing about a canvas constrains a ring of `GPUTexture`s.
 ///
-/// **Not [`Eq`]**, for [`AdapterProbe`]'s reason once removed: nothing here
+/// **Not [`Eq`]**, for [`AdapterRequest`]'s reason once removed: nothing here
 /// holds a float, but the pair is read and matched together and one of them
 /// being comparable and the other not is a distinction with no use.
 #[derive(Clone, Debug, Default, PartialEq)]
-pub enum SurfaceCapsProbe {
+pub enum SurfaceCapsRequest {
     /// Nothing has been asked — the state [`request`](Self::request) leaves it
     /// in if the channel had no room.
     #[default]
@@ -337,11 +337,11 @@ pub enum SurfaceCapsProbe {
     },
 }
 
-impl SurfaceCapsProbe {
+impl SurfaceCapsRequest {
     /// Ask the browser what a canvas will accept, on this frame's stream.
     ///
     /// `None` when the channel would not take the request, and nothing is
-    /// encoded then — [`AdapterProbe::request`]'s contract exactly, and for the
+    /// encoded then — [`AdapterRequest::request`]'s contract exactly, and for the
     /// same reason: a command whose sequence nothing waits on turns the frame's
     /// entire reply buffer into a
     /// [`DecodeError::UnexpectedSequence`](crate::DecodeError).
@@ -370,7 +370,7 @@ impl SurfaceCapsProbe {
     /// there.
     ///
     /// `true` when this call settled the probe. Everything not naming this
-    /// probe's sequence is left alone, for [`AdapterProbe::absorb`]'s reason:
+    /// probe's sequence is left alone, for [`AdapterRequest::absorb`]'s reason:
     /// the reply buffer is the whole engine's.
     pub fn absorb(&mut self, replies: &[(u64, Reply)]) -> bool {
         let Some(waiting) = self.sequence() else {
@@ -454,7 +454,7 @@ mod tests {
     #[test]
     fn a_request_encodes_one_command_and_registers_exactly_one_wait() {
         let channel = channel();
-        let probe = AdapterProbe::request(&channel).expect("a fresh channel has room");
+        let probe = AdapterRequest::request(&channel).expect("a fresh channel has room");
         assert_eq!(channel.waiting_replies(), 1);
         let commands = channel
             .encode(|stream| decode_stream(stream.bytes()))
@@ -469,7 +469,7 @@ mod tests {
     #[test]
     fn an_adapter_reply_settles_the_probe_and_a_refusal_settles_it_the_other_way() {
         let channel = channel();
-        let mut probe = AdapterProbe::request(&channel).expect("room");
+        let mut probe = AdapterRequest::request(&channel).expect("room");
         let sequence = probe.sequence().expect("a fresh request waits");
         let llvmpipe = granted("llvmpipe");
         assert!(probe.absorb(&[(
@@ -482,7 +482,7 @@ mod tests {
         assert!(probe.is_settled());
         assert_eq!(probe.adapters(), vec![llvmpipe]);
 
-        let mut refused = AdapterProbe::request(&channel).expect("room");
+        let mut refused = AdapterRequest::request(&channel).expect("room");
         let sequence = refused.sequence().expect("a fresh request waits");
         assert!(refused.absorb(&[(
             sequence,
@@ -501,7 +501,7 @@ mod tests {
     #[test]
     fn a_probe_ignores_replies_that_do_not_name_its_sequence() {
         let channel = channel();
-        let mut probe = AdapterProbe::request(&channel).expect("room");
+        let mut probe = AdapterRequest::request(&channel).expect("room");
         let sequence = probe.sequence().expect("a fresh request waits");
         assert!(!probe.absorb(&[(
             sequence + 1,
@@ -520,7 +520,7 @@ mod tests {
     #[test]
     fn a_settled_probe_does_not_absorb_again() {
         let channel = channel();
-        let mut probe = AdapterProbe::request(&channel).expect("room");
+        let mut probe = AdapterRequest::request(&channel).expect("room");
         let sequence = probe.sequence().expect("a fresh request waits");
         probe.absorb(&[(
             sequence,
@@ -546,7 +546,7 @@ mod tests {
     #[test]
     fn a_granted_probe_carries_the_capabilities_the_reply_named() {
         let channel = channel();
-        let mut probe = AdapterProbe::request(&channel).expect("room");
+        let mut probe = AdapterRequest::request(&channel).expect("room");
         let sequence = probe.sequence().expect("a fresh request waits");
 
         let info = granted("timestamping");
@@ -562,7 +562,7 @@ mod tests {
         )]));
 
         assert_eq!(probe.adapters(), vec![info]);
-        let AdapterProbe::Granted { caps, .. } = probe else {
+        let AdapterRequest::Granted { caps, .. } = probe else {
             panic!("the reply settled the probe as granted: {probe:?}");
         };
         assert!(caps.supports(Features::TIMESTAMP_QUERY));
@@ -581,7 +581,7 @@ mod tests {
     #[test]
     fn a_reply_of_the_wrong_shape_settles_the_probe_with_a_reason_naming_it() {
         let channel = channel();
-        let mut probe = AdapterProbe::request(&channel).expect("room");
+        let mut probe = AdapterRequest::request(&channel).expect("room");
         let sequence = probe.sequence().expect("a fresh request waits");
         assert!(probe.absorb(&[(
             sequence,
@@ -589,7 +589,7 @@ mod tests {
                 readback: crcbl_core::Handle::from_bits((1 << 32) | 1).expect("a real handle"),
             },
         )]));
-        let AdapterProbe::Refused { reason } = &probe else {
+        let AdapterRequest::Refused { reason } = &probe else {
             panic!("a reply that cannot be an enumeration answer settles as a refusal");
         };
         assert!(reason.contains("ReadbackPending"), "{reason}");
@@ -601,12 +601,12 @@ mod tests {
     fn a_request_is_refused_once_the_waiting_set_is_full_and_encodes_nothing() {
         let channel = channel();
         for _ in 0..crate::tag::MAX_WAITING_REPLIES {
-            assert!(AdapterProbe::request(&channel).is_some());
+            assert!(AdapterRequest::request(&channel).is_some());
         }
         let full = channel
             .encode(|stream| stream.bytes().len())
             .expect("not borrowed");
-        assert_eq!(AdapterProbe::request(&channel), None);
+        assert_eq!(AdapterRequest::request(&channel), None);
         assert_eq!(
             channel.encode(|stream| stream.bytes().len()),
             Some(full),
@@ -614,7 +614,7 @@ mod tests {
         );
     }
 
-    // ── SurfaceCapsProbe ──────────────────────────────────────────────────
+    // ── SurfaceCapsRequest ──────────────────────────────────────────────────
 
     /// What a browser preferring `"rgba8unorm"` answers the query with — the
     /// sRGB counterparts first, then the two formats a canvas can be configured
@@ -641,7 +641,7 @@ mod tests {
     #[test]
     fn a_canvas_query_encodes_one_command_and_registers_exactly_one_wait() {
         let channel = channel();
-        let probe = SurfaceCapsProbe::request(&channel).expect("a fresh channel has room");
+        let probe = SurfaceCapsRequest::request(&channel).expect("a fresh channel has room");
         assert_eq!(channel.waiting_replies(), 1);
         let commands = channel
             .encode(|stream| decode_stream(stream.bytes()))
@@ -661,7 +661,7 @@ mod tests {
     #[test]
     fn a_caps_reply_settles_the_probe_with_the_order_it_carried() {
         let channel = channel();
-        let mut probe = SurfaceCapsProbe::request(&channel).expect("room");
+        let mut probe = SurfaceCapsRequest::request(&channel).expect("room");
         let sequence = probe.sequence().expect("a fresh request waits");
         let caps = browser_canvas_caps();
         assert!(probe.absorb(&[(sequence, Reply::SurfaceCaps { caps: caps.clone() })]));
@@ -676,7 +676,7 @@ mod tests {
     #[test]
     fn a_failed_reply_settles_the_probe_the_other_way_and_keeps_the_reason() {
         let channel = channel();
-        let mut probe = SurfaceCapsProbe::request(&channel).expect("room");
+        let mut probe = SurfaceCapsRequest::request(&channel).expect("room");
         let sequence = probe.sequence().expect("a fresh request waits");
         assert!(probe.absorb(&[(
             sequence,
@@ -685,7 +685,7 @@ mod tests {
                 cause: SurfaceCapsFailure::Backend,
             },
         )]));
-        let SurfaceCapsProbe::Refused { reason, cause } = &probe else {
+        let SurfaceCapsRequest::Refused { reason, cause } = &probe else {
             panic!("a failed reply settles the probe as a refusal");
         };
         assert!(reason.contains("rgba16float"), "{reason}");
@@ -698,7 +698,7 @@ mod tests {
     #[test]
     fn a_canvas_query_answered_with_the_wrong_shape_settles_as_a_refusal() {
         let channel = channel();
-        let mut probe = SurfaceCapsProbe::request(&channel).expect("room");
+        let mut probe = SurfaceCapsRequest::request(&channel).expect("room");
         let sequence = probe.sequence().expect("a fresh request waits");
         assert!(probe.absorb(&[(
             sequence,
@@ -706,7 +706,7 @@ mod tests {
                 reason: "requestAdapter() resolved null".into(),
             },
         )]));
-        let SurfaceCapsProbe::Refused { reason, .. } = &probe else {
+        let SurfaceCapsRequest::Refused { reason, .. } = &probe else {
             panic!("a reply that cannot be a capability answer settles as a refusal");
         };
         assert!(reason.contains("NoAdapter"), "{reason}");
@@ -717,7 +717,7 @@ mod tests {
     #[test]
     fn a_canvas_query_ignores_replies_that_do_not_name_its_sequence() {
         let channel = channel();
-        let mut probe = SurfaceCapsProbe::request(&channel).expect("room");
+        let mut probe = SurfaceCapsRequest::request(&channel).expect("room");
         let sequence = probe.sequence().expect("a fresh request waits");
         assert!(!probe.absorb(&[(
             sequence + 1,

@@ -2,7 +2,7 @@
 
 /**
  * The `TIMESTAMP_*` codes `__crcbl_web_gpu_probe_timestamp_state` answers, from
- * `crates/crcbl-webgpu/src/probe.rs`.
+ * `crates/crcbl-webgpu/src/probe/timestamp.rs`.
  *
  * {@link OCCLUSION_VALUES}' shape — one ask, no poll — on a `'timestamp'` query
  * set, plus an `UNSUPPORTED` for a browser that opened without

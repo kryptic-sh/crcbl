@@ -26,7 +26,7 @@ pub const READBACK_PENDING: u32 = 3;
 pub const READBACK_READY: u32 = 4;
 /// The committed reply buffer would not decode, or answered a command nobody
 /// asked; the reason is the [`DecodeError`](crate::DecodeError).
-/// [`PROBE_UNDECODABLE`](crate::probe::PROBE_UNDECODABLE)'s twin.
+/// [`ADAPTER_UNDECODABLE`](crate::probe::ADAPTER_UNDECODABLE)'s twin.
 pub const READBACK_UNDECODABLE: u32 = 5;
 /// The browser refused the readback and said why: a
 /// [`Reply::ReadbackFailed`](crate::reply::Reply::ReadbackFailed) named this probe's poll. The reason is the

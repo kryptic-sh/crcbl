@@ -1,8 +1,8 @@
 use super::shim::{
-    __crcbl_web_gpu_probe_indirect, __crcbl_web_gpu_probe_indirect_bytes_len,
-    __crcbl_web_gpu_probe_indirect_bytes_ptr, __crcbl_web_gpu_probe_indirect_poll,
-    __crcbl_web_gpu_probe_indirect_reason_len, __crcbl_web_gpu_probe_indirect_reason_ptr,
-    __crcbl_web_gpu_probe_indirect_state,
+    __crcbl_web_gpu_probe_indirect_draw, __crcbl_web_gpu_probe_indirect_draw_bytes_len,
+    __crcbl_web_gpu_probe_indirect_draw_bytes_ptr, __crcbl_web_gpu_probe_indirect_draw_poll,
+    __crcbl_web_gpu_probe_indirect_draw_reason_len, __crcbl_web_gpu_probe_indirect_draw_reason_ptr,
+    __crcbl_web_gpu_probe_indirect_draw_state,
 };
 use super::*;
 use crate::probe::tests::{deliver, export_reason, open_device, take_frame};
@@ -17,8 +17,8 @@ use crate::{Command, ReplyWriter};
 /// The indirect probe's bytes, read the way JS reads them —
 /// [`draw_bytes`]'s indirect sibling.
 fn indirect_bytes() -> Vec<u8> {
-    let len = __crcbl_web_gpu_probe_indirect_bytes_len() as usize;
-    let ptr = __crcbl_web_gpu_probe_indirect_bytes_ptr();
+    let len = __crcbl_web_gpu_probe_indirect_draw_bytes_len() as usize;
+    let ptr = __crcbl_web_gpu_probe_indirect_draw_bytes_ptr();
     if len == 0 {
         return Vec::new();
     }
@@ -40,33 +40,36 @@ fn indirect_bytes() -> Vec<u8> {
 #[test]
 fn the_indirect_handles_are_a_generation_past_every_other_probe() {
     for bits in [
-        PROBE_INDIRECT_IMAGE.to_bits(),
-        PROBE_INDIRECT_IMAGE_VIEW.to_bits(),
-        PROBE_INDIRECT_BUFFER.to_bits(),
-        PROBE_INDIRECT_ARGS_BUFFER.to_bits(),
-        PROBE_INDIRECT_INDEX_BUFFER.to_bits(),
-        PROBE_INDIRECT_SHADER_MODULE.to_bits(),
-        PROBE_INDIRECT_PIPELINE_LAYOUT.to_bits(),
-        PROBE_INDIRECT_PIPELINE.to_bits(),
-        PROBE_INDIRECT_COMMAND_BUFFER.to_bits(),
-        PROBE_INDIRECT_QUEUE.to_bits(),
-        PROBE_INDIRECT_READBACK.to_bits(),
+        PROBE_INDIRECT_DRAW_IMAGE.to_bits(),
+        PROBE_INDIRECT_DRAW_IMAGE_VIEW.to_bits(),
+        PROBE_INDIRECT_DRAW_BUFFER.to_bits(),
+        PROBE_INDIRECT_DRAW_ARGS_BUFFER.to_bits(),
+        PROBE_INDIRECT_DRAW_INDEX_BUFFER.to_bits(),
+        PROBE_INDIRECT_DRAW_SHADER_MODULE.to_bits(),
+        PROBE_INDIRECT_DRAW_PIPELINE_LAYOUT.to_bits(),
+        PROBE_INDIRECT_DRAW_PIPELINE.to_bits(),
+        PROBE_INDIRECT_DRAW_COMMAND_BUFFER.to_bits(),
+        PROBE_INDIRECT_DRAW_QUEUE.to_bits(),
+        PROBE_INDIRECT_DRAW_READBACK.to_bits(),
     ] {
         assert_eq!(bits >> 32, 7, "every indirect handle is generation seven");
     }
     // The three buffers are distinct by index within the shared generation.
     assert_ne!(
-        PROBE_INDIRECT_BUFFER.to_bits(),
-        PROBE_INDIRECT_ARGS_BUFFER.to_bits()
+        PROBE_INDIRECT_DRAW_BUFFER.to_bits(),
+        PROBE_INDIRECT_DRAW_ARGS_BUFFER.to_bits()
     );
     assert_ne!(
-        PROBE_INDIRECT_ARGS_BUFFER.to_bits(),
-        PROBE_INDIRECT_INDEX_BUFFER.to_bits()
+        PROBE_INDIRECT_DRAW_ARGS_BUFFER.to_bits(),
+        PROBE_INDIRECT_DRAW_INDEX_BUFFER.to_bits()
     );
     // And a generation clear of the draw probe it mirrors.
-    assert_ne!(PROBE_INDIRECT_IMAGE.to_bits(), PROBE_DRAW_IMAGE.to_bits());
     assert_ne!(
-        PROBE_INDIRECT_READBACK.to_bits(),
+        PROBE_INDIRECT_DRAW_IMAGE.to_bits(),
+        PROBE_DRAW_IMAGE.to_bits()
+    );
+    assert_ne!(
+        PROBE_INDIRECT_DRAW_READBACK.to_bits(),
         PROBE_DRAW_READBACK.to_bits()
     );
 }
@@ -78,7 +81,7 @@ fn the_indirect_handles_are_a_generation_past_every_other_probe() {
 #[test]
 fn the_indirect_export_encodes_the_writes_the_bind_and_the_indirect_draw() {
     open_device();
-    assert_eq!(__crcbl_web_gpu_probe_indirect(), 1);
+    assert_eq!(__crcbl_web_gpu_probe_indirect_draw(), 1);
     let commands = take_frame();
     let names: Vec<&str> = commands.iter().map(Command::name).collect();
     assert_eq!(
@@ -110,15 +113,15 @@ fn the_indirect_export_encodes_the_writes_the_bind_and_the_indirect_draw() {
     // The args write carries the padded pair and its decoy, and the indirect
     // draw reads them from offset 0 at the padded stride.
     assert!(commands.contains(&Command::WriteBuffer {
-        buffer: PROBE_INDIRECT_ARGS_BUFFER,
+        buffer: PROBE_INDIRECT_DRAW_ARGS_BUFFER,
         offset: 0,
-        data: PROBE_INDIRECT_ARGS_BYTES.to_vec(),
+        data: PROBE_INDIRECT_DRAW_ARGS_BYTES.to_vec(),
     }));
     assert!(commands.contains(&Command::DrawIndexedIndirect {
-        buffer: PROBE_INDIRECT_ARGS_BUFFER,
+        buffer: PROBE_INDIRECT_DRAW_ARGS_BUFFER,
         offset: 0,
-        draw_count: PROBE_INDIRECT_DRAWS,
-        stride: PROBE_INDIRECT_STRIDE,
+        draw_count: PROBE_INDIRECT_DRAW_DRAWS,
+        stride: PROBE_INDIRECT_DRAW_STRIDE,
     }));
 }
 /// **The args buffer is laid out so that a replayer which ignored the stride
@@ -129,7 +132,7 @@ fn the_indirect_export_encodes_the_writes_the_bind_and_the_indirect_draw() {
 ///
 /// Three offsets and one rule: the structure at 0 and the decoy one *tight*
 /// stride in have `indexCount == 0`, and only the structure at
-/// [`PROBE_INDIRECT_STRIDE`] has the fullscreen triangle's three indices. A
+/// [`PROBE_INDIRECT_DRAW_STRIDE`] has the fullscreen triangle's three indices. A
 /// walk at the tight stride, a draw count of one, or no draw at all
 /// therefore all leave the clear.
 ///
@@ -144,7 +147,7 @@ fn only_the_structure_at_the_padded_stride_draws_the_triangle() {
     let index_count = |at: u32| -> u32 {
         let at = at as usize;
         u32::from_le_bytes(
-            PROBE_INDIRECT_ARGS_BYTES[at..at + 4]
+            PROBE_INDIRECT_DRAW_ARGS_BYTES[at..at + 4]
                 .try_into()
                 .expect("four bytes of an argument structure"),
         )
@@ -156,20 +159,21 @@ fn only_the_structure_at_the_padded_stride_draws_the_triangle() {
     // assertion nothing can fail at runtime.
     const {
         assert!(
-            PROBE_INDIRECT_STRIDE > PROBE_INDIRECT_TIGHT_STRIDE,
+            PROBE_INDIRECT_DRAW_STRIDE > PROBE_INDIRECT_DRAW_TIGHT_STRIDE,
             "the stride the draw walks at must be wider than the structure, or nothing about \
              it is padded"
         );
     }
     assert_eq!(
-        PROBE_INDIRECT_STRIDE % 4,
+        PROBE_INDIRECT_DRAW_STRIDE % 4,
         0,
         "every offset the walk lands on is an indirectOffset, which WebGPU requires to be a \
          multiple of four"
     );
     assert_eq!(
-        PROBE_INDIRECT_ARGS_BYTES.len() as u32,
-        PROBE_INDIRECT_STRIDE * (PROBE_INDIRECT_DRAWS - 1) + PROBE_INDIRECT_TIGHT_STRIDE,
+        PROBE_INDIRECT_DRAW_ARGS_BYTES.len() as u32,
+        PROBE_INDIRECT_DRAW_STRIDE * (PROBE_INDIRECT_DRAW_DRAWS - 1)
+            + PROBE_INDIRECT_DRAW_TIGHT_STRIDE,
         "the buffer must cover the last structure the padded walk reads and no more, or the \
          browser refuses the draw instead of making it"
     );
@@ -181,13 +185,13 @@ fn only_the_structure_at_the_padded_stride_draws_the_triangle() {
          stride was"
     );
     assert_eq!(
-        index_count(PROBE_INDIRECT_TIGHT_STRIDE),
+        index_count(PROBE_INDIRECT_DRAW_TIGHT_STRIDE),
         0,
         "the decoy a tightly packed walk lands on must draw nothing, or that walk leaves the \
          draw colour too and the gate cannot tell the two apart"
     );
     assert_eq!(
-        index_count(PROBE_INDIRECT_STRIDE),
+        index_count(PROBE_INDIRECT_DRAW_STRIDE),
         3,
         "the structure at the padded stride is the only one that draws, and it draws the \
          fullscreen triangle's three indices"
@@ -197,9 +201,12 @@ fn only_the_structure_at_the_padded_stride_draws_the_triangle() {
 /// every command the frame carries is a device method.
 #[test]
 fn an_indirect_request_before_a_device_opens_is_refused_and_encodes_nothing() {
-    assert_eq!(__crcbl_web_gpu_probe_indirect(), 0);
+    assert_eq!(__crcbl_web_gpu_probe_indirect_draw(), 0);
     assert_eq!(__crcbl_web_gpu_stream_len(), 0);
-    assert_eq!(__crcbl_web_gpu_probe_indirect_state(), INDIRECT_UNASKED);
+    assert_eq!(
+        __crcbl_web_gpu_probe_indirect_draw_state(),
+        INDIRECT_DRAW_UNASKED
+    );
 }
 /// The whole indirect exchange through the exports alone: request, poll, and a
 /// `ReadbackReady` carrying the drawn pixels — which reach the bytes exports as
@@ -209,34 +216,43 @@ fn an_indirect_request_before_a_device_opens_is_refused_and_encodes_nothing() {
 #[test]
 fn the_indirect_readback_reaches_the_bytes_exports_as_the_drawn_colour() {
     open_device();
-    assert_eq!(__crcbl_web_gpu_probe_indirect(), 1);
+    assert_eq!(__crcbl_web_gpu_probe_indirect_draw(), 1);
     let setup = take_frame();
     let poll_sequence = 2 + setup.len() as u64;
-    assert_eq!(__crcbl_web_gpu_probe_indirect_state(), INDIRECT_REQUESTED);
+    assert_eq!(
+        __crcbl_web_gpu_probe_indirect_draw_state(),
+        INDIRECT_DRAW_REQUESTED
+    );
 
-    assert_eq!(__crcbl_web_gpu_probe_indirect_poll(), 1);
-    assert_eq!(__crcbl_web_gpu_probe_indirect_state(), INDIRECT_WAITING);
+    assert_eq!(__crcbl_web_gpu_probe_indirect_draw_poll(), 1);
+    assert_eq!(
+        __crcbl_web_gpu_probe_indirect_draw_state(),
+        INDIRECT_DRAW_WAITING
+    );
     assert_eq!(
         take_frame(),
         vec![Command::PollReadback {
-            readback: PROBE_INDIRECT_READBACK,
+            readback: PROBE_INDIRECT_DRAW_READBACK,
         }]
     );
 
     let mut drawn = Vec::new();
     for _ in 0..(PROBE_READBACK_SIZE * PROBE_READBACK_SIZE) {
-        drawn.extend_from_slice(&PROBE_INDIRECT_COLOR_BYTES);
+        drawn.extend_from_slice(&PROBE_INDIRECT_DRAW_COLOR_BYTES);
     }
     let mut replies = ReplyWriter::new();
-    replies.readback_ready(poll_sequence, PROBE_INDIRECT_READBACK, &drawn);
+    replies.readback_ready(poll_sequence, PROBE_INDIRECT_DRAW_READBACK, &drawn);
     deliver(replies.bytes());
 
-    assert_eq!(__crcbl_web_gpu_probe_indirect_state(), INDIRECT_READY);
+    assert_eq!(
+        __crcbl_web_gpu_probe_indirect_draw_state(),
+        INDIRECT_DRAW_READY
+    );
     assert_eq!(indirect_bytes(), drawn);
-    assert_eq!(&indirect_bytes()[..4], PROBE_INDIRECT_COLOR_BYTES);
+    assert_eq!(&indirect_bytes()[..4], PROBE_INDIRECT_DRAW_COLOR_BYTES);
     // The draw colour is not the clear the pass loaded with — the whole
     // evidence the gate reads back from the browser.
-    assert_ne!(PROBE_INDIRECT_COLOR_BYTES, PROBE_READBACK_CLEAR_BYTES);
+    assert_ne!(PROBE_INDIRECT_DRAW_COLOR_BYTES, PROBE_READBACK_CLEAR_BYTES);
 }
 /// A `ReadbackPending` for the poll's sequence drops the indirect probe back
 /// to `Pending`, so the next frame polls again — [`ReadbackState::absorb`]'s
@@ -247,7 +263,7 @@ fn a_readback_pending_reply_drops_the_indirect_probe_back_to_pending() {
     let advanced = indirect.absorb(&[(
         7,
         Reply::ReadbackPending {
-            readback: PROBE_INDIRECT_READBACK,
+            readback: PROBE_INDIRECT_DRAW_READBACK,
         },
     )]);
     assert!(advanced);
@@ -261,7 +277,7 @@ fn a_readback_ready_reply_carries_the_indirect_bytes_into_ready() {
     let advanced = indirect.absorb(&[(
         7,
         Reply::ReadbackReady {
-            readback: PROBE_INDIRECT_READBACK,
+            readback: PROBE_INDIRECT_DRAW_READBACK,
             data: bytes.clone(),
         },
     )]);
@@ -277,7 +293,7 @@ fn a_readback_failure_for_the_indirect_poll_carries_its_reason_into_failed() {
     let advanced = probe.absorb(&[(
         7,
         Reply::ReadbackFailed {
-            readback: PROBE_INDIRECT_READBACK,
+            readback: PROBE_INDIRECT_DRAW_READBACK,
             reason: "AbortError: Failed to execute 'mapAsync': the buffer was destroyed".to_owned(),
         },
     )]);
@@ -293,12 +309,12 @@ fn a_readback_failure_for_the_indirect_poll_carries_its_reason_into_failed() {
 /// probe waiting: one channel carries every probe's replies, so absorbing a
 /// failure that is not its own would report the wrong probe as broken.
 #[test]
-fn a_indirect_probe_ignores_a_readback_failure_for_another_sequence() {
+fn an_indirect_probe_ignores_a_readback_failure_for_another_sequence() {
     let mut probe = ReadbackState::Waiting { sequence: 7 };
     let advanced = probe.absorb(&[(
         8,
         Reply::ReadbackFailed {
-            readback: PROBE_INDIRECT_READBACK,
+            readback: PROBE_INDIRECT_DRAW_READBACK,
             reason: "AbortError: Failed to execute 'mapAsync': the buffer was destroyed".to_owned(),
         },
     )]);
@@ -306,7 +322,7 @@ fn a_indirect_probe_ignores_a_readback_failure_for_another_sequence() {
     assert_eq!(probe, ReadbackState::Waiting { sequence: 7 });
 }
 /// The indirect draw probe's `Failed` reaches the ABI: the state export answers
-/// [`INDIRECT_FAILED`] and the reason exports carry the browser's own words.
+/// [`INDIRECT_DRAW_FAILED`] and the reason exports carry the browser's own words.
 #[test]
 fn the_indirect_failure_reaches_the_state_and_reason_exports() {
     PROBE.with(|probe| {
@@ -314,11 +330,14 @@ fn the_indirect_failure_reaches_the_state_and_reason_exports() {
             reason: "AbortError: Failed to execute 'mapAsync': the buffer was destroyed".to_owned(),
         };
     });
-    assert_eq!(__crcbl_web_gpu_probe_indirect_state(), INDIRECT_FAILED);
+    assert_eq!(
+        __crcbl_web_gpu_probe_indirect_draw_state(),
+        INDIRECT_DRAW_FAILED
+    );
     assert_eq!(
         export_reason(
-            __crcbl_web_gpu_probe_indirect_reason_ptr,
-            __crcbl_web_gpu_probe_indirect_reason_len,
+            __crcbl_web_gpu_probe_indirect_draw_reason_ptr,
+            __crcbl_web_gpu_probe_indirect_draw_reason_len,
         ),
         "AbortError: Failed to execute 'mapAsync': the buffer was destroyed"
     );

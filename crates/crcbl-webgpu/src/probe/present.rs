@@ -32,7 +32,7 @@ pub const PRESENT_PENDING: u32 = 3;
 pub const PRESENT_READY: u32 = 4;
 /// The committed reply buffer would not decode, or answered a command nobody
 /// asked; the reason is the [`DecodeError`](crate::DecodeError).
-/// [`COMPUTE_UNDECODABLE`](crate::probe::COMPUTE_UNDECODABLE)'s twin.
+/// [`DISPATCH_UNDECODABLE`](crate::probe::DISPATCH_UNDECODABLE)'s twin.
 pub const PRESENT_UNDECODABLE: u32 = 5;
 /// The browser refused the present readback and said why: a
 /// [`Reply::ReadbackFailed`](crate::reply::Reply::ReadbackFailed) named this probe's poll. The reason is the
