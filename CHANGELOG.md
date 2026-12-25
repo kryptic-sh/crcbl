@@ -55,6 +55,10 @@ effect, test-only and docs-only changes, CI repairs — is deliberately left out
   `sprite_pass::CONSTANTS_SIZE` — and its re-export from the crate root — is
   `CONSTANTS_BYTES`. `FRAME_UNIFORMS_SIZE`, `DFG_SIZE`, `LTC_SIZE` and the
   `*_WORKGROUP_SIZE` family keep their names.
+- **`PITCH_LIMIT` in `crcbl-render`'s `orbit` module is now
+  `PITCH_MAX_RADIANS`.** Callers of `crcbl_render::orbit::PITCH_LIMIT` and
+  `crcbl::render::orbit::PITCH_LIMIT` update to the new name; the matching
+  private constant in `fly` is renamed with it.
 
 ### Changed
 

@@ -54,7 +54,7 @@
 //! rather than to this paragraph.
 
 use crcbl::math::{DVec3, Vec2, Vec3};
-use crcbl::render::orbit::PITCH_LIMIT;
+use crcbl::render::orbit::PITCH_MAX_RADIANS;
 use crcbl::render::{Camera, Projection};
 
 /// How far above the character's **feet** the eye sits, in metres.
@@ -104,7 +104,7 @@ impl Eye {
     /// Turns the view by `yaw` and `pitch` radians — one frame's worth of a
     /// **held key**, already multiplied by [`TURN_RATE`] and the frame length.
     ///
-    /// The pitch is clamped to [`PITCH_LIMIT`]: at exactly vertical the forward
+    /// The pitch is clamped to [`PITCH_MAX_RADIANS`]: at exactly vertical the forward
     /// vector is parallel to `up` and [`Camera::view`](crcbl::render::Camera)
     /// panics rather than hand back a matrix of `NaN`s.
     ///
@@ -123,7 +123,7 @@ impl Eye {
             "view deltas must be finite, got yaw {yaw} and pitch {pitch}"
         );
         self.yaw += yaw;
-        self.pitch = (self.pitch + pitch).clamp(-PITCH_LIMIT, PITCH_LIMIT);
+        self.pitch = (self.pitch + pitch).clamp(-PITCH_MAX_RADIANS, PITCH_MAX_RADIANS);
     }
 
     /// Turns by one frame's worth of **mouse** movement.
@@ -159,7 +159,7 @@ impl Eye {
     /// [`crate::game::RenderState::imposed_aim`].
     pub fn point_at(&mut self, yaw: f32, pitch: f32) {
         self.yaw = yaw;
-        self.pitch = pitch.clamp(-PITCH_LIMIT, PITCH_LIMIT);
+        self.pitch = pitch.clamp(-PITCH_MAX_RADIANS, PITCH_MAX_RADIANS);
     }
 
     /// The azimuth the view is at — what the walk direction is derived from,
@@ -238,7 +238,7 @@ mod tests {
     fn poses() -> impl Iterator<Item = (f32, f32)> {
         (0..16).flat_map(|sixteenth| {
             let yaw = core::f32::consts::TAU * sixteenth as f32 / 16.0 - core::f32::consts::PI;
-            (-2..=2).map(move |fifth| (yaw, PITCH_LIMIT * fifth as f32 / 2.5))
+            (-2..=2).map(move |fifth| (yaw, PITCH_MAX_RADIANS * fifth as f32 / 2.5))
         })
     }
 
@@ -362,16 +362,16 @@ mod tests {
         for _ in 0..1000 {
             eye.turn(0.0, 1.0);
         }
-        assert!((eye.pitch() - PITCH_LIMIT).abs() < 1e-6);
+        assert!((eye.pitch() - PITCH_MAX_RADIANS).abs() < 1e-6);
         for _ in 0..2000 {
             eye.look(Vec2::new(0.0, 10_000.0));
         }
-        assert!((eye.pitch() + PITCH_LIMIT).abs() < 1e-6);
+        assert!((eye.pitch() + PITCH_MAX_RADIANS).abs() < 1e-6);
         // And an imposed aim is clamped too — the warm-up's angles come from
         // the simulation, which is not this module and cannot be trusted to
         // have applied the bound.
         eye.point_at(0.0, 100.0);
-        assert!((eye.pitch() - PITCH_LIMIT).abs() < 1e-6);
+        assert!((eye.pitch() - PITCH_MAX_RADIANS).abs() < 1e-6);
         // The camera it builds is still a camera: `Camera::view` panics on an
         // eye looking straight up its own axis.
         let _ = eye.camera(Vec3::ZERO).view();

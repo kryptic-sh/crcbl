@@ -765,10 +765,7 @@ impl DrawIndexedArgs {
             self.index_count,
             self.instance_count,
             self.first_index,
-            #[allow(clippy::cast_sign_loss)]
-            {
-                self.vertex_offset as u32
-            },
+            self.vertex_offset as u32,
             self.first_instance,
         ]
         .into_iter()
@@ -795,7 +792,6 @@ impl DrawIndexedArgs {
             index_count: word(0),
             instance_count: word(1),
             first_index: word(2),
-            #[allow(clippy::cast_possible_wrap)]
             vertex_offset: word(3) as i32,
             first_instance: word(4),
         }

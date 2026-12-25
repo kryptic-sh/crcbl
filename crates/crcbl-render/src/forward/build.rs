@@ -755,11 +755,11 @@ impl ForwardRenderer {
         // typical desktop Vulkan driver.
         //
         // One stride for both blocks, sized for the larger — see
-        // [`DRAW_CONSTANTS_BLOCK`]. Which of the two a bucket's block holds is
+        // [`DRAW_CONSTANTS_BLOCK_BYTES`]. Which of the two a bucket's block holds is
         // decided below.
         let alignment = device.caps().limits.min_uniform_buffer_offset_alignment;
-        let draw_stride =
-            u32::try_from(DRAW_CONSTANTS_BLOCK.next_multiple_of(alignment)).map_err(|_| {
+        let draw_stride = u32::try_from(DRAW_CONSTANTS_BLOCK_BYTES.next_multiple_of(alignment))
+            .map_err(|_| {
                 HalError::InvalidDescriptor(format!(
                     "min_uniform_buffer_offset_alignment is {alignment}, which no dynamic \
                          offset can express"

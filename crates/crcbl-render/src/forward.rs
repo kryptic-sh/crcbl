@@ -597,7 +597,7 @@ const LOD_ERROR_BUDGET: f32 = 1.0;
 /// bound range is not a fault — it is a zero. Sized at sixteen bytes, the mesh
 /// path's `group_stride` read back as zero and every instance descended against
 /// instance zero's LOD state.
-const DRAW_CONSTANTS_BLOCK: u64 =
+const DRAW_CONSTANTS_BLOCK_BYTES: u64 =
     if mesh::DRAW_CONSTANTS_BYTES > crcbl_shaders::meshlet::CLUSTER_DRAW_CONSTANTS_BYTES {
         mesh::DRAW_CONSTANTS_BYTES as u64
     } else {

@@ -43,7 +43,7 @@
 //! `tests::the_walk_is_where_the_camera_looks` holds the two together.
 
 use crcbl::math::Vec3;
-use crcbl::render::orbit::PITCH_LIMIT;
+use crcbl::render::orbit::PITCH_MAX_RADIANS;
 use crcbl::render::{Camera, OrbitCamera, Projection};
 
 pub mod walker;
@@ -127,7 +127,7 @@ pub struct DevCamera {
     eye: Vec3,
     /// [`OrbitCamera`]'s measure — see the module docs.
     yaw: f32,
-    /// Positive up, held inside [`PITCH_LIMIT`].
+    /// Positive up, held inside [`PITCH_MAX_RADIANS`].
     pitch: f32,
     walker: Walker,
 }
@@ -188,8 +188,8 @@ impl DevCamera {
         let seconds = dt as f32;
         // A rising yaw swings the view left, so a right turn lowers it.
         self.yaw -= steer.turn * TURN_RATE * seconds;
-        self.pitch =
-            (self.pitch + steer.tilt * TURN_RATE * seconds).clamp(-PITCH_LIMIT, PITCH_LIMIT);
+        self.pitch = (self.pitch + steer.tilt * TURN_RATE * seconds)
+            .clamp(-PITCH_MAX_RADIANS, PITCH_MAX_RADIANS);
 
         let flat = OrbitCamera::walk_direction(
             f64::from(self.yaw),
@@ -241,7 +241,10 @@ fn overhead_pose() -> (Vec3, f32, f32) {
         // `atan2(-x, -z)`: zero looks down `-Z`, and a view toward `-X` is a
         // positive yaw — `OrbitCamera`'s measure.
         (-forward.x).atan2(-forward.z),
-        forward.y.asin().clamp(-PITCH_LIMIT, PITCH_LIMIT),
+        forward
+            .y
+            .asin()
+            .clamp(-PITCH_MAX_RADIANS, PITCH_MAX_RADIANS),
     )
 }
 

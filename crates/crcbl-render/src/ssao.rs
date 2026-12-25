@@ -1009,7 +1009,12 @@ fn add_blur_passes<'a>(
 /// viewport narrowed to the half would squash the whole image into it; the
 /// scissor is the one of the pair that crops. [`crate::split`]'s header is where
 /// that is argued, because it is where a second effect will look.
-#[allow(clippy::too_many_arguments)]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "the gather pass needs the graph, label, cache, uniforms, layout, \
+              pipeline and the target pair and load op — splitting them only \
+              moves the same list"
+)]
 fn add_gather<'a>(
     graph: &mut RenderGraph<'a>,
     label: &'static str,

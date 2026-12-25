@@ -332,7 +332,7 @@ impl MeshGroup {
                 resource: BindingResource::Buffer {
                     buffer: shared.draw_constants,
                     offset: 0,
-                    size: DRAW_CONSTANTS_BLOCK,
+                    size: DRAW_CONSTANTS_BLOCK_BYTES,
                 },
             },
             BindGroupEntry {
