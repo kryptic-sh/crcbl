@@ -4,20 +4,20 @@ use super::Probe;
 use crate::instance::AdapterRequest;
 
 /// [`AdapterRequest::Unasked`], or no channel to ask through.
-pub const PROBE_UNASKED: u32 = 0;
+pub const ADAPTER_UNASKED: u32 = 0;
 /// [`AdapterRequest::Waiting`] — the request is out and unanswered.
-pub const PROBE_WAITING: u32 = 1;
+pub const ADAPTER_WAITING: u32 = 1;
 /// [`AdapterRequest::Granted`]; the text is the adapter's name.
-pub const PROBE_GRANTED: u32 = 2;
+pub const ADAPTER_GRANTED: u32 = 2;
 /// [`AdapterRequest::Refused`]; the text is the reason.
-pub const PROBE_REFUSED: u32 = 3;
+pub const ADAPTER_REFUSED: u32 = 3;
 /// The committed reply buffer would not decode, or answered a command nobody
 /// asked; the text is the [`DecodeError`](crate::DecodeError).
 ///
-/// Distinct from [`PROBE_REFUSED`] because the two blame opposite halves: a
+/// Distinct from [`ADAPTER_REFUSED`] because the two blame opposite halves: a
 /// refusal is a browser with no GPU, and this is the format's two hand-written
 /// sides having drifted.
-pub const PROBE_UNDECODABLE: u32 = 4;
+pub const ADAPTER_UNDECODABLE: u32 = 4;
 
 impl Probe {
     /// Encode one enumeration and register its wait.
@@ -36,18 +36,18 @@ impl Probe {
     pub(super) fn state(&mut self) -> u32 {
         if let Some(error) = self.drain() {
             self.text = error.to_string();
-            return PROBE_UNDECODABLE;
+            return ADAPTER_UNDECODABLE;
         }
         match &self.state {
-            AdapterRequest::Unasked => PROBE_UNASKED,
-            AdapterRequest::Waiting { .. } => PROBE_WAITING,
+            AdapterRequest::Unasked => ADAPTER_UNASKED,
+            AdapterRequest::Waiting { .. } => ADAPTER_WAITING,
             AdapterRequest::Granted { info, .. } => {
                 self.text.clone_from(&info.name);
-                PROBE_GRANTED
+                ADAPTER_GRANTED
             }
             AdapterRequest::Refused { reason } => {
                 self.text.clone_from(reason);
-                PROBE_REFUSED
+                ADAPTER_REFUSED
             }
         }
     }
@@ -69,7 +69,7 @@ impl Probe {
 pub(super) mod shim {
     use super::super::PROBE;
     use super::super::limits::{LIMIT_COUNT, granted_limits};
-    use super::PROBE_UNASKED;
+    use super::ADAPTER_UNASKED;
 
     /// Ask the browser what it will grant.
     ///
@@ -89,19 +89,19 @@ pub(super) mod shim {
     }
     /// Drain the committed replies and report where the enumeration has got to.
     ///
-    /// One of the `PROBE_*` codes. **May allocate**, so any view onto wasm
+    /// One of the `ADAPTER_*` codes. **May allocate**, so any view onto wasm
     /// memory is built after it rather than before.
     #[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
-    pub extern "C" fn __crcbl_web_gpu_probe_state() -> u32 {
+    pub extern "C" fn __crcbl_web_gpu_probe_adapter_state() -> u32 {
         PROBE.with(|probe| match probe.try_borrow_mut() {
             Ok(mut probe) => probe.state(),
-            Err(_) => PROBE_UNASKED,
+            Err(_) => ADAPTER_UNASKED,
         })
     }
     /// Where the text belonging to the last
-    /// [`__crcbl_web_gpu_probe_state`] starts. Allocates nothing.
+    /// [`__crcbl_web_gpu_probe_adapter_state`] starts. Allocates nothing.
     #[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
-    pub extern "C" fn __crcbl_web_gpu_probe_text_ptr() -> *const u8 {
+    pub extern "C" fn __crcbl_web_gpu_probe_adapter_text_ptr() -> *const u8 {
         PROBE.with(|probe| match probe.try_borrow() {
             Ok(probe) => probe.text.as_ptr(),
             Err(_) => core::ptr::null(),
@@ -109,7 +109,7 @@ pub(super) mod shim {
     }
     /// How long that text is, in UTF-8 bytes. Allocates nothing.
     #[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
-    pub extern "C" fn __crcbl_web_gpu_probe_text_len() -> u32 {
+    pub extern "C" fn __crcbl_web_gpu_probe_adapter_text_len() -> u32 {
         PROBE.with(|probe| match probe.try_borrow() {
             Ok(probe) => u32::try_from(probe.text.len()).unwrap_or(u32::MAX),
             Err(_) => 0,
@@ -119,8 +119,8 @@ pub(super) mod shim {
     ///
     /// **`0` is a legal value for every one of them** — an adapter may
     /// genuinely have no optional features — so it is not a failure code, and
-    /// these are only meaningful once [`__crcbl_web_gpu_probe_state`] has
-    /// answered [`PROBE_GRANTED`](super::PROBE_GRANTED). Allocates nothing.
+    /// these are only meaningful once [`__crcbl_web_gpu_probe_adapter_state`] has
+    /// answered [`ADAPTER_GRANTED`](super::ADAPTER_GRANTED). Allocates nothing.
     pub(in crate::probe) fn granted_u32(read: impl FnOnce(&crcbl_hal::DeviceCaps) -> u32) -> u32 {
         PROBE.with(|probe| match probe.try_borrow() {
             Ok(probe) => probe.granted().map_or(0, |(_, caps)| read(caps)),
@@ -130,24 +130,24 @@ pub(super) mod shim {
     /// Low 32 bits of the granted adapter's
     /// [`Features`](crcbl_hal::Features). `0` when nothing has been granted,
     /// which is also a legal value for it — read it only once
-    /// [`__crcbl_web_gpu_probe_state`] has answered
-    /// [`PROBE_GRANTED`](super::PROBE_GRANTED).
+    /// [`__crcbl_web_gpu_probe_adapter_state`] has answered
+    /// [`ADAPTER_GRANTED`](super::ADAPTER_GRANTED).
     #[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
-    pub extern "C" fn __crcbl_web_gpu_probe_features_lo() -> u32 {
+    pub extern "C" fn __crcbl_web_gpu_probe_adapter_features_lo() -> u32 {
         granted_u32(|caps| caps.features.bits() as u32)
     }
     /// High 32 bits of the same word, on the same terms. Split because the whole
     /// of this ABI is `(i32, …) -> i32`; see the [module docs](crate::probe).
     #[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
-    pub extern "C" fn __crcbl_web_gpu_probe_features_hi() -> u32 {
+    pub extern "C" fn __crcbl_web_gpu_probe_adapter_features_hi() -> u32 {
         granted_u32(|caps| (caps.features.bits() >> 32) as u32)
     }
     /// The granted adapter's
     /// [`Limits::max_image_2d`](crcbl_hal::Limits::max_image_2d) —
     /// `maxTextureDimension2D` as the browser reported it. `0` when nothing has
-    /// been granted, on the terms [`__crcbl_web_gpu_probe_features_lo`] states.
+    /// been granted, on the terms [`__crcbl_web_gpu_probe_adapter_features_lo`] states.
     #[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
-    pub extern "C" fn __crcbl_web_gpu_probe_max_image_2d() -> u32 {
+    pub extern "C" fn __crcbl_web_gpu_probe_adapter_max_image_2d() -> u32 {
         granted_u32(|caps| caps.limits.max_image_2d)
     }
     /// The scalar at `index` in that table, or `0`.
@@ -166,7 +166,7 @@ pub(super) mod shim {
             Err(_) => 0,
         })
     }
-    /// How many scalars [`__crcbl_web_gpu_probe_limit_lo`] indexes — and
+    /// How many scalars [`__crcbl_web_gpu_probe_adapter_limit_lo`] indexes — and
     /// [`__crcbl_web_gpu_probe_device_limit_lo`](crate::probe::shim::__crcbl_web_gpu_probe_device_limit_lo) with it.
     ///
     /// **One count, and there is deliberately no second.** It is a constant of
@@ -177,22 +177,22 @@ pub(super) mod shim {
     /// off a count of its own is a reader that fails loudly the day the seam
     /// grows a limit.
     #[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
-    pub extern "C" fn __crcbl_web_gpu_probe_limit_count() -> u32 {
+    pub extern "C" fn __crcbl_web_gpu_probe_adapter_limit_count() -> u32 {
         u32::try_from(LIMIT_COUNT).unwrap_or(u32::MAX)
     }
     /// Low 32 bits of the granted adapter's limit scalar at `index`. `0` when
     /// nothing has been granted or the index is out of range, on the terms
-    /// [`__crcbl_web_gpu_probe_features_lo`] states.
+    /// [`__crcbl_web_gpu_probe_adapter_features_lo`] states.
     #[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
-    pub extern "C" fn __crcbl_web_gpu_probe_limit_lo(index: i32) -> u32 {
+    pub extern "C" fn __crcbl_web_gpu_probe_adapter_limit_lo(index: i32) -> u32 {
         granted_limit(index) as u32
     }
     /// High 32 bits of the same scalar, on the same terms. Zero on every row
     /// the seam declares `u32` or `f32`, and split for
-    /// [`__crcbl_web_gpu_probe_features_hi`]'s reason: the whole of this ABI is
+    /// [`__crcbl_web_gpu_probe_adapter_features_hi`]'s reason: the whole of this ABI is
     /// `(i32, …) -> i32`.
     #[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
-    pub extern "C" fn __crcbl_web_gpu_probe_limit_hi(index: i32) -> u32 {
+    pub extern "C" fn __crcbl_web_gpu_probe_adapter_limit_hi(index: i32) -> u32 {
         (granted_limit(index) >> 32) as u32
     }
 }

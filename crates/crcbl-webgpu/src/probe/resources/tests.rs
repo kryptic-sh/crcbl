@@ -7,11 +7,11 @@ use super::shim::{
 use super::*;
 use crate::Command;
 use crate::probe::shim::{
-    __crcbl_web_gpu_probe_adapters, __crcbl_web_gpu_probe_device,
-    __crcbl_web_gpu_probe_device_state, __crcbl_web_gpu_probe_state,
+    __crcbl_web_gpu_probe_adapter_state, __crcbl_web_gpu_probe_adapters,
+    __crcbl_web_gpu_probe_device, __crcbl_web_gpu_probe_device_state,
 };
 use crate::probe::tests::{grant, granted, open_device, take_frame, waiting_replies};
-use crate::probe::{DEVICE_UNASKED, DEVICE_WAITING, PROBE_UNASKED};
+use crate::probe::{ADAPTER_UNASKED, DEVICE_UNASKED, DEVICE_WAITING};
 use crate::web::shim::__crcbl_web_gpu_stream_len;
 
 /// The surface half, which is one export and one command: the page's canvas
@@ -48,7 +48,7 @@ fn the_surface_request_registers_no_wait_because_nothing_answers_it() {
 /// exists.
 #[test]
 fn a_surface_request_needs_neither_an_adapter_nor_a_device() {
-    assert_eq!(__crcbl_web_gpu_probe_state(), PROBE_UNASKED);
+    assert_eq!(__crcbl_web_gpu_probe_adapter_state(), ADAPTER_UNASKED);
     assert_eq!(__crcbl_web_gpu_probe_device_state(), DEVICE_UNASKED);
     assert_eq!(__crcbl_web_gpu_probe_surface(3), 1);
     assert_eq!(

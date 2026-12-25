@@ -38,7 +38,7 @@ export function fillStateName(state) {
  * pattern, a zero `fill_buffer` over its first half, and a copy to a host buffer
  * — and start reading it back on the device it opened.
  *
- * {@link startComputeProbe}'s fill sibling. {@link pollFillProbe} drives the poll
+ * {@link startDispatchProbe}'s fill sibling. {@link pollFillProbe} drives the poll
  * and {@link readFillProbe} reads the bytes when they land. Its answer is *data*
  * and it needs a **device**, so `false` before one has opened is ordering rather
  * than failure — wait for {@link readDeviceProbe} to say `OPENED`.
@@ -71,7 +71,7 @@ export function pollFillProbe({ exports }) {
  * Read where the fill probe's readback has got to, and its bytes once it is
  * `READY`.
  *
- * {@link readComputeProbe}'s fill sibling, and `state` first for its reason.
+ * {@link readDispatchProbe}'s fill sibling, and `state` first for its reason.
  *
  * @param {object} options
  * @param {Record<string, Function>} options.exports

@@ -22,7 +22,7 @@ const joinU64 = (lo, hi) => (hi >>> 0) * 2 ** 32 + (lo >>> 0);
 const joinF32 = (lo) => new Float32Array(new Uint32Array([lo >>> 0]).buffer)[0];
 
 /**
- * `crcbl_hal::Limits` in the index order `__crcbl_web_gpu_probe_limit_lo` takes,
+ * `crcbl_hal::Limits` in the index order `__crcbl_web_gpu_probe_adapter_limit_lo` takes,
  * which is the order `crates/crcbl-webgpu/src/probe.rs` writes out under its
  * `# Exports` heading. Each row names the seam field in the lowerCamel spelling
  * `halLimitsFor` in `gpu-replay.js` uses, says how its two halves join, and — for the one
@@ -30,7 +30,7 @@ const joinF32 = (lo) => new Float32Array(new Uint32Array([lo >>> 0]).buffer)[0];
  *
  * **What keeps the two lists in step is not this file.** The Rust side
  * destructures `Limits` with no rest pattern, so a field added to the seam
- * cannot compile without a row there; and `__crcbl_web_gpu_probe_limit_count`
+ * cannot compile without a row there; and `__crcbl_web_gpu_probe_adapter_limit_count`
  * is what says whether the table below reaches as far as that one does, which
  * is why {@link readLimitTable} reports the count it read rather than assuming
  * this list is the whole of it.

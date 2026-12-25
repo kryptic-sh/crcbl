@@ -6,7 +6,7 @@ use super::shim::{
 };
 use super::*;
 use crate::probe::tests::{deliver, export_reason, open_device, take_frame};
-use crate::probe::{PROBE, PROBE_INDIRECT_IMAGE};
+use crate::probe::{PROBE, PROBE_INDIRECT_DRAW_IMAGE};
 use crate::reply::Reply;
 use crate::web::shim::__crcbl_web_gpu_stream_len;
 use crate::{Command, ReplyWriter};
@@ -47,7 +47,10 @@ fn the_depth_handles_are_a_generation_past_every_other_probe() {
     }
     // A generation clear of the indirect probe (`7 << 32`), the nearest
     // neighbour.
-    assert_ne!(PROBE_DEPTH_IMAGE.to_bits(), PROBE_INDIRECT_IMAGE.to_bits());
+    assert_ne!(
+        PROBE_DEPTH_IMAGE.to_bits(),
+        PROBE_INDIRECT_DRAW_IMAGE.to_bits()
+    );
 }
 
 /// **The copy names the depth plane and the whole subresource**, which is

@@ -12,37 +12,37 @@ use crcbl_hal::{
 use super::{Probe, ReadbackState, probe_handle};
 
 /// Nothing has been asked, or there is no channel to ask through.
-pub const COMPUTE_UNASKED: u32 = 0;
+pub const DISPATCH_UNASKED: u32 = 0;
 /// The setup frame — the storage buffer, the host buffer, the pipeline's four
 /// resources, a compute pass that binds and dispatches, the copy, the submit and
 /// the request — is on the stream, and no poll has been issued.
-pub const COMPUTE_REQUESTED: u32 = 1;
+pub const DISPATCH_REQUESTED: u32 = 1;
 /// A [`poll_readback`](crate::StreamWriter::poll_readback) is out and its reply
 /// has not arrived.
-pub const COMPUTE_WAITING: u32 = 2;
+pub const DISPATCH_WAITING: u32 = 2;
 /// The last poll was answered [`Pending`](crcbl_hal::ReadbackState::Pending):
 /// the map has not resolved yet, so the next frame polls again.
-pub const COMPUTE_PENDING: u32 = 3;
-/// The bytes are in. [`shim::__crcbl_web_gpu_probe_compute_bytes_ptr`] and
-/// [`shim::__crcbl_web_gpu_probe_compute_bytes_len`] carry them — 64 `u32`s the
+pub const DISPATCH_PENDING: u32 = 3;
+/// The bytes are in. [`shim::__crcbl_web_gpu_probe_dispatch_bytes_ptr`] and
+/// [`shim::__crcbl_web_gpu_probe_dispatch_bytes_len`] carry them — 64 `u32`s the
 /// dispatch wrote, which the gate checks are all [`PROBE_DISPATCH_PATTERN`] and
 /// so proves the dispatch ran.
-pub const COMPUTE_READY: u32 = 4;
+pub const DISPATCH_READY: u32 = 4;
 /// The committed reply buffer would not decode, or answered a command nobody
 /// asked; the reason is the [`DecodeError`](crate::DecodeError).
 /// [`READBACK_UNDECODABLE`](crate::probe::READBACK_UNDECODABLE)'s twin.
-pub const COMPUTE_UNDECODABLE: u32 = 5;
+pub const DISPATCH_UNDECODABLE: u32 = 5;
 /// The browser refused the dispatch readback and said why: a
 /// [`Reply::ReadbackFailed`](crate::reply::Reply::ReadbackFailed) named this probe's poll. The reason is the
 /// browser's own words, carried by
-/// [`shim::__crcbl_web_gpu_probe_compute_reason_ptr`] and
-/// [`shim::__crcbl_web_gpu_probe_compute_reason_len`].
+/// [`shim::__crcbl_web_gpu_probe_dispatch_reason_ptr`] and
+/// [`shim::__crcbl_web_gpu_probe_dispatch_reason_len`].
 ///
 /// **A settled code, not a step.** A readback is answered exactly once, so
 /// nothing further is coming and the probe stops here instead of polling on
 /// to the gate's deadline — which is what used to turn a named refusal into
 /// a timeout.
-pub const COMPUTE_FAILED: u32 = 6;
+pub const DISPATCH_FAILED: u32 = 6;
 /// The 32-bit pattern the compute shader writes into every slot of the storage
 /// buffer — `0xDEADBEEF`, a value a zero-initialised buffer cannot hold, so a
 /// readback of it is proof the dispatch ran.
@@ -319,16 +319,16 @@ impl Probe {
             self.compute = ReadbackState::Undecodable {
                 reason: error.to_string(),
             };
-            return COMPUTE_UNDECODABLE;
+            return DISPATCH_UNDECODABLE;
         }
         match &self.compute {
-            ReadbackState::Unasked => COMPUTE_UNASKED,
-            ReadbackState::Requested => COMPUTE_REQUESTED,
-            ReadbackState::Waiting { .. } => COMPUTE_WAITING,
-            ReadbackState::Pending => COMPUTE_PENDING,
-            ReadbackState::Ready { .. } => COMPUTE_READY,
-            ReadbackState::Failed { .. } => COMPUTE_FAILED,
-            ReadbackState::Undecodable { .. } => COMPUTE_UNDECODABLE,
+            ReadbackState::Unasked => DISPATCH_UNASKED,
+            ReadbackState::Requested => DISPATCH_REQUESTED,
+            ReadbackState::Waiting { .. } => DISPATCH_WAITING,
+            ReadbackState::Pending => DISPATCH_PENDING,
+            ReadbackState::Ready { .. } => DISPATCH_READY,
+            ReadbackState::Failed { .. } => DISPATCH_FAILED,
+            ReadbackState::Undecodable { .. } => DISPATCH_UNDECODABLE,
         }
     }
     /// The bytes the dispatch readback came back with, or an empty slice if it
@@ -355,7 +355,7 @@ pub(super) mod shim {
     /// a `dispatchWorkgroups` that actually ran — a stub that skips the dispatch
     /// reads back zeros.
     #[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
-    pub extern "C" fn __crcbl_web_gpu_probe_compute() -> u32 {
+    pub extern "C" fn __crcbl_web_gpu_probe_dispatch() -> u32 {
         PROBE.with(|probe| match probe.try_borrow_mut() {
             Ok(mut probe) => u32::from(probe.request_compute()),
             Err(_) => 0,
@@ -369,28 +369,28 @@ pub(super) mod shim {
     /// when the channel would not take it. A no-op until the previous poll is
     /// answered, so the gate can call it blindly each frame.
     #[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
-    pub extern "C" fn __crcbl_web_gpu_probe_compute_poll() -> u32 {
+    pub extern "C" fn __crcbl_web_gpu_probe_dispatch_poll() -> u32 {
         PROBE.with(|probe| match probe.try_borrow_mut() {
             Ok(mut probe) => u32::from(probe.poll_compute()),
             Err(_) => 0,
         })
     }
     /// Drain the replies and report where the dispatch readback has got to — one
-    /// of the `COMPUTE_*` codes.
+    /// of the `DISPATCH_*` codes.
     #[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
-    pub extern "C" fn __crcbl_web_gpu_probe_compute_state() -> u32 {
+    pub extern "C" fn __crcbl_web_gpu_probe_dispatch_state() -> u32 {
         PROBE.with(|probe| match probe.try_borrow_mut() {
             Ok(mut probe) => probe.compute_state(),
-            Err(_) => super::COMPUTE_UNASKED,
+            Err(_) => super::DISPATCH_UNASKED,
         })
     }
     /// Where the reason belonging to the last
-    /// [`__crcbl_web_gpu_probe_compute_state`] starts — the browser's words under
-    /// [`COMPUTE_FAILED`](super::COMPUTE_FAILED), the decode error under
-    /// [`COMPUTE_UNDECODABLE`](super::COMPUTE_UNDECODABLE), and empty otherwise.
+    /// [`__crcbl_web_gpu_probe_dispatch_state`] starts — the browser's words under
+    /// [`DISPATCH_FAILED`](super::DISPATCH_FAILED), the decode error under
+    /// [`DISPATCH_UNDECODABLE`](super::DISPATCH_UNDECODABLE), and empty otherwise.
     /// Allocates nothing.
     #[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
-    pub extern "C" fn __crcbl_web_gpu_probe_compute_reason_ptr() -> *const u8 {
+    pub extern "C" fn __crcbl_web_gpu_probe_dispatch_reason_ptr() -> *const u8 {
         PROBE.with(|probe| match probe.try_borrow() {
             Ok(probe) => probe.compute.reason().as_ptr(),
             Err(_) => core::ptr::null(),
@@ -398,7 +398,7 @@ pub(super) mod shim {
     }
     /// How long that reason is, in UTF-8 bytes. Allocates nothing.
     #[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
-    pub extern "C" fn __crcbl_web_gpu_probe_compute_reason_len() -> u32 {
+    pub extern "C" fn __crcbl_web_gpu_probe_dispatch_reason_len() -> u32 {
         PROBE.with(|probe| match probe.try_borrow() {
             Ok(probe) => u32::try_from(probe.compute.reason().len()).unwrap_or(u32::MAX),
             Err(_) => 0,
@@ -407,22 +407,22 @@ pub(super) mod shim {
     /// A pointer into wasm memory to the bytes the dispatch readback came back
     /// with.
     ///
-    /// Read [`__crcbl_web_gpu_probe_compute_bytes_len`] bytes from here, and only
-    /// once [`__crcbl_web_gpu_probe_compute_state`] has answered
-    /// [`COMPUTE_READY`](super::COMPUTE_READY): before that the length is `0` and
+    /// Read [`__crcbl_web_gpu_probe_dispatch_bytes_len`] bytes from here, and only
+    /// once [`__crcbl_web_gpu_probe_dispatch_state`] has answered
+    /// [`DISPATCH_READY`](super::DISPATCH_READY): before that the length is `0` and
     /// this points at an empty buffer. Nothing here grows wasm memory, so the
     /// pointer is stable until the next drain.
     #[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
-    pub extern "C" fn __crcbl_web_gpu_probe_compute_bytes_ptr() -> *const u8 {
+    pub extern "C" fn __crcbl_web_gpu_probe_dispatch_bytes_ptr() -> *const u8 {
         PROBE.with(|probe| match probe.try_borrow() {
             Ok(probe) => probe.compute_bytes().as_ptr(),
             Err(_) => core::ptr::null(),
         })
     }
-    /// How many bytes [`__crcbl_web_gpu_probe_compute_bytes_ptr`] points at — the
+    /// How many bytes [`__crcbl_web_gpu_probe_dispatch_bytes_ptr`] points at — the
     /// dispatch readback's length, or `0` if it has not answered.
     #[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
-    pub extern "C" fn __crcbl_web_gpu_probe_compute_bytes_len() -> u32 {
+    pub extern "C" fn __crcbl_web_gpu_probe_dispatch_bytes_len() -> u32 {
         PROBE.with(|probe| match probe.try_borrow() {
             Ok(probe) => u32::try_from(probe.compute_bytes().len()).unwrap_or(u32::MAX),
             Err(_) => 0,

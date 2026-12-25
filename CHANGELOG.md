@@ -18,6 +18,25 @@ effect, test-only and docs-only changes, CI repairs — is deliberately left out
 - **`crcbl-webgpu`'s three request types are renamed:** `AdapterProbe` →
   `AdapterRequest`, `DeviceProbe` → `DeviceRequest`, and `SurfaceCapsProbe` →
   `SurfaceCapsRequest`. Their variants and methods are unchanged.
+- **`crcbl-webgpu`'s probe state codes, fixtures, wasm exports and the page's
+  matching JavaScript names are renamed.** The adapter probe's `PROBE_*` codes
+  become `ADAPTER_*` and its
+  `__crcbl_web_gpu_probe_{state,text_ptr,text_len,features_lo,features_hi,max_image_2d,limit_count,limit_lo,limit_hi}`
+  exports gain `_adapter_`; the surface-caps probe's `CAPS_*` codes become
+  `SURFACE_CAPS_*` and `capsStateName` becomes `surfaceCapsStateName`; the copy
+  chain's `COPYCHAIN_*` codes, `PROBE_COPYCHAIN_*` fixtures and
+  `__crcbl_web_gpu_probe_copychain*` exports become `COPY_CHAIN_*`; `RECONFIG_*`
+  and `PROBE_RECONFIG_*` become `RECONFIGURE_*`; the indirect draw probe's
+  `INDIRECT_*` and `PROBE_INDIRECT_*` codes and fixtures and
+  `__crcbl_web_gpu_probe_indirect*` exports become `INDIRECT_DRAW_*`; and the
+  compute-dispatch probe's `COMPUTE_*` codes become `DISPATCH_*`, its
+  `__crcbl_web_gpu_probe_compute*` exports become
+  `__crcbl_web_gpu_probe_dispatch*`, and the JavaScript `*ComputeProbe`
+  functions, `computeStateName` and `COMPUTE` table become `*DispatchProbe`,
+  `dispatchStateName` and `DISPATCH`. The JavaScript state-code tables follow
+  the Rust prefixes (`ADAPTER`, `SURFACE_CAPS`, `COPY_CHAIN`, `RECONFIGURE`,
+  `INDIRECT_DRAW`). `compute_pipeline`, `dispatch_indirect` and
+  `Features::INDIRECT_FIRST_INSTANCE` keep their names.
 
 ### Changed
 

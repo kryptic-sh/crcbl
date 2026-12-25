@@ -7,8 +7,8 @@ use super::shim::{
 use super::*;
 use crate::probe::tests::{deliver, export_reason, open_device, take_frame};
 use crate::probe::{
-    PROBE, PROBE_COPYCHAIN_HOST_BUFFER, PROBE_COPYCHAIN_PIPELINE, PROBE_COPYCHAIN_READBACK,
-    PROBE_COPYCHAIN_SHADER_MODULE, PROBE_COPYCHAIN_STORAGE_BUFFER, ReadbackState,
+    PROBE, PROBE_COPY_CHAIN_HOST_BUFFER, PROBE_COPY_CHAIN_PIPELINE, PROBE_COPY_CHAIN_READBACK,
+    PROBE_COPY_CHAIN_SHADER_MODULE, PROBE_COPY_CHAIN_STORAGE_BUFFER, ReadbackState,
 };
 use crate::reply::Reply;
 use crate::web::shim::__crcbl_web_gpu_stream_len;
@@ -52,23 +52,23 @@ fn the_fill_handles_are_generation_four_and_distinct_from_the_copychain() {
     for (fill, chain) in [
         (
             PROBE_FILL_STORAGE_BUFFER.to_bits(),
-            PROBE_COPYCHAIN_STORAGE_BUFFER.to_bits(),
+            PROBE_COPY_CHAIN_STORAGE_BUFFER.to_bits(),
         ),
         (
             PROBE_FILL_HOST_BUFFER.to_bits(),
-            PROBE_COPYCHAIN_HOST_BUFFER.to_bits(),
+            PROBE_COPY_CHAIN_HOST_BUFFER.to_bits(),
         ),
         (
             PROBE_FILL_SHADER_MODULE.to_bits(),
-            PROBE_COPYCHAIN_SHADER_MODULE.to_bits(),
+            PROBE_COPY_CHAIN_SHADER_MODULE.to_bits(),
         ),
         (
             PROBE_FILL_PIPELINE.to_bits(),
-            PROBE_COPYCHAIN_PIPELINE.to_bits(),
+            PROBE_COPY_CHAIN_PIPELINE.to_bits(),
         ),
         (
             PROBE_FILL_READBACK.to_bits(),
-            PROBE_COPYCHAIN_READBACK.to_bits(),
+            PROBE_COPY_CHAIN_READBACK.to_bits(),
         ),
     ] {
         assert_ne!(fill, chain, "a fill handle collides with the copy chain's");

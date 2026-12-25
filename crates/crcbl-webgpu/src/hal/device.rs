@@ -321,9 +321,9 @@ impl WebGpuDevice {
             //
             // The browser gate's indirect group is what holds this `Yes` to a
             // value rather than to a survived call: `crate::probe` fills
-            // `PROBE_INDIRECT_ARGS_BYTES` so that the structure at offset 0 and
+            // `PROBE_INDIRECT_DRAW_ARGS_BYTES` so that the structure at offset 0 and
             // the decoy a tightly packed walk would land on both draw nothing,
-            // and only the structure at `PROBE_INDIRECT_STRIDE` draws the
+            // and only the structure at `PROBE_INDIRECT_DRAW_STRIDE` draws the
             // triangle — so the whole target comes back the draw colour when the
             // stride was honoured and the clear when it was not.
             //

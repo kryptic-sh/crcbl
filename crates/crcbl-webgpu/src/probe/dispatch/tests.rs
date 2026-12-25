@@ -1,8 +1,8 @@
 use super::shim::{
-    __crcbl_web_gpu_probe_compute, __crcbl_web_gpu_probe_compute_bytes_len,
-    __crcbl_web_gpu_probe_compute_bytes_ptr, __crcbl_web_gpu_probe_compute_poll,
-    __crcbl_web_gpu_probe_compute_reason_len, __crcbl_web_gpu_probe_compute_reason_ptr,
-    __crcbl_web_gpu_probe_compute_state,
+    __crcbl_web_gpu_probe_dispatch, __crcbl_web_gpu_probe_dispatch_bytes_len,
+    __crcbl_web_gpu_probe_dispatch_bytes_ptr, __crcbl_web_gpu_probe_dispatch_poll,
+    __crcbl_web_gpu_probe_dispatch_reason_len, __crcbl_web_gpu_probe_dispatch_reason_ptr,
+    __crcbl_web_gpu_probe_dispatch_state,
 };
 use super::*;
 use crate::probe::shim::{__crcbl_web_gpu_probe_device, __crcbl_web_gpu_probe_device_state};
@@ -19,8 +19,8 @@ use crate::{Command, ReplyWriter};
 
 /// The dispatch probe's bytes, read the way JS reads them.
 fn compute_bytes() -> Vec<u8> {
-    let len = __crcbl_web_gpu_probe_compute_bytes_len() as usize;
-    let ptr = __crcbl_web_gpu_probe_compute_bytes_ptr();
+    let len = __crcbl_web_gpu_probe_dispatch_bytes_len() as usize;
+    let ptr = __crcbl_web_gpu_probe_dispatch_bytes_ptr();
     if len == 0 {
         return Vec::new();
     }
@@ -85,7 +85,7 @@ fn the_dispatch_handles_are_a_generation_past_every_other_probe() {
 #[test]
 fn the_compute_export_encodes_the_pipeline_the_bind_and_the_dispatch() {
     open_device();
-    assert_eq!(__crcbl_web_gpu_probe_compute(), 1);
+    assert_eq!(__crcbl_web_gpu_probe_dispatch(), 1);
     let commands = take_frame();
     let names: Vec<&str> = commands.iter().map(Command::name).collect();
     assert_eq!(
@@ -134,22 +134,22 @@ fn the_compute_export_encodes_the_pipeline_the_bind_and_the_dispatch() {
 fn the_compute_setup_frame_registers_no_wait_because_the_poll_is_what_is_awaited() {
     open_device();
     let before = waiting_replies();
-    assert_eq!(__crcbl_web_gpu_probe_compute(), 1);
+    assert_eq!(__crcbl_web_gpu_probe_dispatch(), 1);
     assert_eq!(waiting_replies(), before);
-    assert_eq!(__crcbl_web_gpu_probe_compute_state(), COMPUTE_REQUESTED);
+    assert_eq!(__crcbl_web_gpu_probe_dispatch_state(), DISPATCH_REQUESTED);
 }
 /// **A device has to have opened first**, the readback probe's ordering rule:
 /// every command the frame carries is a device method.
 #[test]
 fn a_compute_request_before_a_device_opens_is_refused_and_encodes_nothing() {
-    assert_eq!(__crcbl_web_gpu_probe_compute(), 0);
+    assert_eq!(__crcbl_web_gpu_probe_dispatch(), 0);
     assert_eq!(__crcbl_web_gpu_stream_len(), 0);
-    assert_eq!(__crcbl_web_gpu_probe_compute_state(), COMPUTE_UNASKED);
+    assert_eq!(__crcbl_web_gpu_probe_dispatch_state(), DISPATCH_UNASKED);
 
     grant(&granted("no device yet"));
     assert_eq!(__crcbl_web_gpu_probe_device(), 1);
     assert_eq!(__crcbl_web_gpu_probe_device_state(), DEVICE_WAITING);
-    assert_eq!(__crcbl_web_gpu_probe_compute(), 0);
+    assert_eq!(__crcbl_web_gpu_probe_dispatch(), 0);
     assert_eq!(take_frame().len(), 1);
 }
 /// The whole dispatch exchange through the exports alone: request, poll, and a
@@ -163,13 +163,13 @@ fn the_compute_readback_reaches_the_bytes_exports_as_the_dispatch_pattern() {
     // hard-wiring it, so a later command added to the frame does not point the
     // reply at the wrong sequence.
     open_device();
-    assert_eq!(__crcbl_web_gpu_probe_compute(), 1);
+    assert_eq!(__crcbl_web_gpu_probe_dispatch(), 1);
     let setup = take_frame();
     let poll_sequence = 2 + setup.len() as u64;
-    assert_eq!(__crcbl_web_gpu_probe_compute_state(), COMPUTE_REQUESTED);
+    assert_eq!(__crcbl_web_gpu_probe_dispatch_state(), DISPATCH_REQUESTED);
 
-    assert_eq!(__crcbl_web_gpu_probe_compute_poll(), 1);
-    assert_eq!(__crcbl_web_gpu_probe_compute_state(), COMPUTE_WAITING);
+    assert_eq!(__crcbl_web_gpu_probe_dispatch_poll(), 1);
+    assert_eq!(__crcbl_web_gpu_probe_dispatch_state(), DISPATCH_WAITING);
     assert_eq!(
         take_frame(),
         vec![Command::PollReadback {
@@ -185,7 +185,7 @@ fn the_compute_readback_reaches_the_bytes_exports_as_the_dispatch_pattern() {
     replies.readback_ready(poll_sequence, PROBE_DISPATCH_READBACK, &written);
     deliver(replies.bytes());
 
-    assert_eq!(__crcbl_web_gpu_probe_compute_state(), COMPUTE_READY);
+    assert_eq!(__crcbl_web_gpu_probe_dispatch_state(), DISPATCH_READY);
     assert_eq!(compute_bytes(), written);
     assert_eq!(&compute_bytes()[..4], PROBE_DISPATCH_PATTERN_BYTES);
     // The pattern is a value a zero-initialised buffer cannot hold — the whole
@@ -275,7 +275,7 @@ fn a_dispatch_probe_ignores_a_readback_failure_for_another_sequence() {
     assert_eq!(probe, ReadbackState::Waiting { sequence: 7 });
 }
 /// The dispatch probe's `Failed` reaches the ABI: the state export answers
-/// [`COMPUTE_FAILED`] and the reason exports carry the browser's own words.
+/// [`DISPATCH_FAILED`] and the reason exports carry the browser's own words.
 #[test]
 fn the_dispatch_failure_reaches_the_state_and_reason_exports() {
     PROBE.with(|probe| {
@@ -283,11 +283,11 @@ fn the_dispatch_failure_reaches_the_state_and_reason_exports() {
             reason: "AbortError: Failed to execute 'mapAsync': the buffer was destroyed".to_owned(),
         };
     });
-    assert_eq!(__crcbl_web_gpu_probe_compute_state(), COMPUTE_FAILED);
+    assert_eq!(__crcbl_web_gpu_probe_dispatch_state(), DISPATCH_FAILED);
     assert_eq!(
         export_reason(
-            __crcbl_web_gpu_probe_compute_reason_ptr,
-            __crcbl_web_gpu_probe_compute_reason_len,
+            __crcbl_web_gpu_probe_dispatch_reason_ptr,
+            __crcbl_web_gpu_probe_dispatch_reason_len,
         ),
         "AbortError: Failed to execute 'mapAsync': the buffer was destroyed"
     );

@@ -228,32 +228,32 @@ export async function runPasses(ctx) {
   const computeStart = await evaluate(
     page,
     `(async () => {
-     const { startComputeProbe } = await import('/engine/gpu-probe.js');
+     const { startDispatchProbe } = await import('/engine/gpu-probe.js');
      const { exports } = globalThis.crcbl;
-     return { started: startComputeProbe({ exports }) };
+     return { started: startDispatchProbe({ exports }) };
    })()`
   );
   // Poll across frames exactly as group T does: the page's rAF loop replays the
   // poll and delivers its reply between these evaluations, and each evaluation
   // drains what has arrived, then queues another poll while the map is still
-  // resolving. `readComputeProbe` drains first, so a reply delivered since the
+  // resolving. `readDispatchProbe` drains first, so a reply delivered since the
   // last frame is absorbed before another poll is queued.
   const compute = computeStart?.started
     ? await until(async () =>
         evaluate(
           page,
           `(async () => {
-           const { readComputeProbe, pollComputeProbe, COMPUTE } =
+           const { readDispatchProbe, pollDispatchProbe, DISPATCH } =
              await import('/engine/gpu-probe.js');
            const { exports, gpu } = globalThis.crcbl;
-           const r = readComputeProbe({ exports, memory: exports.memory });
-           if (r.state === COMPUTE.FAILED || r.state === COMPUTE.UNDECODABLE) {
+           const r = readDispatchProbe({ exports, memory: exports.memory });
+           if (r.state === DISPATCH.FAILED || r.state === DISPATCH.UNDECODABLE) {
              const error = gpu.replayer.takeError();
              return { done: true, state: r.name, error: r.reason || error };
            }
-           if (r.state !== COMPUTE.READY) {
+           if (r.state !== DISPATCH.READY) {
              // Not yet — queue another poll for the loop to replay, and wait.
-             pollComputeProbe({ exports });
+             pollDispatchProbe({ exports });
              return null;
            }
            // Ready: check every word here rather than shipping 64 numbers out.

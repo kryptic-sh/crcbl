@@ -9,10 +9,11 @@ use super::shim::{
 };
 use super::*;
 use crate::probe::shim::{
-    __crcbl_web_gpu_probe_device, __crcbl_web_gpu_probe_device_state, __crcbl_web_gpu_probe_state,
+    __crcbl_web_gpu_probe_adapter_state, __crcbl_web_gpu_probe_device,
+    __crcbl_web_gpu_probe_device_state,
 };
 use crate::probe::tests::{deliver, device_caps, grant, granted, take_frame, waiting_replies};
-use crate::probe::{DEVICE_OPENED, PROBE_UNASKED};
+use crate::probe::{ADAPTER_UNASKED, DEVICE_OPENED};
 use crate::{Command, ReplyWriter, tag};
 
 /// The reason the last `caps_state` call left, read the way JS reads it.
@@ -65,7 +66,10 @@ fn canvas_caps(preferred: Format) -> crcbl_hal::SurfaceCaps {
 /// zeros.
 #[test]
 fn the_exports_carry_a_capability_query_out_and_the_surfaces_answer_back() {
-    assert_eq!(__crcbl_web_gpu_probe_surface_caps_state(), CAPS_UNASKED);
+    assert_eq!(
+        __crcbl_web_gpu_probe_surface_caps_state(),
+        SURFACE_CAPS_UNASKED
+    );
     // Nothing answered yet: the documented `0`, which is also why these are
     // read only after `state` said `ANSWERED`.
     assert_eq!(__crcbl_web_gpu_probe_surface_caps_format(), 0);
@@ -73,10 +77,13 @@ fn the_exports_carry_a_capability_query_out_and_the_surfaces_answer_back() {
     assert_eq!(__crcbl_web_gpu_probe_surface_caps_has_extent(), 0);
 
     assert_eq!(__crcbl_web_gpu_probe_surface_caps(), 1);
-    assert_eq!(__crcbl_web_gpu_probe_surface_caps_state(), CAPS_WAITING);
+    assert_eq!(
+        __crcbl_web_gpu_probe_surface_caps_state(),
+        SURFACE_CAPS_WAITING
+    );
     // One command and one wait, both counted rather than merely present: a
     // second copy of either would be a reply the channel has no home for,
-    // and `CAPS_WAITING` above cannot tell one query from two.
+    // and `SURFACE_CAPS_WAITING` above cannot tell one query from two.
     assert_eq!(waiting_replies(), 1);
     assert_eq!(take_frame(), vec![Command::SurfaceCaps]);
 
@@ -84,7 +91,10 @@ fn the_exports_carry_a_capability_query_out_and_the_surfaces_answer_back() {
     replies.surface_caps(0, &canvas_caps(Format::Bgra8Unorm));
     deliver(replies.bytes());
 
-    assert_eq!(__crcbl_web_gpu_probe_surface_caps_state(), CAPS_ANSWERED);
+    assert_eq!(
+        __crcbl_web_gpu_probe_surface_caps_state(),
+        SURFACE_CAPS_ANSWERED
+    );
     assert_eq!(caps_reason(), "");
     // `Bgra8UnormSrgb` rather than the list's first entry by accident:
     // `preferred_format` takes the first sRGB entry, and the list leads with
@@ -109,7 +119,10 @@ fn the_format_export_follows_the_format_the_reply_carried() {
     let mut replies = ReplyWriter::new();
     replies.surface_caps(0, &canvas_caps(Format::Rgba8Unorm));
     deliver(replies.bytes());
-    assert_eq!(__crcbl_web_gpu_probe_surface_caps_state(), CAPS_ANSWERED);
+    assert_eq!(
+        __crcbl_web_gpu_probe_surface_caps_state(),
+        SURFACE_CAPS_ANSWERED
+    );
     assert_eq!(
         __crcbl_web_gpu_probe_surface_caps_format(),
         u32::from(tag::format_code(Format::Rgba8UnormSrgb))
@@ -131,7 +144,10 @@ fn an_extent_that_crossed_is_reported_as_present() {
     let mut replies = ReplyWriter::new();
     replies.surface_caps(0, &caps);
     deliver(replies.bytes());
-    assert_eq!(__crcbl_web_gpu_probe_surface_caps_state(), CAPS_ANSWERED);
+    assert_eq!(
+        __crcbl_web_gpu_probe_surface_caps_state(),
+        SURFACE_CAPS_ANSWERED
+    );
     assert_eq!(__crcbl_web_gpu_probe_surface_caps_has_extent(), 1);
 }
 /// Every present mode has its own bit, so a word carrying one mode cannot
@@ -145,7 +161,10 @@ fn each_present_mode_lands_on_its_own_bit() {
     let mut replies = ReplyWriter::new();
     replies.surface_caps(0, &caps);
     deliver(replies.bytes());
-    assert_eq!(__crcbl_web_gpu_probe_surface_caps_state(), CAPS_ANSWERED);
+    assert_eq!(
+        __crcbl_web_gpu_probe_surface_caps_state(),
+        SURFACE_CAPS_ANSWERED
+    );
     assert_eq!(
         __crcbl_web_gpu_probe_surface_caps_present_modes(),
         (1 << tag::PRESENT_MODE_FIFO) | (1 << tag::PRESENT_MODE_MAILBOX)
@@ -171,7 +190,10 @@ fn a_refused_query_reports_its_cause_and_no_capabilities() {
     );
     deliver(replies.bytes());
 
-    assert_eq!(__crcbl_web_gpu_probe_surface_caps_state(), CAPS_REFUSED);
+    assert_eq!(
+        __crcbl_web_gpu_probe_surface_caps_state(),
+        SURFACE_CAPS_REFUSED
+    );
     assert!(caps_reason().contains("rgba32float"), "{}", caps_reason());
     assert_eq!(
         __crcbl_web_gpu_probe_surface_caps_cause(),
@@ -186,7 +208,7 @@ fn a_refused_query_reports_its_cause_and_no_capabilities() {
 /// adapter, so it refuses until one is granted, and this one names nothing.
 #[test]
 fn a_capability_query_needs_no_granted_adapter_the_way_a_device_request_does() {
-    assert_eq!(__crcbl_web_gpu_probe_state(), PROBE_UNASKED);
+    assert_eq!(__crcbl_web_gpu_probe_adapter_state(), ADAPTER_UNASKED);
     assert_eq!(__crcbl_web_gpu_probe_device(), 0);
     assert_eq!(__crcbl_web_gpu_probe_surface_caps(), 1);
     assert_eq!(take_frame().len(), 1);
@@ -202,7 +224,10 @@ fn a_reply_answering_a_query_nobody_made_is_undecodable_rather_than_refused() {
     replies.surface_caps(9_999, &canvas_caps(Format::Bgra8Unorm));
     deliver(replies.bytes());
 
-    assert_eq!(__crcbl_web_gpu_probe_surface_caps_state(), CAPS_UNDECODABLE);
+    assert_eq!(
+        __crcbl_web_gpu_probe_surface_caps_state(),
+        SURFACE_CAPS_UNDECODABLE
+    );
     assert!(caps_reason().contains("9999"), "{}", caps_reason());
 }
 /// **One buffer, three probes.** The capability query is the third, and its
@@ -223,7 +248,10 @@ fn one_drain_hands_the_capability_probe_its_answer_too() {
     // The device is asked first, so it is the call that drains. The
     // capability answer must survive that.
     assert_eq!(__crcbl_web_gpu_probe_device_state(), DEVICE_OPENED);
-    assert_eq!(__crcbl_web_gpu_probe_surface_caps_state(), CAPS_ANSWERED);
+    assert_eq!(
+        __crcbl_web_gpu_probe_surface_caps_state(),
+        SURFACE_CAPS_ANSWERED
+    );
     assert_eq!(
         __crcbl_web_gpu_probe_surface_caps_format(),
         u32::from(tag::format_code(Format::Bgra8UnormSrgb))

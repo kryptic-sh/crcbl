@@ -89,7 +89,7 @@ export function readDeviceProbe({ exports, memory }) {
   // adapter's numbers cannot: a page can open its own default device and read
   // `device.features` and `device.limits` off it, and both differ from the
   // adapter's on any machine whose adapter reports more than the floor.
-  const limitCount = exports.__crcbl_web_gpu_probe_limit_count() >>> 0;
+  const limitCount = exports.__crcbl_web_gpu_probe_adapter_limit_count() >>> 0;
   const caps = {
     featuresLo: exports.__crcbl_web_gpu_probe_device_features_lo() >>> 0,
     featuresHi: exports.__crcbl_web_gpu_probe_device_features_hi() >>> 0,

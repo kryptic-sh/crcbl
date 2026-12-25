@@ -3,9 +3,9 @@ mod drift;
 use crcbl_hal::{AdapterId, AdapterInfo, BackendKind, DeviceCaps, DeviceType, Features, Limits};
 
 use super::shim::{
-    __crcbl_web_gpu_probe_adapters, __crcbl_web_gpu_probe_device,
-    __crcbl_web_gpu_probe_device_state, __crcbl_web_gpu_probe_state,
-    __crcbl_web_gpu_probe_text_len, __crcbl_web_gpu_probe_text_ptr,
+    __crcbl_web_gpu_probe_adapter_state, __crcbl_web_gpu_probe_adapter_text_len,
+    __crcbl_web_gpu_probe_adapter_text_ptr, __crcbl_web_gpu_probe_adapters,
+    __crcbl_web_gpu_probe_device, __crcbl_web_gpu_probe_device_state,
 };
 use super::*;
 use crate::web::shim::{
@@ -16,8 +16,8 @@ use crate::{Command, ReplyWriter, decode_stream, tag};
 
 /// The text the last `state` call left, read the way JS reads it.
 pub(in crate::probe) fn text() -> String {
-    let len = __crcbl_web_gpu_probe_text_len() as usize;
-    let ptr = __crcbl_web_gpu_probe_text_ptr();
+    let len = __crcbl_web_gpu_probe_adapter_text_len() as usize;
+    let ptr = __crcbl_web_gpu_probe_adapter_text_ptr();
     assert!(
         !ptr.is_null(),
         "the probe answered a length with no pointer"
@@ -101,7 +101,7 @@ pub(in crate::probe) fn grant(adapter: &(AdapterInfo, DeviceCaps)) {
     let mut replies = ReplyWriter::new();
     replies.adapter(0, &adapter.0, &adapter.1);
     deliver(replies.bytes());
-    assert_eq!(__crcbl_web_gpu_probe_state(), PROBE_GRANTED);
+    assert_eq!(__crcbl_web_gpu_probe_adapter_state(), ADAPTER_GRANTED);
 }
 
 /// How many sequences the probe's own channel is still waiting on.
@@ -154,7 +154,7 @@ fn the_probe_refuses_when_another_channel_is_already_installed() {
     let engine = Rc::new(StreamChannel::new());
     assert!(install(&engine));
     assert_eq!(__crcbl_web_gpu_probe_adapters(), 0);
-    assert_eq!(__crcbl_web_gpu_probe_state(), PROBE_UNASKED);
+    assert_eq!(__crcbl_web_gpu_probe_adapter_state(), ADAPTER_UNASKED);
 }
 
 // -----------------------------------------------------------------------

@@ -136,11 +136,11 @@ fn the_first_instance_args_differ_in_first_instance_and_nothing_else() {
     assert_eq!(field(zero, 4), 0, "the control draws instance zero");
     assert_eq!(field(one, 4), 1, "the other draws instance one");
     // The decoy, one tight stride in, draws nothing.
-    let decoy = u64::from(PROBE_INDIRECT_TIGHT_STRIDE);
+    let decoy = u64::from(PROBE_INDIRECT_DRAW_TIGHT_STRIDE);
     assert_eq!(field(decoy, 0), 0, "the decoy's indexCount draws nothing");
     // And the structure the second draw reads is wholly inside the buffer.
     assert!(
-        one + u64::from(PROBE_INDIRECT_TIGHT_STRIDE)
+        one + u64::from(PROBE_INDIRECT_DRAW_TIGHT_STRIDE)
             <= probe_first_instance_args_buffer_desc().size
     );
 }

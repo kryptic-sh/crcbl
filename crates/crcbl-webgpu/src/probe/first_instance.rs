@@ -12,8 +12,8 @@ use crcbl_hal::{
 };
 
 use super::{
-    GatedReadbackState, PROBE_INDIRECT_TIGHT_STRIDE, PROBE_READBACK_SIZE, Probe, ReadbackState,
-    probe_handle, unorm8,
+    GatedReadbackState, PROBE_INDIRECT_DRAW_TIGHT_STRIDE, PROBE_READBACK_SIZE, Probe,
+    ReadbackState, probe_handle, unorm8,
 };
 
 /// Nothing has been asked, or there is no channel to ask through.
@@ -70,7 +70,7 @@ pub const FIRST_INSTANCE_FAILED: u32 = 7;
 //
 // It is here because `Features::INDIRECT_FIRST_INSTANCE` is reported to callers
 // off the browser's `indirect-first-instance` and nothing anywhere has ever
-// carried a non-zero `firstInstance` to a browser. [`PROBE_INDIRECT_ARGS_BYTES`]
+// carried a non-zero `firstInstance` to a browser. [`PROBE_INDIRECT_DRAW_ARGS_BYTES`]
 // sets it to zero in every structure it holds — core WebGPU accepts no other
 // value — and no other probe shader reads
 // [`@builtin(instance_index)`](PROBE_FIRST_INSTANCE_WGSL) at all, so a
@@ -112,7 +112,7 @@ pub const PROBE_FIRST_INSTANCE_DRAW_BYTES: [u8; 4] = [200, 145, 55, 235];
 
 /// How many argument structures each of the two draws reads: **one**.
 ///
-/// The pair is not a stride walk — [`PROBE_INDIRECT_DRAWS`](crate::probe::PROBE_INDIRECT_DRAWS) is what holds the
+/// The pair is not a stride walk — [`PROBE_INDIRECT_DRAW_DRAWS`](crate::probe::PROBE_INDIRECT_DRAW_DRAWS) is what holds the
 /// padded stride, and holding it twice would prove nothing new. What separates
 /// these two draws is the offset each starts at, and so the structure each
 /// reads its `firstInstance` out of.
@@ -124,19 +124,19 @@ pub const PROBE_FIRST_INSTANCE_DRAWS: u32 = 1;
 pub const PROBE_FIRST_INSTANCE_ZERO_OFFSET: u64 = 0;
 
 /// Where the draw that must paint the **right** half reads its arguments — two
-/// [`PROBE_INDIRECT_TIGHT_STRIDE`]s in, past the decoy, where
+/// [`PROBE_INDIRECT_DRAW_TIGHT_STRIDE`]s in, past the decoy, where
 /// [`PROBE_FIRST_INSTANCE_ARGS_BYTES`] puts the structure whose `firstInstance`
 /// is one.
 ///
 /// A multiple of 4, which is what `drawIndexedIndirect` requires of an
 /// `indirectOffset`.
-pub const PROBE_FIRST_INSTANCE_ONE_OFFSET: u64 = 2 * PROBE_INDIRECT_TIGHT_STRIDE as u64;
+pub const PROBE_FIRST_INSTANCE_ONE_OFFSET: u64 = 2 * PROBE_INDIRECT_DRAW_TIGHT_STRIDE as u64;
 
 /// The args buffer's contents: the two argument structures the two draws read,
 /// with a **decoy** between them, as the little-endian bytes WebGPU's
 /// `drawIndexedIndirect` reads.
 ///
-/// [`PROBE_INDIRECT_ARGS_BYTES`](crate::probe::PROBE_INDIRECT_ARGS_BYTES)'s layout and its habit — a wrong reading of the
+/// [`PROBE_INDIRECT_DRAW_ARGS_BYTES`](crate::probe::PROBE_INDIRECT_DRAW_ARGS_BYTES)'s layout and its habit — a wrong reading of the
 /// buffer leaves the clear rather than a plausible picture. The first structure
 /// draws the quad with `firstInstance = 0`; the decoy one tight stride in draws
 /// nothing at all, so a second draw that ignored
@@ -279,7 +279,7 @@ pub const PROBE_FIRST_INSTANCE_ARGS_BUFFER: BufferHandle = probe_handle((15 << 3
 /// Sized from those bytes, which is what keeps the structure at
 /// [`PROBE_FIRST_INSTANCE_ONE_OFFSET`] inside the buffer: WebGPU refuses a
 /// `drawIndexedIndirect` whose `indirectOffset` leaves fewer than
-/// [`PROBE_INDIRECT_TIGHT_STRIDE`] bytes behind it.
+/// [`PROBE_INDIRECT_DRAW_TIGHT_STRIDE`] bytes behind it.
 #[must_use]
 pub const fn probe_first_instance_args_buffer_desc() -> BufferDesc<'static> {
     BufferDesc {
@@ -624,7 +624,7 @@ impl Probe {
                     PROBE_FIRST_INSTANCE_ARGS_BUFFER,
                     PROBE_FIRST_INSTANCE_ZERO_OFFSET,
                     PROBE_FIRST_INSTANCE_DRAWS,
-                    PROBE_INDIRECT_TIGHT_STRIDE,
+                    PROBE_INDIRECT_DRAW_TIGHT_STRIDE,
                 );
                 stream.end_render_pass();
                 let one = [probe_first_instance_color_attachment(
@@ -647,7 +647,7 @@ impl Probe {
                     PROBE_FIRST_INSTANCE_ARGS_BUFFER,
                     PROBE_FIRST_INSTANCE_ONE_OFFSET,
                     PROBE_FIRST_INSTANCE_DRAWS,
-                    PROBE_INDIRECT_TIGHT_STRIDE,
+                    PROBE_INDIRECT_DRAW_TIGHT_STRIDE,
                 );
                 stream.end_render_pass();
                 // The zero draw's block first, so the readback's two halves are

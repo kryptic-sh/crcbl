@@ -20,7 +20,7 @@ pub const DEVICE_OPENED: u32 = 2;
 /// this backend refused to ask it for.
 pub const DEVICE_FAILED: u32 = 3;
 /// The committed reply buffer would not decode; the reason is the
-/// [`DecodeError`](crate::DecodeError). [`PROBE_UNDECODABLE`](crate::probe::PROBE_UNDECODABLE)'s twin, and
+/// [`DecodeError`](crate::DecodeError). [`ADAPTER_UNDECODABLE`](crate::probe::ADAPTER_UNDECODABLE)'s twin, and
 /// distinct from [`DEVICE_FAILED`] for its reason: a refusal is a browser, and
 /// this is the format's two hand-written sides having drifted.
 pub const DEVICE_UNDECODABLE: u32 = 4;
@@ -111,8 +111,8 @@ pub(super) mod shim {
     /// **The enumeration has to have been answered first.** The descriptor names
     /// an [`AdapterId`](crcbl_hal::AdapterId) from an enumeration, so there is
     /// nothing to name until one has come back — and `0` here while
-    /// [`__crcbl_web_gpu_probe_state`](crate::probe::shim::__crcbl_web_gpu_probe_state) still answers
-    /// [`PROBE_WAITING`](crate::probe::PROBE_WAITING) is that ordering, not a failure.
+    /// [`__crcbl_web_gpu_probe_adapter_state`](crate::probe::shim::__crcbl_web_gpu_probe_adapter_state) still answers
+    /// [`ADAPTER_WAITING`](crate::probe::ADAPTER_WAITING) is that ordering, not a failure.
     #[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
     pub extern "C" fn __crcbl_web_gpu_probe_device() -> u32 {
         PROBE.with(|probe| match probe.try_borrow_mut() {
@@ -124,7 +124,7 @@ pub(super) mod shim {
     /// to.
     ///
     /// One of the `DEVICE_*` codes. **May allocate**, on
-    /// [`__crcbl_web_gpu_probe_state`](crate::probe::shim::__crcbl_web_gpu_probe_state)'s terms and for its reason — and, like
+    /// [`__crcbl_web_gpu_probe_adapter_state`](crate::probe::shim::__crcbl_web_gpu_probe_adapter_state)'s terms and for its reason — and, like
     /// it, this is the call that drains for *both* probes.
     #[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
     pub extern "C" fn __crcbl_web_gpu_probe_device_state() -> u32 {
@@ -209,8 +209,8 @@ pub(super) mod shim {
     }
     /// Low 32 bits of the **opened device's** limit scalar at `index`.
     ///
-    /// The index order is [`__crcbl_web_gpu_probe_limit_lo`](crate::probe::shim::__crcbl_web_gpu_probe_limit_lo)'s and the count is
-    /// the same [`__crcbl_web_gpu_probe_limit_count`](crate::probe::shim::__crcbl_web_gpu_probe_limit_count), because both readers
+    /// The index order is [`__crcbl_web_gpu_probe_adapter_limit_lo`](crate::probe::shim::__crcbl_web_gpu_probe_adapter_limit_lo)'s and the count is
+    /// the same [`__crcbl_web_gpu_probe_adapter_limit_count`](crate::probe::shim::__crcbl_web_gpu_probe_adapter_limit_count), because both readers
     /// flatten the same struct. **The numbers are not the same**: a device's
     /// limits are the ones it was created with — the specification's default for
     /// every member the request did not name — and not the adapter's ceiling.

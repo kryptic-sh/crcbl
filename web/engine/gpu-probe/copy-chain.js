@@ -3,7 +3,7 @@
 import { readUtf8 } from '../wasm.js';
 
 /**
- * The `COPYCHAIN_*` codes `__crcbl_web_gpu_probe_copychain_state` answers, from
+ * The `COPY_CHAIN_*` codes `__crcbl_web_gpu_probe_copy_chain_state` answers, from
  * `crates/crcbl-webgpu/src/probe/copy_chain.rs`.
  *
  * The copy-chain probe is a readback at heart — its setup frame ends in the same
@@ -11,7 +11,7 @@ import { readUtf8 } from '../wasm.js';
  * carries the 64×64 `rgba8unorm` texels the chain moved, which the gate checks
  * are all red and so proves `copyBufferToTexture` and `copyTextureToTexture` ran.
  */
-export const COPYCHAIN = Object.freeze({
+export const COPY_CHAIN = Object.freeze({
   UNASKED: 0,
   REQUESTED: 1,
   WAITING: 2,
@@ -29,7 +29,7 @@ export const COPYCHAIN = Object.freeze({
  * @returns {string}
  */
 export function copyChainStateName(state) {
-  const found = Object.entries(COPYCHAIN).find(([, code]) => code === state);
+  const found = Object.entries(COPY_CHAIN).find(([, code]) => code === state);
   return found ? found[0] : `unknown(${state})`;
 }
 
@@ -39,7 +39,7 @@ export function copyChainStateName(state) {
  * an image→buffer copy out to a host buffer — and start reading it back on the
  * device it opened.
  *
- * {@link startComputeProbe}'s copy sibling. {@link pollCopyChainProbe} drives the
+ * {@link startDispatchProbe}'s copy sibling. {@link pollCopyChainProbe} drives the
  * poll and {@link readCopyChainProbe} reads the bytes when they land. Its answer
  * is *data* and it needs a **device**, so `false` before one has opened is
  * ordering rather than failure — wait for {@link readDeviceProbe} to say
@@ -51,7 +51,7 @@ export function copyChainStateName(state) {
  *   yet, the probe being re-entered, or another channel being installed.
  */
 export function startCopyChainProbe({ exports }) {
-  return exports.__crcbl_web_gpu_probe_copychain() === 1;
+  return exports.__crcbl_web_gpu_probe_copy_chain() === 1;
 }
 
 /**
@@ -59,21 +59,21 @@ export function startCopyChainProbe({ exports }) {
  *
  * A no-op — `false` — while a previous poll is unanswered or the bytes are
  * already in, so the gate can call it every frame. See
- * `__crcbl_web_gpu_probe_copychain_poll`.
+ * `__crcbl_web_gpu_probe_copy_chain_poll`.
  *
  * @param {object} options
  * @param {Record<string, Function>} options.exports
  * @returns {boolean} Whether a poll was encoded this frame.
  */
 export function pollCopyChainProbe({ exports }) {
-  return exports.__crcbl_web_gpu_probe_copychain_poll() === 1;
+  return exports.__crcbl_web_gpu_probe_copy_chain_poll() === 1;
 }
 
 /**
  * Read where the copy chain's readback has got to, and its bytes once it is
  * `READY`.
  *
- * {@link readComputeProbe}'s copy sibling, and `state` first for its reason.
+ * {@link readDispatchProbe}'s copy sibling, and `state` first for its reason.
  *
  * @param {object} options
  * @param {Record<string, Function>} options.exports
@@ -83,14 +83,14 @@ export function pollCopyChainProbe({ exports }) {
  *   under `UNDECODABLE`, and empty otherwise.
  */
 export function readCopyChainProbe({ exports, memory }) {
-  const state = exports.__crcbl_web_gpu_probe_copychain_state() >>> 0;
+  const state = exports.__crcbl_web_gpu_probe_copy_chain_state() >>> 0;
   const reason = readUtf8(
     memory,
-    exports.__crcbl_web_gpu_probe_copychain_reason_ptr(),
-    exports.__crcbl_web_gpu_probe_copychain_reason_len()
+    exports.__crcbl_web_gpu_probe_copy_chain_reason_ptr(),
+    exports.__crcbl_web_gpu_probe_copy_chain_reason_len()
   );
-  const ptr = exports.__crcbl_web_gpu_probe_copychain_bytes_ptr();
-  const len = exports.__crcbl_web_gpu_probe_copychain_bytes_len() >>> 0;
+  const ptr = exports.__crcbl_web_gpu_probe_copy_chain_bytes_ptr();
+  const len = exports.__crcbl_web_gpu_probe_copy_chain_bytes_len() >>> 0;
   const bytes =
     len === 0
       ? new Uint8Array(0)

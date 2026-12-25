@@ -43,7 +43,7 @@ export function dispatchIndirectStateName(state) {
  * Ask wasm to run a compute dispatch whose **workgroup counts come out of a
  * buffer**, and start reading its tally back on the device it opened.
  *
- * {@link startComputeProbe}'s indirect sibling: the same frame with
+ * {@link startDispatchProbe}'s indirect sibling: the same frame with
  * `dispatchWorkgroups(x, y, z)` replaced by a `queue.writeBuffer` that fills an
  * indirect-args buffer and a `dispatchWorkgroupsIndirect` reading it at a
  * non-zero offset. {@link pollDispatchIndirectProbe} drives the poll and
@@ -79,7 +79,7 @@ export function pollDispatchIndirectProbe({ exports }) {
  * Read where the indirect dispatch's readback has got to, and its tally once it
  * is `READY`.
  *
- * {@link readComputeProbe}'s indirect sibling, and `state` first for its reason
+ * {@link readDispatchProbe}'s indirect sibling, and `state` first for its reason
  * — draining allocates and may detach a view built before it, so the
  * `Uint8Array` is built after the state call and copied out with `slice`.
  *
