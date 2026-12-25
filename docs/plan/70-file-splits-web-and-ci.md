@@ -5,10 +5,9 @@ nothing starts until the owner says so. The frame, the sizes and the checks
 every area shares are in [62-file-splits.md](62-file-splits.md).
 
 The area is the rest of `web/`, `.github/` and the rest of `tools/`. The WebGPU
-files under `web/` are [plan 63](63-file-splits-webgpu.md)'s. It is small. One
-test driver needs splitting, one workflow has a split the owner chose earlier
-(decision 2 asks again), and the longest workflow is better made shorter than
-split.
+files under `web/` are plan 63's. It is small. One test driver needs splitting,
+one workflow has a split the owner chose earlier (decision 2 asks again), and
+the longest workflow is better made shorter than split.
 
 ## What was read
 
@@ -142,11 +141,10 @@ The local composite actions get Dependabot updates through the
 
 ## Long functions
 
-Over 100 code lines. [Plan 63](63-file-splits-webgpu.md) holds the WebGPU ones.
-No shell or PowerShell function, and no `run:` block, is that long. The body of
-the driver's `try` block is not a function but is the longest thing here; C9 to
-C13 cut it at its groups. A "leave" on a file that was only outlined is
-provisional.
+Over 100 code lines. Plan 63 holds the WebGPU ones. No shell or PowerShell
+function, and no `run:` block, is that long. The body of the driver's `try`
+block is not a function but is the longest thing here; C9 to C13 cut it at its
+groups. A "leave" on a file that was only outlined is provisional.
 
 | Function                                    | Lines | Cut at, or why not                                                                   |
 | ------------------------------------------- | ----: | ------------------------------------------------------------------------------------ |
@@ -430,9 +428,9 @@ the pull request does.
 
 - The areas' order in 62 puts this one last. C1 goes before 67's wayland moves
   and 68's L4, whose tests the miri filters select.
-- [Plan 63](63-file-splits-webgpu.md): W13 edits `pages.yml`'s build job, which
-  C2 does not move. W15 and C17 both edit `run-render-harness-e2e.sh`, and W25
-  and C14 both edit `run-probe-e2e.sh`: 63 goes first.
+- Plan 63: W13 edits `pages.yml`'s build job, which C2 does not move. W15 and
+  C17 both edit `run-render-harness-e2e.sh`, and W25 and C14 both edit
+  `run-probe-e2e.sh`: 63 goes first.
 - [Plan 67](67-file-splits-shell.md) changes the test filters of the Linux suite
   scripts and checks the `input_method` filter; this plan does not. C17 edits
   `hyprland-ci.sh`.

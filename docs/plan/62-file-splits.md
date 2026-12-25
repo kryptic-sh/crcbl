@@ -10,7 +10,7 @@ all of them. Each area has its own file.
 
 | Area       | Holds                                                           | Plan                                                         |
 | ---------- | --------------------------------------------------------------- | ------------------------------------------------------------ |
-| WebGPU     | `crcbl-webgpu`, its JavaScript half and that half's Node checks | [63-file-splits-webgpu.md](63-file-splits-webgpu.md)         |
+| WebGPU     | `crcbl-webgpu`, its JavaScript half and that half's Node checks | 63 (done)                                                    |
 | Render     | `crcbl-render`, `-frame`, `-shaders`, the render test suites    | [64-file-splits-render.md](64-file-splits-render.md)         |
 | Engine     | `crcbl`, `crcbl-app`, `-cli`, `-server`, `-client`              | [65-file-splits-engine.md](65-file-splits-engine.md)         |
 | Native GPU | `crcbl-hal`, `-vk`, `-mtl`, `-dx12`, `-dcomp`, the seam suite   | [66-file-splits-native-gpu.md](66-file-splits-native-gpu.md) |
