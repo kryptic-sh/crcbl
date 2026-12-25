@@ -15,7 +15,7 @@ use super::{
     InitialClaim, Pass, PassKind, RenderGraph, Slot,
 };
 
-/// Array layers a [`TransientImageDesc`](crate::transient::TransientImageDesc) image has. The pool creates them
+/// Array layers a [`TransientImageDesc`] image has. The pool creates them
 /// single-layer, and the description has no field to say otherwise.
 const TRANSIENT_LAYERS: u32 = 1;
 
