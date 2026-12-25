@@ -3,7 +3,7 @@
 //! not.
 
 use crcbl_hal::{CompareOp, Device};
-use crcbl_shaders::grass::TILE_SIZE;
+use crcbl_shaders::grass::TILE_BYTES;
 
 use super::*;
 use crate::grass::field::tests::{flat_cover, flat_ground, one_blade};
@@ -52,22 +52,42 @@ fn calm_scene(device: &dyn Device, queue: crcbl_hal::QueueHandle) -> GrassScene 
 /// `crate::water`'s test of the same name.
 #[test]
 fn the_declared_pass_count_is_the_one_the_body_adds() {
+    fn body<'a>(source: &'a str, heading: &str, end: &str) -> &'a str {
+        source
+            .split_once(heading)
+            .unwrap_or_else(|| panic!("this file declares `{heading}`"))
+            .1
+            .split_once(end)
+            .expect("the function has a body")
+            .0
+    }
     let source = include_str!("pass.rs");
-    let body = source
-        .split_once("pub fn add_passes<'a>(")
-        .expect("this file declares `add_passes`")
-        .1
-        // `"\n    }"` and not `"\n    }\n"`: a Windows checkout reads this file
-        // with CRLF endings, and the brace is followed by `\r` there.
-        .split_once("\n    }")
-        .expect("the function has a body")
-        .0;
-    let added =
-        body.matches(".add_render_pass(").count() + body.matches(".add_compute_pass(").count();
+    // `"\n    }"` and not `"\n    }\n"`: a Windows checkout reads this file
+    // with CRLF endings, and the brace is followed by `\r` there.
+    let functions = [
+        ("pub fn add_passes<'a>(", "\n    }"),
+        ("fn add_clear_pass<'a>(", "\n}"),
+        ("fn add_generate_pass<'a>(", "\n}"),
+        ("fn add_raster_pass<'a>(", "\n}"),
+    ];
+    let added: usize = functions
+        .iter()
+        .map(|(heading, end)| {
+            let body = body(source, heading, end);
+            body.matches(".add_render_pass(").count() + body.matches(".add_compute_pass(").count()
+        })
+        .sum();
     assert_eq!(added as u32, Grass::PASSES);
     // And none of them is a full-screen triangle, which is what the counters
     // would otherwise have to be told about.
-    assert_eq!(body.matches("encoder.draw(").count(), 0);
+    for (heading, end) in functions {
+        let body = body(source, heading, end);
+        assert_eq!(
+            body.matches("encoder.draw(").count(),
+            0,
+            "`{heading}` records a full-screen draw"
+        );
+    }
 }
 
 /// **Every binding of both layouts is its shader's, in order**: the constants in
@@ -177,7 +197,7 @@ fn the_binding_constants_are_the_shaders_declaration_order() {
 #[test]
 fn the_tile_stride_clears_every_devices_alignment() {
     use crcbl_hal::Limits;
-    assert!(TILE_SIZE as u64 <= u64::from(TILE_STRIDE));
+    assert!(TILE_BYTES as u64 <= u64::from(TILE_STRIDE));
     for limits in [Limits::minimum(), Limits::desktop()] {
         assert_eq!(
             u64::from(TILE_STRIDE) % limits.min_uniform_buffer_offset_alignment,

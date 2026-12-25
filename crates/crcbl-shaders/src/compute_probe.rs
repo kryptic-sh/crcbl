@@ -18,7 +18,7 @@ pub const WORKGROUP_SIZE: u32 = 64;
 
 /// Bytes of the uniform block: one `uint`, padded to the 16-byte row `std140`
 /// gives a uniform buffer.
-pub const PARAMS_SIZE: usize = 16;
+pub const PARAMS_BYTES: usize = 16;
 
 /// The uniform block, matching `struct Params` in
 /// `shaders/compute_probe.slang`.
@@ -32,15 +32,15 @@ pub struct Params {
 impl Params {
     /// The block as the bytes a uniform buffer holds.
     ///
-    /// Little-endian, then zero padding out to [`PARAMS_SIZE`]. The padding is
+    /// Little-endian, then zero padding out to [`PARAMS_BYTES`]. The padding is
     /// written rather than left alone because a uniform buffer allocated for
-    /// this block is `PARAMS_SIZE` bytes wide and a partial write would leave
+    /// this block is `PARAMS_BYTES` bytes wide and a partial write would leave
     /// the tail undefined — harmless while the block has one member, and
     /// exactly the sort of thing that stops being harmless when it gains a
     /// second.
     #[must_use]
-    pub fn to_bytes(self) -> [u8; PARAMS_SIZE] {
-        let mut bytes = [0u8; PARAMS_SIZE];
+    pub fn to_bytes(self) -> [u8; PARAMS_BYTES] {
+        let mut bytes = [0u8; PARAMS_BYTES];
         bytes[0..4].copy_from_slice(&self.count.to_le_bytes());
         bytes
     }
@@ -72,7 +72,7 @@ mod tests {
     #[test]
     fn the_uniform_block_is_one_le_u32_in_a_sixteen_byte_row() {
         let bytes = Params { count: 0x0102_0304 }.to_bytes();
-        assert_eq!(bytes.len(), PARAMS_SIZE);
+        assert_eq!(bytes.len(), PARAMS_BYTES);
         assert_eq!(&bytes[0..4], &[0x04, 0x03, 0x02, 0x01]);
         assert!(bytes[4..].iter().all(|byte| *byte == 0), "{bytes:?}");
     }

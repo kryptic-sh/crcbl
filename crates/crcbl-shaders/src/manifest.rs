@@ -143,35 +143,7 @@ pub fn parse_manifest(text: &str) -> Result<Manifest, String> {
             .strip_prefix('[')
             .and_then(|rest| rest.strip_suffix(']'))
         {
-            if let Some((record, start)) = current.take() {
-                manifest.shaders.push(finish(record, start)?);
-            }
-            let name = name.trim();
-            check_section_name(name, line_number)?;
-            if manifest.shaders.iter().any(|s| s.name == name) {
-                return Err(format!(
-                    "line {line_number}: section [{name}] is declared twice; the generated table \
-                     would have two `pub static`s of the same name"
-                ));
-            }
-            current = Some((
-                ShaderRecord {
-                    name: name.to_string(),
-                    source: String::new(),
-                    source_sha256: String::new(),
-                    targets: Vec::new(),
-                    spirv: String::new(),
-                    spirv_sha256: String::new(),
-                    spirv_entries: Vec::new(),
-                    wgsl: String::new(),
-                    wgsl_sha256: String::new(),
-                    msl: String::new(),
-                    msl_sha256: String::new(),
-                    dxil: Vec::new(),
-                    entry_points: Vec::new(),
-                },
-                line_number,
-            ));
+            open_section(&mut manifest, &mut current, name, line_number)?;
             continue;
         }
 
@@ -180,121 +152,216 @@ pub fn parse_manifest(text: &str) -> Result<Manifest, String> {
                 "line {line_number}: expected `key = value`, got {line:?}"
             ));
         };
-        let (key, value) = (key.trim(), value.trim());
-
-        match (current.as_mut().map(|(record, _)| record), key) {
-            (None, "slangc-version") => manifest.slangc_version = value.to_string(),
-            (None, "target") => manifest.target = value.to_string(),
-            (None, "dxc-version") => manifest.dxc_version = value.to_string(),
-            (None, "dxil-model") => manifest.dxil_model = value.to_string(),
-            (None, other) => {
-                return Err(format!(
-                    "line {line_number}: `{other}` appears before any [section], and is not a \
-                     header key"
-                ));
-            }
-            (Some(record), "source") => {
-                set_once(&mut record.source, value.to_string(), key, line_number)?
-            }
-            (Some(record), "source-sha256") => {
-                let hash = hex(value, line_number)?;
-                set_once(&mut record.source_sha256, hash, key, line_number)?;
-            }
-            (Some(record), "targets") => {
-                if !record.targets.is_empty() {
-                    return Err(format!(
-                        "line {line_number}: `targets` is set twice in the same section"
-                    ));
-                }
-                for target in value.split(',') {
-                    let target = target.trim();
-                    if target.is_empty() {
-                        continue;
-                    }
-                    if !TARGETS.contains(&target) {
-                        return Err(format!(
-                            "line {line_number}: `{target}` is not a target; the set is {}",
-                            TARGETS.join(", ")
-                        ));
-                    }
-                    if record.targets.iter().any(|seen| seen == target) {
-                        return Err(format!(
-                            "line {line_number}: target `{target}` is declared twice"
-                        ));
-                    }
-                    record.targets.push(target.to_string());
-                }
-                if record.targets.is_empty() {
-                    return Err(format!(
-                        "line {line_number}: `targets` names nothing, so this shader declares no \
-                         target it must compile to"
-                    ));
-                }
-            }
-            (Some(record), "spirv") => {
-                set_once(&mut record.spirv, value.to_string(), key, line_number)?
-            }
-            (Some(record), "spirv-sha256") => {
-                let hash = hex(value, line_number)?;
-                set_once(&mut record.spirv_sha256, hash, key, line_number)?;
-            }
-            (Some(record), "wgsl") => {
-                set_once(&mut record.wgsl, value.to_string(), key, line_number)?
-            }
-            (Some(record), "wgsl-sha256") => {
-                let hash = hex(value, line_number)?;
-                set_once(&mut record.wgsl_sha256, hash, key, line_number)?;
-            }
-            (Some(record), "msl") => {
-                set_once(&mut record.msl, value.to_string(), key, line_number)?
-            }
-            (Some(record), "msl-sha256") => {
-                let hash = hex(value, line_number)?;
-                set_once(&mut record.msl_sha256, hash, key, line_number)?;
-            }
-            (Some(record), "dxil") => {
-                let artifact = entry_artifact(value, line_number, "DXIL")?;
-                refuse_second_artifact(&record.dxil, &artifact, line_number, "DXIL")?;
-                record.dxil.push(artifact);
-            }
-            (Some(record), "spirv-entry") => {
-                let artifact = entry_artifact(value, line_number, "single-entry SPIR-V")?;
-                refuse_second_artifact(
-                    &record.spirv_entries,
-                    &artifact,
-                    line_number,
-                    "single-entry SPIR-V",
-                )?;
-                record.spirv_entries.push(artifact);
-            }
-            (Some(record), "entry-points") => {
-                for pair in value.split(',') {
-                    let pair = pair.trim();
-                    if pair.is_empty() {
-                        continue;
-                    }
-                    let Some((name, stage)) = pair.split_once(':') else {
-                        return Err(format!(
-                            "line {line_number}: entry point {pair:?} must be `name:stage`"
-                        ));
-                    };
-                    record
-                        .entry_points
-                        .push((name.trim().to_string(), stage.trim().to_string()));
-                }
-            }
-            (Some(record), other) => {
-                return Err(format!(
-                    "line {line_number}: unknown key `{other}` in section [{}]",
-                    record.name
-                ));
-            }
-        }
+        apply_key(
+            &mut manifest,
+            &mut current,
+            key.trim(),
+            value.trim(),
+            line_number,
+        )?;
     }
 
     if let Some((record, start)) = current.take() {
         manifest.shaders.push(finish(record, start)?);
     }
+    validate_manifest(&manifest)?;
+    Ok(manifest)
+}
+
+/// Closes the previous section, rejects a section name the generated table
+/// could not use or has already seen, and opens `name`'s record at
+/// `line_number`.
+fn open_section(
+    manifest: &mut Manifest,
+    current: &mut Option<(ShaderRecord, usize)>,
+    name: &str,
+    line_number: usize,
+) -> Result<(), String> {
+    if let Some((record, start)) = current.take() {
+        manifest.shaders.push(finish(record, start)?);
+    }
+    let name = name.trim();
+    check_section_name(name, line_number)?;
+    if manifest.shaders.iter().any(|s| s.name == name) {
+        return Err(format!(
+            "line {line_number}: section [{name}] is declared twice; the generated table \
+             would have two `pub static`s of the same name"
+        ));
+    }
+    *current = Some((
+        ShaderRecord {
+            name: name.to_string(),
+            source: String::new(),
+            source_sha256: String::new(),
+            targets: Vec::new(),
+            spirv: String::new(),
+            spirv_sha256: String::new(),
+            spirv_entries: Vec::new(),
+            wgsl: String::new(),
+            wgsl_sha256: String::new(),
+            msl: String::new(),
+            msl_sha256: String::new(),
+            dxil: Vec::new(),
+            entry_points: Vec::new(),
+        },
+        line_number,
+    ));
+    Ok(())
+}
+
+/// Assigns one `key = value` line to the header or the open section.
+fn apply_key(
+    manifest: &mut Manifest,
+    current: &mut Option<(ShaderRecord, usize)>,
+    key: &str,
+    value: &str,
+    line_number: usize,
+) -> Result<(), String> {
+    match current.as_mut().map(|(record, _)| record) {
+        Some(record) => apply_record_key(record, key, value, line_number),
+        None => apply_header_key(manifest, key, value, line_number),
+    }
+}
+
+/// Assigns a header key, or names the key that may not appear before any
+/// section.
+fn apply_header_key(
+    manifest: &mut Manifest,
+    key: &str,
+    value: &str,
+    line_number: usize,
+) -> Result<(), String> {
+    match key {
+        "slangc-version" => manifest.slangc_version = value.to_string(),
+        "target" => manifest.target = value.to_string(),
+        "dxc-version" => manifest.dxc_version = value.to_string(),
+        "dxil-model" => manifest.dxil_model = value.to_string(),
+        other => {
+            return Err(format!(
+                "line {line_number}: `{other}` appears before any [section], and is not a \
+                 header key"
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// Assigns one key of the open section's record.
+fn apply_record_key(
+    record: &mut ShaderRecord,
+    key: &str,
+    value: &str,
+    line_number: usize,
+) -> Result<(), String> {
+    match key {
+        "source" => set_once(&mut record.source, value.to_string(), key, line_number),
+        "source-sha256" => {
+            let hash = hex(value, line_number)?;
+            set_once(&mut record.source_sha256, hash, key, line_number)
+        }
+        "spirv" => set_once(&mut record.spirv, value.to_string(), key, line_number),
+        "spirv-sha256" => {
+            let hash = hex(value, line_number)?;
+            set_once(&mut record.spirv_sha256, hash, key, line_number)
+        }
+        "wgsl" => set_once(&mut record.wgsl, value.to_string(), key, line_number),
+        "wgsl-sha256" => {
+            let hash = hex(value, line_number)?;
+            set_once(&mut record.wgsl_sha256, hash, key, line_number)
+        }
+        "msl" => set_once(&mut record.msl, value.to_string(), key, line_number),
+        "msl-sha256" => {
+            let hash = hex(value, line_number)?;
+            set_once(&mut record.msl_sha256, hash, key, line_number)
+        }
+        "targets" => parse_targets(&mut record.targets, value, line_number),
+        "entry-points" => parse_entry_points(&mut record.entry_points, value, line_number),
+        "dxil" => push_artifact(&mut record.dxil, value, line_number, "DXIL"),
+        "spirv-entry" => push_artifact(
+            &mut record.spirv_entries,
+            value,
+            line_number,
+            "single-entry SPIR-V",
+        ),
+        other => Err(format!(
+            "line {line_number}: unknown key `{other}` in section [{}]",
+            record.name
+        )),
+    }
+}
+
+/// Parses a section's `targets` declaration, refusing a repeated key, an
+/// unknown target, a duplicate or an empty list.
+fn parse_targets(targets: &mut Vec<String>, value: &str, line_number: usize) -> Result<(), String> {
+    if !targets.is_empty() {
+        return Err(format!(
+            "line {line_number}: `targets` is set twice in the same section"
+        ));
+    }
+    for target in value.split(',') {
+        let target = target.trim();
+        if target.is_empty() {
+            continue;
+        }
+        if !TARGETS.contains(&target) {
+            return Err(format!(
+                "line {line_number}: `{target}` is not a target; the set is {}",
+                TARGETS.join(", ")
+            ));
+        }
+        if targets.iter().any(|seen| seen == target) {
+            return Err(format!(
+                "line {line_number}: target `{target}` is declared twice"
+            ));
+        }
+        targets.push(target.to_string());
+    }
+    if targets.is_empty() {
+        return Err(format!(
+            "line {line_number}: `targets` names nothing, so this shader declares no \
+             target it must compile to"
+        ));
+    }
+    Ok(())
+}
+
+/// Parses an `entry-points` value: comma-separated `name:stage` pairs.
+fn parse_entry_points(
+    entry_points: &mut Vec<(String, String)>,
+    value: &str,
+    line_number: usize,
+) -> Result<(), String> {
+    for pair in value.split(',') {
+        let pair = pair.trim();
+        if pair.is_empty() {
+            continue;
+        }
+        let Some((name, stage)) = pair.split_once(':') else {
+            return Err(format!(
+                "line {line_number}: entry point {pair:?} must be `name:stage`"
+            ));
+        };
+        entry_points.push((name.trim().to_string(), stage.trim().to_string()));
+    }
+    Ok(())
+}
+
+/// Parses one per-entry artifact, refusing a second for an entry point that
+/// already carries one.
+fn push_artifact(
+    artifacts: &mut Vec<EntryArtifact>,
+    value: &str,
+    line_number: usize,
+    target: &str,
+) -> Result<(), String> {
+    let artifact = entry_artifact(value, line_number, target)?;
+    refuse_second_artifact(artifacts.as_slice(), &artifact, line_number, target)?;
+    artifacts.push(artifact);
+    Ok(())
+}
+
+/// Holds the whole manifest to the header keys it must name.
+fn validate_manifest(manifest: &Manifest) -> Result<(), String> {
     if manifest.slangc_version.is_empty() {
         return Err("the manifest names no `slangc-version`".to_string());
     }
@@ -321,7 +388,7 @@ pub fn parse_manifest(text: &str) -> Result<Manifest, String> {
             }
         }
     }
-    Ok(manifest)
+    Ok(())
 }
 
 /// Everything after an unquoted `#` that starts a comment.

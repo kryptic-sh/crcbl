@@ -29,7 +29,7 @@
 //!   `fragmentMain` twin) — HLSL has no push constants either; Slang emits a
 //!   `cbuffer`, which the source declares at register **`b0`** in
 //!   [`D3D12_PUSH_CONSTANT_SPACE`](crate::D3D12_PUSH_CONSTANT_SPACE),
-//!   [`CONSTANTS_SIZE`](crate::push_constant_raster::CONSTANTS_SIZE) bytes, in
+//!   [`CONSTANTS_BYTES`](crate::push_constant_raster::CONSTANTS_BYTES) bytes, in
 //!   each container. A D3D12 root signature therefore carries a root-constants
 //!   entry of that many bytes' worth of 32-bit values at `b0` in that space,
 //!   whose *shader visibility* is computed from the range's stages — the
@@ -57,7 +57,7 @@ pub const VERTEX_COUNT: u32 = 6;
 ///
 /// The range starts at offset 0: the SPIR-V decorates the block's first member
 /// `Offset 0`, and there is nothing in front of it on any target.
-pub const CONSTANTS_SIZE: u32 = 32;
+pub const CONSTANTS_BYTES: u32 = 32;
 
 /// The push-constant block, matching `struct RasterConstants` in
 /// `shaders/push_constant_raster.slang`.
@@ -73,7 +73,7 @@ pub struct Constants {
 // The two members are the whole block, tightly packed, and the buffer a caller
 // pushes is the same length. A member added without the size growing with it
 // would silently stop being delivered.
-const _: () = assert!(CONSTANTS_SIZE as usize == 8 * size_of::<f32>());
+const _: () = assert!(CONSTANTS_BYTES as usize == 8 * size_of::<f32>());
 
 impl Constants {
     /// The block as the bytes `crcbl_hal::CommandEncoder::push_constants`
@@ -84,8 +84,8 @@ impl Constants {
     /// this shader is compiled for, so the pair has no padding between them and
     /// none at the end.
     #[must_use]
-    pub fn to_bytes(self) -> [u8; CONSTANTS_SIZE as usize] {
-        let mut bytes = [0u8; CONSTANTS_SIZE as usize];
+    pub fn to_bytes(self) -> [u8; CONSTANTS_BYTES as usize] {
+        let mut bytes = [0u8; CONSTANTS_BYTES as usize];
         let values = self.color.into_iter().chain(self.rect);
         for (value, chunk) in values.zip(bytes.as_chunks_mut::<4>().0) {
             chunk.copy_from_slice(&value.to_le_bytes());
@@ -126,7 +126,7 @@ mod tests {
             rect: [5.0, 6.0, 7.0, 8.0],
         }
         .to_bytes();
-        assert_eq!(bytes.len(), CONSTANTS_SIZE as usize);
+        assert_eq!(bytes.len(), CONSTANTS_BYTES as usize);
         let mut want = Vec::new();
         for value in [1.0f32, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0] {
             want.extend_from_slice(&value.to_le_bytes());

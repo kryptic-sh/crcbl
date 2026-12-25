@@ -18,7 +18,7 @@
 
 /// Bytes of the uniform block: two `uint`s and the padding `std140` rounds them
 /// up to. See [`ExposureParams::to_bytes`].
-pub const PARAMS_SIZE: usize = 16;
+pub const PARAMS_BYTES: usize = 16;
 
 /// Bins in the histogram, and elements in the buffer `exposure.slang` writes.
 ///
@@ -92,7 +92,7 @@ pub const MAX_EXPOSURE: f32 = 32.0;
 
 /// Bytes in the buffer `reduceMain` writes: one `float`, the exposure the
 /// tonemap is to apply.
-pub const MEASURED_SIZE: usize = 4;
+pub const MEASURED_BYTES: usize = 4;
 
 /// Invocations per workgroup in `clearMain`, matching its `numthreads`.
 ///
@@ -274,8 +274,8 @@ impl Default for ExposureParams {
 impl ExposureParams {
     /// The block as the shader reads it: two `uint`s and two `float`s.
     #[must_use]
-    pub fn to_bytes(&self) -> [u8; PARAMS_SIZE] {
-        let mut bytes = [0u8; PARAMS_SIZE];
+    pub fn to_bytes(&self) -> [u8; PARAMS_BYTES] {
+        let mut bytes = [0u8; PARAMS_BYTES];
         bytes[0..4].copy_from_slice(&self.viewport_x.to_le_bytes());
         bytes[4..8].copy_from_slice(&self.viewport_y.to_le_bytes());
         bytes[8..12].copy_from_slice(&self.brighten_blend.to_le_bytes());

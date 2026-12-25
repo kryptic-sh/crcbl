@@ -45,16 +45,18 @@
 use crcbl_hal::{
     BindGroupDesc, BindGroupHandle, BindGroupLayoutDesc, BindGroupLayoutHandle, BufferDesc,
     BufferHandle, BufferUsage, ComputePipelineHandle, Device, HalError, MemoryLocation,
-    PipelineLayoutDesc, PipelineLayoutHandle, ResourceState, check_portable_storage_buffers,
+    PipelineLayoutDesc, PipelineLayoutHandle, ResourceState, ShaderStages,
+    check_portable_storage_buffers,
 };
 use crcbl_shaders::light::{
-    self, CLUSTER_DEPTH_SLICES, CLUSTER_PARAMS_SIZE, CLUSTER_STRIDE, CLUSTER_TILE_PIXELS,
+    self, CLUSTER_DEPTH_SLICES, CLUSTER_PARAMS_BYTES, CLUSTER_STRIDE, CLUSTER_TILE_PIXELS,
     CLUSTER_WORKGROUP_SIZE, GpuLight, LIGHT_STRIDE,
 };
 use glam::{Mat4, Vec3};
 
 use crate::draw_gen::{UINT_STRIDE, bound, compute_pipeline, storage, uniform};
 use crate::graph::{BufferId, ImportedBuffer, RenderGraph};
+use crate::partial::Partial;
 
 /// Froxels the grid buffer holds, and the ceiling [`Grid::for_frame`] fits a
 /// frame under.
@@ -213,49 +215,54 @@ impl LightGrid {
         }
         let label = desc.label.unwrap_or("lights");
 
-        let mut rollback = Rollback::default();
-        let result = Self::build(device, desc, label, &mut rollback);
-        if result.is_err() {
-            rollback.run(device);
+        let mut made = Partial::new(device);
+        let built = Self::build(device, desc, label, &mut made);
+        match built {
+            Ok(grid) => {
+                made.keep();
+                Ok(grid)
+            }
+            Err(error) => Err(error),
         }
-        result
     }
 
     fn build(
         device: &dyn Device,
         desc: &LightGridDesc<'_>,
         label: &str,
-        rollback: &mut Rollback,
+        made: &mut Partial<'_>,
     ) -> Result<Self, HalError> {
         // `light_cluster.slang`'s declaration order, which is the only order
         // Metal and D3D12 agree about — see `crcbl_shaders::declaration_order`.
         let entries = [
-            uniform(0),
-            storage(1, true, crcbl_shaders::light::LIGHT_STRIDE as u32),
-            storage(2, false, UINT_STRIDE),
-            storage(3, false, UINT_STRIDE),
+            uniform(0, ShaderStages::COMPUTE, false),
+            storage(
+                1,
+                ShaderStages::COMPUTE,
+                true,
+                crcbl_shaders::light::LIGHT_STRIDE as u32,
+            ),
+            storage(2, ShaderStages::COMPUTE, false, UINT_STRIDE),
+            storage(3, ShaderStages::COMPUTE, false, UINT_STRIDE),
         ];
         let layout_desc = BindGroupLayoutDesc {
             label: Some(label),
             entries: &entries,
         };
         check_portable_storage_buffers(Some(label), &[&layout_desc])?;
-        let layout = device.create_bind_group_layout(&layout_desc)?;
-        rollback.layouts.push(layout);
-        let pipeline_layout = device.create_pipeline_layout(&PipelineLayoutDesc {
+        let layout = made.add(device.create_bind_group_layout(&layout_desc)?);
+        let pipeline_layout = made.add(device.create_pipeline_layout(&PipelineLayoutDesc {
             label: Some(label),
             bind_group_layouts: &[layout],
             push_constants: None,
-        })?;
-        rollback.pipeline_layouts.push(pipeline_layout);
-        let pipeline = compute_pipeline(
+        })?);
+        let pipeline = made.add(compute_pipeline(
             device,
             label,
             &crcbl_shaders::LIGHT_CLUSTER,
             pipeline_layout,
             CLUSTER_WORKGROUP_SIZE,
-        )?;
-        rollback.pipelines.push(pipeline);
+        )?);
 
         let mut lights = Vec::with_capacity(desc.frames);
         let mut grid = Vec::with_capacity(desc.frames);
@@ -263,13 +270,12 @@ impl LightGrid {
         let mut groups = Vec::with_capacity(desc.frames);
         for frame in 0..desc.frames {
             let mut buffer = |name: &str, size: u64, usage, memory| {
-                let handle = device.create_buffer(&BufferDesc {
+                let handle = made.add(device.create_buffer(&BufferDesc {
                     label: Some(&format!("{label} {name} {frame}")),
                     size,
                     usage,
                     memory,
-                })?;
-                rollback.buffers.push(handle);
+                })?);
                 Ok::<_, HalError>(handle)
             };
             // Host-uploaded and bound **read-only** by both the clustering pass
@@ -293,11 +299,11 @@ impl LightGrid {
             )?;
             let block = buffer(
                 "params",
-                CLUSTER_PARAMS_SIZE as u64,
+                CLUSTER_PARAMS_BYTES as u64,
                 BufferUsage::UNIFORM,
                 MemoryLocation::HostUpload,
             )?;
-            let group = device.create_bind_group(&BindGroupDesc {
+            let group = made.add(device.create_bind_group(&BindGroupDesc {
                 label: Some(&format!("{label} {frame}")),
                 layout,
                 entries: &[
@@ -310,8 +316,7 @@ impl LightGrid {
                 // to declare — the same `None` every other pass in this crate
                 // passes.
                 variable_count: None,
-            })?;
-            rollback.groups.push(group);
+            })?);
             lights.push(list);
             grid.push(froxels);
             params.push(block);
@@ -514,39 +519,11 @@ impl LightGrid {
     }
 }
 
-/// What a failed [`LightGrid::new`] has to give back, in the order it must.
-#[derive(Default)]
-struct Rollback {
-    pipelines: Vec<ComputePipelineHandle>,
-    pipeline_layouts: Vec<PipelineLayoutHandle>,
-    groups: Vec<BindGroupHandle>,
-    layouts: Vec<BindGroupLayoutHandle>,
-    buffers: Vec<BufferHandle>,
-}
-
-impl Rollback {
-    fn run(self, device: &dyn Device) {
-        for pipeline in self.pipelines {
-            device.destroy_compute_pipeline(pipeline);
-        }
-        for layout in self.pipeline_layouts {
-            device.destroy_pipeline_layout(layout);
-        }
-        for group in self.groups {
-            device.destroy_bind_group(group);
-        }
-        for layout in self.layouts {
-            device.destroy_bind_group_layout(layout);
-        }
-        for buffer in self.buffers {
-            device.destroy_buffer(buffer);
-        }
-    }
-}
-
-#[cfg(test)]
+#[cfg(all(test, not(target_arch = "wasm32")))]
 mod tests {
     use super::*;
+    use crcbl_hal::null::{NullInstance, Recorder};
+    use crcbl_hal::{DeviceDesc, Instance};
 
     /// The ordinary case: a 4K frame keeps the default tile size and every
     /// slice, which is what [`FROXEL_CAPACITY`] was chosen to buy.
@@ -625,5 +602,84 @@ mod tests {
         };
         assert_eq!(grid.to_frame_block(), [3, 5, 7, 11]);
         assert_eq!(grid.froxels(), 105);
+    }
+
+    /// Every creation failing in turn leaves nothing behind, and a build that
+    /// finishes releases everything on destroy.
+    #[test]
+    fn a_build_failing_at_any_creation_leaks_nothing() {
+        let recorder = Recorder::new();
+        let instance = NullInstance::gpu_driven().with_recorder(recorder.clone());
+        let adapter = instance.adapters().remove(0);
+        let device = instance
+            .create_device(&DeviceDesc::for_adapter(adapter.id))
+            .expect("the null backend always opens");
+        let device = device.as_ref();
+        let stats: Vec<BufferHandle> = (0..2)
+            .map(|_| {
+                device
+                    .create_buffer(&BufferDesc {
+                        label: Some("cull stats"),
+                        size: u64::from(crcbl_shaders::cull::STATS_WORDS) * 4,
+                        usage: BufferUsage::STORAGE | BufferUsage::TRANSFER_SRC,
+                        memory: MemoryLocation::DeviceLocal,
+                    })
+                    .expect("a stats buffer")
+            })
+            .collect();
+        let desc = LightGridDesc {
+            label: Some("test"),
+            frames: 2,
+            lights: 4,
+            froxels: 64,
+            stats: &stats,
+        };
+        let before = recorder.total_live_objects();
+        let mut failed = 0;
+        for creates in 0.. {
+            recorder.fail_create_after(creates);
+            match LightGrid::new(device, &desc) {
+                Err(error) => {
+                    assert!(
+                        !recorder.create_failure_pending(),
+                        "the build failed before reaching creation {creates}: {error}"
+                    );
+                    assert!(
+                        matches!(error, HalError::OutOfDeviceMemory),
+                        "the build did not propagate the injected failure at creation {creates}: \
+                         {error}"
+                    );
+                    assert_eq!(
+                        recorder.total_live_objects(),
+                        before,
+                        "the build leaked when creation {creates} failed"
+                    );
+                    failed += 1;
+                }
+                Ok(grid) => {
+                    assert!(
+                        recorder.create_failure_pending(),
+                        "the build succeeded through its injected failure at creation {creates}"
+                    );
+                    recorder.cancel_create_failure();
+                    grid.destroy(device);
+                    assert_eq!(
+                        recorder.total_live_objects(),
+                        before,
+                        "the light grid leaked on the success path"
+                    );
+                    break;
+                }
+            }
+        }
+        assert!(
+            failed > 0,
+            "the build created nothing, so this checked nothing"
+        );
+        for buffer in stats {
+            device.destroy_buffer(buffer);
+        }
+        assert_eq!(recorder.total_live_objects(), 0);
+        recorder.assert_valid();
     }
 }

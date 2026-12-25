@@ -549,7 +549,7 @@ impl Ssao {
             for _ in 0..frames {
                 ring.push(made.add(device.create_buffer(&BufferDesc {
                     label: Some(label),
-                    size: ssao::PARAMS_SIZE as u64,
+                    size: ssao::PARAMS_BYTES as u64,
                     usage: BufferUsage::UNIFORM,
                     memory: MemoryLocation::HostUpload,
                 })?));
@@ -765,12 +765,7 @@ impl Ssao {
         // is what sized `images` and a second spelling of the halving is a
         // scissor over an image of another size — see this module's header.
         let half = half_extent(extent);
-        let OcclusionImages {
-            raw,
-            blurred,
-            again,
-            upsampled,
-        } = images;
+        let OcclusionImages { raw, upsampled, .. } = images;
         // The near side's technique and the far side's, both read before the
         // borrows below split `self`. The console's on the near side and the
         // shipped one on the far, which is [`shipped`]'s rule for the four
@@ -807,52 +802,24 @@ impl Ssao {
         // write.
         let (split_uniforms, split_groups) = (self.split_uniforms[frame], &mut self.split_groups);
         let split_cached = &mut split_groups[frame];
-        match seam {
-            None => add_gather(
-                graph,
-                "ssao",
-                cached,
+        add_gather_passes(
+            graph,
+            cached,
+            split_cached,
+            GatherPass {
                 uniforms,
                 layout,
                 pipeline_layout,
                 pipeline,
-                raw,
-                depth,
-                LoadOp::DontCare,
-                None,
-            ),
-            Some((left, right)) => {
-                add_gather(
-                    graph,
-                    "ssao",
-                    cached,
-                    uniforms,
-                    layout,
-                    pipeline_layout,
-                    pipeline,
-                    raw,
-                    depth,
-                    LoadOp::DontCare,
-                    Some(left),
-                );
-                // `Load`, where the first is `DontCare`: this pass writes the
-                // columns the first one's scissor kept it out of, and a second
-                // `DontCare` would licence a backend to discard them.
-                add_gather(
-                    graph,
-                    "ssao-shipped",
-                    split_cached,
-                    split_uniforms,
-                    layout,
-                    pipeline_layout,
-                    shipped_pipeline,
-                    raw,
-                    depth,
-                    LoadOp::Load,
-                    Some(right),
-                );
-            }
-        }
+            },
+            GatherPass {
+                uniforms: split_uniforms,
+                layout,
+                pipeline_layout,
+                pipeline: shipped_pipeline,
+            },
+            GatherTargets { raw, depth, seam },
+        );
 
         let blur = Filter {
             uniforms,
@@ -860,20 +827,7 @@ impl Ssao {
             pipeline_layout: self.blur_pipeline_layout,
             pipeline: filters.blur,
         };
-        blur.add_pass(graph, "ssao-blur", blur_cached, raw, depth, blurred);
-        let filtered = match again {
-            // The second blur reads the first one's output and writes its own
-            // image. **Not back into `raw`**, which would be a write-after-read
-            // on an image this same frame's march wrote and this same frame's
-            // first blur read: the graph would have to order it, the pool could
-            // not alias it, and the saving is one `R8Unorm` image on the frames
-            // that asked for this at all.
-            Some(again) => {
-                blur.add_pass(graph, "ssao-blur-2", again_cached, blurred, depth, again);
-                again
-            }
-            None => blurred,
-        };
+        let filtered = add_blur_passes(graph, blur, blur_cached, again_cached, images, depth);
         // The reconstruction, reading whichever blur ran last and the scene's
         // depth, and writing the full-extent channel. **The same pass body as a
         // blur**, because it is the same three bindings and one triangle — what
@@ -927,6 +881,115 @@ impl Ssao {
     }
 }
 
+/// One side of the comparison seam's gather: the block it binds, the layout
+/// it was built against and the pipeline it runs.
+#[derive(Clone, Copy)]
+struct GatherPass {
+    uniforms: BufferHandle,
+    layout: BindGroupLayoutHandle,
+    pipeline_layout: PipelineLayoutHandle,
+    pipeline: GraphicsPipelineHandle,
+}
+
+/// What the gathers attach and read, and where the comparison seam cuts.
+#[derive(Clone, Copy)]
+struct GatherTargets {
+    raw: ImageId,
+    depth: ImageId,
+    seam: Option<(Rect2d, Rect2d)>,
+}
+
+/// Records the gather pass, once for a frame drawing one picture and twice for
+/// one comparing two.
+fn add_gather_passes<'a>(
+    graph: &mut RenderGraph<'a>,
+    cached: &'a mut Option<(Vec<ImageViewHandle>, BindGroupHandle)>,
+    split_cached: &'a mut Option<(Vec<ImageViewHandle>, BindGroupHandle)>,
+    near: GatherPass,
+    shipped: GatherPass,
+    targets: GatherTargets,
+) {
+    let GatherTargets { raw, depth, seam } = targets;
+    match seam {
+        None => add_gather(
+            graph,
+            "ssao",
+            cached,
+            near.uniforms,
+            near.layout,
+            near.pipeline_layout,
+            near.pipeline,
+            raw,
+            depth,
+            LoadOp::DontCare,
+            None,
+        ),
+        Some((left, right)) => {
+            add_gather(
+                graph,
+                "ssao",
+                cached,
+                near.uniforms,
+                near.layout,
+                near.pipeline_layout,
+                near.pipeline,
+                raw,
+                depth,
+                LoadOp::DontCare,
+                Some(left),
+            );
+            // `Load`, where the first is `DontCare`: this pass writes the
+            // columns the first one's scissor kept it out of, and a second
+            // `DontCare` would licence a backend to discard them.
+            add_gather(
+                graph,
+                "ssao-shipped",
+                split_cached,
+                shipped.uniforms,
+                shipped.layout,
+                shipped.pipeline_layout,
+                shipped.pipeline,
+                raw,
+                depth,
+                LoadOp::Load,
+                Some(right),
+            );
+        }
+    }
+}
+
+/// Records the first blur and, when asked for, the second, and returns the
+/// image holding the result.
+fn add_blur_passes<'a>(
+    graph: &mut RenderGraph<'a>,
+    blur: Filter,
+    cached: &'a mut Option<(Vec<ImageViewHandle>, BindGroupHandle)>,
+    again_cached: &'a mut Option<(Vec<ImageViewHandle>, BindGroupHandle)>,
+    images: OcclusionImages,
+    depth: ImageId,
+) -> ImageId {
+    let OcclusionImages {
+        raw,
+        blurred,
+        again,
+        ..
+    } = images;
+    blur.add_pass(graph, "ssao-blur", cached, raw, depth, blurred);
+    match again {
+        // The second blur reads the first one's output and writes its own
+        // image. **Not back into `raw`**, which would be a write-after-read
+        // on an image this same frame's march wrote and this same frame's
+        // first blur read: the graph would have to order it, the pool could
+        // not alias it, and the saving is one `R8Unorm` image on the frames
+        // that asked for this at all.
+        Some(again) => {
+            blur.add_pass(graph, "ssao-blur-2", again_cached, blurred, depth, again);
+            again
+        }
+        None => blurred,
+    }
+}
+
 /// Records one occlusion gather, over the whole target or over `scissor`.
 ///
 /// The pass body [`Ssao::add_passes`] used to hold inline, lifted out when the
@@ -946,7 +1009,12 @@ impl Ssao {
 /// viewport narrowed to the half would squash the whole image into it; the
 /// scissor is the one of the pair that crops. [`crate::split`]'s header is where
 /// that is argued, because it is where a second effect will look.
-#[allow(clippy::too_many_arguments)]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "the gather pass needs the graph, label, cache, uniforms, layout, \
+              pipeline and the target pair and load op — splitting them only \
+              moves the same list"
+)]
 fn add_gather<'a>(
     graph: &mut RenderGraph<'a>,
     label: &'static str,

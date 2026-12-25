@@ -185,6 +185,58 @@ pub(super) fn upload_page(
     Ok((page, extent))
 }
 
+/// What the renderer needs of a [`PageKind`] to create and fill its image.
+///
+/// Written here rather than in [`crate::scene`] because the two answers are the
+/// device's: the format is the one [`base_color_page_import`] and
+/// [`normal_page_import`] have to declare, and the filter is the one
+/// [`crate::mip`] builds the chain with. A kind added by
+/// topic 43 §2's rung 3 is a new arm in each.
+///
+/// [`base_color_page_import`]: ForwardRenderer::base_color_page_import
+/// [`normal_page_import`]: ForwardRenderer::normal_page_import
+impl PageKind {
+    /// The format this kind's image is created with.
+    ///
+    /// The sRGB in one and its absence in the other is the whole colour-space
+    /// decision — see [`BASE_COLOR_PAGE_FORMAT`] and [`NORMAL_PAGE_FORMAT`],
+    /// which is where each is argued.
+    pub(super) const fn format(self) -> Format {
+        match self {
+            Self::BaseColor => BASE_COLOR_PAGE_FORMAT,
+            Self::Normal => NORMAL_PAGE_FORMAT,
+            Self::MetallicRoughnessOcclusion => MRO_PAGE_FORMAT,
+            Self::Emissive => EMISSIVE_PAGE_FORMAT,
+        }
+    }
+
+    /// Every mip level below `level0`, built on the host with this kind's own
+    /// filter.
+    ///
+    /// [`crate::mip::normal_chain`] averages the decoded vectors plainly and
+    /// renormalises, where [`crate::mip::chain`] decodes an sRGB curve and
+    /// weights by alpha. A normal map mipped through the colour filter leans
+    /// further off vertical at every level than the map it was built from, and
+    /// nothing in a frame reports it.
+    fn chain(self, level0: &[u8], extent: u32) -> Vec<Vec<u8>> {
+        match self {
+            Self::BaseColor | Self::Emissive => crate::mip::chain(level0, extent),
+            Self::Normal => crate::mip::normal_chain(level0, extent),
+            Self::MetallicRoughnessOcclusion => crate::mip::linear_chain(level0, extent),
+        }
+    }
+
+    /// The device label this kind's image is created under.
+    pub(super) const fn upload_label(self) -> &'static str {
+        match self {
+            Self::BaseColor => "material base colour",
+            Self::Normal => "material normals",
+            Self::MetallicRoughnessOcclusion => "material metallic-roughness-occlusion",
+            Self::Emissive => "material emissive",
+        }
+    }
+}
+
 impl ForwardRenderer {
     /// Replaces `kind`'s material page with `page`'s layers of that kind, in
     /// force from each frame slot's next [`begin_frame`](Self::begin_frame).
@@ -294,7 +346,7 @@ impl ForwardRenderer {
         }
         let layout = self.mesh_layout;
         let mut fresh =
-            Vec::with_capacity(2 * (1 + self.views.len()) + self.shadow_groups[frame].len());
+            Vec::with_capacity(2 * (1 + self.views.len()) + self.shadow.shadow_groups[frame].len());
         // Every view's pair — the primary camera's and each secondary view's —
         // then the shadow views, in the order the swap below walks them.
         let lists = std::iter::once(&mut self.primary)
@@ -306,7 +358,7 @@ impl ForwardRenderer {
                 ]
             })
             .chain(
-                self.shadow_group_entries[frame]
+                self.shadow.shadow_group_entries[frame]
                     .iter_mut()
                     .map(|entries| (entries, "shadow view")),
             );
@@ -338,7 +390,7 @@ impl ForwardRenderer {
                 device.destroy_bind_group(stale);
             }
         }
-        for group in &mut self.shadow_groups[frame] {
+        for group in &mut self.shadow.shadow_groups[frame] {
             swap(group);
         }
         self.slot_pages[frame] = bindings;
@@ -352,6 +404,186 @@ impl ForwardRenderer {
             }
         });
         Ok(())
+    }
+
+    /// The base-colour page every material row samples through
+    /// [`GpuMaterial::base_color_texture`](crcbl_shaders::mesh::GpuMaterial::base_color_texture),
+    /// as the image and the view [`crate::texture`] uploaded.
+    ///
+    /// **What a render-to-texture view copies into.** A second camera drawing
+    /// into an image is only half of a monitor: the surface that *shows* it
+    /// samples a page layer, and nothing above this crate can name the image
+    /// that layer lives in.
+    ///
+    /// A caller that wants to *write* it wants
+    /// [`base_color_page_import`](Self::base_color_page_import) instead: the
+    /// graph can only order a copy against the draws that sample the page while
+    /// both are declared, and the two declarations have to agree field for
+    /// field. This one is the raw handles, for a caller that binds or reads them
+    /// outside a graph.
+    ///
+    /// It is created with
+    /// [`ImageUsage::TRANSFER_DST`](crcbl_hal::ImageUsage::TRANSFER_DST),
+    /// because the upload that filled it is a copy, so a per-frame copy into it
+    /// needs no new usage flag. Its extent is
+    /// [`PageDesc::extent`](crate::scene::PageDesc::extent) of
+    /// [`PageKind::BaseColor`] squared and it has one layer per
+    /// [`PageDesc::layers`](crate::scene::PageDesc::layers) entry of that kind;
+    /// the description is the caller's, so the caller already knows both. A
+    /// description naming no base-colour layer gets a 1×1 placeholder instead —
+    /// see this module's `PAGE_PLACEHOLDER_TEXEL`.
+    #[must_use]
+    pub const fn base_color_page(&self) -> UploadedTexture {
+        self.base_color_page
+    }
+
+    /// What [`add_passes`](Self::add_passes) names the base-colour page in the
+    /// graph.
+    ///
+    /// [`RenderGraph::import_image`] keeps the label of whichever import ran
+    /// first, so a caller importing the page too passes this rather than a
+    /// string of its own — otherwise every barrier record and
+    /// [`dump`](crate::CompiledGraph::dump) line would name the page differently
+    /// depending on which subsystem got there first.
+    pub const BASE_COLOR_PAGE_LABEL: &'static str = "base-colour-page";
+
+    /// The base-colour page **as this renderer declares it to a graph**.
+    ///
+    /// [`add_passes`](Self::add_passes) imports exactly this value under
+    /// [`BASE_COLOR_PAGE_LABEL`](Self::BASE_COLOR_PAGE_LABEL) and declares a read
+    /// of it on every pass whose bind group names the page, so a caller that
+    /// writes the page — a render-to-texture view copied into one layer — gets
+    /// the graph to order its write against those draws.
+    ///
+    /// **A caller that writes it imports this value rather than one of its
+    /// own.** [`RenderGraph::import_image`] hands the second importer the id the
+    /// first got, which is what puts the write and the reads on one state
+    /// tracker, and it does that only while the two declarations agree in every
+    /// field — a disagreement is [`GraphError::ImportDeclarationConflict`] at
+    /// [`compile`](RenderGraph::compile). Reading the declaration off the
+    /// renderer that owns the page is what makes them one answer instead of two
+    /// constants that have to be kept equal by hand.
+    ///
+    /// [`InitialClaim::Tracked`] with [`ResourceState::ShaderRead`] both ways:
+    /// [`crate::texture`] leaves an uploaded page in that state, and the
+    /// trailing barrier the `final_state` asks for puts it back there at the end
+    /// of every frame — so the pool's ledger and this declaration are the same
+    /// answer, which is what `Tracked` has the graph check.
+    ///
+    /// [`GraphError::ImportDeclarationConflict`]: crate::graph::GraphError::ImportDeclarationConflict
+    #[must_use]
+    pub const fn base_color_page_import(&self) -> ImportedImage {
+        ImportedImage {
+            image: self.base_color_page.image,
+            view: self.base_color_page.view,
+            format: BASE_COLOR_PAGE_FORMAT,
+            extent: self.page_extents[PageKind::BaseColor.index()],
+            initial: ResourceState::ShaderRead,
+            claim: InitialClaim::Tracked,
+            final_state: ResourceState::ShaderRead,
+        }
+    }
+
+    /// Topic 43 §2's **normal** page, the raw handles.
+    ///
+    /// [`base_color_page`](Self::base_color_page)'s counterpart, on every one of
+    /// its terms: one `D2Array` image, one layer per
+    /// [`PageDesc::layers`](crate::scene::PageDesc::layers) entry of
+    /// [`PageKind::Normal`], at **that kind's own extent**, and created with
+    /// [`ImageUsage::TRANSFER_DST`](crcbl_hal::ImageUsage::TRANSFER_DST) so a
+    /// per-frame copy into a layer needs no new usage flag. What it is *not* is
+    /// the same format: it is `Rgba8Unorm`, where the base-colour page is
+    /// `Rgba8UnormSrgb`, and topic 44's rung 2 is where that
+    /// is argued.
+    #[must_use]
+    pub const fn normal_page(&self) -> UploadedTexture {
+        self.normal_page
+    }
+
+    /// What [`add_passes`](Self::add_passes) names the normal page in the graph,
+    /// on [`BASE_COLOR_PAGE_LABEL`](Self::BASE_COLOR_PAGE_LABEL)'s terms.
+    pub const NORMAL_PAGE_LABEL: &'static str = "normal-page";
+
+    /// The normal page **as this renderer declares it to a graph**, on
+    /// [`base_color_page_import`](Self::base_color_page_import)'s terms exactly
+    /// — including that a caller writing a layer imports *this* value rather
+    /// than one of its own, so the write and the draws land on one state
+    /// tracker.
+    #[must_use]
+    pub const fn normal_page_import(&self) -> ImportedImage {
+        ImportedImage {
+            image: self.normal_page.image,
+            view: self.normal_page.view,
+            format: NORMAL_PAGE_FORMAT,
+            extent: self.page_extents[PageKind::Normal.index()],
+            initial: ResourceState::ShaderRead,
+            claim: InitialClaim::Tracked,
+            final_state: ResourceState::ShaderRead,
+        }
+    }
+
+    /// Topic 43 §2's packed
+    /// **metallic-roughness-occlusion** page, the raw handles.
+    ///
+    /// [`normal_page`](Self::normal_page)'s counterpart, on every one of its
+    /// terms and at the same `Rgba8Unorm` format: a layer of it is glTF's
+    /// occlusion, roughness and metallic in `r`, `g` and `b`, which are numbers
+    /// rather than a colour — see this module's `MRO_PAGE_FORMAT`.
+    #[must_use]
+    pub const fn mro_page(&self) -> UploadedTexture {
+        self.mro_page
+    }
+
+    /// What [`add_passes`](Self::add_passes) names the
+    /// metallic-roughness-occlusion page in the graph, on
+    /// [`BASE_COLOR_PAGE_LABEL`](Self::BASE_COLOR_PAGE_LABEL)'s terms.
+    pub const MRO_PAGE_LABEL: &'static str = "metallic-roughness-occlusion-page";
+
+    /// The metallic-roughness-occlusion page **as this renderer declares it to a
+    /// graph**, on [`base_color_page_import`](Self::base_color_page_import)'s
+    /// terms exactly.
+    #[must_use]
+    pub const fn mro_page_import(&self) -> ImportedImage {
+        ImportedImage {
+            image: self.mro_page.image,
+            view: self.mro_page.view,
+            format: MRO_PAGE_FORMAT,
+            extent: self.page_extents[PageKind::MetallicRoughnessOcclusion.index()],
+            initial: ResourceState::ShaderRead,
+            claim: InitialClaim::Tracked,
+            final_state: ResourceState::ShaderRead,
+        }
+    }
+
+    /// Topic 43 §2's **emissive** page, the raw
+    /// handles.
+    ///
+    /// [`base_color_page`](Self::base_color_page)'s counterpart down to the
+    /// format: an emissive texel is a colour, so this image is
+    /// `Rgba8UnormSrgb` and the sampler decodes it — see this module's
+    /// `EMISSIVE_PAGE_FORMAT`.
+    #[must_use]
+    pub const fn emissive_page(&self) -> UploadedTexture {
+        self.emissive_page
+    }
+
+    /// What [`add_passes`](Self::add_passes) names the emissive page in the
+    /// graph, on [`BASE_COLOR_PAGE_LABEL`](Self::BASE_COLOR_PAGE_LABEL)'s terms.
+    pub const EMISSIVE_PAGE_LABEL: &'static str = "emissive-page";
+
+    /// The emissive page **as this renderer declares it to a graph**, on
+    /// [`base_color_page_import`](Self::base_color_page_import)'s terms exactly.
+    #[must_use]
+    pub const fn emissive_page_import(&self) -> ImportedImage {
+        ImportedImage {
+            image: self.emissive_page.image,
+            view: self.emissive_page.view,
+            format: EMISSIVE_PAGE_FORMAT,
+            extent: self.page_extents[PageKind::Emissive.index()],
+            initial: ResourceState::ShaderRead,
+            claim: InitialClaim::Tracked,
+            final_state: ResourceState::ShaderRead,
+        }
     }
 }
 

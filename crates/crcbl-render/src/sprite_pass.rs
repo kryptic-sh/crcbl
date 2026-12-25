@@ -75,6 +75,7 @@
 
 use core::ops::Range;
 
+use crcbl_frame::{grown, shader_entry};
 use crcbl_hal::{
     BindGroupDesc, BindGroupEntry, BindGroupHandle, BindGroupLayoutDesc, BindGroupLayoutEntry,
     BindGroupLayoutHandle, BindingFlags, BindingKind, BindingResource, BlendState, BufferDesc,
@@ -90,6 +91,7 @@ use glam::Mat4;
 
 use crate::counters::FrameCounters;
 use crate::graph::{ImageId, RenderGraph};
+use crate::partial::Partial;
 use crate::texture::{UploadedTexture, upload_texture};
 
 pub mod atlas;
@@ -218,7 +220,7 @@ pub struct SpriteConstants {
 /// This is the *binding* size, not the stride between one batch's block and the
 /// next — see [`SpriteRenderer::constant_stride`], which rounds it up to the
 /// device's dynamic-offset alignment.
-pub const CONSTANTS_SIZE: u64 = size_of::<SpriteConstants>() as u64;
+pub const CONSTANTS_BYTES: u64 = size_of::<SpriteConstants>() as u64;
 
 // ---------------------------------------------------------------------------
 // The caller's vocabulary
@@ -436,17 +438,6 @@ const QUAD_VERTICES: u32 = 6;
 /// `PrimitiveState::default()` — a triangle list — is what makes it true.
 const TRIANGLES_PER_QUAD: u64 = QUAD_VERTICES as u64 / 3;
 
-/// The size the instance ring grows to when `needed` bytes no longer fit.
-///
-/// Doubling rather than fitting exactly, so a scene that gains a sprite a frame
-/// reallocates a handful of times rather than every frame.
-fn grown(needed: u64) -> u64 {
-    needed
-        .max(INITIAL_RING_BYTES)
-        .next_power_of_two()
-        .next_multiple_of(256)
-}
-
 /// One consecutive run of sprites sharing a sheet: exactly one draw call.
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct Batch {
@@ -531,7 +522,7 @@ pub struct SpriteRenderer {
     constant_capacity: Vec<u64>,
     /// Bytes between one batch's constant block and the next.
     ///
-    /// [`CONSTANTS_SIZE`] rounded up to the device's
+    /// [`CONSTANTS_BYTES`] rounded up to the device's
     /// `min_uniform_buffer_offset_alignment`, because a dynamic offset must be a
     /// multiple of it — 256 on WebGPU, 64 on a typical desktop Vulkan driver.
     /// Read from the device at construction rather than assumed: a hard-coded
@@ -574,33 +565,33 @@ impl SpriteRenderer {
         queue: QueueHandle,
         target_format: Format,
     ) -> Result<Self, HalError> {
-        let mut rollback = Rollback::default();
-        match Self::build(device, queue, target_format, &mut rollback) {
-            Ok(renderer) => Ok(renderer),
-            Err(error) => {
-                rollback.run(device);
-                Err(error)
+        let mut made = Partial::new(device);
+        let built = Self::build(device, queue, target_format, &mut made);
+        match built {
+            Ok(renderer) => {
+                made.keep();
+                Ok(renderer)
             }
+            Err(error) => Err(error),
         }
     }
 
     /// The body of [`SpriteRenderer::new`], recording what it has created into
-    /// `rollback` as it goes.
+    /// `made` as it goes.
     fn build(
         device: &dyn Device,
         queue: QueueHandle,
         target_format: Format,
-        rollback: &mut Rollback,
+        made: &mut Partial<'_>,
     ) -> Result<Self, HalError> {
-        let sampler = device.create_sampler(&SamplerDesc {
+        let sampler = made.add(device.create_sampler(&SamplerDesc {
             label: Some("sprite linear"),
             mag_filter: FilterMode::Linear,
             min_filter: FilterMode::Linear,
             mip_filter: FilterMode::Nearest,
             address_mode: [SamplerAddressMode::ClampToEdge; 3],
             ..SamplerDesc::default()
-        })?;
-        rollback.samplers.push(sampler);
+        })?);
 
         let frame_layout_entries = [
             BindGroupLayoutEntry {
@@ -663,10 +654,8 @@ impl SpriteRenderer {
         // rather than a per-set budget, so checking either set on its own would
         // under-count — see [`crcbl_hal::check_portable_storage_buffers`].
         check_portable_storage_buffers(Some("sprite"), &[&frame_desc, &sheet_desc])?;
-        let frame_layout = device.create_bind_group_layout(&frame_desc)?;
-        rollback.bind_group_layouts.push(frame_layout);
-        let sheet_layout = device.create_bind_group_layout(&sheet_desc)?;
-        rollback.bind_group_layouts.push(sheet_layout);
+        let frame_layout = made.add(device.create_bind_group_layout(&frame_desc)?);
+        let sheet_layout = made.add(device.create_bind_group_layout(&sheet_desc)?);
 
         // A dynamic offset must be a multiple of the device's alignment, and the
         // block has to fit inside one stride. `u32` because that is what a
@@ -674,7 +663,7 @@ impl SpriteRenderer {
         // nobody can bind a dynamic uniform on at all.
         let alignment = device.caps().limits.min_uniform_buffer_offset_alignment;
         let constant_stride =
-            u32::try_from(CONSTANTS_SIZE.next_multiple_of(alignment)).map_err(|_| {
+            u32::try_from(CONSTANTS_BYTES.next_multiple_of(alignment)).map_err(|_| {
                 HalError::InvalidDescriptor(format!(
                     "min_uniform_buffer_offset_alignment is {alignment}, which no dynamic \
                      offset can express"
@@ -689,27 +678,24 @@ impl SpriteRenderer {
         let mut constant_capacity = Vec::with_capacity(FRAMES_IN_FLIGHT);
         let mut batches = Vec::with_capacity(FRAMES_IN_FLIGHT);
         for _ in 0..FRAMES_IN_FLIGHT {
-            let instances = device.create_buffer(&BufferDesc {
+            let instances = made.add(device.create_buffer(&BufferDesc {
                 label: Some("sprite instances"),
                 size: INITIAL_RING_BYTES,
                 usage: BufferUsage::STORAGE,
                 memory: MemoryLocation::HostUpload,
-            })?;
-            rollback.buffers.push(instances);
-            let constants = device.create_buffer(&BufferDesc {
+            })?);
+            let constants = made.add(device.create_buffer(&BufferDesc {
                 label: Some("sprite constants"),
                 size: initial_constant_bytes,
                 usage: BufferUsage::UNIFORM,
                 memory: MemoryLocation::HostUpload,
-            })?;
-            rollback.buffers.push(constants);
-            let group = device.create_bind_group(&BindGroupDesc {
+            })?);
+            let group = made.add(device.create_bind_group(&BindGroupDesc {
                 label: Some("sprite frame"),
                 layout: frame_layout,
                 entries: &frame_entries(constants, instances),
                 variable_count: None,
-            })?;
-            rollback.bind_groups.push(group);
+            })?);
 
             instance_buffers.push(instances);
             constant_buffers.push(constants);
@@ -720,20 +706,19 @@ impl SpriteRenderer {
         }
 
         let set_layouts = [frame_layout, sheet_layout];
-        let pipeline_layout = device.create_pipeline_layout(&PipelineLayoutDesc {
+        let pipeline_layout = made.add(device.create_pipeline_layout(&PipelineLayoutDesc {
             label: Some("sprite"),
             bind_group_layouts: &set_layouts,
             // None on every tier. That is the whole of "one shader, no tier
             // split" on this side of the seam.
             push_constants: None,
-        })?;
-        rollback.pipeline_layouts.push(pipeline_layout);
+        })?);
 
         // Entry points resolved before the module exists, as in `ui_pass`: a
         // manifest that disagreed with the artifact would otherwise fail inside
         // the descriptor literal with the module created and nothing holding it.
-        let vertex_entry = entry(Stage::Vertex)?;
-        let fragment_entry = entry(Stage::Fragment)?;
+        let vertex_entry = shader_entry(&SPRITE, Stage::Vertex, None)?;
+        let fragment_entry = shader_entry(&SPRITE, Stage::Fragment, None)?;
         let module = device.create_shader_module(&ShaderModuleDesc {
             label: Some("sprite.slang"),
             spirv: SPRITE.spirv(),
@@ -761,8 +746,7 @@ impl SpriteRenderer {
             color_targets: &targets,
         });
         device.destroy_shader_module(module);
-        let pipeline = created?;
-        rollback.pipelines.push(pipeline);
+        let pipeline = made.add(created?);
 
         Ok(Self {
             pipeline_layout,
@@ -797,7 +781,7 @@ impl SpriteRenderer {
     /// dynamic offset [`add_pass`](Self::add_pass) binds set 0 with for batch
     /// `n`: `n * constant_stride()`.
     ///
-    /// [`CONSTANTS_SIZE`] rounded up to the device's
+    /// [`CONSTANTS_BYTES`] rounded up to the device's
     /// `min_uniform_buffer_offset_alignment`. Public so a test can predict the
     /// offsets rather than restate a number the device chose.
     #[must_use]
@@ -1035,7 +1019,7 @@ impl SpriteRenderer {
         let needed = (instances.len() * INSTANCE_STRIDE) as u64;
         let mut buffer_replaced = false;
         if needed > self.instance_capacity[idx] {
-            let size = grown(needed);
+            let size = grown(needed, INITIAL_RING_BYTES);
             // Create before destroying: a creation that fails must not leave a
             // destroyed handle in the struct for `destroy` to hand back twice.
             let fresh = device.create_buffer(&BufferDesc {
@@ -1275,7 +1259,7 @@ const fn frame_entries(constants: BufferHandle, instances: BufferHandle) -> [Bin
             resource: BindingResource::Buffer {
                 buffer: constants,
                 offset: 0,
-                size: CONSTANTS_SIZE,
+                size: CONSTANTS_BYTES,
             },
         },
         BindGroupEntry {
@@ -1363,7 +1347,7 @@ fn constant_blocks(
             base: batches.get(index).map_or(0, |batch| batch.instances.start),
             pad: 0,
         };
-        bytes[index * stride..index * stride + CONSTANTS_SIZE as usize]
+        bytes[index * stride..index * stride + CONSTANTS_BYTES as usize]
             .copy_from_slice(bytemuck::bytes_of(&constants));
     }
     bytes
@@ -1377,56 +1361,6 @@ fn constant_blocks(
 fn grown_constants(needed: u64, stride: u32) -> u64 {
     let stride = u64::from(stride);
     needed.div_ceil(stride).next_power_of_two() * stride
-}
-
-/// `sprite.slang`'s entry point for `stage`.
-fn entry(stage: Stage) -> Result<&'static str, HalError> {
-    SPRITE.entry_point(stage).ok_or_else(|| {
-        HalError::ShaderCompilation(format!(
-            "sprite.slang exposes no unambiguous {stage:?} entry point"
-        ))
-    })
-}
-
-/// What a partly-built [`SpriteRenderer`] has to give back.
-///
-/// `build` creates a dozen objects with `?` between them and the seam's
-/// `destroy_*` is explicit, so a failure half way through would otherwise leak
-/// everything created before it. [`crate::ui_pass`] and [`crate::forward`] carry
-/// the same shape for the same reason.
-#[derive(Default)]
-struct Rollback {
-    buffers: Vec<BufferHandle>,
-    bind_groups: Vec<BindGroupHandle>,
-    bind_group_layouts: Vec<BindGroupLayoutHandle>,
-    pipeline_layouts: Vec<PipelineLayoutHandle>,
-    pipelines: Vec<GraphicsPipelineHandle>,
-    samplers: Vec<SamplerHandle>,
-}
-
-impl Rollback {
-    /// Releases everything, in the same dependency order as
-    /// [`SpriteRenderer::destroy`].
-    fn run(self, device: &dyn Device) {
-        for handle in self.bind_groups {
-            device.destroy_bind_group(handle);
-        }
-        for handle in self.buffers {
-            device.destroy_buffer(handle);
-        }
-        for handle in self.samplers {
-            device.destroy_sampler(handle);
-        }
-        for handle in self.pipelines {
-            device.destroy_graphics_pipeline(handle);
-        }
-        for handle in self.pipeline_layouts {
-            device.destroy_pipeline_layout(handle);
-        }
-        for handle in self.bind_group_layouts {
-            device.destroy_bind_group_layout(handle);
-        }
-    }
 }
 
 // `Instance::create_device` is native-only: see the `crcbl_hal::device` module docs.

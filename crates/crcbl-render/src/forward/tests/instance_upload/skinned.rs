@@ -1,5 +1,5 @@
 use super::*;
-use crcbl_shaders::skinning::{JOINT_STRIDE, PARAMS_SIZE, Params};
+use crcbl_shaders::skinning::{JOINT_STRIDE, PARAMS_BYTES, Params};
 
 #[test]
 fn skinned_instance_refusal_preserves_prior_skinning_and_retries_pending_uploads() {
@@ -81,7 +81,7 @@ fn skinned_instance_refusal_preserves_prior_skinning_and_retries_pending_uploads
         );
         fixture.renderer.set_effect_request(request);
         assert_ne!(fixture.renderer.resolved_effects(), effects);
-        let shadow_inputs = fixture.renderer.shadow_group_inputs.clone();
+        let shadow_inputs = fixture.renderer.shadow.shadow_group_inputs.clone();
         let old_parity = fixture.skinning.parity();
         recorder.clear();
         let range = fixture
@@ -118,7 +118,7 @@ fn skinned_instance_refusal_preserves_prior_skinning_and_retries_pending_uploads
             "accepted skinning precedes the instance refusal"
         );
         assert_eq!(fixture.renderer.frame_effects, effects);
-        assert_eq!(fixture.renderer.shadow_group_inputs, shadow_inputs);
+        assert_eq!(fixture.renderer.shadow.shadow_group_inputs, shadow_inputs);
         let pointed = fixture.renderer.instances.get(skinned).unwrap();
         assert_eq!(pointed.base_vertex, fixture.skinned.region().base(parity));
         assert_eq!(
@@ -130,7 +130,7 @@ fn skinned_instance_refusal_preserves_prior_skinning_and_retries_pending_uploads
         // The bindings are the ones this slot already holds, so they are not
         // written again; `targets[2]` still has to hold them, below.
         let mut expected_writes = vec![
-            (targets[0], 0, PARAMS_SIZE),
+            (targets[0], 0, PARAMS_BYTES),
             (targets[1], 0, fixture.palette.len() * JOINT_STRIDE),
         ];
         expected_writes.extend(

@@ -204,7 +204,7 @@ impl WindLayer {
 /// SLOT_CAPACITY` past them, holding its near mesh blades from the start. Every
 /// row is `crcbl_shaders::grass::INSTANCE_STRIDE` bytes. It owns
 /// `crcbl_shaders::grass::DRAWS_PER_SLOT` draws of [`args`](GrassBuffers::args)
-/// from `s · SLOT_ARGS_SIZE` bytes — each draw vertex count, **instance count**,
+/// from `s · SLOT_ARGS_BYTES` bytes — each draw vertex count, **instance count**,
 /// first vertex, first instance, in `CARD_DRAW`, `SHELL_DRAW`, `FIN_DRAW`,
 /// `BLADE_NEAR_DRAW`, `BLADE_FAR_DRAW` order.
 #[derive(Clone, Copy, Debug)]
@@ -283,7 +283,7 @@ pub enum SetError {
 /// A dynamic uniform offset must be a multiple of
 /// [`Limits::min_uniform_buffer_offset_alignment`](crcbl_hal::Limits::min_uniform_buffer_offset_alignment),
 /// which every backend in this tree and WebGPU's own guarantee put at 256, so
-/// the block's own [`TILE_SIZE`](crcbl_shaders::grass::TILE_SIZE) bytes are padded up to it. Spelled here rather
+/// the block's own [`TILE_BYTES`](crcbl_shaders::grass::TILE_BYTES) bytes are padded up to it. Spelled here rather
 /// than read off the device because the buffer is written once, before any view
 /// exists, and a stride that varied by adapter would make a field's bytes a
 /// property of the machine that uploaded them.

@@ -71,14 +71,14 @@ use crcbl_hal::{
     PipelineLayoutDesc, PipelineLayoutHandle, ResourceState, SampleType, ShaderStages, StoreOp,
     check_portable_storage_buffers,
 };
-use crcbl_shaders::cmaa2::{ACCUM_WORDS, Cmaa2Params, PARAMS_SIZE, WORD_BYTES, WORKGROUP_SIZE};
+use crcbl_shaders::cmaa2::{ACCUM_WORDS, Cmaa2Params, PARAMS_BYTES, WORD_BYTES, WORKGROUP_SIZE};
 use crcbl_shaders::{CMAA2_APPLY, CMAA2_EDGES, CMAA2_SHAPES};
 
 use std::cell::Cell;
 use std::rc::Rc;
 
 use crate::draw_gen::{UINT_STRIDE, bound, compute_pipeline_entry, storage, uniform};
-use crate::graph::{ImageId, RenderGraph};
+use crate::graph::{BufferId, ImageId, RenderGraph};
 use crate::partial::Partial;
 use crate::transient::TransientBufferDesc;
 
@@ -199,10 +199,10 @@ impl Cmaa2 {
         // Slang's Metal target follows the declarations — see
         // `crcbl_shaders::declaration_order`.
         let working_entries = [
-            uniform(0),
+            uniform(0, ShaderStages::COMPUTE, false),
             sampled_compute(1),
-            storage(2, false, UINT_STRIDE),
-            storage(3, false, UINT_STRIDE),
+            storage(2, ShaderStages::COMPUTE, false, UINT_STRIDE),
+            storage(3, ShaderStages::COMPUTE, false, UINT_STRIDE),
         ];
         let working_desc = BindGroupLayoutDesc {
             label: Some("cmaa2 working"),
@@ -300,7 +300,7 @@ impl Cmaa2 {
         for _ in 0..frames {
             uniforms.push(made.add(device.create_buffer(&BufferDesc {
                 label: Some("cmaa2 params"),
-                size: PARAMS_SIZE as u64,
+                size: PARAMS_BYTES as u64,
                 usage: BufferUsage::UNIFORM,
                 memory: MemoryLocation::HostUpload,
             })?));
@@ -373,151 +373,57 @@ impl Cmaa2 {
             "cmaa2-accum",
             TransientBufferDesc::storage(pixels * u64::from(ACCUM_WORDS) * WORD_BYTES),
         );
-
-        let uniforms = self.uniforms[frame];
-        let working_layout = self.working_layout;
-        let working_pipeline_layout = self.working_pipeline_layout;
-        let apply_layout = self.apply_layout;
-        let apply_pipeline_layout = self.apply_pipeline_layout;
-        let apply_pipeline = self.apply_pipeline;
-        let (edges, shapes) = (self.edges, self.shapes);
-        // Split so the pass bodies below borrow different halves of `self`; one
-        // `&mut self` shared between them is what the borrow checker refuses,
-        // and it would be refusing something genuinely wrong — a pass body may
-        // run at any point after it is declared. `crate::ssao` splits its two
-        // the same way.
-        let Self {
-            working_groups,
-            apply_groups,
-            ..
-        } = self;
-        let working_cached = &mut working_groups[frame];
-        let apply_cached = &mut apply_groups[frame];
-
-        // One invocation per texel, and never zero: `Cmaa2Params::for_extent`
-        // floors the extent at one, and Metal rejects an empty dispatch outright
-        // rather than treating it as a no-op. Both dispatches cover the frame —
-        // the second one's cheapness is an early return per non-edge pixel, not
-        // a smaller grid, which is what `crcbl_shaders::cmaa2`'s header means by
-        // nothing being appended.
-        let pixel_groups = groups_for(params.viewport_x.saturating_mul(params.viewport_y));
-
+        let buffers = Cmaa2Buffers {
+            edges: edge_words,
+            accum,
+        };
+        let working = WorkingPass {
+            layout: self.working_layout,
+            pipeline_layout: self.working_pipeline_layout,
+            uniforms: self.uniforms[frame],
+            // One invocation per texel, and never zero:
+            // `Cmaa2Params::for_extent` floors the extent at one, and Metal
+            // rejects an empty dispatch outright rather than treating it as a
+            // no-op. Both dispatches cover the frame — the second one's
+            // cheapness is an early return per non-edge pixel, not a smaller
+            // grid, which is what `crcbl_shaders::cmaa2`'s header means by
+            // nothing being appended.
+            pixel_groups: groups_for(params.viewport_x.saturating_mul(params.viewport_y)),
+        };
         // One group for both dispatches, built inside the first of them: it
-        // names the tonemapped frame and two graph buffers, neither of which has
-        // a handle until the graph has realised one. A shared `Cell` carries it
-        // to the pass after this one, on [`crate::exposure`]'s terms — the
-        // bodies run synchronously and in order on this thread, and a body that
-        // finds no group records no dispatch rather than binding a stale one.
-        let working: Rc<Cell<Option<BindGroupHandle>>> = Rc::new(Cell::new(None));
-        let build = Rc::clone(&working);
-        graph
-            .add_compute_pass("cmaa2-edges")
-            // `ShaderReadWrite` rather than a write-only state, on the light
-            // grid's terms: a storage-buffer descriptor permits reads whatever
-            // the shader does with it.
-            .use_buffer(edge_words, ResourceState::ShaderReadWrite)
-            .use_buffer(accum, ResourceState::ShaderReadWrite)
-            .read_image(source)
-            .execute(move |ctx| {
-                let view = ctx.image_view(source);
-                let handles = [ctx.buffer(edge_words), ctx.buffer(accum)];
-                let entries = [
-                    bound(0, uniforms),
-                    BindGroupEntry {
-                        binding: 1,
-                        array_index: 0,
-                        resource: BindingResource::ImageView(view),
-                    },
-                    bound(2, handles[0]),
-                    bound(3, handles[1]),
-                ];
-                let Some(group) = cached_group(
-                    working_cached,
-                    ctx.device(),
-                    GroupKey {
-                        source: view,
-                        buffers: handles,
-                    },
-                    "cmaa2 working",
-                    working_layout,
-                    &entries,
-                ) else {
-                    return;
-                };
-                build.set(Some(group));
-                let encoder = ctx.encoder();
-                encoder.bind_compute_pipeline(edges);
-                encoder.bind_group(0, group, &[], working_pipeline_layout);
-                encoder.dispatch(pixel_groups, 1, 1);
-            });
-
-        let bind = working;
-        graph
-            .add_compute_pass("cmaa2-shapes")
-            .use_buffer(edge_words, ResourceState::ShaderReadWrite)
-            .use_buffer(accum, ResourceState::ShaderReadWrite)
-            // The frame itself, because a share is a fraction of the colour at
-            // the pixel across the boundary and this pass is what reads it.
-            .read_image(source)
-            .execute(move |ctx| {
-                let Some(group) = bind.get() else {
-                    return;
-                };
-                let encoder = ctx.encoder();
-                encoder.bind_compute_pipeline(shapes);
-                encoder.bind_group(0, group, &[], working_pipeline_layout);
-                encoder.dispatch(pixel_groups, 1, 1);
-            });
-
-        graph
-            .add_render_pass("cmaa2-apply")
-            // `DontCare`, not `Clear`: the full-screen triangle writes every
-            // pixel of the target — a pixel no run reached is written with its
-            // own colour rather than skipped — so loading or clearing it is
-            // pure bandwidth.
-            .color(
-                target,
-                LoadOp::DontCare,
-                StoreOp::Store,
-                ClearValue::default(),
-            )
-            .read_image(source)
-            // The classification's own output, read here — the graph's barrier
-            // between the two comes from both declaring this one id.
-            .read_buffer(accum)
-            .execute(move |ctx| {
-                let view = ctx.image_view(source);
-                let accumulation = ctx.buffer(accum);
-                let entries = [
-                    BindGroupEntry {
-                        binding: 0,
-                        array_index: 0,
-                        resource: BindingResource::ImageView(view),
-                    },
-                    bound(1, accumulation),
-                    bound(2, uniforms),
-                ];
-                let Some(group) = cached_group(
-                    apply_cached,
-                    ctx.device(),
-                    GroupKey {
-                        source: view,
-                        // Only the accumulation is this group's; the repeat
-                        // keeps one key type across both caches, and comparing
-                        // a handle against itself costs nothing.
-                        buffers: [accumulation; 2],
-                    },
-                    "cmaa2 apply",
-                    apply_layout,
-                    &entries,
-                ) else {
-                    return;
-                };
-                let encoder = ctx.encoder();
-                encoder.bind_graphics_pipeline(apply_pipeline);
-                encoder.bind_group(0, group, &[], apply_pipeline_layout);
-                encoder.draw(0..FULLSCREEN_VERTICES, 0..1);
-            });
+        // names the tonemapped frame and two graph buffers, neither of which
+        // has a handle until the graph has realised one. A shared `Cell`
+        // carries it to the pass after this one, on [`crate::exposure`]'s terms
+        // — the bodies run synchronously and in order on this thread, and a
+        // body that finds no group records no dispatch rather than binding a
+        // stale one.
+        let group: Rc<Cell<Option<BindGroupHandle>>> = Rc::new(Cell::new(None));
+        let build = Rc::clone(&group);
+        add_edges_pass(
+            graph,
+            &mut self.working_groups[frame],
+            working,
+            source,
+            buffers,
+            self.edges,
+            build,
+        );
+        let bind = group;
+        add_shapes_pass(graph, working, source, buffers, self.shapes, bind);
+        let apply = ApplyPass {
+            layout: self.apply_layout,
+            pipeline_layout: self.apply_pipeline_layout,
+            pipeline: self.apply_pipeline,
+            uniforms: self.uniforms[frame],
+        };
+        add_apply_pass(
+            graph,
+            &mut self.apply_groups[frame],
+            apply,
+            source,
+            accum,
+            target,
+        );
     }
 
     /// Releases everything, in dependency order. The device must be idle.
@@ -541,6 +447,194 @@ impl Cmaa2 {
             device.destroy_buffer(buffer);
         }
     }
+}
+
+/// The graph transients a cmaa2 pass binds besides the source view.
+#[derive(Clone, Copy)]
+struct Cmaa2Buffers {
+    edges: BufferId,
+    accum: BufferId,
+}
+/// The handles both compute dispatches share.
+#[derive(Clone, Copy)]
+struct WorkingPass {
+    layout: BindGroupLayoutHandle,
+    pipeline_layout: PipelineLayoutHandle,
+    uniforms: BufferHandle,
+    pixel_groups: u32,
+}
+/// The handles the resolve binds.
+#[derive(Clone, Copy)]
+struct ApplyPass {
+    layout: BindGroupLayoutHandle,
+    pipeline_layout: PipelineLayoutHandle,
+    pipeline: GraphicsPipelineHandle,
+    uniforms: BufferHandle,
+}
+
+/// Records `cmaa2-edges`: the edge detect, and the group both dispatches bind.
+fn add_edges_pass<'a>(
+    graph: &mut RenderGraph<'a>,
+    cached: &'a mut Option<(GroupKey, BindGroupHandle)>,
+    pass: WorkingPass,
+    source: ImageId,
+    buffers: Cmaa2Buffers,
+    pipeline: ComputePipelineHandle,
+    build: Rc<Cell<Option<BindGroupHandle>>>,
+) {
+    let WorkingPass {
+        layout: working_layout,
+        pipeline_layout: working_pipeline_layout,
+        uniforms,
+        pixel_groups,
+    } = pass;
+    let Cmaa2Buffers {
+        edges: edge_words,
+        accum,
+    } = buffers;
+    graph
+        .add_compute_pass("cmaa2-edges")
+        // `ShaderReadWrite` rather than a write-only state, on the light
+        // grid's terms: a storage-buffer descriptor permits reads whatever
+        // the shader does with it.
+        .use_buffer(edge_words, ResourceState::ShaderReadWrite)
+        .use_buffer(accum, ResourceState::ShaderReadWrite)
+        .read_image(source)
+        .execute(move |ctx| {
+            let view = ctx.image_view(source);
+            let handles = [ctx.buffer(edge_words), ctx.buffer(accum)];
+            let entries = [
+                bound(0, uniforms),
+                BindGroupEntry {
+                    binding: 1,
+                    array_index: 0,
+                    resource: BindingResource::ImageView(view),
+                },
+                bound(2, handles[0]),
+                bound(3, handles[1]),
+            ];
+            let Some(group) = cached_group(
+                cached,
+                ctx.device(),
+                GroupKey {
+                    source: view,
+                    buffers: handles,
+                },
+                "cmaa2 working",
+                working_layout,
+                &entries,
+            ) else {
+                return;
+            };
+            build.set(Some(group));
+            let encoder = ctx.encoder();
+            encoder.bind_compute_pipeline(pipeline);
+            encoder.bind_group(0, group, &[], working_pipeline_layout);
+            encoder.dispatch(pixel_groups, 1, 1);
+        });
+}
+
+/// Records `cmaa2-shapes`: the classification, binding the group the edge
+/// detect built.
+fn add_shapes_pass(
+    graph: &mut RenderGraph<'_>,
+    pass: WorkingPass,
+    source: ImageId,
+    buffers: Cmaa2Buffers,
+    pipeline: ComputePipelineHandle,
+    bind: Rc<Cell<Option<BindGroupHandle>>>,
+) {
+    let WorkingPass {
+        pipeline_layout: working_pipeline_layout,
+        pixel_groups,
+        ..
+    } = pass;
+    let Cmaa2Buffers {
+        edges: edge_words,
+        accum,
+    } = buffers;
+    graph
+        .add_compute_pass("cmaa2-shapes")
+        .use_buffer(edge_words, ResourceState::ShaderReadWrite)
+        .use_buffer(accum, ResourceState::ShaderReadWrite)
+        // The frame itself, because a share is a fraction of the colour at
+        // the pixel across the boundary and this pass is what reads it.
+        .read_image(source)
+        .execute(move |ctx| {
+            let Some(group) = bind.get() else {
+                return;
+            };
+            let encoder = ctx.encoder();
+            encoder.bind_compute_pipeline(pipeline);
+            encoder.bind_group(0, group, &[], working_pipeline_layout);
+            encoder.dispatch(pixel_groups, 1, 1);
+        });
+}
+
+/// Records `cmaa2-apply`: the full-screen resolve into the target.
+fn add_apply_pass<'a>(
+    graph: &mut RenderGraph<'a>,
+    cached: &'a mut Option<(GroupKey, BindGroupHandle)>,
+    pass: ApplyPass,
+    source: ImageId,
+    accum: BufferId,
+    target: ImageId,
+) {
+    let ApplyPass {
+        layout: apply_layout,
+        pipeline_layout: apply_pipeline_layout,
+        pipeline: apply_pipeline,
+        uniforms,
+    } = pass;
+    graph
+        .add_render_pass("cmaa2-apply")
+        // `DontCare`, not `Clear`: the full-screen triangle writes every
+        // pixel of the target — a pixel no run reached is written with its
+        // own colour rather than skipped — so loading or clearing it is
+        // pure bandwidth.
+        .color(
+            target,
+            LoadOp::DontCare,
+            StoreOp::Store,
+            ClearValue::default(),
+        )
+        .read_image(source)
+        // The classification's own output, read here — the graph's barrier
+        // between the two comes from both declaring this one id.
+        .read_buffer(accum)
+        .execute(move |ctx| {
+            let view = ctx.image_view(source);
+            let accumulation = ctx.buffer(accum);
+            let entries = [
+                BindGroupEntry {
+                    binding: 0,
+                    array_index: 0,
+                    resource: BindingResource::ImageView(view),
+                },
+                bound(1, accumulation),
+                bound(2, uniforms),
+            ];
+            let Some(group) = cached_group(
+                cached,
+                ctx.device(),
+                GroupKey {
+                    source: view,
+                    // Only the accumulation is this group's; the repeat
+                    // keeps one key type across both caches, and comparing
+                    // a handle against itself costs nothing.
+                    buffers: [accumulation; 2],
+                },
+                "cmaa2 apply",
+                apply_layout,
+                &entries,
+            ) else {
+                return;
+            };
+            let encoder = ctx.encoder();
+            encoder.bind_graphics_pipeline(apply_pipeline);
+            encoder.bind_group(0, group, &[], apply_pipeline_layout);
+            encoder.draw(0..FULLSCREEN_VERTICES, 0..1);
+        });
 }
 
 /// Workgroups covering `invocations`, never fewer than one.

@@ -117,16 +117,18 @@ pub use cpu::{blend, normal_basis, skin_vertex};
 use crcbl_hal::{
     BindGroupDesc, BindGroupHandle, BindGroupLayoutDesc, BindGroupLayoutHandle, BufferDesc,
     BufferHandle, BufferUsage, ComputePipelineHandle, Device, HalError, MemoryLocation,
-    PipelineLayoutDesc, PipelineLayoutHandle, ResourceState, check_portable_storage_buffers,
+    PipelineLayoutDesc, PipelineLayoutHandle, ResourceState, ShaderStages,
+    check_portable_storage_buffers,
 };
 use crcbl_shaders::skinning::{
-    JOINT_STRIDE, PARAMS_SIZE, Params, SKIN_BINDING_STRIDE, SkinBinding, WORKGROUP_SIZE,
+    JOINT_STRIDE, PARAMS_BYTES, Params, SKIN_BINDING_STRIDE, SkinBinding, WORKGROUP_SIZE,
 };
 use glam::Mat4;
 
 use crate::draw_gen::{UINT_STRIDE, bound, compute_pipeline, storage, uniform};
 use crate::graph::{BufferId, ImportedBuffer, RenderGraph};
 use crate::mesh_pool::{MeshHandle, MeshPool, MeshPoolError};
+use crate::partial::Partial;
 
 /// A skinned mesh's transient region of the vertex pool: two runs of the same
 /// length, one written per frame and one holding the frame before it.
@@ -639,59 +641,69 @@ impl Skinning {
         }
         let label = desc.label.unwrap_or("skinning");
 
-        let mut rollback = Rollback::default();
-        let result = Self::build(device, desc, label, &mut rollback);
-        if result.is_err() {
-            rollback.run(device);
+        let mut made = Partial::new(device);
+        let built = Self::build(device, desc, label, &mut made);
+        match built {
+            Ok(skinning) => {
+                made.keep();
+                Ok(skinning)
+            }
+            Err(error) => Err(error),
         }
-        result
     }
 
     fn build(
         device: &dyn Device,
         desc: &SkinningDesc<'_>,
         label: &str,
-        rollback: &mut Rollback,
+        made: &mut Partial<'_>,
     ) -> Result<Self, SkinningError> {
         // `skinning.slang`'s declaration order, which
         // `crcbl_shaders::skinning`'s bind-group table records and
         // `crcbl_shaders::declaration_order` holds the shader to. The vertex
         // pool is the one writable entry.
         let entries = [
-            uniform(0),
-            storage(1, true, crcbl_shaders::skinning::JOINT_STRIDE as u32),
-            storage(2, true, crcbl_shaders::skinning::SKIN_BINDING_STRIDE as u32),
-            storage(3, false, UINT_STRIDE),
+            uniform(0, ShaderStages::COMPUTE, false),
+            storage(
+                1,
+                ShaderStages::COMPUTE,
+                true,
+                crcbl_shaders::skinning::JOINT_STRIDE as u32,
+            ),
+            storage(
+                2,
+                ShaderStages::COMPUTE,
+                true,
+                crcbl_shaders::skinning::SKIN_BINDING_STRIDE as u32,
+            ),
+            storage(3, ShaderStages::COMPUTE, false, UINT_STRIDE),
         ];
         let layout_desc = BindGroupLayoutDesc {
             label: Some(label),
             entries: &entries,
         };
         check_portable_storage_buffers(Some(label), &[&layout_desc])?;
-        let layout = device.create_bind_group_layout(&layout_desc)?;
-        rollback.layouts.push(layout);
-        let pipeline_layout = device.create_pipeline_layout(&PipelineLayoutDesc {
+        let layout = made.add(device.create_bind_group_layout(&layout_desc)?);
+        let pipeline_layout = made.add(device.create_pipeline_layout(&PipelineLayoutDesc {
             label: Some(label),
             bind_group_layouts: &[layout],
             push_constants: None,
-        })?;
-        rollback.pipeline_layouts.push(pipeline_layout);
-        let pipeline = compute_pipeline(
+        })?);
+        let pipeline = made.add(compute_pipeline(
             device,
             label,
             &crcbl_shaders::SKINNING,
             pipeline_layout,
             WORKGROUP_SIZE,
-        )?;
-        rollback.pipelines.push(pipeline);
+        )?);
 
         let mut palettes = Vec::with_capacity(desc.frames);
         let mut bindings = Vec::with_capacity(desc.frames);
         let mut params = Vec::with_capacity(desc.frames);
         let mut groups = Vec::with_capacity(desc.frames);
         for frame in 0..desc.frames {
-            let mut buffer = |name: &str, size: u64, usage| {
-                let handle = device.create_buffer(&BufferDesc {
+            let buffer = |made: &mut Partial<'_>, name: &str, size: u64, usage| {
+                let handle = made.add(device.create_buffer(&BufferDesc {
                     label: Some(&format!("{label} {name} {frame}")),
                     size,
                     usage,
@@ -702,16 +714,17 @@ impl Skinning {
                     // writes here is the vertex pool, and `crate::mesh_pool`
                     // already makes that device-local.
                     memory: MemoryLocation::HostUpload,
-                })?;
-                rollback.buffers.push(handle);
+                })?);
                 Ok::<_, HalError>(handle)
             };
             let palette = buffer(
+                made,
                 "palette",
                 u64::from(desc.joints) * JOINT_STRIDE as u64,
                 BufferUsage::STORAGE,
             )?;
             let skin = buffer(
+                made,
                 "bindings",
                 u64::from(desc.bindings) * SKIN_BINDING_STRIDE as u64,
                 BufferUsage::STORAGE,
@@ -721,11 +734,12 @@ impl Skinning {
             let mut frame_groups = Vec::with_capacity(desc.ranges as usize);
             for range in 0..desc.ranges {
                 let block = buffer(
+                    made,
                     &format!("params {range}"),
-                    PARAMS_SIZE as u64,
+                    PARAMS_BYTES as u64,
                     BufferUsage::UNIFORM,
                 )?;
-                let group = device.create_bind_group(&BindGroupDesc {
+                let group = made.add(device.create_bind_group(&BindGroupDesc {
                     label: Some(&format!("{label} {frame} {range}")),
                     layout,
                     entries: &[
@@ -737,8 +751,7 @@ impl Skinning {
                     // No binding here is an array, so nothing has a runtime
                     // length to declare.
                     variable_count: None,
-                })?;
-                rollback.groups.push(group);
+                })?);
                 frame_params.push(block);
                 frame_groups.push(group);
             }
@@ -1078,36 +1091,6 @@ impl Skinning {
             .chain(self.bindings)
             .chain(self.params.into_iter().flatten())
         {
-            device.destroy_buffer(buffer);
-        }
-    }
-}
-
-/// What a failed [`Skinning::new`] has to give back, in the order it must.
-#[derive(Default)]
-struct Rollback {
-    pipelines: Vec<ComputePipelineHandle>,
-    pipeline_layouts: Vec<PipelineLayoutHandle>,
-    groups: Vec<BindGroupHandle>,
-    layouts: Vec<BindGroupLayoutHandle>,
-    buffers: Vec<BufferHandle>,
-}
-
-impl Rollback {
-    fn run(self, device: &dyn Device) {
-        for pipeline in self.pipelines {
-            device.destroy_compute_pipeline(pipeline);
-        }
-        for layout in self.pipeline_layouts {
-            device.destroy_pipeline_layout(layout);
-        }
-        for group in self.groups {
-            device.destroy_bind_group(group);
-        }
-        for layout in self.layouts {
-            device.destroy_bind_group_layout(layout);
-        }
-        for buffer in self.buffers {
             device.destroy_buffer(buffer);
         }
     }

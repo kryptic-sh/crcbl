@@ -193,7 +193,7 @@ fn an_atmosphere_composites_its_air_with_or_without_the_fog_effect() {
     let imported = swapchain_image(device);
     let mut pool = crate::TransientPool::new();
     let block = |recorder: &Recorder| {
-        let bytes: [u8; crcbl_shaders::volumetric::PARAMS_SIZE] = presented_lut(recorder, &blocks)
+        let bytes: [u8; crcbl_shaders::volumetric::PARAMS_BYTES] = presented_lut(recorder, &blocks)
             .try_into()
             .expect("the block is its own size");
         crcbl_shaders::volumetric::VolumetricParams::from_bytes(&bytes)

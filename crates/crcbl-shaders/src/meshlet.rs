@@ -502,7 +502,7 @@ impl Meshlet {
 /// Ten `uint`s, which `std140` rounds up to the next multiple of 16 — the two
 /// words past the eighth are [`ClusterDrawConstants::chunk_starts_at`] and
 /// [`ClusterDrawConstants::chunk_starts_end`], and the last two are padding.
-pub const CLUSTER_DRAW_CONSTANTS_SIZE: usize = 48;
+pub const CLUSTER_DRAW_CONSTANTS_BYTES: usize = 48;
 
 /// What one bucket tells the mesh stage about itself, matching
 /// `struct ClusterDrawConstants` in `shaders/mesh_cluster.slang`.
@@ -594,8 +594,8 @@ impl ClusterDrawConstants {
     /// The bytes one bucket's block holds, in `std140` order — every one of
     /// them a field, so a block written whole leaves nothing undefined.
     #[must_use]
-    pub fn to_bytes(&self) -> [u8; CLUSTER_DRAW_CONSTANTS_SIZE] {
-        let mut bytes = [0u8; CLUSTER_DRAW_CONSTANTS_SIZE];
+    pub fn to_bytes(&self) -> [u8; CLUSTER_DRAW_CONSTANTS_BYTES] {
+        let mut bytes = [0u8; CLUSTER_DRAW_CONSTANTS_BYTES];
         let mut at = 0usize;
         for value in [
             self.start_at,
@@ -1155,8 +1155,8 @@ mod tests {
         // `OpMemberDecorate %ClusterDrawConstants_std140 n Offset …`: 0, 4, 8,
         // 12, 16, 20, 24, 28, 32, 36, and a block of 40 bytes, which `std140`
         // rounds up to its multiple of 16.
-        assert_eq!(CLUSTER_DRAW_CONSTANTS_SIZE, 48);
-        assert_eq!(CLUSTER_DRAW_CONSTANTS_SIZE % 16, 0);
+        assert_eq!(CLUSTER_DRAW_CONSTANTS_BYTES, 48);
+        assert_eq!(CLUSTER_DRAW_CONSTANTS_BYTES % 16, 0);
 
         let bytes = ClusterDrawConstants {
             start_at: 1,

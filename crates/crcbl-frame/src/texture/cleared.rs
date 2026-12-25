@@ -90,6 +90,26 @@ pub(super) fn stage_cleared_texture(
     // Whole words: `vkCmdFillBuffer` and `crcbl-dx12`'s clear refuse a size that
     // is not a multiple of four.
     let cleared = (full_pitch * u64::from(desc.height)).next_multiple_of(CLEAR_WORD_BYTES);
+    let patches = stage_patches(desc, texel, alignment)?;
+    let row_texels = u32::try_from(full_pitch / u64::from(texel)).unwrap_or(u32::MAX);
+    let layer_regions = zero_regions(desc, row_texels);
+    record_cleared(batch, desc, cleared, &layer_regions, patches)
+}
+
+/// The staged patch bytes and the regions of the upload buffer they fill.
+struct Patches {
+    bytes: Vec<u8>,
+    regions: Vec<StagedRegion>,
+}
+
+/// Validates every patch against the image and one another, and stages it into
+/// the one bytes buffer patches share.
+fn stage_patches(
+    desc: &ClearedTextureDesc<'_>,
+    texel: u32,
+    alignment: u64,
+) -> Result<Patches, HalError> {
+    let label = desc.label;
     let mut patched = Vec::new();
     let mut patch_regions = Vec::with_capacity(desc.patches.len());
     for (index, patch) in desc.patches.iter().enumerate() {
@@ -157,12 +177,18 @@ pub(super) fn stage_cleared_texture(
         });
         patched.extend_from_slice(&staged);
     }
+    Ok(Patches {
+        bytes: patched,
+        regions: patch_regions,
+    })
+}
 
-    // The zeroes go only where no patch does, so no texel is written twice: two
-    // unbarriered writes to one subresource in one command buffer are a
-    // synchronisation hazard Vulkan's sync validation reports.
-    let row_texels = u32::try_from(full_pitch / u64::from(texel)).unwrap_or(u32::MAX);
-    let layer_regions: Vec<StagedRegion> = (0..desc.layers)
+/// The regions of every layer no patch touches: the zeroes go only where no
+/// patch does, so no texel is written twice — two unbarriered writes to one
+/// subresource in one command buffer are a synchronisation hazard Vulkan's
+/// sync validation reports.
+fn zero_regions(desc: &ClearedTextureDesc<'_>, row_texels: u32) -> Vec<StagedRegion> {
+    (0..desc.layers)
         .flat_map(|layer| {
             let covered: Vec<&TexturePatch<'_>> = desc
                 .patches
@@ -184,8 +210,20 @@ pub(super) fn stage_cleared_texture(
                     },
                 })
         })
-        .collect();
+        .collect()
+}
 
+/// Creates the zeroed device-local buffer and, when there are patches, their
+/// host-visible staging buffer, and records the upload into `batch`.
+fn record_cleared(
+    batch: &mut UploadBatch<'_>,
+    desc: &ClearedTextureDesc<'_>,
+    cleared: u64,
+    layer_regions: &[StagedRegion],
+    patches: Patches,
+) -> Result<UploadedTexture, HalError> {
+    let device = batch.device;
+    let label = desc.label;
     // Device-local, because a clear writes into the buffer on the GPU: a
     // `crcbl-dx12` upload-heap buffer can never be a copy destination.
     let zero_label = format!("{label} zero");
@@ -196,21 +234,21 @@ pub(super) fn stage_cleared_texture(
         memory: MemoryLocation::DeviceLocal,
     })?;
     batch.buffers.push(zero);
-    let staging = if patched.is_empty() {
+    let staging = if patches.bytes.is_empty() {
         None
     } else {
-        let staging = create_staging(device, label, &patched)?;
+        let staging = create_staging(device, label, &patches.bytes)?;
         batch.buffers.push(staging);
         Some(staging)
     };
     let zero_source = CopySource {
         buffer: zero,
-        regions: &layer_regions,
+        regions: layer_regions,
     };
     let sources: Vec<CopySource<'_>> = core::iter::once(zero_source)
         .chain(staging.map(|buffer| CopySource {
             buffer,
-            regions: &patch_regions,
+            regions: &patches.regions,
         }))
         .collect();
     batch.record(&UploadArgs {

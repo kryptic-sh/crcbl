@@ -662,7 +662,7 @@ impl Ssr {
         for _ in 0..frames {
             uniforms.push(made.add(device.create_buffer(&BufferDesc {
                 label: Some("ssr params"),
-                size: ssr::PARAMS_SIZE as u64,
+                size: ssr::PARAMS_BYTES as u64,
                 usage: BufferUsage::UNIFORM,
                 memory: MemoryLocation::HostUpload,
             })?));
@@ -743,79 +743,283 @@ impl Ssr {
         images: SsrImages,
         environment: SsrEnvironment,
     ) {
-        let SsrEnvironment {
-            probes,
-            probe_id,
-            probe_visibility,
-            sky_view,
-        } = environment;
-        let SsrImages {
-            depth,
-            color,
-            reflectivity,
+        // Split so each pass borrows its own cache from `self`, on
+        // `Ssao::add_passes`' terms: one `&mut self` shared between the two
+        // pass bodies is what the borrow checker refuses, and it would be
+        // refusing something genuinely wrong — a pass body may run at any
+        // point after it is declared.
+        let march = MarchHandles {
+            uniforms: self.uniforms[frame],
+            pipeline: self.pipelines.pipeline,
+            pipeline_layout: self.pipelines.layouts.pipeline_layout,
+            layout: self.pipelines.layouts.layout,
+            sky_prefilter: self.sky_prefilter,
+            dfg: self.dfg,
+        };
+        add_march_pass(graph, &mut self.groups[frame], images, environment, march);
+        let blur = BlurHandles {
+            uniforms: self.uniforms[frame],
+            pipeline: self.pipelines.blur_pipeline,
+            pipeline_layout: self.pipelines.layouts.blur_pipeline_layout,
+            layout: self.pipelines.layouts.blur_layout,
+        };
+        add_blur_pass(graph, &mut self.blur_groups[frame], images, blur);
+    }
+
+    /// Releases everything, in dependency order. The device must be idle.
+    pub(crate) fn destroy(self, device: &dyn Device) {
+        for cached in self.groups.into_iter().chain(self.blur_groups).flatten() {
+            device.destroy_bind_group(cached.1);
+        }
+        self.pipelines.destroy(device);
+        for buffer in self.uniforms {
+            device.destroy_buffer(buffer);
+        }
+    }
+}
+
+/// The camera's own handles the reflection march binds.
+#[derive(Clone, Copy)]
+struct MarchHandles {
+    uniforms: BufferHandle,
+    pipeline: GraphicsPipelineHandle,
+    pipeline_layout: PipelineLayoutHandle,
+    layout: BindGroupLayoutHandle,
+    sky_prefilter: ImageViewHandle,
+    dfg: ImageViewHandle,
+}
+
+/// The camera's own handles the reflection blur binds.
+#[derive(Clone, Copy)]
+struct BlurHandles {
+    uniforms: BufferHandle,
+    pipeline: GraphicsPipelineHandle,
+    pipeline_layout: PipelineLayoutHandle,
+    layout: BindGroupLayoutHandle,
+}
+
+/// Records `ssr`: the reflection march.
+fn add_march_pass<'a>(
+    graph: &mut RenderGraph<'a>,
+    cached: &'a mut Option<(Vec<ImageViewHandle>, BindGroupHandle)>,
+    images: SsrImages,
+    environment: SsrEnvironment,
+    handles: MarchHandles,
+) {
+    let SsrEnvironment {
+        probes,
+        probe_id,
+        probe_visibility,
+        sky_view,
+    } = environment;
+    let SsrImages {
+        depth,
+        color,
+        reflectivity,
+        reflection,
+        pyramid,
+        ..
+    } = images;
+    let MarchHandles {
+        uniforms,
+        pipeline,
+        pipeline_layout,
+        layout,
+        sky_prefilter: sky_prefilter_view,
+        dfg: dfg_view,
+    } = handles;
+
+    // The pyramid slots, deduplicated against the depth prepass and against
+    // each other: a short pyramid repeats its deepest level into the slots
+    // above, and declaring one image's read twice would have the graph emit a
+    // barrier for a transition that has already happened.
+    let mut pyramid_reads: Vec<ImageId> = Vec::with_capacity(pyramid.len());
+    for level in pyramid {
+        if level != depth && !pyramid_reads.contains(&level) {
+            pyramid_reads.push(level);
+        }
+    }
+
+    let mut pass = graph
+        .add_render_pass("ssr")
+        // `DontCare`, not `Clear`: the full-screen triangle writes every
+        // pixel of the target — a pixel with no reflection writes zero — so
+        // loading or clearing it is pure bandwidth.
+        .color(
             reflection,
+            LoadOp::DontCare,
+            StoreOp::Store,
+            ClearValue::default(),
+        )
+        // The forward pass left both of these in `ColorAttachment` and the
+        // prepass left the depth in `DepthStencilWrite`. Declaring the reads
+        // is what moves each into a shader-readable layout, and without them
+        // every backend reads whatever the last writer left behind.
+        .read_image(color)
+        .read_image(depth)
+        .read_image(reflectivity)
+        .read_buffer(probe_id);
+    for level in pyramid_reads {
+        // Each level was this pass's own reduction's depth attachment a
+        // moment ago, so this declaration is its barrier into a
+        // shader-readable layout.
+        pass = pass.read_image(level);
+    }
+    pass.execute(move |ctx| {
+        let color_view = ctx.image_view(color);
+        let depth_view = ctx.image_view(depth);
+        let material_view = ctx.image_view(reflectivity);
+        let device = ctx.device();
+        const BASE_ENTRY_COUNT: usize = 9;
+        const BASE_KEY_COUNT: usize = 4;
+        let base: [BindGroupEntry; BASE_ENTRY_COUNT] = [
+            BindGroupEntry {
+                binding: 0,
+                array_index: 0,
+                resource: BindingResource::whole_buffer(uniforms),
+            },
+            // The three below are overwritten by `cached_group` with the
+            // realised views; written here so the list is a complete
+            // description of the layout rather than a list with holes in
+            // it.
+            BindGroupEntry {
+                binding: 1,
+                array_index: 0,
+                resource: BindingResource::ImageView(depth_view),
+            },
+            BindGroupEntry {
+                binding: 2,
+                array_index: 0,
+                resource: BindingResource::ImageView(color_view),
+            },
+            BindGroupEntry {
+                binding: 3,
+                array_index: 0,
+                resource: BindingResource::ImageView(material_view),
+            },
+            BindGroupEntry {
+                binding: 4,
+                array_index: 0,
+                resource: BindingResource::whole_buffer(probes),
+            },
+            // Static, like the uniforms and the probes: not part of the
+            // cache key below, which holds the views that change.
+            BindGroupEntry {
+                binding: SKY_PREFILTER_BINDING,
+                array_index: 0,
+                resource: BindingResource::ImageView(sky_prefilter_view),
+            },
+            BindGroupEntry {
+                binding: DFG_BINDING,
+                array_index: 0,
+                resource: BindingResource::ImageView(dfg_view),
+            },
+            // Overwritten by `cached_group` with the same view, which is
+            // what puts it in the key: the two tables above never move and
+            // this one does, whenever a capture lands or the console switch
+            // is toggled.
+            BindGroupEntry {
+                binding: PROBE_VISIBILITY_BINDING,
+                array_index: 0,
+                resource: BindingResource::ImageView(probe_visibility),
+            },
+            // Static within a frame slot, like the uniforms and the probes
+            // above: the sky pass owns one buffer per slot and writes this
+            // frame's LUT into it before the graph runs.
+            BindGroupEntry {
+                binding: SKY_VIEW_BINDING,
+                array_index: 0,
+                resource: BindingResource::whole_buffer(sky_view),
+            },
+        ];
+        let pyramid_views = pyramid.map(|level| ctx.image_view(level));
+        let entries: [BindGroupEntry; BASE_ENTRY_COUNT + crate::hiz::MAX_LEVELS as usize] =
+            std::array::from_fn(|index| {
+                if index < base.len() {
+                    base[index]
+                } else {
+                    let level = index - base.len();
+                    BindGroupEntry {
+                        binding: 5 + u32::try_from(level)
+                            .unwrap_or_else(|_| unreachable!("a pyramid of a few levels")),
+                        array_index: 0,
+                        resource: BindingResource::ImageView(pyramid_views[level]),
+                    }
+                }
+            });
+        let base_key: [(u32, ImageViewHandle); BASE_KEY_COUNT] = [
+            (1, depth_view),
+            (2, color_view),
+            (3, material_view),
+            (PROBE_VISIBILITY_BINDING, probe_visibility),
+        ];
+        let key: [(u32, ImageViewHandle); BASE_KEY_COUNT + crate::hiz::MAX_LEVELS as usize] =
+            std::array::from_fn(|index| {
+                if index < base_key.len() {
+                    base_key[index]
+                } else {
+                    let level = index - base_key.len();
+                    (
+                        5 + u32::try_from(level)
+                            .unwrap_or_else(|_| unreachable!("a pyramid of a few levels")),
+                        pyramid_views[level],
+                    )
+                }
+            });
+        let Some(group) = cached_group(cached, device, &key, "ssr", layout, &entries) else {
+            return;
+        };
+        let encoder = ctx.encoder();
+        encoder.bind_graphics_pipeline(pipeline);
+        encoder.bind_group(0, group, &[], pipeline_layout);
+        encoder.draw(0..FULLSCREEN_VERTICES, 0..1);
+    });
+}
+
+/// Records `ssr-blur`: the composite that filters the march's output into the
+/// scene colour.
+fn add_blur_pass<'a>(
+    graph: &mut RenderGraph<'a>,
+    cached: &'a mut Option<(Vec<ImageViewHandle>, BindGroupHandle)>,
+    images: SsrImages,
+    handles: BlurHandles,
+) {
+    let SsrImages {
+        depth,
+        color,
+        reflection,
+        composited,
+        ..
+    } = images;
+    let BlurHandles {
+        uniforms,
+        pipeline: blur_pipeline,
+        pipeline_layout: blur_pipeline_layout,
+        layout: blur_layout,
+    } = handles;
+    graph
+        .add_render_pass("ssr-blur")
+        .color(
             composited,
-            pyramid,
-        } = images;
-        let pipeline = self.pipelines.pipeline;
-        let pipeline_layout = self.pipelines.layouts.pipeline_layout;
-        let layout = self.pipelines.layouts.layout;
-        let uniforms = self.uniforms[frame];
-        let sky_prefilter_view = self.sky_prefilter;
-        let dfg_view = self.dfg;
-        // Split so the two closures below borrow different halves of `self`, on
-        // `Ssao::add_passes`' terms: one `&mut self` shared between them is what
-        // the borrow checker refuses, and it would be refusing something
-        // genuinely wrong — a pass body may run at any point after it is
-        // declared.
-        let (groups, blur_groups) = (&mut self.groups, &mut self.blur_groups);
-        let cached = &mut groups[frame];
-        let blur_cached = &mut blur_groups[frame];
-
-        // The pyramid slots, deduplicated against the depth prepass and against
-        // each other: a short pyramid repeats its deepest level into the slots
-        // above, and declaring one image's read twice would have the graph emit
-        // a barrier for a transition that has already happened.
-        let mut pyramid_reads: Vec<ImageId> = Vec::with_capacity(pyramid.len());
-        for level in pyramid {
-            if level != depth && !pyramid_reads.contains(&level) {
-                pyramid_reads.push(level);
-            }
-        }
-
-        let mut pass = graph
-            .add_render_pass("ssr")
-            // `DontCare`, not `Clear`: the full-screen triangle writes every
-            // pixel of the target — a pixel with no reflection writes zero — so
-            // loading or clearing it is pure bandwidth.
-            .color(
-                reflection,
-                LoadOp::DontCare,
-                StoreOp::Store,
-                ClearValue::default(),
-            )
-            // The forward pass left both of these in `ColorAttachment` and the
-            // prepass left the depth in `DepthStencilWrite`. Declaring the reads
-            // is what moves each into a shader-readable layout, and without them
-            // every backend reads whatever the last writer left behind.
-            .read_image(color)
-            .read_image(depth)
-            .read_image(reflectivity)
-            .read_buffer(probe_id);
-        for level in pyramid_reads {
-            // Each level was this pass's own reduction's depth attachment a
-            // moment ago, so this declaration is its barrier into a
-            // shader-readable layout.
-            pass = pass.read_image(level);
-        }
-        pass.execute(move |ctx| {
+            LoadOp::DontCare,
+            StoreOp::Store,
+            ClearValue::default(),
+        )
+        // **The march's own output**, which it wrote as a colour attachment
+        // a moment ago, so this declaration is the barrier into a
+        // shader-readable layout.
+        .read_image(reflection)
+        // The scene colour and the depth again: the pass above declared its
+        // own reads, and a barrier the graph was never told about is one it
+        // does not insert.
+        .read_image(color)
+        .read_image(depth)
+        .execute(move |ctx| {
             let color_view = ctx.image_view(color);
             let depth_view = ctx.image_view(depth);
-            let material_view = ctx.image_view(reflectivity);
+            let reflection_view = ctx.image_view(reflection);
             let device = ctx.device();
-            const BASE_ENTRY_COUNT: usize = 9;
-            const BASE_KEY_COUNT: usize = 4;
-            let base: [BindGroupEntry; BASE_ENTRY_COUNT] = [
+            let entries = [
                 BindGroupEntry {
                     binding: 0,
                     array_index: 0,
@@ -838,164 +1042,24 @@ impl Ssr {
                 BindGroupEntry {
                     binding: 3,
                     array_index: 0,
-                    resource: BindingResource::ImageView(material_view),
-                },
-                BindGroupEntry {
-                    binding: 4,
-                    array_index: 0,
-                    resource: BindingResource::whole_buffer(probes),
-                },
-                // Static, like the uniforms and the probes: not part of the
-                // cache key below, which holds the views that change.
-                BindGroupEntry {
-                    binding: SKY_PREFILTER_BINDING,
-                    array_index: 0,
-                    resource: BindingResource::ImageView(sky_prefilter_view),
-                },
-                BindGroupEntry {
-                    binding: DFG_BINDING,
-                    array_index: 0,
-                    resource: BindingResource::ImageView(dfg_view),
-                },
-                // Overwritten by `cached_group` with the same view, which is
-                // what puts it in the key: the two tables above never move and
-                // this one does, whenever a capture lands or the console switch
-                // is toggled.
-                BindGroupEntry {
-                    binding: PROBE_VISIBILITY_BINDING,
-                    array_index: 0,
-                    resource: BindingResource::ImageView(probe_visibility),
-                },
-                // Static within a frame slot, like the uniforms and the probes
-                // above: the sky pass owns one buffer per slot and writes this
-                // frame's LUT into it before the graph runs.
-                BindGroupEntry {
-                    binding: SKY_VIEW_BINDING,
-                    array_index: 0,
-                    resource: BindingResource::whole_buffer(sky_view),
+                    resource: BindingResource::ImageView(reflection_view),
                 },
             ];
-            let pyramid_views = pyramid.map(|level| ctx.image_view(level));
-            let entries: [BindGroupEntry; BASE_ENTRY_COUNT + crate::hiz::MAX_LEVELS as usize] =
-                std::array::from_fn(|index| {
-                    if index < base.len() {
-                        base[index]
-                    } else {
-                        let level = index - base.len();
-                        BindGroupEntry {
-                            binding: 5 + u32::try_from(level)
-                                .unwrap_or_else(|_| unreachable!("a pyramid of a few levels")),
-                            array_index: 0,
-                            resource: BindingResource::ImageView(pyramid_views[level]),
-                        }
-                    }
-                });
-            let base_key: [(u32, ImageViewHandle); BASE_KEY_COUNT] = [
-                (1, depth_view),
-                (2, color_view),
-                (3, material_view),
-                (PROBE_VISIBILITY_BINDING, probe_visibility),
-            ];
-            let key: [(u32, ImageViewHandle); BASE_KEY_COUNT + crate::hiz::MAX_LEVELS as usize] =
-                std::array::from_fn(|index| {
-                    if index < base_key.len() {
-                        base_key[index]
-                    } else {
-                        let level = index - base_key.len();
-                        (
-                            5 + u32::try_from(level)
-                                .unwrap_or_else(|_| unreachable!("a pyramid of a few levels")),
-                            pyramid_views[level],
-                        )
-                    }
-                });
-            let Some(group) = cached_group(cached, device, &key, "ssr", layout, &entries) else {
+            let Some(group) = cached_group(
+                cached,
+                device,
+                &[(1, depth_view), (2, color_view), (3, reflection_view)],
+                "ssr blur",
+                blur_layout,
+                &entries,
+            ) else {
                 return;
             };
             let encoder = ctx.encoder();
-            encoder.bind_graphics_pipeline(pipeline);
-            encoder.bind_group(0, group, &[], pipeline_layout);
+            encoder.bind_graphics_pipeline(blur_pipeline);
+            encoder.bind_group(0, group, &[], blur_pipeline_layout);
             encoder.draw(0..FULLSCREEN_VERTICES, 0..1);
         });
-
-        let blur_pipeline = self.pipelines.blur_pipeline;
-        let blur_pipeline_layout = self.pipelines.layouts.blur_pipeline_layout;
-        let blur_layout = self.pipelines.layouts.blur_layout;
-        graph
-            .add_render_pass("ssr-blur")
-            .color(
-                composited,
-                LoadOp::DontCare,
-                StoreOp::Store,
-                ClearValue::default(),
-            )
-            // **The march's own output**, which it wrote as a colour attachment
-            // a moment ago, so this declaration is the barrier into a
-            // shader-readable layout.
-            .read_image(reflection)
-            // The scene colour and the depth again: the pass above declared its
-            // own reads, and a barrier the graph was never told about is one it
-            // does not insert.
-            .read_image(color)
-            .read_image(depth)
-            .execute(move |ctx| {
-                let color_view = ctx.image_view(color);
-                let depth_view = ctx.image_view(depth);
-                let reflection_view = ctx.image_view(reflection);
-                let device = ctx.device();
-                let entries = [
-                    BindGroupEntry {
-                        binding: 0,
-                        array_index: 0,
-                        resource: BindingResource::whole_buffer(uniforms),
-                    },
-                    // The three below are overwritten by `cached_group` with the
-                    // realised views; written here so the list is a complete
-                    // description of the layout rather than a list with holes in
-                    // it.
-                    BindGroupEntry {
-                        binding: 1,
-                        array_index: 0,
-                        resource: BindingResource::ImageView(depth_view),
-                    },
-                    BindGroupEntry {
-                        binding: 2,
-                        array_index: 0,
-                        resource: BindingResource::ImageView(color_view),
-                    },
-                    BindGroupEntry {
-                        binding: 3,
-                        array_index: 0,
-                        resource: BindingResource::ImageView(reflection_view),
-                    },
-                ];
-                let Some(group) = cached_group(
-                    blur_cached,
-                    device,
-                    &[(1, depth_view), (2, color_view), (3, reflection_view)],
-                    "ssr blur",
-                    blur_layout,
-                    &entries,
-                ) else {
-                    return;
-                };
-                let encoder = ctx.encoder();
-                encoder.bind_graphics_pipeline(blur_pipeline);
-                encoder.bind_group(0, group, &[], blur_pipeline_layout);
-                encoder.draw(0..FULLSCREEN_VERTICES, 0..1);
-            });
-    }
-
-    /// Releases everything, in dependency order. The device must be idle.
-    pub(crate) fn destroy(self, device: &dyn Device) {
-        for cached in self.groups.into_iter().chain(self.blur_groups).flatten() {
-            device.destroy_bind_group(cached.1);
-        }
-        self.pipelines.destroy(device);
-        for buffer in self.uniforms {
-            device.destroy_buffer(buffer);
-        }
-    }
 }
 
 #[cfg(test)]

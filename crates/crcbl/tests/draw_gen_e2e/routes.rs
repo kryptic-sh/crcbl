@@ -357,7 +357,7 @@ fn run(headless: &Headless, entry: &EntryPipeline, case: &Case) -> [Vec<u32>; 3]
     } = packed.offsets;
     let params = buffer(
         "routes probe params",
-        crcbl::shaders::draw_gen::PARAMS_SIZE as u64,
+        crcbl::shaders::draw_gen::PARAMS_BYTES as u64,
         BufferUsage::UNIFORM,
         MemoryLocation::HostUpload,
     );

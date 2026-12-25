@@ -173,7 +173,7 @@ impl ContactShadows {
         for _ in 0..frames {
             uniforms.push(made.add(device.create_buffer(&BufferDesc {
                 label: Some("contact shadow params"),
-                size: contact_shadows::PARAMS_SIZE as u64,
+                size: contact_shadows::PARAMS_BYTES as u64,
                 usage: BufferUsage::UNIFORM,
                 memory: MemoryLocation::HostUpload,
             })?));

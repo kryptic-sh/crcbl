@@ -78,146 +78,10 @@ fn main() {
     let mut names = Vec::new();
 
     for record in &manifest.shaders {
-        let source_path = root.join(&record.source);
-        let spirv_path = root.join(&record.spirv);
-        println!("cargo::rerun-if-changed={}", record.source);
-        println!("cargo::rerun-if-changed={}", record.spirv);
-
-        // The two optional columns, handled identically. Absent is a legal
-        // state for both — a manifest predating the target — and an absent one
-        // is skipped rather than compared against an empty hash.
-        let optional = [
-            (Target::Wgsl, &record.wgsl, &record.wgsl_sha256),
-            (Target::Msl, &record.msl, &record.msl_sha256),
-        ];
-        for (target, artifact, hash) in optional {
-            if artifact.is_empty() {
-                continue;
-            }
-            println!("cargo::rerun-if-changed={artifact}");
-            check_hash(&root.join(artifact), hash, record, target.artifact_name());
-        }
-
-        // Addressed per entry point, so these are loops where the columns above
-        // are a pair of scalars.
-        for (kind, artifacts) in [
-            ("DXIL artifact", &record.dxil),
-            ("single-entry SPIR-V module", &record.spirv_entries),
-        ] {
-            for artifact in artifacts {
-                println!("cargo::rerun-if-changed={}", artifact.path);
-                check_hash(
-                    &root.join(&artifact.path),
-                    &artifact.sha256,
-                    record,
-                    &format!("{kind} for `{}`", artifact.entry_point),
-                );
-            }
-        }
-
-        check_hash(&source_path, &record.source_sha256, record, "source");
-        check_hash(&spirv_path, &record.spirv_sha256, record, "SPIR-V artifact");
-
-        if let (Some(slangc), Some(dxc)) = (slangc.as_deref(), dxc.as_deref()) {
-            for artifact in &record.dxil {
-                recompile_dxil(slangc, dxc, &manifest, record, &root, artifact);
-            }
-        }
-        if let Some(slangc) = slangc.as_deref() {
-            recompile(
-                slangc,
-                &manifest,
-                record,
-                &root,
-                Target::SpirV,
-                &record.spirv,
-                None,
-            );
-            // The single-entry modules, each compiled the way the script
-            // compiles it: the same flags with one `-entry` added.
-            for artifact in &record.spirv_entries {
-                recompile(
-                    slangc,
-                    &manifest,
-                    record,
-                    &root,
-                    Target::SpirV,
-                    &artifact.path,
-                    Some(&artifact.entry_point),
-                );
-            }
-            for (target, artifact, _) in optional {
-                if artifact.is_empty() {
-                    continue;
-                }
-                recompile(slangc, &manifest, record, &root, target, artifact, None);
-            }
-        }
-
-        let ident = record.name.to_uppercase().replace('-', "_");
-        let entries: String = record
-            .entry_points
-            .iter()
-            .map(|(name, stage)| {
-                let stage = match stage.as_str() {
-                    "vertex" => "Vertex",
-                    "fragment" => "Fragment",
-                    "glcompute" | "compute" => "Compute",
-                    "meshext" => "Mesh",
-                    "taskext" => "Task",
-                    other => fail(&format!(
-                        "shader `{}` declares entry point `{name}` with execution model \
-                         `{other}`, which the seam has no `ShaderStages` bit for",
-                        record.name
-                    )),
-                };
-                // The DXIL container hangs off the entry point rather than off
-                // the shader, because `dxc` compiles one entry point per
-                // container. A shader with no DXIL column at all gets `b""`,
-                // which `EntryPoint::dxil` reports as absent.
-                let dxil = record
-                    .dxil
-                    .iter()
-                    .find(|artifact| artifact.entry_point == *name)
-                    .map_or_else(
-                        || "b\"\"".to_string(),
-                        |artifact| optional_include(&artifact.path),
-                    );
-                // The single-entry SPIR-V module, where the stage needs one.
-                // `b""` — which `EntryPoint::spirv` reports as absent — for
-                // every entry point drawn from the combined module.
-                let spirv = record
-                    .spirv_entries
-                    .iter()
-                    .find(|artifact| artifact.entry_point == *name)
-                    .map_or_else(
-                        || "b\"\"".to_string(),
-                        |artifact| optional_include(&artifact.path),
-                    );
-                format!("EntryPoint::new({name:?}, Stage::{stage}, {dxil}, {spirv}), ")
-            })
-            .collect();
-
-        let wgsl_include = optional_include(&record.wgsl);
-        let msl_include = optional_include(&record.msl);
-
-        generated.push_str(&format!(
-            "/// The `{name}` shader, compiled from `{source}`.\n\
-             pub static {ident}: Shader = Shader::new(\n    \
-                 {name:?},\n    \
-                 {source:?},\n    \
-                 {hash:?},\n    \
-                 include_bytes!(concat!(env!(\"CARGO_MANIFEST_DIR\"), \"/\", {spirv:?})),\n    \
-                 {wgsl_include},\n    \
-                 {msl_include},\n    \
-                 &[{entries}],\n\
-             );\n\n",
-            name = record.name,
-            source = record.source,
-            hash = record.source_sha256,
-            spirv = record.spirv,
-        ));
-        names.push(ident);
+        check_hashes(&root, record);
+        recompile_checked(slangc.as_deref(), dxc.as_deref(), &manifest, record, &root);
+        generated.push_str(&shader_table(record));
+        names.push(identifier(&record.name));
     }
 
     generated.push_str(
@@ -238,6 +102,182 @@ fn main() {
     if let Err(error) = std::fs::write(&out, generated) {
         fail(&format!("could not write {}: {error}", out.display()));
     }
+}
+
+/// Verifies one shader's source and every committed artifact against the
+/// manifest's hashes, recording each as a build input.
+fn check_hashes(root: &Path, record: &ShaderRecord) {
+    println!("cargo::rerun-if-changed={}", record.source);
+    println!("cargo::rerun-if-changed={}", record.spirv);
+    let source_path = root.join(&record.source);
+    let spirv_path = root.join(&record.spirv);
+
+    // The two optional columns, handled identically. Absent is a legal
+    // state for both — a manifest predating the target — and an absent one
+    // is skipped rather than compared against an empty hash.
+    for (target, artifact, hash) in optional_columns(record) {
+        if artifact.is_empty() {
+            continue;
+        }
+        println!("cargo::rerun-if-changed={artifact}");
+        check_hash(&root.join(artifact), hash, record, target.artifact_name());
+    }
+
+    // Addressed per entry point, so these are loops where the columns above
+    // are a pair of scalars.
+    for (kind, artifacts) in [
+        ("DXIL artifact", &record.dxil),
+        ("single-entry SPIR-V module", &record.spirv_entries),
+    ] {
+        for artifact in artifacts {
+            println!("cargo::rerun-if-changed={}", artifact.path);
+            check_hash(
+                &root.join(&artifact.path),
+                &artifact.sha256,
+                record,
+                &format!("{kind} for `{}`", artifact.entry_point),
+            );
+        }
+    }
+
+    check_hash(&source_path, &record.source_sha256, record, "source");
+    check_hash(&spirv_path, &record.spirv_sha256, record, "SPIR-V artifact");
+}
+
+/// The two optional artifact columns, as `(target, path, hash)`.
+fn optional_columns(record: &ShaderRecord) -> [(Target, &str, &str); 2] {
+    [
+        (
+            Target::Wgsl,
+            record.wgsl.as_str(),
+            record.wgsl_sha256.as_str(),
+        ),
+        (Target::Msl, record.msl.as_str(), record.msl_sha256.as_str()),
+    ]
+}
+
+/// Recompiles one record's artifacts with whichever pinned compilers are
+/// present, demanding byte-for-byte equality.
+fn recompile_checked(
+    slangc: Option<&str>,
+    dxc: Option<&str>,
+    manifest: &Manifest,
+    record: &ShaderRecord,
+    root: &Path,
+) {
+    if let (Some(slangc), Some(dxc)) = (slangc, dxc) {
+        for artifact in &record.dxil {
+            recompile_dxil(slangc, dxc, manifest, record, root, artifact);
+        }
+    }
+    if let Some(slangc) = slangc {
+        recompile(
+            slangc,
+            manifest,
+            record,
+            root,
+            Target::SpirV,
+            &record.spirv,
+            None,
+        );
+        // The single-entry modules, each compiled the way the script
+        // compiles it: the same flags with one `-entry` added.
+        for artifact in &record.spirv_entries {
+            recompile(
+                slangc,
+                manifest,
+                record,
+                root,
+                Target::SpirV,
+                &artifact.path,
+                Some(&artifact.entry_point),
+            );
+        }
+        for (target, artifact, _) in optional_columns(record) {
+            if artifact.is_empty() {
+                continue;
+            }
+            recompile(slangc, manifest, record, root, target, artifact, None);
+        }
+    }
+}
+
+/// The `pub static` identifier the generated table gives `name`.
+fn identifier(name: &str) -> String {
+    name.to_uppercase().replace('-', "_")
+}
+
+/// One record's generated `Shader` table entry.
+fn shader_table(record: &ShaderRecord) -> String {
+    let ident = identifier(&record.name);
+    let entries = entry_initialisers(record);
+    let wgsl_include = optional_include(&record.wgsl);
+    let msl_include = optional_include(&record.msl);
+
+    format!(
+        "/// The `{name}` shader, compiled from `{source}`.\n\
+         pub static {ident}: Shader = Shader::new(\n    \
+         {name:?},\n    \
+         {source:?},\n    \
+         {hash:?},\n    \
+         include_bytes!(concat!(env!(\"CARGO_MANIFEST_DIR\"), \"/\", {spirv:?})),\n    \
+         {wgsl_include},\n    \
+         {msl_include},\n    \
+         &[{entries}],\n\
+         );\n\n",
+        name = record.name,
+        source = record.source,
+        hash = record.source_sha256,
+        spirv = record.spirv,
+    )
+}
+
+/// The generated `EntryPoint::new` initialisers for a record's entry points,
+/// each with its DXIL container and single-entry SPIR-V module where it has
+/// one.
+fn entry_initialisers(record: &ShaderRecord) -> String {
+    record
+        .entry_points
+        .iter()
+        .map(|(name, stage)| {
+            let stage = match stage.as_str() {
+                "vertex" => "Vertex",
+                "fragment" => "Fragment",
+                "glcompute" | "compute" => "Compute",
+                "meshext" => "Mesh",
+                "taskext" => "Task",
+                other => fail(&format!(
+                    "shader `{}` declares entry point `{name}` with execution model \
+                     `{other}`, which the seam has no `ShaderStages` bit for",
+                    record.name
+                )),
+            };
+            // The DXIL container hangs off the entry point rather than off
+            // the shader, because `dxc` compiles one entry point per
+            // container. A shader with no DXIL column at all gets `b""`,
+            // which `EntryPoint::dxil` reports as absent.
+            let dxil = record
+                .dxil
+                .iter()
+                .find(|artifact| artifact.entry_point == *name)
+                .map_or_else(
+                    || "b\"\"".to_string(),
+                    |artifact| optional_include(&artifact.path),
+                );
+            // The single-entry SPIR-V module, where the stage needs one.
+            // `b""` — which `EntryPoint::spirv` reports as absent — for
+            // every entry point drawn from the combined module.
+            let spirv = record
+                .spirv_entries
+                .iter()
+                .find(|artifact| artifact.entry_point == *name)
+                .map_or_else(
+                    || "b\"\"".to_string(),
+                    |artifact| optional_include(&artifact.path),
+                );
+            format!("EntryPoint::new({name:?}, Stage::{stage}, {dxil}, {spirv}), ")
+        })
+        .collect()
 }
 
 /// The generated initialiser for an optional artifact column: an

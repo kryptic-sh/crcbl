@@ -215,7 +215,7 @@ impl Features {
 /// already the 16-byte multiple `std140` requires of a uniform block's size.
 /// Checked against the `Offset` decorations `slangc` emits by this module's
 /// `the_cull_params_block_matches_the_offsets_slangc_emits`.
-pub const PARAMS_SIZE: usize = 656;
+pub const PARAMS_BYTES: usize = 656;
 
 /// The uniform block, matching `struct CullParams` in `shaders/cull.slang`.
 ///
@@ -272,11 +272,11 @@ impl Params {
     ///
     /// The tail padding is written rather than left alone, for the reason
     /// [`crate::compute_probe::Params::to_bytes`] gives: a buffer allocated for
-    /// this block is [`PARAMS_SIZE`] bytes wide and a partial write leaves the
+    /// this block is [`PARAMS_BYTES`] bytes wide and a partial write leaves the
     /// rest undefined.
     #[must_use]
-    pub fn to_bytes(&self) -> [u8; PARAMS_SIZE] {
-        let mut bytes = [0u8; PARAMS_SIZE];
+    pub fn to_bytes(&self) -> [u8; PARAMS_BYTES] {
+        let mut bytes = [0u8; PARAMS_BYTES];
         let mut at = 0usize;
         for plane in &self.planes {
             for value in plane {
@@ -316,7 +316,7 @@ impl Params {
                 at += 4;
             }
         }
-        debug_assert_eq!(at, PARAMS_SIZE, "the block has no tail padding");
+        debug_assert_eq!(at, PARAMS_BYTES, "the block has no tail padding");
         bytes
     }
 }
@@ -349,9 +349,9 @@ mod tests {
         // `OpDecorate %_arr_v4float_int_6 ArrayStride 16`, and
         // `OpMemberDecorate %CullParams_std140 n Offset …`: 0, 96, 100, 104,
         // 108, 112, 176, 240, 244, 248, 252, 256, 260, 264, 268, 272.
-        assert_eq!(PARAMS_SIZE, 656);
+        assert_eq!(PARAMS_BYTES, 656);
         assert_eq!(
-            PARAMS_SIZE % 16,
+            PARAMS_BYTES % 16,
             0,
             "std140 rounds a uniform block's size up to a multiple of 16, so a block that is not \
              one already is a block the shader and the CPU disagree about the width of"

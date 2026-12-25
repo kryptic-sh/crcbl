@@ -65,7 +65,7 @@ use crcbl::render::{
 use crcbl::shaders::fog::{exp_neg, optical_depth};
 use crcbl::shaders::light::{CLUSTER_FAR, CLUSTER_NEAR, KIND_SPOT, SLICE_RATIO};
 use crcbl::shaders::volumetric::{
-    FROXEL_STRIDE, LIGHTING_STRIDE, PARAMS_SIZE, VolumetricParams, phase,
+    FROXEL_STRIDE, LIGHTING_STRIDE, PARAMS_BYTES, VolumetricParams, phase,
 };
 
 /// The medium this module reads the column under.
@@ -237,8 +237,8 @@ fn read_back(headless: &Headless, buffers: FroxelBuffers) -> Column {
     let copies = [
         (
             buffers.params,
-            staging("froxel params", PARAMS_SIZE as u64),
-            PARAMS_SIZE as u64,
+            staging("froxel params", PARAMS_BYTES as u64),
+            PARAMS_BYTES as u64,
         ),
         (
             buffers.froxels,

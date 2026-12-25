@@ -44,7 +44,7 @@ use crcbl_hal::{
 };
 use crcbl_shaders::EXPOSURE;
 use crcbl_shaders::exposure::{
-    BIN_COUNT, BIN_STRIDE, ExposureParams, HISTOGRAM_TILE_SIDE, MEASURED_SIZE, PARAMS_SIZE,
+    BIN_COUNT, BIN_STRIDE, ExposureParams, HISTOGRAM_TILE_SIDE, MEASURED_BYTES, PARAMS_BYTES,
     WORKGROUP_SIZE,
 };
 
@@ -55,7 +55,7 @@ use crate::draw_gen::{
     UINT_STRIDE, bound, compute_pipeline_entry, compute_pipeline_entry_with_workgroup, storage,
     uniform,
 };
-use crate::graph::{ImageId, ImportedBuffer, RenderGraph};
+use crate::graph::{BufferId, ImageId, ImportedBuffer, RenderGraph};
 use crate::partial::Partial;
 use crate::ssao::cached_group;
 use crate::texture::UploadBatch;
@@ -202,7 +202,7 @@ impl Exposure {
         // `exposure.slang`'s declaration order, which is the only order Metal
         // and D3D12 agree about — see `crcbl_shaders::declaration_order`.
         let entries = [
-            uniform(0),
+            uniform(0, ShaderStages::COMPUTE, false),
             BindGroupLayoutEntry {
                 binding: 1,
                 visibility: ShaderStages::COMPUTE,
@@ -215,12 +215,12 @@ impl Exposure {
                 count: 1,
                 flags: BindingFlags::empty(),
             },
-            storage(2, false, UINT_STRIDE),
-            storage(3, false, size_of::<f32>() as u32),
+            storage(2, ShaderStages::COMPUTE, false, UINT_STRIDE),
+            storage(3, ShaderStages::COMPUTE, false, size_of::<f32>() as u32),
             // Read-only: the reduce reads the frame before's exposure and never
             // writes through this binding, which is what lets it be a different
             // slot of the same ring the entry above writes.
-            storage(4, true, size_of::<f32>() as u32),
+            storage(4, ShaderStages::COMPUTE, true, size_of::<f32>() as u32),
         ];
         let desc = BindGroupLayoutDesc {
             label: Some("exposure"),
@@ -272,7 +272,7 @@ impl Exposure {
         for frame in 0..frames {
             params.push(made.add(device.create_buffer(&BufferDesc {
                 label: Some(&format!("exposure params {frame}")),
-                size: PARAMS_SIZE as u64,
+                size: PARAMS_BYTES as u64,
                 usage: BufferUsage::UNIFORM,
                 memory: MemoryLocation::HostUpload,
             })?));
@@ -288,7 +288,7 @@ impl Exposure {
             })?));
             let slot = made.add(device.create_buffer(&BufferDesc {
                 label: Some(&format!("exposure measured {frame}")),
-                size: MEASURED_SIZE as u64,
+                size: MEASURED_BYTES as u64,
                 // `STORAGE` in three stages: written by the reduce, read by the
                 // tonemap, and read again by the *next* frame's reduce as the
                 // exposure to adapt away from. `TRANSFER_DST` for the start-up
@@ -442,16 +442,6 @@ impl Exposure {
                 final_state: ResourceState::ShaderRead,
             },
         );
-        let params = self.params[frame];
-        let histogram_buffer = self.histograms[frame];
-        let measured_buffer = self.measured[frame];
-        let layout = self.layout;
-        let pipeline_layout = self.pipeline_layout;
-        let clear = self.clear;
-        let histogram = self.histogram_pipeline;
-        let reduce = self.reduce;
-        let cached = &mut self.groups[frame];
-
         // One group for all three dispatches, built inside the first of them:
         // it names the scene colour, which is a graph transient, so there is no
         // view to name until the graph has realised one. Cached against that
@@ -465,85 +455,44 @@ impl Exposure {
         // binding a stale one.
         let group: Rc<Cell<Option<BindGroupHandle>>> = Rc::new(Cell::new(None));
         let build = Rc::clone(&group);
-        graph
-            .add_compute_pass("exposure-clear")
-            // `ShaderReadWrite` rather than a write-only state, on the light
-            // grid's terms: a storage-buffer descriptor permits reads whatever
-            // the shader does with it.
-            .use_buffer(bins, ResourceState::ShaderReadWrite)
-            .use_buffer(measured, ResourceState::ShaderReadWrite)
-            // The image the pass after this one bins. Declared here as well
-            // because the group naming it is built in this pass, and a view is
-            // only realised for a pass that declared the image.
-            .read_image(scene)
-            .execute(move |ctx| {
-                let view = ctx.image_view(scene);
-                let device = ctx.device();
-                let entries = [
-                    bound(0, params),
-                    // Overwritten by `cached_group` with the realised view;
-                    // written here so the list is a complete description of the
-                    // layout rather than one with a hole in it.
-                    BindGroupEntry {
-                        binding: 1,
-                        array_index: 0,
-                        resource: BindingResource::ImageView(view),
-                    },
-                    bound(2, histogram_buffer),
-                    bound(3, measured_buffer),
-                    bound(4, previous_buffer),
-                ];
-                let Some(built) =
-                    cached_group(cached, device, &[(1, view)], "exposure", layout, &entries)
-                else {
-                    return;
-                };
-                build.set(Some(built));
-                let encoder = ctx.encoder();
-                encoder.bind_compute_pipeline(clear);
-                encoder.bind_group(0, built, &[], pipeline_layout);
-                encoder.dispatch(BIN_COUNT.div_ceil(WORKGROUP_SIZE), 1, 1);
-            });
+        let clear = ClearPass {
+            layout: self.layout,
+            pipeline_layout: self.pipeline_layout,
+            pipeline: self.clear,
+            params: self.params[frame],
+            histogram: self.histograms[frame],
+            measured: self.measured[frame],
+            previous: previous_buffer,
+        };
+        add_clear_pass(
+            graph,
+            &mut self.groups[frame],
+            bins,
+            measured,
+            scene,
+            clear,
+            build,
+        );
 
         // One invocation per texel of the scene target, grouped into square
         // tiles that merge their local bins before touching the frame-wide
         // histogram. Never zero: Metal rejects an empty dispatch outright
         // rather than treating it as a no-op.
-        let columns = extent.0.max(1).div_ceil(HISTOGRAM_TILE_SIDE);
-        let rows = extent.1.max(1).div_ceil(HISTOGRAM_TILE_SIDE);
+        let histogram = HistogramPass {
+            pipeline: self.histogram_pipeline,
+            pipeline_layout: self.pipeline_layout,
+            columns: extent.0.max(1).div_ceil(HISTOGRAM_TILE_SIDE),
+            rows: extent.1.max(1).div_ceil(HISTOGRAM_TILE_SIDE),
+        };
         let bind = Rc::clone(&group);
-        graph
-            .add_compute_pass("exposure-histogram")
-            .use_buffer(bins, ResourceState::ShaderReadWrite)
-            .read_image(scene)
-            .execute(move |ctx| {
-                let Some(group) = bind.get() else {
-                    return;
-                };
-                let encoder = ctx.encoder();
-                encoder.bind_compute_pipeline(histogram);
-                encoder.bind_group(0, group, &[], pipeline_layout);
-                encoder.dispatch(columns, rows, 1);
-            });
+        add_histogram_pass(graph, bins, scene, histogram, bind);
 
+        let reduce = ReducePass {
+            pipeline: self.reduce,
+            pipeline_layout: self.pipeline_layout,
+        };
         let bind = group;
-        graph
-            .add_compute_pass("exposure-reduce")
-            // The histogram's own output, read here — the graph's barrier
-            // between the two comes from both declaring this one id.
-            .use_buffer(bins, ResourceState::ShaderReadWrite)
-            .use_buffer(measured, ResourceState::ShaderReadWrite)
-            // The frame before's exposure, read to adapt away from.
-            .use_buffer(previous, ResourceState::ShaderRead)
-            .execute(move |ctx| {
-                let Some(group) = bind.get() else {
-                    return;
-                };
-                let encoder = ctx.encoder();
-                encoder.bind_compute_pipeline(reduce);
-                encoder.bind_group(0, group, &[], pipeline_layout);
-                encoder.dispatch(1, 1, 1);
-            });
+        add_reduce_pass(graph, bins, measured, previous, reduce, bind);
     }
 
     /// Releases every object this owns.
@@ -565,6 +514,154 @@ impl Exposure {
             device.destroy_buffer(buffer);
         }
     }
+}
+
+/// The handles the clear pass binds.
+#[derive(Clone, Copy)]
+struct ClearPass {
+    layout: BindGroupLayoutHandle,
+    pipeline_layout: PipelineLayoutHandle,
+    pipeline: ComputePipelineHandle,
+    params: BufferHandle,
+    histogram: BufferHandle,
+    measured: BufferHandle,
+    previous: BufferHandle,
+}
+/// The handles and dispatch extent the histogram pass uses.
+#[derive(Clone, Copy)]
+struct HistogramPass {
+    pipeline: ComputePipelineHandle,
+    pipeline_layout: PipelineLayoutHandle,
+    columns: u32,
+    rows: u32,
+}
+/// The handles the reduce pass uses.
+#[derive(Clone, Copy)]
+struct ReducePass {
+    pipeline: ComputePipelineHandle,
+    pipeline_layout: PipelineLayoutHandle,
+}
+
+/// Records `exposure-clear`: the dispatch that zeroes the bins, and the group
+/// all three dispatches bind.
+fn add_clear_pass<'a>(
+    graph: &mut RenderGraph<'a>,
+    cached: &'a mut Option<(Vec<ImageViewHandle>, BindGroupHandle)>,
+    bins: BufferId,
+    measured_id: BufferId,
+    scene: ImageId,
+    pass: ClearPass,
+    build: Rc<Cell<Option<BindGroupHandle>>>,
+) {
+    let ClearPass {
+        layout,
+        pipeline_layout,
+        pipeline: clear,
+        params,
+        histogram,
+        measured,
+        previous,
+    } = pass;
+    graph
+        .add_compute_pass("exposure-clear")
+        // `ShaderReadWrite` rather than a write-only state, on the light
+        // grid's terms: a storage-buffer descriptor permits reads whatever
+        // the shader does with it.
+        .use_buffer(bins, ResourceState::ShaderReadWrite)
+        .use_buffer(measured_id, ResourceState::ShaderReadWrite)
+        // The image the pass after this one bins. Declared here as well
+        // because the group naming it is built in this pass, and a view is
+        // only realised for a pass that declared the image.
+        .read_image(scene)
+        .execute(move |ctx| {
+            let view = ctx.image_view(scene);
+            let device = ctx.device();
+            let entries = [
+                bound(0, params),
+                // Overwritten by `cached_group` with the realised view;
+                // written here so the list is a complete description of the
+                // layout rather than one with a hole in it.
+                BindGroupEntry {
+                    binding: 1,
+                    array_index: 0,
+                    resource: BindingResource::ImageView(view),
+                },
+                bound(2, histogram),
+                bound(3, measured),
+                bound(4, previous),
+            ];
+            let Some(built) =
+                cached_group(cached, device, &[(1, view)], "exposure", layout, &entries)
+            else {
+                return;
+            };
+            build.set(Some(built));
+            let encoder = ctx.encoder();
+            encoder.bind_compute_pipeline(clear);
+            encoder.bind_group(0, built, &[], pipeline_layout);
+            encoder.dispatch(BIN_COUNT.div_ceil(WORKGROUP_SIZE), 1, 1);
+        });
+}
+
+/// Records `exposure-histogram`: the binning of the scene colour.
+fn add_histogram_pass(
+    graph: &mut RenderGraph<'_>,
+    bins: BufferId,
+    scene: ImageId,
+    pass: HistogramPass,
+    bind: Rc<Cell<Option<BindGroupHandle>>>,
+) {
+    let HistogramPass {
+        pipeline,
+        pipeline_layout,
+        columns,
+        rows,
+    } = pass;
+    graph
+        .add_compute_pass("exposure-histogram")
+        .use_buffer(bins, ResourceState::ShaderReadWrite)
+        .read_image(scene)
+        .execute(move |ctx| {
+            let Some(group) = bind.get() else {
+                return;
+            };
+            let encoder = ctx.encoder();
+            encoder.bind_compute_pipeline(pipeline);
+            encoder.bind_group(0, group, &[], pipeline_layout);
+            encoder.dispatch(columns, rows, 1);
+        });
+}
+
+/// Records `exposure-reduce`: the sum of the bins into one exposure.
+fn add_reduce_pass(
+    graph: &mut RenderGraph<'_>,
+    bins: BufferId,
+    measured: BufferId,
+    previous: BufferId,
+    pass: ReducePass,
+    bind: Rc<Cell<Option<BindGroupHandle>>>,
+) {
+    let ReducePass {
+        pipeline,
+        pipeline_layout,
+    } = pass;
+    graph
+        .add_compute_pass("exposure-reduce")
+        // The histogram's own output, read here — the graph's barrier
+        // between the two comes from both declaring this one id.
+        .use_buffer(bins, ResourceState::ShaderReadWrite)
+        .use_buffer(measured, ResourceState::ShaderReadWrite)
+        // The frame before's exposure, read to adapt away from.
+        .use_buffer(previous, ResourceState::ShaderRead)
+        .execute(move |ctx| {
+            let Some(group) = bind.get() else {
+                return;
+            };
+            let encoder = ctx.encoder();
+            encoder.bind_compute_pipeline(pipeline);
+            encoder.bind_group(0, group, &[], pipeline_layout);
+            encoder.dispatch(1, 1, 1);
+        });
 }
 
 // `Instance::create_device` is native-only: see the `crcbl_hal::device` module docs.

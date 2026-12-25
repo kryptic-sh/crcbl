@@ -30,8 +30,8 @@ use std::collections::BTreeMap;
 use crcbl::render::grass::{SLOT_CAPACITY, placement};
 use crcbl::screenshot::{OffscreenSetup, Scene};
 use crcbl::shaders::grass::{
-    BLADE_FAR_DRAW, BLADE_NEAR_DRAW, CARD_DRAW, DRAW_ARGS_SIZE, FIN_DRAW, GrassInstance,
-    INSTANCE_STRIDE, SHELL_DRAW, SLOT_ARGS_SIZE,
+    BLADE_FAR_DRAW, BLADE_NEAR_DRAW, CARD_DRAW, DRAW_ARGS_BYTES, FIN_DRAW, GrassInstance,
+    INSTANCE_STRIDE, SHELL_DRAW, SLOT_ARGS_BYTES,
 };
 use crcbl_golden::Image;
 
@@ -337,7 +337,7 @@ pub(super) fn generated(setup: &mut OffscreenSetup) -> Vec<Slot> {
     let args = setup
         .read_buffer(
             buffers.args,
-            u64::from(buffers.slots) * SLOT_ARGS_SIZE as u64,
+            u64::from(buffers.slots) * SLOT_ARGS_BYTES as u64,
         )
         .expect("the draw arguments copy back");
     // Both regions: the cards and far blades, then the near blades.
@@ -352,7 +352,7 @@ pub(super) fn generated(setup: &mut OffscreenSetup) -> Vec<Slot> {
         .map(|slot| {
             let word = |draw: u32, index: usize| {
                 let word_at =
-                    slot as usize * SLOT_ARGS_SIZE + draw as usize * DRAW_ARGS_SIZE + index * 4;
+                    slot as usize * SLOT_ARGS_BYTES + draw as usize * DRAW_ARGS_BYTES + index * 4;
                 u32::from_le_bytes(
                     args[word_at..word_at + 4]
                         .try_into()

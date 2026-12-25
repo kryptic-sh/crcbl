@@ -349,7 +349,7 @@ struct PackDispatch {
     /// The packed copy the draws read, owned by this backend.
     packed: Retained<ProtocolObject<dyn MTLBuffer>>,
     /// The kernel's uniform block, sent inline with `setBytes:length:atIndex:`.
-    params: [u8; crate::indirect_count::PARAMS_SIZE],
+    params: [u8; crate::indirect_count::PARAMS_BYTES],
     /// Threadgroups to dispatch, which is one for every bound
     /// `crcbl_mtl::indirect_count`'s ceiling permits.
     groups: NSUInteger,

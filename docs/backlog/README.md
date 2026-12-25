@@ -37,7 +37,6 @@ deletes its file and its line.
 ## Rendering
 
 - [Engine features no game can build on yet](engine-missing-genre-features.md)
-- [A failed `ForwardRenderer::build` leaks the probe gather](forward-build-leaks-probe-gather.md)
 - [Frame graph: unchecked imports and a ledger that only grows](frame-transient-pool-ledger-growth.md)
 - [Grass: what the built rungs left](grass-gaps.md)
 - [Particles: the GPU-resident system of plan 20](particles-gpu-system.md)

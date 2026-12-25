@@ -30,7 +30,7 @@ pub const WORKGROUP_SIZE: u32 = 64;
 /// is no tail padding left to write. Checked against the `Offset` decorations
 /// `slangc` emits by this module's
 /// `the_clear_counters_params_block_matches_the_offsets_slangc_emits`.
-pub const PARAMS_SIZE: usize = 16;
+pub const PARAMS_BYTES: usize = 16;
 
 /// The uniform block, matching `struct ClearParams` in
 /// `shaders/clear_counters.slang`.
@@ -63,8 +63,8 @@ pub struct Params {
 impl Params {
     /// The block as the bytes a uniform buffer holds, in `std140` order.
     #[must_use]
-    pub fn to_bytes(&self) -> [u8; PARAMS_SIZE] {
-        let mut bytes = [0u8; PARAMS_SIZE];
+    pub fn to_bytes(&self) -> [u8; PARAMS_BYTES] {
+        let mut bytes = [0u8; PARAMS_BYTES];
         for (slot, value) in [
             self.args_words,
             self.counts_words,
@@ -107,9 +107,9 @@ mod tests {
     #[test]
     fn the_clear_counters_params_block_matches_the_offsets_slangc_emits() {
         // `OpMemberDecorate %ClearParams_std140 n Offset …`: 0, 4, 8, 12.
-        assert_eq!(PARAMS_SIZE, 16);
+        assert_eq!(PARAMS_BYTES, 16);
         assert_eq!(
-            PARAMS_SIZE % 16,
+            PARAMS_BYTES % 16,
             0,
             "std140 rounds a uniform block's size up to a multiple of 16, so a block that is not \
              one already is a block the shader and the CPU disagree about the width of"

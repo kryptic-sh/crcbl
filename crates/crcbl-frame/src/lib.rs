@@ -100,3 +100,58 @@ pub use texture::{
 pub use timing::{FrameTimings, PassTimers, PassTiming};
 pub use transient::{TransientBufferDesc, TransientImageDesc, TransientPool, TransientUse};
 pub use ui_pass::{UiRenderer, UiTexture};
+
+/// The granularity [`grown`] rounds a ring's size up to, in bytes.
+const RING_GROW_GRANULARITY_BYTES: u64 = 256;
+
+/// The entry point for `stage` in `shader`, or a refusal naming the drift.
+///
+/// `artifact` names what the manifest should agree with — such as `"SPIR-V"`
+/// or `"artifact"` — and appears in the refusal that says the committed
+/// artifact and its manifest disagree. [`None`] omits that reminder, leaving
+/// only the missing entry point.
+///
+/// Every pipeline a pass builds resolves its entry points through this, so a
+/// missing or ambiguous entry point in the committed manifest surfaces as one
+/// [`crcbl_hal::HalError::ShaderCompilation`] rather than an `expect` in
+/// engine code.
+///
+/// # Errors
+///
+/// [`crcbl_hal::HalError::ShaderCompilation`] if `shader` exposes no entry
+/// point for `stage`, or more than one, so the lookup cannot choose between
+/// them.
+pub fn shader_entry(
+    shader: &crcbl_shaders::Shader,
+    stage: crcbl_shaders::Stage,
+    artifact: Option<&str>,
+) -> Result<&'static str, crcbl_hal::HalError> {
+    shader.entry_point(stage).ok_or_else(|| {
+        let reminder = match artifact {
+            Some(artifact) => format!(
+                "; the committed {artifact} and its manifest disagree, which \
+                 crates/crcbl-shaders/tools/compile-shaders.sh would fix"
+            ),
+            None => String::new(),
+        };
+        crcbl_hal::HalError::ShaderCompilation(format!(
+            "{}.slang exposes no unambiguous {stage:?} entry point{reminder}",
+            shader.name()
+        ))
+    })
+}
+
+/// The size a ring buffer grows to when `needed` bytes no longer fit.
+///
+/// Doubling rather than fitting exactly, so a ring that gains a few elements a
+/// frame reallocates a handful of times rather than every frame. `floor` is the
+/// ring's starting size, which differs between the passes that share this. The
+/// result is a power of two at least `floor`, rounded up to a whole number of
+/// blocks of the granularity `RING_GROW_GRANULARITY_BYTES`.
+#[must_use]
+pub fn grown(needed: u64, floor: u64) -> u64 {
+    needed
+        .max(floor)
+        .next_power_of_two()
+        .next_multiple_of(RING_GROW_GRANULARITY_BYTES)
+}

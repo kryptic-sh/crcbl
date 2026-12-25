@@ -34,7 +34,7 @@
 //!   [`D3D12_PUSH_CONSTANT_SPACE`](crate::D3D12_PUSH_CONSTANT_SPACE), sixteen
 //!   bytes, with `destination` at `u0` in space 0. A D3D12 root
 //!   signature therefore carries a root-constants entry of
-//!   [`CONSTANTS_SIZE`](crate::push_constant_probe::CONSTANTS_SIZE) / 4 32-bit
+//!   [`CONSTANTS_BYTES`](crate::push_constant_probe::CONSTANTS_BYTES) / 4 32-bit
 //!   values at shader register `b0` in that space.
 //!
 //! Both of the two backends that must translate the range put it in a slot
@@ -59,12 +59,12 @@ pub const WORD_COUNT: usize = 4;
 ///
 /// The range starts at offset 0: the SPIR-V decorates the block's only member
 /// `Offset 0`, and there is nothing in front of it on any target.
-pub const CONSTANTS_SIZE: u32 = 16;
+pub const CONSTANTS_BYTES: u32 = 16;
 
 // One `uint4`, and the buffer it is copied into is the same length in bytes.
 // Both consumers index by word, so a block that grew without the output growing
 // with it would silently stop being fully observable.
-const _: () = assert!(CONSTANTS_SIZE as usize == WORD_COUNT * size_of::<u32>());
+const _: () = assert!(CONSTANTS_BYTES as usize == WORD_COUNT * size_of::<u32>());
 
 /// The push-constant block, matching `struct ProbeConstants` in
 /// `shaders/push_constant_probe.slang`.
@@ -87,8 +87,8 @@ impl Constants {
     /// every target this shader is compiled for, which is why the source spells
     /// the block as a vector rather than an array.
     #[must_use]
-    pub fn to_bytes(self) -> [u8; CONSTANTS_SIZE as usize] {
-        let mut bytes = [0u8; CONSTANTS_SIZE as usize];
+    pub fn to_bytes(self) -> [u8; CONSTANTS_BYTES as usize] {
+        let mut bytes = [0u8; CONSTANTS_BYTES as usize];
         for (word, chunk) in self.values.iter().zip(bytes.as_chunks_mut::<4>().0) {
             chunk.copy_from_slice(&word.to_le_bytes());
         }
@@ -201,7 +201,7 @@ mod tests {
             values: [0x0102_0304, 0x0506_0708, 0x090a_0b0c, 0x0d0e_0f10],
         }
         .to_bytes();
-        assert_eq!(bytes.len(), CONSTANTS_SIZE as usize);
+        assert_eq!(bytes.len(), CONSTANTS_BYTES as usize);
         assert_eq!(
             bytes,
             [

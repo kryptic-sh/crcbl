@@ -59,7 +59,13 @@ fn each_effect_toggle_removes_exactly_the_passes_it_owns() {
         "the control frame has to be the every-effect one"
     );
     assert_eq!(
-        renderer.shadow_lights.slots().iter().flatten().count(),
+        renderer
+            .shadow
+            .shadow_lights
+            .slots()
+            .iter()
+            .flatten()
+            .count(),
         1,
         "the spot must actually hold a slot, or the shadow arm below is only about cascades"
     );
@@ -1326,7 +1332,7 @@ fn four_slices_reach_the_frame_the_shader_reads() {
     };
     let at_shipping = block_of(ssao::SLICE_COUNT_DEFAULT);
     let at_max = block_of(ssao::SLICE_COUNT_MAX);
-    let count_word: Vec<usize> = (0..ssao::PARAMS_SIZE)
+    let count_word: Vec<usize> = (0..ssao::PARAMS_BYTES)
         .filter(|at| at_shipping[*at] != at_max[*at])
         .collect();
 

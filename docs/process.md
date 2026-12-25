@@ -2022,10 +2022,10 @@ still stands.
   copies and the three `the_params_block_matches_the_offsets_slangc_emits`
   copies in `crcbl-shaders` now name their shader** — read end to end first, and
   they are one contract instantiated per shader, not one claim written several
-  ways: each reads its own `.slang` source, or asserts its own `PARAMS_SIZE` and
-  field offsets. That is the same situation the backend-naming rule above
+  ways: each reads its own `.slang` source, or asserts its own `PARAMS_BYTES`
+  and field offsets. That is the same situation the backend-naming rule above
   describes for the backend crates, where the fix is to differ by the one word
-  that names what is under test. Renaming them meant editing the `PARAMS_SIZE`
+  that names what is under test. Renaming them meant editing the `PARAMS_BYTES`
   doc comments in `cull.rs`, `clear_counters.rs` and `draw_gen.rs`, which cite
   the test by name; those three doc-comment lines are the only non-test text the
   rename touched.

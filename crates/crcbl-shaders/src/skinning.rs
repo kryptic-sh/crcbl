@@ -36,7 +36,7 @@
 //!
 //! | Binding | Resource | What it is |
 //! | ------- | -------- | ---------- |
-//! | 0 | uniform buffer | [`Params`](crate::skinning::Params), [`PARAMS_SIZE`](crate::skinning::PARAMS_SIZE) bytes |
+//! | 0 | uniform buffer | [`Params`](crate::skinning::Params), [`PARAMS_BYTES`](crate::skinning::PARAMS_BYTES) bytes |
 //! | 1 | read-only storage | the joint palettes, [`JOINT_STRIDE`](crate::skinning::JOINT_STRIDE) bytes each |
 //! | 2 | read-only storage | the skin bindings, [`SKIN_BINDING_STRIDE`](crate::skinning::SKIN_BINDING_STRIDE) bytes each |
 //! | 3 | read-write storage | the vertex pool, [`crate::mesh::VERTEX_STRIDE`] bytes each |
@@ -96,7 +96,7 @@ pub const SKIN_BINDING_STRIDE: usize = 32;
 /// uniform block's size. Checked against the `Offset` decorations `slangc`
 /// emits by this module's
 /// `the_skin_params_block_matches_the_offsets_slangc_emits`.
-pub const PARAMS_SIZE: usize = 32;
+pub const PARAMS_BYTES: usize = 32;
 
 /// The uniform block, matching `struct SkinParams` in `shaders/skinning.slang`.
 ///
@@ -161,7 +161,7 @@ impl Params {
     ///
     /// The tail padding is written rather than left alone, for
     /// [`crate::cull::Params::to_bytes`]' reason: a buffer allocated for this
-    /// block is [`PARAMS_SIZE`] bytes wide and a partial write leaves the rest
+    /// block is [`PARAMS_BYTES`] bytes wide and a partial write leaves the rest
     /// undefined.
     ///
     /// # Panics
@@ -178,7 +178,7 @@ impl Params {
     /// * **The palette is empty.** The shader clamps a joint index against
     ///   `joint_count - 1`, which for zero joints is every index in the buffer.
     #[must_use]
-    pub fn to_bytes(&self) -> [u8; PARAMS_SIZE] {
+    pub fn to_bytes(&self) -> [u8; PARAMS_BYTES] {
         assert!(
             self.joint_count > 0,
             "a skinned range with an empty joint palette has nothing to blend onto, and the \
@@ -196,7 +196,7 @@ impl Params {
             output + count
         );
 
-        let mut bytes = [0u8; PARAMS_SIZE];
+        let mut bytes = [0u8; PARAMS_BYTES];
         for (slot, value) in [
             self.vertex_count,
             self.input_base,
@@ -308,9 +308,9 @@ mod tests {
     fn the_skin_params_block_matches_the_offsets_slangc_emits() {
         // `OpMemberDecorate %SkinParams_std140 n Offset …`: 0, 4, 8, 12, 16,
         // 20, 24.
-        assert_eq!(PARAMS_SIZE, 32);
+        assert_eq!(PARAMS_BYTES, 32);
         assert_eq!(
-            PARAMS_SIZE % 16,
+            PARAMS_BYTES % 16,
             0,
             "std140 rounds a uniform block's size up to a multiple of 16, so a block that is \
              not one already is a block the shader and the CPU disagree about the width of"

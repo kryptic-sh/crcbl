@@ -1108,7 +1108,9 @@ fn generated_dispatch(
     pool: &mut crcbl_render::TransientPool,
     camera: &crcbl_render::Camera,
 ) -> GeneratedDispatch {
-    use crcbl_shaders::draw_gen::{DRAW_ARGS_SIZE, DrawIndexedArgs, MESH_ARGS_SIZE, MeshTasksArgs};
+    use crcbl_shaders::draw_gen::{
+        DRAW_INDEXED_ARGS_BYTES, DrawIndexedArgs, MESH_ARGS_BYTES, MeshTasksArgs,
+    };
 
     let _ = render_mesh(headless, renderer, pool, camera);
 
@@ -1116,8 +1118,8 @@ fn generated_dispatch(
     let draws = renderer.draws();
     let frame = renderer.frame();
     let buckets = draws.bucket_count();
-    let mesh_bytes = u64::from(buckets) * MESH_ARGS_SIZE as u64;
-    let args_bytes = u64::from(buckets) * DRAW_ARGS_SIZE as u64;
+    let mesh_bytes = u64::from(buckets) * MESH_ARGS_BYTES as u64;
+    let args_bytes = u64::from(buckets) * DRAW_INDEXED_ARGS_BYTES as u64;
     let total = mesh_bytes + args_bytes + 4;
 
     let staging = device
@@ -1212,17 +1214,17 @@ fn generated_dispatch(
     let at = |offset: usize, len: usize| -> Vec<u8> { bytes[offset..offset + len].to_vec() };
     let mesh_args = (0..buckets as usize)
         .map(|bucket| {
-            let block = at(bucket * MESH_ARGS_SIZE, MESH_ARGS_SIZE);
-            MeshTasksArgs::from_bytes(&block.try_into().expect("MESH_ARGS_SIZE bytes"))
+            let block = at(bucket * MESH_ARGS_BYTES, MESH_ARGS_BYTES);
+            MeshTasksArgs::from_bytes(&block.try_into().expect("MESH_ARGS_BYTES bytes"))
         })
         .collect();
     let args = (0..buckets as usize)
         .map(|bucket| {
             let block = at(
-                mesh_bytes as usize + bucket * DRAW_ARGS_SIZE,
-                DRAW_ARGS_SIZE,
+                mesh_bytes as usize + bucket * DRAW_INDEXED_ARGS_BYTES,
+                DRAW_INDEXED_ARGS_BYTES,
             );
-            DrawIndexedArgs::from_bytes(&block.try_into().expect("DRAW_ARGS_SIZE bytes"))
+            DrawIndexedArgs::from_bytes(&block.try_into().expect("DRAW_INDEXED_ARGS_BYTES bytes"))
         })
         .collect();
     let survivors = u32::from_le_bytes(
@@ -2324,7 +2326,7 @@ fn selected_dunes_level(
         "this device selects per cluster, so no bucket is a level"
     );
     let args = renderer.draw_args(renderer.frame());
-    let stride = crcbl_shaders::draw_gen::DRAW_ARGS_SIZE as u64;
+    let stride = crcbl_shaders::draw_gen::DRAW_INDEXED_ARGS_BYTES as u64;
     let bytes = stride * u64::from(buckets[buckets.len() - 1] + 1);
 
     let staging = device
@@ -2379,9 +2381,9 @@ fn selected_dunes_level(
 
     let mut drew: Vec<usize> = Vec::new();
     for (level, &bucket) in buckets.iter().enumerate() {
-        let at = bucket as usize * crcbl_shaders::draw_gen::DRAW_ARGS_SIZE;
+        let at = bucket as usize * crcbl_shaders::draw_gen::DRAW_INDEXED_ARGS_BYTES;
         let args = crcbl_shaders::draw_gen::DrawIndexedArgs::from_bytes(
-            words[at..at + crcbl_shaders::draw_gen::DRAW_ARGS_SIZE]
+            words[at..at + crcbl_shaders::draw_gen::DRAW_INDEXED_ARGS_BYTES]
                 .try_into()
                 .expect("one argument structure"),
         );

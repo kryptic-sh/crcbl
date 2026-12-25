@@ -442,7 +442,7 @@ impl DepthProbe {
         let draw_constants = device
             .create_buffer(&BufferDesc {
                 label: Some("probe draw constants"),
-                size: crcbl::shaders::mesh::DRAW_CONSTANTS_SIZE as u64,
+                size: crcbl::shaders::mesh::DRAW_CONSTANTS_BYTES as u64,
                 usage: BufferUsage::UNIFORM,
                 memory: MemoryLocation::HostUpload,
             })

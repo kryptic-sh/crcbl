@@ -29,7 +29,7 @@
 
 /// Bytes of the uniform block: the sun's direction, its colour and the froxel
 /// row, each sixteen bytes under `std140`.
-pub const PARAMS_SIZE: usize = 16 + 16 + 16;
+pub const PARAMS_BYTES: usize = 16 + 16 + 16;
 
 /// Bytes of one [`WaterVertex`]: a `float4` and a `uint4`.
 pub const VERTEX_STRIDE: usize = 16 + 16;
@@ -74,8 +74,8 @@ pub struct WaterParams {
 impl WaterParams {
     /// The block as the bytes a uniform buffer holds, little-endian.
     #[must_use]
-    pub fn to_bytes(self) -> [u8; PARAMS_SIZE] {
-        let mut bytes = [0u8; PARAMS_SIZE];
+    pub fn to_bytes(self) -> [u8; PARAMS_BYTES] {
+        let mut bytes = [0u8; PARAMS_BYTES];
         let mut at = 0;
         for value in self.sun_direction.into_iter().chain(self.sun_color) {
             bytes[at..at + 4].copy_from_slice(&value.to_le_bytes());
@@ -85,7 +85,7 @@ impl WaterParams {
         // sixteen-byte row leaves, which stay the zeroes the array began as.
         bytes[at..at + 4].copy_from_slice(&u32::from(self.froxels).to_le_bytes());
         at += 16;
-        debug_assert_eq!(at, PARAMS_SIZE, "three rows fill the block exactly");
+        debug_assert_eq!(at, PARAMS_BYTES, "three rows fill the block exactly");
         bytes
     }
 
@@ -94,7 +94,7 @@ impl WaterParams {
     /// Any non-zero froxel word reads as on, which is what the shader's `!= 0u`
     /// makes it.
     #[must_use]
-    pub fn from_bytes(bytes: &[u8; PARAMS_SIZE]) -> Self {
+    pub fn from_bytes(bytes: &[u8; PARAMS_BYTES]) -> Self {
         let float = |at: usize| {
             f32::from_le_bytes([bytes[at], bytes[at + 1], bytes[at + 2], bytes[at + 3]])
         };

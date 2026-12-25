@@ -785,7 +785,7 @@ pub(super) fn run_passes(
     let uniforms = device
         .create_buffer(&BufferDesc {
             label: Some("ssao params"),
-            size: crcbl::shaders::ssao::PARAMS_SIZE as u64,
+            size: crcbl::shaders::ssao::PARAMS_BYTES as u64,
             usage: BufferUsage::UNIFORM,
             memory: MemoryLocation::HostUpload,
         })

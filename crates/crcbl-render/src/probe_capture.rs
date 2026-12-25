@@ -51,6 +51,8 @@
 //! process's life is storage for something that runs when a camera crosses a
 //! probe.
 
+use crcbl_frame::shader_entry;
+use crcbl_frame::texture::{color_range, padded_row_pitch};
 use crcbl_hal::{
     Barriers, BindGroupDesc, BindGroupEntry, BindGroupHandle, BindGroupLayoutDesc,
     BindGroupLayoutEntry, BindGroupLayoutHandle, BindingFlags, BindingKind, BindingResource,
@@ -279,22 +281,6 @@ fn probe_positions(volume: &ProbeVolume) -> Vec<Vec3> {
     positions
 }
 
-/// The row pitch of one layer of the moments buffer, in **bytes**: at least a
-/// row of texels, on the device's copy alignment, and a whole number of texels.
-///
-/// [`crate::texture`]'s `padded_row_pitch` for the same reason it exists there
-/// — the copy expresses its pitch in texels, so a byte pitch that is not
-/// divisible by the texel size cannot be expressed at all.
-fn padded_row_pitch(row_bytes: u64, texel: u64, alignment: u64) -> u64 {
-    let mut a = texel;
-    let mut b = alignment;
-    while b != 0 {
-        (a, b) = (b, a % b);
-    }
-    let step = texel / a * alignment;
-    row_bytes.next_multiple_of(step.max(1))
-}
-
 /// Everything [`capture`] created, so one path releases it whether the
 /// capture succeeded or failed part-way.
 #[derive(Default)]
@@ -377,7 +363,7 @@ impl Layout {
             .optimal_buffer_copy_offset_alignment
             .max(1);
         let row_bytes = u64::from(EXTENT) * TEXEL_BYTES as u64;
-        let row_pitch = padded_row_pitch(row_bytes, TEXEL_BYTES as u64, copy_alignment);
+        let row_pitch = padded_row_pitch(row_bytes, TEXEL_BYTES as u32, copy_alignment);
         Self {
             probes,
             chunk_probes,
@@ -663,6 +649,30 @@ fn upload_inputs(
     triangles: &[[[f32; 3]; 3]],
     far: f32,
 ) -> Result<Inputs, HalError> {
+    let (geometry, vertices) = upload_geometry(device, transients, triangles)?;
+    let directions = upload_directions(device, transients)?;
+    let (face_stride, params_stride) = dynamic_strides(device)?;
+    let (matrices, blocks) = upload_face_blocks(device, transients, positions, far, face_stride)?;
+    let params = upload_params(device, transients, layout, params_stride)?;
+    Ok(Inputs {
+        geometry,
+        vertices,
+        directions,
+        matrices,
+        blocks,
+        face_stride,
+        params,
+        params_stride,
+    })
+}
+
+/// Writes the world-space triangle soup the cube pass pulls its vertices from,
+/// returning the buffer and the vertex count.
+fn upload_geometry(
+    device: &dyn Device,
+    transients: &mut Transients,
+    triangles: &[[[f32; 3]; 3]],
+) -> Result<(BufferHandle, u32), HalError> {
     let vertices = u32::try_from(triangles.len() * 3).map_err(|_| {
         HalError::InvalidDescriptor(format!(
             "a probe visibility capture of {} triangles is past what one draw can name",
@@ -686,7 +696,15 @@ fn upload_inputs(
         MemoryLocation::HostUpload,
     )?;
     device.write_buffer(geometry, 0, &soup)?;
+    Ok((geometry, vertices))
+}
 
+/// Writes the direction table the resolve pass reads: one texel direction and
+/// its cube face per texel, the same for every probe.
+fn upload_directions(
+    device: &dyn Device,
+    transients: &mut Transients,
+) -> Result<BufferHandle, HalError> {
     // `texel_direction` for every texel of a layer, once, with the cube face it
     // falls in beside it: the table is the same for every probe because the
     // layout is, and evaluating it on the host is what keeps
@@ -712,7 +730,11 @@ fn upload_inputs(
         MemoryLocation::HostUpload,
     )?;
     device.write_buffer(directions, 0, &table)?;
+    Ok(directions)
+}
 
+/// The dynamic-offset strides of the face-block and parameter buffers.
+fn dynamic_strides(device: &dyn Device) -> Result<(u32, u32), HalError> {
     let alignment = device
         .caps()
         .limits
@@ -722,7 +744,18 @@ fn upload_inputs(
         .map_err(|_| dynamic_offset_refusal(alignment))?;
     let params_stride = u32::try_from(PARAMS_BYTES.next_multiple_of(alignment))
         .map_err(|_| dynamic_offset_refusal(alignment))?;
+    Ok((face_stride, params_stride))
+}
 
+/// Writes every probe's six world → face-clip matrices and the `CaptureFace`
+/// block per tile.
+fn upload_face_blocks(
+    device: &dyn Device,
+    transients: &mut Transients,
+    positions: &[Vec3],
+    far: f32,
+    face_stride: u32,
+) -> Result<(BufferHandle, BufferHandle), HalError> {
     let tiles = positions.len() * FACES as usize;
     let mut matrix_bytes = Vec::with_capacity(tiles * MATRIX_BYTES as usize);
     let mut block_bytes = vec![0u8; tiles * face_stride as usize];
@@ -759,7 +792,16 @@ fn upload_inputs(
         MemoryLocation::HostUpload,
     )?;
     device.write_buffer(blocks, 0, &block_bytes)?;
+    Ok((matrices, blocks))
+}
 
+/// Writes the `OctahedralParams` block of every chunk.
+fn upload_params(
+    device: &dyn Device,
+    transients: &mut Transients,
+    layout: &Layout,
+    params_stride: u32,
+) -> Result<BufferHandle, HalError> {
     let mut param_bytes = vec![0u8; layout.chunks as usize * params_stride as usize];
     for chunk in 0..layout.chunks {
         let (base, count) = layout.chunk(chunk);
@@ -789,17 +831,7 @@ fn upload_inputs(
         MemoryLocation::HostUpload,
     )?;
     device.write_buffer(params, 0, &param_bytes)?;
-
-    Ok(Inputs {
-        geometry,
-        vertices,
-        directions,
-        matrices,
-        blocks,
-        face_stride,
-        params,
-        params_stride,
-    })
+    Ok(params)
 }
 
 /// The `R32Float` distance atlas one chunk's tiles are drawn into, and the
@@ -825,7 +857,7 @@ fn build_atlas(
         image: colour,
         view_type: ImageViewType::D2,
         format: Format::R32Float,
-        range: color_range(1),
+        range: color_range(1, 1),
     })?;
     transients.views.push(colour_view);
 
@@ -930,8 +962,8 @@ fn build_raster(
     // reason: a manifest that disagreed with the artifact would otherwise fail
     // inside the descriptor literal, with the module already created and
     // nothing holding it.
-    let vertex = entry_point(&PROBE_CAPTURE, Stage::Vertex)?;
-    let fragment = entry_point(&PROBE_CAPTURE, Stage::Fragment)?;
+    let vertex = shader_entry(&PROBE_CAPTURE, Stage::Vertex, Some("artifact"))?;
+    let fragment = shader_entry(&PROBE_CAPTURE, Stage::Fragment, Some("artifact"))?;
     let module = device.create_shader_module(&ShaderModuleDesc {
         label: Some(PROBE_CAPTURE.source()),
         spirv: PROBE_CAPTURE.spirv(),
@@ -1138,7 +1170,7 @@ fn build_target(device: &dyn Device, layers: u32) -> Result<UploadedTexture, Hal
         image,
         view_type: ImageViewType::D2Array,
         format: Format::Rg32Float,
-        range: color_range(layers),
+        range: color_range(1, layers),
     }) {
         Ok(view) => Ok(UploadedTexture { image, view }),
         Err(error) => {
@@ -1191,7 +1223,7 @@ fn encode(device: &dyn Device, queue: QueueHandle, plan: &Recording<'_>) -> Resu
             images: &[
                 ImageBarrier::new(
                     plan.atlas.colour,
-                    color_range(1),
+                    color_range(1, 1),
                     atlas_state,
                     ResourceState::ColorAttachment,
                 ),
@@ -1212,7 +1244,7 @@ fn encode(device: &dyn Device, queue: QueueHandle, plan: &Recording<'_>) -> Resu
         encoder.pipeline_barrier(&Barriers {
             images: &[ImageBarrier::new(
                 plan.atlas.colour,
-                color_range(1),
+                color_range(1, 1),
                 atlas_state,
                 ResourceState::ShaderRead,
             )],
@@ -1315,7 +1347,7 @@ fn draw_cubes(encoder: &mut Box<dyn CommandEncoder>, plan: &Recording<'_>, base:
 /// a scroll exposed and this is what puts each of them back where the table
 /// addresses it.
 fn copy_moments(encoder: &mut Box<dyn CommandEncoder>, plan: &Recording<'_>) {
-    let every_layer = color_range(plan.image_layers);
+    let every_layer = color_range(1, plan.image_layers);
     encoder.pipeline_barrier(&Barriers {
         buffers: &[BufferBarrier::new(
             plan.moments,
@@ -1356,17 +1388,6 @@ fn copy_moments(encoder: &mut Box<dyn CommandEncoder>, plan: &Recording<'_>) {
         )],
         ..Default::default()
     });
-}
-
-/// A colour subresource range over every layer of the one level.
-const fn color_range(layers: u32) -> ImageSubresourceRange {
-    ImageSubresourceRange {
-        aspect: ImageAspect::COLOR,
-        base_mip: 0,
-        mip_count: 1,
-        base_layer: 0,
-        layer_count: layers,
-    }
 }
 
 /// The depth aspect of the one level of the one layer.
@@ -1421,17 +1442,6 @@ fn dynamic_offset_refusal(alignment: u64) -> HalError {
     HalError::InvalidDescriptor(format!(
         "min_uniform_buffer_offset_alignment is {alignment}, which no dynamic offset can express"
     ))
-}
-
-/// The entry point `stage` of `shader`, or a refusal naming the drift.
-fn entry_point(shader: &crcbl_shaders::Shader, stage: Stage) -> Result<&str, HalError> {
-    shader.entry_point(stage).ok_or_else(|| {
-        HalError::ShaderCompilation(format!(
-            "{}.slang exposes no unambiguous {stage:?} entry point; the committed artifact and \
-             its manifest disagree, which crates/crcbl-shaders/tools/compile-shaders.sh would fix",
-            shader.name()
-        ))
-    })
 }
 
 // `Instance::create_device` is native-only: see the `crcbl_hal::device` module docs.
@@ -1522,7 +1532,7 @@ mod tests {
     fn the_row_pitch_holds_a_row_on_every_alignment() {
         let row = u64::from(EXTENT) * TEXEL_BYTES as u64;
         for alignment in [1u64, 4, 8, 16, 64, 256, 512] {
-            let pitch = padded_row_pitch(row, TEXEL_BYTES as u64, alignment);
+            let pitch = padded_row_pitch(row, TEXEL_BYTES as u32, alignment);
             assert!(pitch >= row, "an alignment of {alignment} lost a texel");
             assert!(pitch.is_multiple_of(alignment), "off {alignment}");
             assert!(

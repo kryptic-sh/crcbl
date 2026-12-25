@@ -21,6 +21,7 @@ use crcbl_ui::text::FontAtlas;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 
+use crate::shader_entry;
 use crate::texture::{
     ClearedTextureDesc, PendingUpload, TexturePatch, UploadBatch, UploadedTexture,
 };
@@ -28,7 +29,7 @@ use crate::texture::{
 use super::opacity::LAYER_FORMAT;
 use super::textures::TextureGroups;
 use super::{
-    CONSTANTS_BINDING, CONSTANTS_UNIFORM_SIZE, FRAMES_IN_FLIGHT, FrameTextures,
+    CONSTANTS_BINDING, CONSTANTS_UNIFORM_BYTES, FRAMES_IN_FLIGHT, FrameTextures,
     GLYPH_PAGES_BINDING, IMAGE_ATLAS_BINDING, IMAGE_FORMAT, IMAGE_SAMPLER_BINDING,
     INITIAL_RING_BYTES, UiRenderer, frame_entries,
 };
@@ -148,378 +149,66 @@ impl UiRenderer {
         frames_in_flight: usize,
         rollback: &mut Rollback,
     ) -> Result<Self, HalError> {
-        let atlas = FontAtlas::built_in();
-        let (atlas_w, atlas_h, atlas_pixels) = atlas.glyph_bitmap();
-
         // Every texture below is recorded into one batch and submitted, with
         // no wait, once the last of them is. A frame samples them later on the
         // same queue, which is all the ordering they need; see `PendingUpload`.
         let mut uploads = UploadBatch::new(device, queue, "ui textures");
 
-        // Upload glyph atlas texture via staging.
-        let atlas = uploads.texture(
-            "ui glyph atlas",
-            Format::R8Unorm,
-            (atlas_w, atlas_h),
-            &[&[&atlas_pixels]],
-            ImageViewType::D2,
+        let pages = build_page_textures(device, &mut uploads, &mut images, rollback)?;
+        let layouts = build_layouts(device, rollback)?;
+        let blank = build_blank(device, uploads, layouts.texture_layout, rollback)?;
+        let frames = build_frame_buffers(
+            device,
+            frames_in_flight,
+            layouts.bind_group_layout,
+            &pages,
+            rollback,
         )?;
-        rollback.textures.push(atlas);
-
-        let atlas_sampler = device.create_sampler(&SamplerDesc {
-            label: Some("ui glyph atlas"),
-            mag_filter: FilterMode::Nearest,
-            min_filter: FilterMode::Nearest,
-            mip_filter: FilterMode::Nearest,
-            address_mode: [SamplerAddressMode::ClampToEdge; 3],
-            ..SamplerDesc::default()
-        })?;
-        rollback.samplers.push(atlas_sampler);
-
-        // The image atlas's page, created once, at start-up — zeroed on the GPU
-        // with only the caller's registered rectangle staged from the host, and
-        // legal here for the same reason as the glyphs. What changes later is
-        // copied inside a frame; see the module docs.
-        // Taken rather than read: the rectangle is on the GPU once the page is,
-        // so nothing is owed.
-        let registered = images.take_dirty().map(|rect| (rect, images.region(rect)));
-        let patches: Vec<TexturePatch<'_>> = registered
-            .iter()
-            .map(|(rect, pixels)| TexturePatch {
-                layer: 0,
-                x: rect.x,
-                y: rect.y,
-                width: rect.width,
-                height: rect.height,
-                pixels,
-            })
-            .collect();
-        let image_page = uploads.cleared_texture(&ClearedTextureDesc {
-            label: "ui image atlas",
-            format: IMAGE_FORMAT,
-            width: PAGE_SIZE,
-            height: PAGE_SIZE,
-            layers: 1,
-            view_type: ImageViewType::D2,
-            patches: &patches,
-        })?;
-        rollback.textures.push(image_page);
-        // Linear, for the shader's sharp-bilinear bend — see `ui.slang`.
-        let image_sampler = device.create_sampler(&SamplerDesc {
-            label: Some("ui image atlas"),
-            mag_filter: FilterMode::Linear,
-            min_filter: FilterMode::Linear,
-            mip_filter: FilterMode::Nearest,
-            address_mode: [SamplerAddressMode::ClampToEdge; 3],
-            ..SamplerDesc::default()
-        })?;
-        rollback.samplers.push(image_sampler);
-
-        // The glyph pages: every page the atlas may open, empty, once — zeroed on
-        // the GPU rather than sent from the host. What the atlas rasterises later
-        // is copied inside a frame; see the module docs.
-        let glyphs = GlyphAtlas::new(GLYPH_PAGE_SIZE, GLYPH_MAX_PAGES, GLYPH_RASTER_BUDGET);
-        let glyph_pages = uploads.cleared_texture(&ClearedTextureDesc {
-            label: "ui glyph pages",
-            format: Format::R8Unorm,
-            width: GLYPH_PAGE_SIZE,
-            height: GLYPH_PAGE_SIZE,
-            layers: GLYPH_MAX_PAGES as u32,
-            view_type: ImageViewType::D2Array,
-            patches: &[],
-        })?;
-        rollback.textures.push(glyph_pages);
-
-        // Bind group layout: atlas texture, sampler, vertex storage buffer, the
-        // constants uniform buffer, the image atlas and its sampler, then the
-        // glyph pages.
-        let layout_entries = [
-            BindGroupLayoutEntry {
-                binding: 0,
-                visibility: ShaderStages::FRAGMENT,
-                kind: BindingKind::SampledImage {
-                    view_type: ImageViewType::D2,
-                    sample_type: SampleType::Float,
-                },
-                count: 1,
-                flags: BindingFlags::empty(),
-            },
-            BindGroupLayoutEntry {
-                binding: 1,
-                visibility: ShaderStages::FRAGMENT,
-                kind: BindingKind::Sampler { comparison: false },
-                count: 1,
-                flags: BindingFlags::empty(),
-            },
-            BindGroupLayoutEntry {
-                binding: 2,
-                visibility: ShaderStages::VERTEX,
-                kind: BindingKind::StorageBuffer {
-                    read_only: true,
-                    dynamic: false,
-                    stride: size_of::<Vertex2d>() as u32,
-                },
-                count: 1,
-                flags: BindingFlags::empty(),
-            },
-            BindGroupLayoutEntry {
-                binding: CONSTANTS_BINDING,
-                visibility: ShaderStages::VERTEX,
-                // `dynamic: false`: one buffer per frame in flight, bound whole.
-                // See this module's docs on why a dynamic offset would only ever
-                // be zero here.
-                kind: BindingKind::UniformBuffer { dynamic: false },
-                count: 1,
-                flags: BindingFlags::empty(),
-            },
-            BindGroupLayoutEntry {
-                binding: IMAGE_ATLAS_BINDING,
-                visibility: ShaderStages::FRAGMENT,
-                kind: BindingKind::SampledImage {
-                    view_type: ImageViewType::D2,
-                    sample_type: SampleType::Float,
-                },
-                count: 1,
-                flags: BindingFlags::empty(),
-            },
-            BindGroupLayoutEntry {
-                binding: IMAGE_SAMPLER_BINDING,
-                visibility: ShaderStages::FRAGMENT,
-                kind: BindingKind::Sampler { comparison: false },
-                count: 1,
-                flags: BindingFlags::empty(),
-            },
-            BindGroupLayoutEntry {
-                binding: GLYPH_PAGES_BINDING,
-                visibility: ShaderStages::FRAGMENT,
-                kind: BindingKind::SampledImage {
-                    view_type: ImageViewType::D2Array,
-                    sample_type: SampleType::Float,
-                },
-                count: 1,
-                flags: BindingFlags::empty(),
-            },
-        ];
-        let layout_desc = BindGroupLayoutDesc {
-            label: Some("ui pass"),
-            entries: &layout_entries,
-        };
-        check_portable_storage_buffers(Some("ui"), &[&layout_desc])?;
-        let bind_group_layout = device.create_bind_group_layout(&layout_desc)?;
-        rollback.bind_group_layouts.push(bind_group_layout);
-
-        // Set 1: the renderer-owned texture a `DrawList::texture` rectangle
-        // samples, and the transparent 1×1 every other draw binds there.
-        let texture_layout = device.create_bind_group_layout(&BindGroupLayoutDesc {
-            label: Some("ui texture"),
-            entries: &[BindGroupLayoutEntry {
-                binding: 0,
-                visibility: ShaderStages::FRAGMENT,
-                kind: BindingKind::SampledImage {
-                    view_type: ImageViewType::D2,
-                    sample_type: SampleType::Float,
-                },
-                count: 1,
-                flags: BindingFlags::empty(),
-            }],
-        })?;
-        rollback.bind_group_layouts.push(texture_layout);
-        let blank = uploads.cleared_texture(&ClearedTextureDesc {
-            label: "ui blank texture",
-            format: Format::Rgba8Unorm,
-            width: 1,
-            height: 1,
-            layers: 1,
-            view_type: ImageViewType::D2,
-            patches: &[],
-        })?;
-        rollback.textures.push(blank);
-        rollback.startup = Some(uploads.submit_deferred()?);
-        let blank_group = device.create_bind_group(&BindGroupDesc {
-            label: Some("ui blank texture"),
-            layout: texture_layout,
-            entries: &[BindGroupEntry {
-                binding: 0,
-                array_index: 0,
-                resource: BindingResource::ImageView(blank.view),
-            }],
-            variable_count: None,
-        })?;
-        rollback.bind_groups.push(blank_group);
-
-        // Per-frame bind groups (atlas/sampler are static, the rest rotate)
-        let mut frame_groups = Vec::with_capacity(frames_in_flight);
-        let mut vertex_buffers = Vec::with_capacity(frames_in_flight);
-        let mut index_buffers = Vec::with_capacity(frames_in_flight);
-        let mut constant_buffers = Vec::with_capacity(frames_in_flight);
-        let mut last_vertex_count = Vec::with_capacity(frames_in_flight);
-        let mut last_index_count = Vec::with_capacity(frames_in_flight);
-        let mut last_overlay_index = Vec::with_capacity(frames_in_flight);
-        let mut vertex_capacity = Vec::with_capacity(frames_in_flight);
-        let mut index_capacity = Vec::with_capacity(frames_in_flight);
-        for _ in 0..frames_in_flight {
-            let vb = device.create_buffer(&BufferDesc {
-                label: Some("ui vertices"),
-                size: INITIAL_RING_BYTES,
-                usage: BufferUsage::STORAGE,
-                memory: MemoryLocation::HostUpload,
-            })?;
-            rollback.buffers.push(vb);
-            let ib = device.create_buffer(&BufferDesc {
-                label: Some("ui indices"),
-                size: INITIAL_RING_BYTES,
-                usage: BufferUsage::INDEX,
-                memory: MemoryLocation::HostUpload,
-            })?;
-            rollback.buffers.push(ib);
-            let cb = device.create_buffer(&BufferDesc {
-                label: Some("ui constants"),
-                size: CONSTANTS_UNIFORM_SIZE,
-                usage: BufferUsage::UNIFORM,
-                memory: MemoryLocation::HostUpload,
-            })?;
-            rollback.buffers.push(cb);
-            constant_buffers.push(cb);
-            let bg = device.create_bind_group(&BindGroupDesc {
-                label: Some("ui frame"),
-                layout: bind_group_layout,
-                entries: &frame_entries(
-                    FrameTextures {
-                        glyphs: (atlas.view, atlas_sampler),
-                        images: (image_page.view, image_sampler),
-                        glyph_pages: glyph_pages.view,
-                    },
-                    vb,
-                    cb,
-                ),
-                variable_count: None,
-            })?;
-            rollback.bind_groups.push(bg);
-            vertex_buffers.push(vb);
-            index_buffers.push(ib);
-            frame_groups.push(bg);
-            last_vertex_count.push(0);
-            last_index_count.push(0);
-            last_overlay_index.push(0);
-            vertex_capacity.push(INITIAL_RING_BYTES);
-            index_capacity.push(INITIAL_RING_BYTES);
-        }
-
-        let set_layouts = [bind_group_layout, texture_layout];
-        let pipeline_layout = device.create_pipeline_layout(&PipelineLayoutDesc {
-            label: Some("ui"),
-            bind_group_layouts: &set_layouts,
-            // No range at all: the block arrives through the bind group, and a
-            // backend without push constants must refuse a range rather than
-            // drop the writes silently — which is exactly what the null backend
-            // does, and is how the browser used to lose its HUD.
-            push_constants: None,
-        })?;
-        rollback.pipeline_layouts.push(pipeline_layout);
-
-        // Entry points resolved before the module exists: a manifest that
-        // disagreed with the artifact would otherwise fail inside the descriptor
-        // literal, with the module already created and nothing holding it.
-        let vertex_entry = entry(&UI, Stage::Vertex)?;
-        let fragment_entry = entry(&UI, Stage::Fragment)?;
-        let ui_module = device.create_shader_module(&ShaderModuleDesc {
-            label: Some("ui.slang"),
-            spirv: UI.spirv(),
-            wgsl: UI.wgsl(),
-            msl: UI.msl(),
-            // One container per entry point, both of them, in one module; see
-            // `crcbl_render::forward`.
-            dxil: &UI.dxil_containers(),
-        })?;
-        // Four pipelines of one shader: the draw list's own blend and the
-        // premultiplied one a layer is blended back with, each for the target
-        // and for a layer — dynamic rendering holds a pipeline to the format it
-        // was built for. Built up front, so a frame that opens its first
-        // opacity group creates nothing.
-        let mut create = |label: &'static str, format: Format, blend: BlendState| {
-            let targets = [ColorTargetState {
-                format,
-                blend: Some(blend),
-                write_mask: ColorWrites::ALL,
-            }];
-            let pipeline = device.create_graphics_pipeline(&GraphicsPipelineDesc {
-                label: Some(label),
-                layout: pipeline_layout,
-                vertex: ShaderEntry {
-                    module: ui_module,
-                    entry_point: vertex_entry,
-                },
-                fragment: Some(ShaderEntry {
-                    module: ui_module,
-                    entry_point: fragment_entry,
-                }),
-                primitive: PrimitiveState::default(), // TriangleList, no culling
-                depth_stencil: None,
-                multisample: Default::default(),
-                color_targets: &targets,
-            })?;
-            rollback.pipelines.push(pipeline);
-            Ok::<_, HalError>(pipeline)
-        };
-        let created = [
-            ("ui compositing", target_format, BlendState::alpha()),
-            ("ui layer blend", target_format, BlendState::premultiplied()),
-            ("ui layer", LAYER_FORMAT, BlendState::alpha()),
-            (
-                "ui nested layer blend",
-                LAYER_FORMAT,
-                BlendState::premultiplied(),
-            ),
-        ]
-        .map(|(label, format, blend)| create(label, format, blend));
-        device.destroy_shader_module(ui_module);
-        let [
-            pipeline,
-            composite_pipeline,
-            layer_pipeline,
-            layer_composite_pipeline,
-        ] = created;
-        let (pipeline, composite_pipeline) = (pipeline?, composite_pipeline?);
-        let (layer_pipeline, layer_composite_pipeline) =
-            (layer_pipeline?, layer_composite_pipeline?);
+        let pipelines = build_pipelines(
+            device,
+            layouts.bind_group_layout,
+            layouts.texture_layout,
+            target_format,
+            rollback,
+        )?;
 
         Ok(Self {
-            pipeline_layout,
-            pipeline,
-            composite_pipeline,
-            layer_pipelines: [layer_pipeline, layer_composite_pipeline],
-            bind_group_layout,
-            atlas,
-            atlas_sampler,
+            pipeline_layout: pipelines.pipeline_layout,
+            pipeline: pipelines.pipeline,
+            composite_pipeline: pipelines.composite_pipeline,
+            layer_pipelines: pipelines.layer_pipelines,
+            bind_group_layout: layouts.bind_group_layout,
+            atlas: pages.atlas,
+            atlas_sampler: pages.atlas_sampler,
             images,
-            image_page,
-            image_sampler,
+            image_page: pages.image_page,
+            image_sampler: pages.image_sampler,
             image_staging: vec![None; frames_in_flight],
             image_upload: None,
             image_recorded: Arc::new(AtomicBool::new(false)),
-            glyphs,
-            glyph_pages,
+            glyphs: pages.glyphs,
+            glyph_pages: pages.glyph_pages,
             glyph_staging: vec![Vec::new(); frames_in_flight],
             glyph_uploads: Vec::new(),
             glyph_recorded: Arc::new(AtomicBool::new(false)),
             colors: ColorGlyphCache::new(),
-            texture_layout,
-            blank,
-            blank_group,
+            texture_layout: layouts.texture_layout,
+            blank: blank.blank,
+            blank_group: blank.blank_group,
             texture_groups: TextureGroups::new(frames_in_flight),
             last_texture_runs: vec![Vec::new(); frames_in_flight],
             last_groups: vec![Vec::new(); frames_in_flight],
-            frame_groups,
-            vertex_buffers,
-            index_buffers,
+            frame_groups: frames.frame_groups,
+            vertex_buffers: frames.vertex_buffers,
+            index_buffers: frames.index_buffers,
             frame: 0,
             frames_in_flight,
-            constant_buffers,
-            vertex_capacity,
-            index_capacity,
-            last_vertex_count,
-            last_index_count,
-            last_overlay_index,
+            constant_buffers: frames.constant_buffers,
+            vertex_capacity: frames.vertex_capacity,
+            index_capacity: frames.index_capacity,
+            last_vertex_count: frames.last_vertex_count,
+            last_index_count: frames.last_index_count,
+            last_overlay_index: frames.last_overlay_index,
             target_format,
             startup: rollback
                 .startup
@@ -648,11 +337,452 @@ impl Rollback {
     }
 }
 
-fn entry(shader: &crcbl_shaders::Shader, stage: Stage) -> Result<&'static str, HalError> {
-    shader.entry_point(stage).ok_or_else(|| {
-        HalError::ShaderCompilation(format!(
-            "{}.slang exposes no unambiguous {stage:?} entry point",
-            shader.name()
-        ))
+/// The page textures a renderer owns, with the samplers they are sampled
+/// through and the glyph atlas that rasterises into them.
+struct PageTextures {
+    atlas: UploadedTexture,
+    atlas_sampler: SamplerHandle,
+    image_page: UploadedTexture,
+    image_sampler: SamplerHandle,
+    glyphs: GlyphAtlas,
+    glyph_pages: UploadedTexture,
+}
+
+/// The bind group layouts every bind group and pipeline is built from.
+struct Layouts {
+    bind_group_layout: BindGroupLayoutHandle,
+    texture_layout: BindGroupLayoutHandle,
+}
+
+/// The transparent 1×1 texture and the bind group naming it.
+struct BlankTexture {
+    blank: UploadedTexture,
+    blank_group: BindGroupHandle,
+}
+
+/// One frame in flight's ring buffers, bind group and tracked geometry state.
+struct FrameBuffers {
+    frame_groups: Vec<BindGroupHandle>,
+    vertex_buffers: Vec<BufferHandle>,
+    index_buffers: Vec<BufferHandle>,
+    constant_buffers: Vec<BufferHandle>,
+    last_vertex_count: Vec<usize>,
+    last_index_count: Vec<usize>,
+    last_overlay_index: Vec<usize>,
+    vertex_capacity: Vec<u64>,
+    index_capacity: Vec<u64>,
+}
+
+/// The pipeline layout and the four pipelines built from one shader module.
+struct Pipelines {
+    pipeline_layout: PipelineLayoutHandle,
+    pipeline: GraphicsPipelineHandle,
+    composite_pipeline: GraphicsPipelineHandle,
+    layer_pipelines: [GraphicsPipelineHandle; 2],
+}
+
+/// Uploads the glyph atlas, image atlas page and glyph pages, with their
+/// samplers, recording each into `rollback`.
+fn build_page_textures(
+    device: &dyn Device,
+    uploads: &mut UploadBatch<'_>,
+    images: &mut ImageAtlas,
+    rollback: &mut Rollback,
+) -> Result<PageTextures, HalError> {
+    let atlas = FontAtlas::built_in();
+    let (atlas_w, atlas_h, atlas_pixels) = atlas.glyph_bitmap();
+
+    // Upload glyph atlas texture via staging.
+    let atlas = uploads.texture(
+        "ui glyph atlas",
+        Format::R8Unorm,
+        (atlas_w, atlas_h),
+        &[&[&atlas_pixels]],
+        ImageViewType::D2,
+    )?;
+    rollback.textures.push(atlas);
+
+    let atlas_sampler = device.create_sampler(&SamplerDesc {
+        label: Some("ui glyph atlas"),
+        mag_filter: FilterMode::Nearest,
+        min_filter: FilterMode::Nearest,
+        mip_filter: FilterMode::Nearest,
+        address_mode: [SamplerAddressMode::ClampToEdge; 3],
+        ..SamplerDesc::default()
+    })?;
+    rollback.samplers.push(atlas_sampler);
+
+    // The image atlas's page, created once, at start-up — zeroed on the GPU
+    // with only the caller's registered rectangle staged from the host, and
+    // legal here for the same reason as the glyphs. What changes later is
+    // copied inside a frame; see the module docs.
+    // Taken rather than read: the rectangle is on the GPU once the page is,
+    // so nothing is owed.
+    let registered = images.take_dirty().map(|rect| (rect, images.region(rect)));
+    let patches: Vec<TexturePatch<'_>> = registered
+        .iter()
+        .map(|(rect, pixels)| TexturePatch {
+            layer: 0,
+            x: rect.x,
+            y: rect.y,
+            width: rect.width,
+            height: rect.height,
+            pixels,
+        })
+        .collect();
+    let image_page = uploads.cleared_texture(&ClearedTextureDesc {
+        label: "ui image atlas",
+        format: IMAGE_FORMAT,
+        width: PAGE_SIZE,
+        height: PAGE_SIZE,
+        layers: 1,
+        view_type: ImageViewType::D2,
+        patches: &patches,
+    })?;
+    rollback.textures.push(image_page);
+    // Linear, for the shader's sharp-bilinear bend — see `ui.slang`.
+    let image_sampler = device.create_sampler(&SamplerDesc {
+        label: Some("ui image atlas"),
+        mag_filter: FilterMode::Linear,
+        min_filter: FilterMode::Linear,
+        mip_filter: FilterMode::Nearest,
+        address_mode: [SamplerAddressMode::ClampToEdge; 3],
+        ..SamplerDesc::default()
+    })?;
+    rollback.samplers.push(image_sampler);
+
+    // The glyph pages: every page the atlas may open, empty, once — zeroed on
+    // the GPU rather than sent from the host. What the atlas rasterises later
+    // is copied inside a frame; see the module docs.
+    let glyphs = GlyphAtlas::new(GLYPH_PAGE_SIZE, GLYPH_MAX_PAGES, GLYPH_RASTER_BUDGET);
+    let glyph_pages = uploads.cleared_texture(&ClearedTextureDesc {
+        label: "ui glyph pages",
+        format: Format::R8Unorm,
+        width: GLYPH_PAGE_SIZE,
+        height: GLYPH_PAGE_SIZE,
+        layers: GLYPH_MAX_PAGES as u32,
+        view_type: ImageViewType::D2Array,
+        patches: &[],
+    })?;
+    rollback.textures.push(glyph_pages);
+
+    Ok(PageTextures {
+        atlas,
+        atlas_sampler,
+        image_page,
+        image_sampler,
+        glyphs,
+        glyph_pages,
+    })
+}
+
+/// Creates the pass's two bind group layouts: set 0 for the frame group, set 1
+/// for the renderer-owned texture a draw names.
+fn build_layouts(device: &dyn Device, rollback: &mut Rollback) -> Result<Layouts, HalError> {
+    // Bind group layout: atlas texture, sampler, vertex storage buffer, the
+    // constants uniform buffer, the image atlas and its sampler, then the
+    // glyph pages.
+    let layout_entries = [
+        BindGroupLayoutEntry {
+            binding: 0,
+            visibility: ShaderStages::FRAGMENT,
+            kind: BindingKind::SampledImage {
+                view_type: ImageViewType::D2,
+                sample_type: SampleType::Float,
+            },
+            count: 1,
+            flags: BindingFlags::empty(),
+        },
+        BindGroupLayoutEntry {
+            binding: 1,
+            visibility: ShaderStages::FRAGMENT,
+            kind: BindingKind::Sampler { comparison: false },
+            count: 1,
+            flags: BindingFlags::empty(),
+        },
+        BindGroupLayoutEntry {
+            binding: 2,
+            visibility: ShaderStages::VERTEX,
+            kind: BindingKind::StorageBuffer {
+                read_only: true,
+                dynamic: false,
+                stride: size_of::<Vertex2d>() as u32,
+            },
+            count: 1,
+            flags: BindingFlags::empty(),
+        },
+        BindGroupLayoutEntry {
+            binding: CONSTANTS_BINDING,
+            visibility: ShaderStages::VERTEX,
+            // `dynamic: false`: one buffer per frame in flight, bound whole.
+            // See this module's docs on why a dynamic offset would only ever
+            // be zero here.
+            kind: BindingKind::UniformBuffer { dynamic: false },
+            count: 1,
+            flags: BindingFlags::empty(),
+        },
+        BindGroupLayoutEntry {
+            binding: IMAGE_ATLAS_BINDING,
+            visibility: ShaderStages::FRAGMENT,
+            kind: BindingKind::SampledImage {
+                view_type: ImageViewType::D2,
+                sample_type: SampleType::Float,
+            },
+            count: 1,
+            flags: BindingFlags::empty(),
+        },
+        BindGroupLayoutEntry {
+            binding: IMAGE_SAMPLER_BINDING,
+            visibility: ShaderStages::FRAGMENT,
+            kind: BindingKind::Sampler { comparison: false },
+            count: 1,
+            flags: BindingFlags::empty(),
+        },
+        BindGroupLayoutEntry {
+            binding: GLYPH_PAGES_BINDING,
+            visibility: ShaderStages::FRAGMENT,
+            kind: BindingKind::SampledImage {
+                view_type: ImageViewType::D2Array,
+                sample_type: SampleType::Float,
+            },
+            count: 1,
+            flags: BindingFlags::empty(),
+        },
+    ];
+    let layout_desc = BindGroupLayoutDesc {
+        label: Some("ui pass"),
+        entries: &layout_entries,
+    };
+    check_portable_storage_buffers(Some("ui"), &[&layout_desc])?;
+    let bind_group_layout = device.create_bind_group_layout(&layout_desc)?;
+    rollback.bind_group_layouts.push(bind_group_layout);
+
+    // Set 1: the renderer-owned texture a `DrawList::texture` rectangle
+    // samples, and the transparent 1×1 every other draw binds there.
+    let texture_layout = device.create_bind_group_layout(&BindGroupLayoutDesc {
+        label: Some("ui texture"),
+        entries: &[BindGroupLayoutEntry {
+            binding: 0,
+            visibility: ShaderStages::FRAGMENT,
+            kind: BindingKind::SampledImage {
+                view_type: ImageViewType::D2,
+                sample_type: SampleType::Float,
+            },
+            count: 1,
+            flags: BindingFlags::empty(),
+        }],
+    })?;
+    rollback.bind_group_layouts.push(texture_layout);
+
+    Ok(Layouts {
+        bind_group_layout,
+        texture_layout,
+    })
+}
+
+/// Uploads the transparent 1×1 texture, submits the batch carrying every page
+/// texture, and creates the texture's bind group.
+fn build_blank(
+    device: &dyn Device,
+    mut uploads: UploadBatch<'_>,
+    texture_layout: BindGroupLayoutHandle,
+    rollback: &mut Rollback,
+) -> Result<BlankTexture, HalError> {
+    let blank = uploads.cleared_texture(&ClearedTextureDesc {
+        label: "ui blank texture",
+        format: Format::Rgba8Unorm,
+        width: 1,
+        height: 1,
+        layers: 1,
+        view_type: ImageViewType::D2,
+        patches: &[],
+    })?;
+    rollback.textures.push(blank);
+    rollback.startup = Some(uploads.submit_deferred()?);
+    let blank_group = device.create_bind_group(&BindGroupDesc {
+        label: Some("ui blank texture"),
+        layout: texture_layout,
+        entries: &[BindGroupEntry {
+            binding: 0,
+            array_index: 0,
+            resource: BindingResource::ImageView(blank.view),
+        }],
+        variable_count: None,
+    })?;
+    rollback.bind_groups.push(blank_group);
+
+    Ok(BlankTexture { blank, blank_group })
+}
+
+/// Creates the per-frame rings and the frame bind group naming each frame's
+/// slice of them.
+fn build_frame_buffers(
+    device: &dyn Device,
+    frames_in_flight: usize,
+    bind_group_layout: BindGroupLayoutHandle,
+    pages: &PageTextures,
+    rollback: &mut Rollback,
+) -> Result<FrameBuffers, HalError> {
+    // Per-frame bind groups (atlas/sampler are static, the rest rotate)
+    let mut frame_groups = Vec::with_capacity(frames_in_flight);
+    let mut vertex_buffers = Vec::with_capacity(frames_in_flight);
+    let mut index_buffers = Vec::with_capacity(frames_in_flight);
+    let mut constant_buffers = Vec::with_capacity(frames_in_flight);
+    let mut last_vertex_count = Vec::with_capacity(frames_in_flight);
+    let mut last_index_count = Vec::with_capacity(frames_in_flight);
+    let mut last_overlay_index = Vec::with_capacity(frames_in_flight);
+    let mut vertex_capacity = Vec::with_capacity(frames_in_flight);
+    let mut index_capacity = Vec::with_capacity(frames_in_flight);
+    for _ in 0..frames_in_flight {
+        let vb = device.create_buffer(&BufferDesc {
+            label: Some("ui vertices"),
+            size: INITIAL_RING_BYTES,
+            usage: BufferUsage::STORAGE,
+            memory: MemoryLocation::HostUpload,
+        })?;
+        rollback.buffers.push(vb);
+        let ib = device.create_buffer(&BufferDesc {
+            label: Some("ui indices"),
+            size: INITIAL_RING_BYTES,
+            usage: BufferUsage::INDEX,
+            memory: MemoryLocation::HostUpload,
+        })?;
+        rollback.buffers.push(ib);
+        let cb = device.create_buffer(&BufferDesc {
+            label: Some("ui constants"),
+            size: CONSTANTS_UNIFORM_BYTES,
+            usage: BufferUsage::UNIFORM,
+            memory: MemoryLocation::HostUpload,
+        })?;
+        rollback.buffers.push(cb);
+        constant_buffers.push(cb);
+        let bg = device.create_bind_group(&BindGroupDesc {
+            label: Some("ui frame"),
+            layout: bind_group_layout,
+            entries: &frame_entries(
+                FrameTextures {
+                    glyphs: (pages.atlas.view, pages.atlas_sampler),
+                    images: (pages.image_page.view, pages.image_sampler),
+                    glyph_pages: pages.glyph_pages.view,
+                },
+                vb,
+                cb,
+            ),
+            variable_count: None,
+        })?;
+        rollback.bind_groups.push(bg);
+        vertex_buffers.push(vb);
+        index_buffers.push(ib);
+        frame_groups.push(bg);
+        last_vertex_count.push(0);
+        last_index_count.push(0);
+        last_overlay_index.push(0);
+        vertex_capacity.push(INITIAL_RING_BYTES);
+        index_capacity.push(INITIAL_RING_BYTES);
+    }
+
+    Ok(FrameBuffers {
+        frame_groups,
+        vertex_buffers,
+        index_buffers,
+        constant_buffers,
+        last_vertex_count,
+        last_index_count,
+        last_overlay_index,
+        vertex_capacity,
+        index_capacity,
+    })
+}
+
+/// Creates the pipeline layout and the four UI pipelines.
+fn build_pipelines(
+    device: &dyn Device,
+    bind_group_layout: BindGroupLayoutHandle,
+    texture_layout: BindGroupLayoutHandle,
+    target_format: Format,
+    rollback: &mut Rollback,
+) -> Result<Pipelines, HalError> {
+    let set_layouts = [bind_group_layout, texture_layout];
+    let pipeline_layout = device.create_pipeline_layout(&PipelineLayoutDesc {
+        label: Some("ui"),
+        bind_group_layouts: &set_layouts,
+        // No range at all: the block arrives through the bind group, and a
+        // backend without push constants must refuse a range rather than
+        // drop the writes silently — which is exactly what the null backend
+        // does, and is how the browser used to lose its HUD.
+        push_constants: None,
+    })?;
+    rollback.pipeline_layouts.push(pipeline_layout);
+
+    // Entry points resolved before the module exists: a manifest that
+    // disagreed with the artifact would otherwise fail inside the descriptor
+    // literal, with the module already created and nothing holding it.
+    let vertex_entry = shader_entry(&UI, Stage::Vertex, None)?;
+    let fragment_entry = shader_entry(&UI, Stage::Fragment, None)?;
+    let ui_module = device.create_shader_module(&ShaderModuleDesc {
+        label: Some("ui.slang"),
+        spirv: UI.spirv(),
+        wgsl: UI.wgsl(),
+        msl: UI.msl(),
+        // One container per entry point, both of them, in one module; see
+        // `crcbl_render::forward`.
+        dxil: &UI.dxil_containers(),
+    })?;
+    // Four pipelines of one shader: the draw list's own blend and the
+    // premultiplied one a layer is blended back with, each for the target
+    // and for a layer — dynamic rendering holds a pipeline to the format it
+    // was built for. Built up front, so a frame that opens its first
+    // opacity group creates nothing.
+    let mut create = |label: &'static str, format: Format, blend: BlendState| {
+        let targets = [ColorTargetState {
+            format,
+            blend: Some(blend),
+            write_mask: ColorWrites::ALL,
+        }];
+        let pipeline = device.create_graphics_pipeline(&GraphicsPipelineDesc {
+            label: Some(label),
+            layout: pipeline_layout,
+            vertex: ShaderEntry {
+                module: ui_module,
+                entry_point: vertex_entry,
+            },
+            fragment: Some(ShaderEntry {
+                module: ui_module,
+                entry_point: fragment_entry,
+            }),
+            primitive: PrimitiveState::default(), // TriangleList, no culling
+            depth_stencil: None,
+            multisample: Default::default(),
+            color_targets: &targets,
+        })?;
+        rollback.pipelines.push(pipeline);
+        Ok::<_, HalError>(pipeline)
+    };
+    let created = [
+        ("ui compositing", target_format, BlendState::alpha()),
+        ("ui layer blend", target_format, BlendState::premultiplied()),
+        ("ui layer", LAYER_FORMAT, BlendState::alpha()),
+        (
+            "ui nested layer blend",
+            LAYER_FORMAT,
+            BlendState::premultiplied(),
+        ),
+    ]
+    .map(|(label, format, blend)| create(label, format, blend));
+    device.destroy_shader_module(ui_module);
+    let [
+        pipeline,
+        composite_pipeline,
+        layer_pipeline,
+        layer_composite_pipeline,
+    ] = created;
+    let (pipeline, composite_pipeline) = (pipeline?, composite_pipeline?);
+    let (layer_pipeline, layer_composite_pipeline) = (layer_pipeline?, layer_composite_pipeline?);
+
+    Ok(Pipelines {
+        pipeline_layout,
+        pipeline,
+        composite_pipeline,
+        layer_pipelines: [layer_pipeline, layer_composite_pipeline],
     })
 }

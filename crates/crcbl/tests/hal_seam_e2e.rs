@@ -1457,7 +1457,7 @@ impl ComputeProbe {
         let params_buffer = device
             .create_buffer(&BufferDesc {
                 label: Some("compute probe params"),
-                size: crcbl::shaders::compute_probe::PARAMS_SIZE as u64,
+                size: crcbl::shaders::compute_probe::PARAMS_BYTES as u64,
                 usage: BufferUsage::UNIFORM | BufferUsage::TRANSFER_DST,
                 memory: MemoryLocation::DeviceLocal,
             })
@@ -6353,10 +6353,10 @@ fn exercise_push_constants(headless: &Headless) -> Exercise {
 /// **Do not put the index back.** It reads more naturally and it is the form
 /// that was measured wrong.
 fn exercise_push_constants_on_compute(headless: &Headless, order: PushOrder) -> Exercise {
-    use crcbl::shaders::push_constant_probe::{CONSTANTS_SIZE, WORD_COUNT, WORKGROUP_SIZE};
+    use crcbl::shaders::push_constant_probe::{CONSTANTS_BYTES, WORD_COUNT, WORKGROUP_SIZE};
 
     let device = headless.device.as_ref();
-    let bytes = u64::from(CONSTANTS_SIZE);
+    let bytes = u64::from(CONSTANTS_BYTES);
 
     let prime = device
         .create_buffer(&BufferDesc {
@@ -6434,7 +6434,7 @@ fn exercise_push_constants_on_compute(headless: &Headless, order: PushOrder) -> 
         push_constants: Some(crcbl::hal::PushConstantRange {
             stages: crcbl::hal::ShaderStages::COMPUTE,
             offset: 0,
-            size: CONSTANTS_SIZE,
+            size: CONSTANTS_BYTES,
         }),
     }) {
         Err(error) => Exercise::Refused(error),
@@ -6853,7 +6853,7 @@ impl BandRead {
 /// for compute and not for the graphics stages refuses *here* and is reported
 /// rather than hidden. That is the whole point of the second half.
 fn exercise_push_constants_on_graphics(headless: &Headless) -> Exercise {
-    use crcbl::shaders::push_constant_raster::{CONSTANTS_SIZE, Constants, VERTEX_COUNT};
+    use crcbl::shaders::push_constant_raster::{CONSTANTS_BYTES, Constants, VERTEX_COUNT};
 
     let device = headless.device.as_ref();
 
@@ -6903,7 +6903,7 @@ fn exercise_push_constants_on_graphics(headless: &Headless) -> Exercise {
         push_constants: Some(crcbl::hal::PushConstantRange {
             stages,
             offset: 0,
-            size: CONSTANTS_SIZE,
+            size: CONSTANTS_BYTES,
         }),
     }) {
         Err(error) => Exercise::Refused(error),

@@ -75,7 +75,7 @@ pub const LOOK: f32 = 0.1 * (PI / 180.0);
 /// Just short of straight up and straight down: at exactly vertical the
 /// forward vector is parallel to `up` and the view matrix is degenerate, which
 /// arrives as a frame of nothing.
-const PITCH_LIMIT: f32 = FRAC_PI_2 - 0.05;
+const PITCH_MAX_RADIANS: f32 = FRAC_PI_2 - 0.05;
 
 /// Which of the movement keys are down.
 ///
@@ -224,7 +224,7 @@ impl Flyer {
             return;
         }
         self.yaw += motion.x * LOOK;
-        self.pitch = (self.pitch - motion.y * LOOK).clamp(-PITCH_LIMIT, PITCH_LIMIT);
+        self.pitch = (self.pitch - motion.y * LOOK).clamp(-PITCH_MAX_RADIANS, PITCH_MAX_RADIANS);
         self.moved = true;
     }
 
@@ -242,7 +242,7 @@ impl Flyer {
         let turn = axis(self.held.turn_right, self.held.turn_left) * TURN * dt;
         let tilt = axis(self.held.look_up, self.held.look_down) * TURN * dt;
         self.yaw += turn;
-        self.pitch = (self.pitch + tilt).clamp(-PITCH_LIMIT, PITCH_LIMIT);
+        self.pitch = (self.pitch + tilt).clamp(-PITCH_MAX_RADIANS, PITCH_MAX_RADIANS);
 
         // **Walking is on the level plane, and rising is on the world's `+Y`.**
         // Folding the pitch into the walk would make `W` fly downhill whenever
@@ -547,7 +547,7 @@ mod tests {
     /// [`the_pitch_stops_short_of_straight_up_and_straight_down`] makes this
     /// claim for the keys, and the clamp is shared — but the *call* is not, and
     /// a [`Flyer::look`] that assigned the pitch without going through
-    /// [`PITCH_LIMIT`] would pass every keyboard test in this file.
+    /// [`PITCH_MAX_RADIANS`] would pass every keyboard test in this file.
     #[test]
     fn the_mouse_pitch_stops_short_of_vertical_too() {
         for sign in [1.0f32, -1.0] {

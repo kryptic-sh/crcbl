@@ -315,7 +315,7 @@ mod tests {
         // reads, which is what lets one compute pass feed all of them.
         assert_eq!(
             IndirectKind::DrawIndexed.arguments(),
-            crcbl_shaders::draw_gen::DRAW_ARGS_SIZE as u64
+            crcbl_shaders::draw_gen::DRAW_INDEXED_ARGS_BYTES as u64
         );
     }
 

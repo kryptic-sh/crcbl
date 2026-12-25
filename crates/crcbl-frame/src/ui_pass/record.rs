@@ -2,9 +2,10 @@
 //! [`UiRenderer`].
 
 use crcbl_hal::{
-    BindGroupDesc, BindGroupHandle, BufferDesc, BufferImageCopy, BufferUsage, ClearValue, Device,
-    Extent3d, Format, GraphicsPipelineHandle, HalError, ImageAspect, ImageSubresourceLayers,
-    ImageUsage, IndexFormat, LoadOp, MemoryLocation, Offset3d, ResourceState, StoreOp,
+    BindGroupDesc, BindGroupHandle, BindGroupLayoutHandle, BufferDesc, BufferHandle,
+    BufferImageCopy, BufferUsage, ClearValue, CommandEncoder, Device, Extent3d, Format,
+    GraphicsPipelineHandle, HalError, ImageAspect, ImageSubresourceLayers, ImageUsage, IndexFormat,
+    LoadOp, MemoryLocation, Offset3d, PipelineLayoutHandle, ResourceState, StoreOp,
 };
 
 use crcbl_ui::draw_list::{ColorGlyphs, DrawList, QUAD_INDICES, Vertex2d};
@@ -17,27 +18,17 @@ use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
 use crate::counters::FrameCounters;
-use crate::graph::{ImageId, ImportedImage, InitialClaim, RenderGraph};
+use crate::graph::{ImageId, ImportedImage, InitialClaim, PassContext, RenderGraph};
+use crate::grown;
 use crate::texture::stage_region;
 use crate::transient::TransientImageDesc;
 
 use super::opacity::{self, LAYER_FORMAT, QUAD_VERTEX_COUNT, Source, Target};
-use super::textures::{UiTexture, image_of};
+use super::textures::{TextureGroups, UiTexture, image_of};
 use super::{
     FrameTextures, GlyphUpload, IMAGE_FORMAT, INITIAL_RING_BYTES, ImageUpload, TEXTURE_SET,
     UiConstants, UiRenderer, frame_entries,
 };
-
-/// The size a ring buffer grows to when `needed` bytes no longer fit.
-///
-/// Doubling rather than fitting exactly, so a UI that grows a few vertices per
-/// frame reallocates a handful of times rather than every frame.
-fn grown(needed: u64) -> u64 {
-    needed
-        .max(INITIAL_RING_BYTES)
-        .next_power_of_two()
-        .next_multiple_of(256)
-}
 
 impl UiRenderer {
     /// Uploads the draw list's triangulated geometry and advances the ring.
@@ -118,7 +109,7 @@ impl UiRenderer {
         // is the only thing that makes the group stale.
         let mut vertex_buffer_replaced = false;
         if vb_needed > self.vertex_capacity[idx] {
-            let size = grown(vb_needed);
+            let size = grown(vb_needed, INITIAL_RING_BYTES);
             // Create before destroying: a creation that fails must not leave a
             // destroyed handle in the struct for `destroy` to hand back to the
             // device a second time. `TransientPool::image` has the same shape.
@@ -133,7 +124,7 @@ impl UiRenderer {
             vertex_buffer_replaced = true;
         }
         if ib_needed > self.index_capacity[idx] {
-            let size = grown(ib_needed);
+            let size = grown(ib_needed, INITIAL_RING_BYTES);
             let fresh = device.create_buffer(&BufferDesc {
                 label: Some("ui indices"),
                 size,
@@ -648,28 +639,7 @@ impl UiRenderer {
         } else {
             [self.pipeline, self.composite_pipeline]
         };
-        let pipeline_layout = self.pipeline_layout;
-        let bg = self.frame_groups[self.frame];
-        let index_buffer = self.index_buffers[self.frame];
-        let vertex_buffer = self.vertex_buffers[self.frame];
-        let constants = self.constant_buffers[self.frame];
-        let slot = self.frame;
-        let texture_layout = self.texture_layout;
-        let blank_group = self.blank_group;
-        let groups = &self.texture_groups;
-        let quad_base = self.last_vertex_count[self.frame];
-        let quads: Vec<(u64, [Vertex2d; 4])> = draws
-            .iter()
-            .filter_map(|draw| draw.layer)
-            .map(|group| {
-                let first = quad_base + group * QUAD_VERTEX_COUNT as usize;
-                let offset = (first * size_of::<Vertex2d>()) as u64;
-                (
-                    offset,
-                    self.last_groups[self.frame][group].layer_quad(extent),
-                )
-            })
-            .collect();
+        let quads = self.layer_quads(&draws, extent);
 
         let (load, clear_value) = if clear {
             // Transparent: what blends over nothing leaves premultiplied
@@ -694,74 +664,47 @@ impl UiRenderer {
                 pass = pass.read_image(image);
             }
         }
+        let bindings = DrawBindings {
+            group0: self.frame_groups[self.frame],
+            layout: self.pipeline_layout,
+            index_buffer: self.index_buffers[self.frame],
+        };
+        let bind_state = BindState {
+            texture_layout: self.texture_layout,
+            slot: self.frame,
+            blank_group: self.blank_group,
+            plain_pipeline: pipeline,
+            layer_pipeline: composite_pipeline,
+            groups: &self.texture_groups,
+        };
+        let constants = self.constant_buffers[self.frame];
+        let vertex_buffer = self.vertex_buffers[self.frame];
         pass.execute(move |ctx| {
-            let block = UiConstants {
-                viewport: [extent.0 as f32, extent.1 as f32],
-            };
-            let bytes: &[u8] = bytemuck::bytes_of(&block);
-            // A host-visible write, not a command: it lands before this
-            // frame is submitted, and the buffer is one of
-            // `frames_in_flight` — the same rotation that makes the vertex
-            // ring safe makes this safe.
-            if let Err(error) = ctx.device().write_buffer(constants, 0, bytes) {
-                // Recording a pass that draws nothing beats aborting the
-                // frame, as in the tonemap's bind-group path: the HUD
-                // vanishes for a frame, the log says why, the next frame
-                // retries.
-                crcbl_core::log::error!("graph: ui constants write failed: {error}");
+            if !write_pass_data(ctx.device(), constants, vertex_buffer, extent, &quads) {
                 return;
             }
-            for (offset, quad) in &quads {
-                if let Err(error) =
-                    ctx.device()
-                        .write_buffer(vertex_buffer, *offset, bytemuck::cast_slice(quad))
-                {
-                    // The constants' answer: this pass draws nothing this
-                    // frame, and the log says why.
-                    crcbl_core::log::error!("graph: ui layer quad write failed: {error}");
-                    return;
-                }
-            }
-            // A group the device refused skips its draw and nothing else, as
-            // `crcbl_render::bind_group_cache` skips a pass; the log says why.
-            let bound: Vec<(Range<u32>, BindGroupHandle, GraphicsPipelineHandle)> = draws
-                .into_iter()
-                .filter_map(|draw| {
-                    let group = match draw.image {
-                        None => blank_group,
-                        Some(image) => {
-                            let view = ctx.image_view(image);
-                            groups.group(ctx.device(), texture_layout, slot, view)?
-                        }
-                    };
-                    let pipeline = if draw.layer.is_some() {
-                        composite_pipeline
-                    } else {
-                        pipeline
-                    };
-                    Some((draw.indices, group, pipeline))
-                })
-                .collect();
+            let bound = resolve_bound(ctx, draws, &bind_state);
             let encoder = ctx.encoder();
-            let mut current_pipeline = None;
-            let mut current = None;
-            for (range, group, pipeline) in bound {
-                if current_pipeline != Some(pipeline) {
-                    // Everything again after a switch: the layout is the same,
-                    // but no backend is held here to keeping it bound.
-                    encoder.bind_graphics_pipeline(pipeline);
-                    encoder.bind_group(0, bg, &[], pipeline_layout);
-                    encoder.bind_index_buffer(index_buffer, 0, IndexFormat::Uint32);
-                    current_pipeline = Some(pipeline);
-                    current = None;
-                }
-                if current != Some(group) {
-                    encoder.bind_group(TEXTURE_SET, group, &[], pipeline_layout);
-                    current = Some(group);
-                }
-                encoder.draw_indexed(range, 0, 0..1);
-            }
+            draw_bound(encoder, bound, &bindings);
         });
+    }
+
+    /// The layer quads a pass's draws write into the vertex ring, each with the
+    /// byte offset it lands at.
+    fn layer_quads(&self, draws: &[PlannedDraw], extent: (u32, u32)) -> Vec<(u64, [Vertex2d; 4])> {
+        let quad_base = self.last_vertex_count[self.frame];
+        draws
+            .iter()
+            .filter_map(|draw| draw.layer)
+            .map(|group| {
+                let first = quad_base + group * QUAD_VERTEX_COUNT as usize;
+                let offset = (first * size_of::<Vertex2d>()) as u64;
+                (
+                    offset,
+                    self.last_groups[self.frame][group].layer_quad(extent),
+                )
+            })
+            .collect()
     }
 }
 
@@ -793,4 +736,117 @@ struct PlannedDraw {
     indices: Range<u32>,
     image: Option<ImageId>,
     layer: Option<usize>,
+}
+
+/// One resolved draw of a pass: its index range, the set 1 group, and the
+/// pipeline that draws it.
+type BoundDraw = (Range<u32>, BindGroupHandle, GraphicsPipelineHandle);
+
+/// The frame state a pass's draws resolve their set 1 groups and pipelines
+/// against.
+struct BindState<'a> {
+    texture_layout: BindGroupLayoutHandle,
+    slot: usize,
+    blank_group: BindGroupHandle,
+    plain_pipeline: GraphicsPipelineHandle,
+    layer_pipeline: GraphicsPipelineHandle,
+    groups: &'a TextureGroups,
+}
+
+/// The frame handles a pass's bound draws bind.
+struct DrawBindings {
+    group0: BindGroupHandle,
+    layout: PipelineLayoutHandle,
+    index_buffer: BufferHandle,
+}
+
+/// Writes the pass's constants block and every opacity group's layer quad, or
+/// logs and returns `false` on a failed write so the pass draws nothing.
+fn write_pass_data(
+    device: &dyn Device,
+    constants: BufferHandle,
+    vertex_buffer: BufferHandle,
+    extent: (u32, u32),
+    quads: &[(u64, [Vertex2d; 4])],
+) -> bool {
+    let block = UiConstants {
+        viewport: [extent.0 as f32, extent.1 as f32],
+    };
+    let bytes: &[u8] = bytemuck::bytes_of(&block);
+    // A host-visible write, not a command: it lands before this
+    // frame is submitted, and the buffer is one of
+    // `frames_in_flight` — the same rotation that makes the vertex
+    // ring safe makes this safe.
+    if let Err(error) = device.write_buffer(constants, 0, bytes) {
+        // Recording a pass that draws nothing beats aborting the
+        // frame, as in the tonemap's bind-group path: the HUD
+        // vanishes for a frame, the log says why, the next frame
+        // retries.
+        crcbl_core::log::error!("graph: ui constants write failed: {error}");
+        return false;
+    }
+    for (offset, quad) in quads {
+        if let Err(error) = device.write_buffer(vertex_buffer, *offset, bytemuck::cast_slice(quad))
+        {
+            // The constants' answer: this pass draws nothing this
+            // frame, and the log says why.
+            crcbl_core::log::error!("graph: ui layer quad write failed: {error}");
+            return false;
+        }
+    }
+    true
+}
+
+/// Resolves each planned draw to the set 1 group the frame texture cache binds
+/// and the pipeline that draws it.
+fn resolve_bound(
+    ctx: &PassContext<'_>,
+    draws: Vec<PlannedDraw>,
+    state: &BindState<'_>,
+) -> Vec<BoundDraw> {
+    // A group the device refused skips its draw and nothing else, as
+    // `crcbl_render::bind_group_cache` skips a pass; the log says why.
+    draws
+        .into_iter()
+        .filter_map(|draw| {
+            let group = match draw.image {
+                None => state.blank_group,
+                Some(image) => {
+                    let view = ctx.image_view(image);
+                    state
+                        .groups
+                        .group(ctx.device(), state.texture_layout, state.slot, view)?
+                }
+            };
+            let pipeline = if draw.layer.is_some() {
+                state.layer_pipeline
+            } else {
+                state.plain_pipeline
+            };
+            Some((draw.indices, group, pipeline))
+        })
+        .collect()
+}
+
+/// Binds and draws every resolved draw, rebinding the pipeline and set 0 on a
+/// pipeline change and set 1 on a group change.
+fn draw_bound(encoder: &mut dyn CommandEncoder, bound: Vec<BoundDraw>, bindings: &DrawBindings) {
+    let mut current_pipeline = None;
+    let mut current = None;
+    for (range, group, pipeline) in bound {
+        if current_pipeline != Some(pipeline) {
+            // Everything again after a switch: the layout is the same,
+            // but no backend is held here to keeping it bound.
+            encoder.bind_graphics_pipeline(pipeline);
+            encoder.bind_group(0, bindings.group0, &[], bindings.layout);
+            encoder.bind_index_buffer(bindings.index_buffer, 0, IndexFormat::Uint32);
+            current_pipeline = Some(pipeline);
+            current = None;
+        }
+        if current != Some(group) {
+            encoder.bind_group(TEXTURE_SET, group, &[], bindings.layout);
+            current = Some(group);
+        }
+        encoder.draw_indexed(range, 0, 0..1);
+    }
 }

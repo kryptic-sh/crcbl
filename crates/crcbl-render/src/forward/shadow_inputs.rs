@@ -349,50 +349,51 @@ pub(super) fn shadow_groups_reached(
 
 impl ForwardRenderer {
     /// Takes the instance elements written since the last frame, and leaves in
-    /// [`ForwardRenderer::shadow_moved`] each one's footprint **before and
+    /// [`crate::forward::ShadowState::shadow_moved`] each one's footprint **before and
     /// after** the write, for [`shadow_groups_reached`] to test against the
     /// frame's culls once they are fitted.
     ///
     /// Before matters as much as after: a caster that walked out of a light's
     /// cone leaves a shadow in the held map, and a caster removed from the scene
     /// has a dead record now and a live one then. The before is the footprint
-    /// this kept in [`ForwardRenderer::shadow_footprints`] when it last ran,
+    /// this kept in [`crate::forward::ShadowState::shadow_footprints`] when it last ran,
     /// and the after is the one the element's record gives now.
     ///
-    /// It also keeps [`ForwardRenderer::shadow_dag_elements`] — the live
+    /// It also keeps [`crate::forward::ShadowState::shadow_dag_elements`] — the live
     /// elements whose mesh has a DAG, whose cut the selection eye decides —
     /// current.
     pub(super) fn note_caster_writes(&mut self) {
-        let mut written = std::mem::take(&mut self.shadow_written);
+        let mut written = std::mem::take(&mut self.shadow.shadow_written);
         written.clear();
-        self.shadow_moved.clear();
+        self.shadow.shadow_moved.clear();
         self.instances.take_written(&mut written);
         if !written.is_empty() {
             let meshes = self.pool.table_entries();
             for &element in &written {
                 let index = element as usize;
-                if self.shadow_footprints.len() <= index {
-                    self.shadow_footprints
+                if self.shadow.shadow_footprints.len() <= index {
+                    self.shadow
+                        .shadow_footprints
                         .resize(index + 1, CasterFootprint::Nowhere);
                 }
-                let before = self.shadow_footprints[index];
+                let before = self.shadow.shadow_footprints[index];
                 let record = self.instances.record(element);
                 let after = record.map_or(CasterFootprint::Nowhere, |record| {
                     CasterFootprint::of(&record, &meshes)
                 });
-                self.shadow_footprints[index] = after;
-                self.shadow_moved.push((before, after));
+                self.shadow.shadow_footprints[index] = after;
+                self.shadow.shadow_moved.push((before, after));
                 let selects_by_eye = record.is_some_and(|record| {
                     record.flags & GpuInstance::LIVE != 0 && self.mesh_selects_by_eye(record.mesh)
                 });
                 if selects_by_eye {
-                    self.shadow_dag_elements.insert(element);
+                    self.shadow.shadow_dag_elements.insert(element);
                 } else {
-                    self.shadow_dag_elements.remove(&element);
+                    self.shadow.shadow_dag_elements.remove(&element);
                 }
             }
         }
-        self.shadow_written = written;
+        self.shadow.shadow_written = written;
     }
 
     /// Whether an instance naming mesh `mesh` has its level chosen from the
@@ -438,7 +439,7 @@ impl ForwardRenderer {
     ///   lets it hold them while the camera moves. Not quantised: any move of the
     ///   eye can move a group across its budget, and a quantum is a range of eyes
     ///   over which a held map is a cut the cull would not have chosen.
-    /// * **[`ForwardRenderer::shadow_group_writes`]**, which moves for every
+    /// * **[`crate::forward::ShadowState::shadow_group_writes`]**, which moves for every
     ///   instance write whose element's footprint, before or after it, reaches
     ///   this group's frustum — see [`note_caster_writes`](Self::note_caster_writes) and
     ///   [`shadow_groups_reached`].
@@ -492,9 +493,9 @@ impl ForwardRenderer {
                 .iter()
                 .find(|(owner, _)| *owner == group)
                 .is_none_or(|(_, frustum)| {
-                    self.shadow_dag_elements
-                        .iter()
-                        .any(|element| self.shadow_footprints[*element as usize].reaches(frustum))
+                    self.shadow.shadow_dag_elements.iter().any(|element| {
+                        self.shadow.shadow_footprints[*element as usize].reaches(frustum)
+                    })
                 });
         let capacity = size_of::<u64>()
             + size_of::<u32>()
@@ -503,7 +504,7 @@ impl ForwardRenderer {
             + view_count * (size_of::<u32>() + mesh::FRAME_UNIFORMS_SIZE)
             + cull_count * (size_of::<u32>() + crate::cull::PLANE_COUNT * size_of::<[f32; 4]>());
         let mut record = Vec::with_capacity(capacity);
-        record.extend_from_slice(&self.shadow_group_writes[group].to_le_bytes());
+        record.extend_from_slice(&self.shadow.shadow_group_writes[group].to_le_bytes());
         record.extend_from_slice(&instance_count.to_le_bytes());
         record.push(u8::from(reads_eye));
         if reads_eye {
@@ -610,7 +611,7 @@ mod tests {
             .collect();
         let eye = [-0.0, 7.0, -9.0];
         let count = u32::MAX;
-        renderer.shadow_group_writes = (0..SHADOW_CULLS as u64).map(|n| 40 + n).collect();
+        renderer.shadow.shadow_group_writes = (0..SHADOW_CULLS as u64).map(|n| 40 + n).collect();
         let expected = |writes: u64,
                         with_eye: bool,
                         group: usize,
@@ -737,11 +738,11 @@ mod tests {
         views.swap(0, 2);
 
         // A write this group's cull could see.
-        renderer.shadow_group_writes[LIGHT] += 1;
+        renderer.shadow.shadow_group_writes[LIGHT] += 1;
         let changed = renderer.shadow_group_record(LIGHT, &views, &culls, eye, count);
         assert_ne!(original, changed);
         assert_eq!(&original[size_of::<u64>()..], &changed[size_of::<u64>()..]);
-        renderer.shadow_group_writes[LIGHT] -= 1;
+        renderer.shadow.shadow_group_writes[LIGHT] -= 1;
 
         // A DAG element whose footprint reaches the light's frustum puts the
         // eye into the light's record; one outside it does not.
@@ -757,14 +758,14 @@ mod tests {
             min: Vec3::splat(100.0),
             max: Vec3::splat(101.0),
         });
-        renderer.shadow_footprints = vec![far_away];
-        renderer.shadow_dag_elements.insert(0);
+        renderer.shadow.shadow_footprints = vec![far_away];
+        renderer.shadow.shadow_dag_elements.insert(0);
         assert_eq!(
             light(&renderer, eye),
             light(&renderer, [5.0, 7.0, -9.0]),
             "a DAG element no cull of this light can keep chose no level in its maps"
         );
-        renderer.shadow_footprints[0] = CasterFootprint::Within(Aabb {
+        renderer.shadow.shadow_footprints[0] = CasterFootprint::Within(Aabb {
             min: Vec3::new(-0.5, -0.5, -5.0),
             max: Vec3::new(0.5, 0.5, -4.0),
         });

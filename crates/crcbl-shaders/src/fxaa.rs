@@ -10,7 +10,7 @@
 /// Twenty bytes of value in a block a constant buffer rounds up to two
 /// sixteen-byte rows, because an element may not straddle a row boundary and
 /// [`FxaaParams::subpixel`] is the fifth word. See [`FxaaParams::to_bytes`].
-pub const PARAMS_SIZE: usize = 32;
+pub const PARAMS_BYTES: usize = 32;
 
 /// Local luma range, as a fraction of the local maximum, below which a pixel is
 /// left alone.
@@ -84,13 +84,13 @@ impl FxaaParams {
     ///
     /// Little-endian, and the padding after [`subpixel`] is written rather than
     /// left alone for [`crate::tonemap::TonemapParams::to_bytes`]'s reason: the
-    /// buffer is [`PARAMS_SIZE`] wide and a partial write leaves the tail
+    /// buffer is [`PARAMS_BYTES`] wide and a partial write leaves the tail
     /// undefined.
     ///
     /// [`subpixel`]: Self::subpixel
     #[must_use]
-    pub fn to_bytes(self) -> [u8; PARAMS_SIZE] {
-        let mut bytes = [0u8; PARAMS_SIZE];
+    pub fn to_bytes(self) -> [u8; PARAMS_BYTES] {
+        let mut bytes = [0u8; PARAMS_BYTES];
         bytes[0..4].copy_from_slice(&self.inv_source[0].to_le_bytes());
         bytes[4..8].copy_from_slice(&self.inv_source[1].to_le_bytes());
         bytes[8..12].copy_from_slice(&self.edge_threshold.to_le_bytes());
@@ -142,7 +142,7 @@ mod tests {
             subpixel: 0.5,
         };
         let bytes = params.to_bytes();
-        assert_eq!(bytes.len(), PARAMS_SIZE);
+        assert_eq!(bytes.len(), PARAMS_BYTES);
         assert_eq!(&bytes[0..4], &0.5f32.to_le_bytes());
         assert_eq!(&bytes[4..8], &0.25f32.to_le_bytes());
         assert_eq!(&bytes[8..12], &0.125f32.to_le_bytes());

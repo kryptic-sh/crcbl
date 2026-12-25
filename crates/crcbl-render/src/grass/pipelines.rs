@@ -11,6 +11,7 @@ use crcbl_shaders::grass::{BLADE_STRIDE, INSTANCE_STRIDE, WORKGROUP_SIZE};
 use crcbl_shaders::{GRASS, GRASS_GEN, Stage};
 
 use crate::draw_gen::compute_pipeline_entry;
+use crate::layout_entry::{sampled, sampler, storage, uniform};
 use crate::partial::Partial;
 
 use super::{binding, gen_binding};
@@ -378,60 +379,4 @@ fn build_raster(
     });
     device.destroy_shader_module(module);
     pipeline
-}
-/// A uniform-buffer layout entry.
-const fn uniform(binding: u32, visibility: ShaderStages, dynamic: bool) -> BindGroupLayoutEntry {
-    BindGroupLayoutEntry {
-        binding,
-        visibility,
-        kind: BindingKind::UniformBuffer { dynamic },
-        count: 1,
-        flags: BindingFlags::empty(),
-    }
-}
-/// A storage-buffer layout entry of `stride` bytes a row.
-const fn storage(
-    binding: u32,
-    visibility: ShaderStages,
-    read_only: bool,
-    stride: u32,
-) -> BindGroupLayoutEntry {
-    BindGroupLayoutEntry {
-        binding,
-        visibility,
-        kind: BindingKind::StorageBuffer {
-            read_only,
-            dynamic: false,
-            stride,
-        },
-        count: 1,
-        flags: BindingFlags::empty(),
-    }
-}
-/// A 2D sampled-image layout entry.
-const fn sampled(
-    binding: u32,
-    visibility: ShaderStages,
-    sample_type: SampleType,
-) -> BindGroupLayoutEntry {
-    BindGroupLayoutEntry {
-        binding,
-        visibility,
-        kind: BindingKind::SampledImage {
-            view_type: ImageViewType::D2,
-            sample_type,
-        },
-        count: 1,
-        flags: BindingFlags::empty(),
-    }
-}
-/// A filtering-sampler layout entry.
-const fn sampler(binding: u32, visibility: ShaderStages) -> BindGroupLayoutEntry {
-    BindGroupLayoutEntry {
-        binding,
-        visibility,
-        kind: BindingKind::Sampler { comparison: false },
-        count: 1,
-        flags: BindingFlags::empty(),
-    }
 }

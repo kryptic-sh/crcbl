@@ -13,9 +13,8 @@ use crcbl_shaders::{
 
 use crate::compute::{compute_pipeline, compute_pipeline_entry};
 use crate::layout_entry::{UINT_STRIDE, storage, uniform};
+use crate::partial::Partial;
 use crate::pipeline_batch;
-
-use super::Rollback;
 
 /// The two occlusion phases' cull pipelines and the late draw-argument ones.
 #[derive(Debug)]
@@ -28,6 +27,16 @@ pub(super) struct OcclusionPipelines {
     pub(super) late: ComputePipelineHandle,
     pub(super) late_scatter: ComputePipelineHandle,
     pub(super) late_finish: ComputePipelineHandle,
+}
+
+/// The clearing, cull and draw-argument pipelines, before the occlusion
+/// phases' are added beside them.
+struct PassPipelines {
+    clear_pipeline: ComputePipelineHandle,
+    cull_pipeline: ComputePipelineHandle,
+    bin_pipeline: ComputePipelineHandle,
+    starts_pipeline: ComputePipelineHandle,
+    scatter_pipeline: ComputePipelineHandle,
 }
 
 /// The layouts and compute pipelines a [`DrawGen`](super::DrawGen) dispatches, built once and
@@ -90,16 +99,14 @@ impl DrawGenPipelines {
         occlusion: bool,
         service: &mut dyn FnMut(),
     ) -> Result<Arc<Self>, HalError> {
-        let mut rollback = Rollback::default();
-        match Self::build(device, occlusion, service, &mut rollback) {
+        let mut made = Partial::new(device);
+        let built = Self::build(device, occlusion, service, &mut made);
+        match built {
             Ok(built) => {
-                rollback.disarm();
+                made.keep();
                 Ok(Arc::new(built))
             }
-            Err(error) => {
-                rollback.run(device);
-                Err(error)
-            }
+            Err(error) => Err(error),
         }
     }
 
@@ -129,30 +136,88 @@ impl DrawGenPipelines {
         device: &dyn Device,
         occlusion: bool,
         service: &mut dyn FnMut(),
-        rollback: &mut Rollback,
+        made: &mut Partial<'_>,
     ) -> Result<Self, HalError> {
+        let (clear_layout, clear_pipeline_layout) = Self::build_clear_layouts(device, made)?;
+        let (cull_layout, cull_pipeline_layout) = Self::build_cull_layouts(device, made)?;
+        let (gen_layout, gen_pipeline_layout) = Self::build_gen_layouts(device, made)?;
+        let PassPipelines {
+            clear_pipeline,
+            cull_pipeline,
+            bin_pipeline,
+            starts_pipeline,
+            scatter_pipeline,
+        } = Self::build_pipelines(
+            device,
+            service,
+            made,
+            clear_pipeline_layout,
+            cull_pipeline_layout,
+            gen_pipeline_layout,
+        )?;
+
+        // --- the occlusion phases, where they were asked for ---
+        let occlusion = if occlusion {
+            Some(Self::build_occlusion(
+                device,
+                made,
+                cull_layout,
+                gen_pipeline_layout,
+                service,
+            )?)
+        } else {
+            None
+        };
+
+        Ok(Self {
+            clear_layout,
+            clear_pipeline_layout,
+            clear_pipeline,
+            cull_layout,
+            cull_pipeline_layout,
+            cull_pipeline,
+            gen_layout,
+            gen_pipeline_layout,
+            bin_pipeline,
+            starts_pipeline,
+            scatter_pipeline,
+            occlusion,
+        })
+    }
+
+    /// Builds the clearing pass's bind-group layout and its pipeline layout.
+    fn build_clear_layouts(
+        device: &dyn Device,
+        made: &mut Partial<'_>,
+    ) -> Result<(BindGroupLayoutHandle, PipelineLayoutHandle), HalError> {
         // --- the clearing pass ---
         let clear_entries = [
-            uniform(0),
-            storage(1, false, UINT_STRIDE),
-            storage(2, false, UINT_STRIDE),
+            uniform(0, ShaderStages::COMPUTE, false),
+            storage(1, ShaderStages::COMPUTE, false, UINT_STRIDE),
+            storage(2, ShaderStages::COMPUTE, false, UINT_STRIDE),
             // The draw counts and the mesh-dispatch extents, one buffer.
-            storage(3, false, UINT_STRIDE),
+            storage(3, ShaderStages::COMPUTE, false, UINT_STRIDE),
         ];
         let clear_desc = BindGroupLayoutDesc {
             label: Some("clear counters"),
             entries: &clear_entries,
         };
         check_portable_storage_buffers(clear_desc.label, &[&clear_desc])?;
-        let clear_layout = device.create_bind_group_layout(&clear_desc)?;
-        rollback.bind_group_layouts.push(clear_layout);
-        let clear_pipeline_layout = device.create_pipeline_layout(&PipelineLayoutDesc {
-            label: Some("clear counters"),
-            bind_group_layouts: &[clear_layout],
-            push_constants: None,
-        })?;
-        rollback.pipeline_layouts.push(clear_pipeline_layout);
+        let clear_layout = made.add(device.create_bind_group_layout(&clear_desc)?);
+        let clear_pipeline_layout =
+            made.add(device.create_pipeline_layout(&PipelineLayoutDesc {
+                label: Some("clear counters"),
+                bind_group_layouts: &[clear_layout],
+                push_constants: None,
+            })?);
+        Ok((clear_layout, clear_pipeline_layout))
+    }
 
+    /// Builds the cull pass's bind-group layout and its pipeline layout.
+    fn build_cull_layouts(
+        device: &dyn Device,
+        made: &mut Partial<'_>,
+    ) -> Result<(BindGroupLayoutHandle, PipelineLayoutHandle), HalError> {
         // --- the cull pass ---
         //
         // Binding order is `cull.slang`'s declaration order, which is a rule
@@ -161,29 +226,46 @@ impl DrawGenPipelines {
         // bind the frustum where the instance array goes. See
         // `crcbl_shaders`' declaration-order lint.
         let cull_entries = [
-            uniform(0),
+            uniform(0, ShaderStages::COMPUTE, false),
             // `StructuredBuffer` in the shader, so read-only here: the cull
             // pass decides what is visible and never edits an instance or a
             // mesh entry.
-            storage(1, true, crcbl_shaders::mesh::INSTANCE_STRIDE as u32),
-            storage(2, true, crcbl_shaders::mesh::MESH_ENTRY_STRIDE as u32),
-            storage(3, false, UINT_STRIDE),
-            storage(4, false, UINT_STRIDE),
+            storage(
+                1,
+                ShaderStages::COMPUTE,
+                true,
+                crcbl_shaders::mesh::INSTANCE_STRIDE as u32,
+            ),
+            storage(
+                2,
+                ShaderStages::COMPUTE,
+                true,
+                crcbl_shaders::mesh::MESH_ENTRY_STRIDE as u32,
+            ),
+            storage(3, ShaderStages::COMPUTE, false, UINT_STRIDE),
+            storage(4, ShaderStages::COMPUTE, false, UINT_STRIDE),
         ];
         let cull_desc = BindGroupLayoutDesc {
             label: Some("cull"),
             entries: &cull_entries,
         };
         check_portable_storage_buffers(cull_desc.label, &[&cull_desc])?;
-        let cull_layout = device.create_bind_group_layout(&cull_desc)?;
-        rollback.bind_group_layouts.push(cull_layout);
-        let cull_pipeline_layout = device.create_pipeline_layout(&PipelineLayoutDesc {
-            label: Some("cull"),
-            bind_group_layouts: &[cull_layout],
-            push_constants: None,
-        })?;
-        rollback.pipeline_layouts.push(cull_pipeline_layout);
+        let cull_layout = made.add(device.create_bind_group_layout(&cull_desc)?);
+        let cull_pipeline_layout =
+            made.add(device.create_pipeline_layout(&PipelineLayoutDesc {
+                label: Some("cull"),
+                bind_group_layouts: &[cull_layout],
+                push_constants: None,
+            })?);
+        Ok((cull_layout, cull_pipeline_layout))
+    }
 
+    /// Builds the draw-argument pass's bind-group layout and its pipeline
+    /// layout.
+    fn build_gen_layouts(
+        device: &dyn Device,
+        made: &mut Partial<'_>,
+    ) -> Result<(BindGroupLayoutHandle, PipelineLayoutHandle), HalError> {
         // --- the draw-argument pass ---
         //
         // **Eight storage bindings, which is every one a WebGPU device
@@ -193,51 +275,70 @@ impl DrawGenPipelines {
         // below is what turns a ninth into a failure here rather than into a
         // pipeline-layout refusal on somebody else's device.
         let gen_entries = [
-            uniform(0),
+            uniform(0, ShaderStages::COMPUTE, false),
             // The instance array and the mesh table, read only.
-            storage(1, true, crcbl_shaders::mesh::INSTANCE_STRIDE as u32),
-            storage(2, true, crcbl_shaders::mesh::MESH_ENTRY_STRIDE as u32),
+            storage(
+                1,
+                ShaderStages::COMPUTE,
+                true,
+                crcbl_shaders::mesh::INSTANCE_STRIDE as u32,
+            ),
+            storage(
+                2,
+                ShaderStages::COMPUTE,
+                true,
+                crcbl_shaders::mesh::MESH_ENTRY_STRIDE as u32,
+            ),
             // The culling statistics, read only: this pass clamps against the
             // survivor count and adds to nothing.
-            storage(3, true, UINT_STRIDE),
+            storage(3, ShaderStages::COMPUTE, true, UINT_STRIDE),
             // Every host-written table in one buffer, read only: the bucket
             // table, the per-bucket cluster counts and topic 25's
             // three selection tables were all decided when a mesh became
             // resident.
-            storage(4, true, UINT_STRIDE),
+            storage(4, ShaderStages::COMPUTE, true, UINT_STRIDE),
             // The survivor list, its routes, the per-bucket runs and their
             // starts. Writable, and read through the same descriptor — binding
             // one buffer read-only *and* writable in one group is a usage
             // conflict on WebGPU.
-            storage(5, false, UINT_STRIDE),
+            storage(5, ShaderStages::COMPUTE, false, UINT_STRIDE),
             // The indirect arguments.
-            storage(6, false, UINT_STRIDE),
+            storage(6, ShaderStages::COMPUTE, false, UINT_STRIDE),
             // The draw counts and the mesh-dispatch extents.
-            storage(7, false, UINT_STRIDE),
+            storage(7, ShaderStages::COMPUTE, false, UINT_STRIDE),
             // The hysteresis state, read *and* written: this pass is the
             // only writer, and it reads the previous frame's answer out of
             // the same element it then overwrites.
-            storage(8, false, UINT_STRIDE),
+            storage(8, ShaderStages::COMPUTE, false, UINT_STRIDE),
         ];
         let gen_desc = BindGroupLayoutDesc {
             label: Some("draw args"),
             entries: &gen_entries,
         };
         check_portable_storage_buffers(gen_desc.label, &[&gen_desc])?;
-        let gen_layout = device.create_bind_group_layout(&gen_desc)?;
-        rollback.bind_group_layouts.push(gen_layout);
-        let gen_pipeline_layout = device.create_pipeline_layout(&PipelineLayoutDesc {
+        let gen_layout = made.add(device.create_bind_group_layout(&gen_desc)?);
+        let gen_pipeline_layout = made.add(device.create_pipeline_layout(&PipelineLayoutDesc {
             label: Some("draw args"),
             bind_group_layouts: &[gen_layout],
             push_constants: None,
-        })?;
-        rollback.pipeline_layouts.push(gen_pipeline_layout);
+        })?);
+        Ok((gen_layout, gen_pipeline_layout))
+    }
 
+    /// Compiles the clearing, cull and draw-argument pipelines as one batch.
+    fn build_pipelines(
+        device: &dyn Device,
+        service: &mut dyn FnMut(),
+        made: &mut Partial<'_>,
+        clear_pipeline_layout: PipelineLayoutHandle,
+        cull_pipeline_layout: PipelineLayoutHandle,
+        gen_pipeline_layout: PipelineLayoutHandle,
+    ) -> Result<PassPipelines, HalError> {
         // --- the passes' pipelines, as one batch ---
         //
         // Every layout they need exists by now, so they compile side by side
         // where the device allows it — see [`pipeline_batch`]. Each result
-        // is the rollback's before any error is propagated, so a refusal of one
+        // is `made`'s before any error is propagated, so a refusal of one
         // releases the others.
         //
         // `cull` is named rather than resolved: `cull.slang` has an entry point
@@ -293,7 +394,9 @@ impl DrawGenPipelines {
                 &|| draw_args("draw args scatter", "scatterMain", draw_gen::WORKGROUP_SIZE),
             ],
         );
-        rollback.pipelines.extend(results.iter().flatten().copied());
+        for pipeline in results.iter().flatten().copied() {
+            made.add(pipeline);
+        }
         let [
             clear_pipeline,
             cull_pipeline,
@@ -307,32 +410,12 @@ impl DrawGenPipelines {
         let starts_pipeline = starts_pipeline?;
         let scatter_pipeline = scatter_pipeline?;
 
-        // --- the occlusion phases, where they were asked for ---
-        let occlusion = if occlusion {
-            Some(Self::build_occlusion(
-                device,
-                rollback,
-                cull_layout,
-                gen_pipeline_layout,
-                service,
-            )?)
-        } else {
-            None
-        };
-
-        Ok(Self {
-            clear_layout,
-            clear_pipeline_layout,
+        Ok(PassPipelines {
             clear_pipeline,
-            cull_layout,
-            cull_pipeline_layout,
             cull_pipeline,
-            gen_layout,
-            gen_pipeline_layout,
             bin_pipeline,
             starts_pipeline,
             scatter_pipeline,
-            occlusion,
         })
     }
 
@@ -341,7 +424,7 @@ impl DrawGenPipelines {
     /// scatter and finish over the draw-argument layout.
     fn build_occlusion(
         device: &dyn Device,
-        rollback: &mut Rollback,
+        made: &mut Partial<'_>,
         cull_layout: BindGroupLayoutHandle,
         gen_pipeline_layout: PipelineLayoutHandle,
         service: &mut dyn FnMut(),
@@ -367,14 +450,13 @@ impl DrawGenPipelines {
             entries: &entries,
         };
         check_portable_storage_buffers(pyramid_desc.label, &[&pyramid_desc])?;
-        let pyramid_layout = device.create_bind_group_layout(&pyramid_desc)?;
-        rollback.bind_group_layouts.push(pyramid_layout);
-        let cull_pipeline_layout = device.create_pipeline_layout(&PipelineLayoutDesc {
-            label: Some("occlusion cull"),
-            bind_group_layouts: &[cull_layout, pyramid_layout],
-            push_constants: None,
-        })?;
-        rollback.pipeline_layouts.push(cull_pipeline_layout);
+        let pyramid_layout = made.add(device.create_bind_group_layout(&pyramid_desc)?);
+        let cull_pipeline_layout =
+            made.add(device.create_pipeline_layout(&PipelineLayoutDesc {
+                label: Some("occlusion cull"),
+                bind_group_layouts: &[cull_layout, pyramid_layout],
+                push_constants: None,
+            })?);
         // One batch, on the terms `build` gives for its own.
         let entry = |label, shader, entry_point, layout, workgroup_size| {
             compute_pipeline_entry(device, label, shader, entry_point, layout, workgroup_size)
@@ -425,7 +507,9 @@ impl DrawGenPipelines {
                 },
             ],
         );
-        rollback.pipelines.extend(results.iter().flatten().copied());
+        for pipeline in results.iter().flatten().copied() {
+            made.add(pipeline);
+        }
         let [early, late, late_scatter, late_finish] = results;
         let (early, late, late_scatter, late_finish) = (early?, late?, late_scatter?, late_finish?);
         Ok(OcclusionPipelines {

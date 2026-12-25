@@ -85,7 +85,7 @@ fn refused_instance_upload_stops_preparation_and_recovers_across_the_ring() {
             renderer.instances.replace_test_buffer(slot, short),
             original
         );
-        let shadow_inputs = renderer.shadow_group_inputs.clone();
+        let shadow_inputs = renderer.shadow.shadow_group_inputs.clone();
         let effects = renderer.frame_effects;
         let mut request = renderer.effect_request();
         request.programmatic = request.programmatic.force(
@@ -109,7 +109,7 @@ fn refused_instance_upload_stops_preparation_and_recovers_across_the_ring() {
             "{result:?}"
         );
         assert_eq!(renderer.frame, slot, "rotation precedes the refused upload");
-        assert_eq!(renderer.shadow_group_inputs, shadow_inputs);
+        assert_eq!(renderer.shadow.shadow_group_inputs, shadow_inputs);
         assert_eq!(renderer.frame_effects, effects);
         let writes = buffer_writes(&recorder);
         let prefix: Vec<_> = indices[..fail_at]

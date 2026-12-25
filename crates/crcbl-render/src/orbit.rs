@@ -66,7 +66,7 @@ use crate::cull::Aabb;
 /// to eye is parallel to `Vec3::Y` and [`Camera::view`] panics rather than hand
 /// back a matrix of `NaN`s — so an unclamped turntable does not wobble, it takes
 /// the process down.
-pub const PITCH_LIMIT: f32 = FRAC_PI_2 - 0.05;
+pub const PITCH_MAX_RADIANS: f32 = FRAC_PI_2 - 0.05;
 
 /// The closest the eye may come to the pivot, in metres.
 ///
@@ -187,7 +187,7 @@ impl OrbitCamera {
     /// operation that makes it a turntable rather than a look-around. Positive
     /// `yaw` swings the eye toward the camera's own right, positive `pitch`
     /// lifts it — see the [module docs](self) — and the pitch is clamped to
-    /// [`PITCH_LIMIT`] short of vertical, where the view matrix is degenerate.
+    /// [`PITCH_MAX_RADIANS`] short of vertical, where the view matrix is degenerate.
     ///
     /// # Panics
     ///
@@ -200,7 +200,7 @@ impl OrbitCamera {
             "orbit deltas must be finite, got yaw {yaw} and pitch {pitch}"
         );
         self.yaw += yaw;
-        self.pitch = (self.pitch + pitch).clamp(-PITCH_LIMIT, PITCH_LIMIT);
+        self.pitch = (self.pitch + pitch).clamp(-PITCH_MAX_RADIANS, PITCH_MAX_RADIANS);
     }
 
     /// Slides the pivot across the view plane, in fractions of the viewport
@@ -357,7 +357,7 @@ impl OrbitCamera {
     /// Built from the view direction the same way [`Camera::view`] builds its
     /// basis, so "the camera's right" means one thing in this module and in the
     /// matrix it produces. The cross with `Vec3::Y` is never degenerate because
-    /// [`PITCH_LIMIT`] stops the direction short of vertical.
+    /// [`PITCH_MAX_RADIANS`] stops the direction short of vertical.
     fn basis(&self) -> (Vec3, Vec3) {
         let forward = -self.direction();
         let right = forward.cross(Vec3::Y).normalize();
@@ -504,7 +504,7 @@ mod tests {
                      went over the top instead of stopping"
                 );
                 assert!(
-                    elevation <= PITCH_LIMIT.sin() + 1e-6,
+                    elevation <= PITCH_MAX_RADIANS.sin() + 1e-6,
                     "at step {step} the eye reached an elevation of {elevation}, past the limit"
                 );
                 assert!(
@@ -522,7 +522,7 @@ mod tests {
             let camera = orbit.camera();
             let direction = (camera.eye - camera.target).normalize();
             assert!(
-                (direction.y * sign - PITCH_LIMIT.sin()).abs() < 1e-5,
+                (direction.y * sign - PITCH_MAX_RADIANS.sin()).abs() < 1e-5,
                 "a ten-radian tilt left the eye at {direction:?} rather than on the limit"
             );
             let level = Vec3::new(direction.x, 0.0, direction.z).length();

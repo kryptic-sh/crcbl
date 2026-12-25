@@ -65,7 +65,7 @@ impl EmitTail {
     ///
     /// The same rule for all three tails, because what the mesh tail adds is
     /// met by the layout rather than by the device: its extents are one
-    /// [`MESH_ARGS_SIZE`](crcbl_shaders::draw_gen::MESH_ARGS_SIZE) structure a
+    /// [`MESH_ARGS_BYTES`](crcbl_shaders::draw_gen::MESH_ARGS_BYTES) structure a
     /// bucket, which is the smallest stride a multi-draw of them may step by.
     ///
     /// **Behind an amplification stage the mesh tail draws no ranges at all**:
@@ -226,8 +226,8 @@ impl BucketDraws {
         draws: &GeneratedDraws,
         region: u32,
     ) {
-        let stride = crcbl_shaders::draw_gen::DRAW_ARGS_SIZE as u32;
-        let mesh_stride = crcbl_shaders::draw_gen::MESH_ARGS_SIZE as u32;
+        let stride = crcbl_shaders::draw_gen::DRAW_INDEXED_ARGS_BYTES as u32;
+        let mesh_stride = crcbl_shaders::draw_gen::MESH_ARGS_BYTES as u32;
         let step = self.region_step;
         if let (Some(segment), Some((constant_offset, ..))) = (self.flat, self.calls.first()) {
             // The segment's first bucket's block in this region: its chunk
@@ -532,9 +532,10 @@ mod tests {
         let cutout = renderer
             .depth_masked_pipeline
             .expect("an every-mode scene builds the cutout shape");
-        let opaque_pipeline = renderer.shadow_pipeline.single;
+        let opaque_pipeline = renderer.shadow.shadow_pipeline.single;
         let masked_pipeline = cutout.single;
         let double_pipeline = renderer
+            .shadow
             .shadow_pipeline
             .double
             .expect("an every-mode scene builds the twin");
@@ -718,9 +719,9 @@ mod tests {
             .depth_masked_pipeline
             .expect("an every-mode scene builds the cutout shape");
         let depth = [
-            (0, Some(renderer.shadow_pipeline.single)),
+            (0, Some(renderer.shadow.shadow_pipeline.single)),
             (masked, Some(cutout.single)),
-            (double, renderer.shadow_pipeline.double),
+            (double, renderer.shadow.shadow_pipeline.double),
             (both, cutout.double),
         ];
         let sided = renderer.mesh_pipeline.by_side();
@@ -823,7 +824,7 @@ mod tests {
             ranges: None,
             flat: None,
         };
-        let opaque = renderer.shadow_pipeline.single;
+        let opaque = renderer.shadow.shadow_pipeline.single;
         let _ = renderer.partitions(&source, GpuMaterial::MODE_MASK, &[(0, Some(opaque))]);
     }
 

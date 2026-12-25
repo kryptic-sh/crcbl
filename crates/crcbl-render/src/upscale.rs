@@ -164,7 +164,7 @@ impl Upscale {
         for _ in 0..frames {
             uniforms.push(made.add(device.create_buffer(&BufferDesc {
                 label: Some("upscale params"),
-                size: upscale::PARAMS_SIZE as u64,
+                size: upscale::PARAMS_BYTES as u64,
                 usage: BufferUsage::UNIFORM,
                 memory: MemoryLocation::HostUpload,
             })?));

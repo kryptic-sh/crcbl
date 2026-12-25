@@ -156,7 +156,7 @@ pub fn integrate_slice(source: f32, extinction: f32, thickness: f32) -> SliceInt
 /// `float4` (16 each), eight `uint`s (32), [`crate::mesh::SHADOW_LIGHT_TILES`]
 /// `float4x4` more after the pad, [`crate::mesh::SHADOW_ATLAS_TILES`] `float4`
 /// of atlas rectangles, and the aerial row closing it.
-pub const PARAMS_SIZE: usize = 64
+pub const PARAMS_BYTES: usize = 64
     + crate::mesh::SHADOW_CASCADES * 64
     + 8 * 16
     + 8 * 4
@@ -338,8 +338,8 @@ pub const LOCAL_COLUMN_OFF: f32 = 1.0;
 impl VolumetricParams {
     /// The block as the bytes the shaders read.
     #[must_use]
-    pub fn to_bytes(self) -> [u8; PARAMS_SIZE] {
-        let mut bytes = [0u8; PARAMS_SIZE];
+    pub fn to_bytes(self) -> [u8; PARAMS_BYTES] {
+        let mut bytes = [0u8; PARAMS_BYTES];
         let mut at = 0;
         for value in self
             .inverse_view_proj
@@ -382,7 +382,7 @@ impl VolumetricParams {
             bytes[at..at + 4].copy_from_slice(&value.to_le_bytes());
             at += 4;
         }
-        debug_assert_eq!(at, PARAMS_SIZE, "a field escaped the writer");
+        debug_assert_eq!(at, PARAMS_BYTES, "a field escaped the writer");
         bytes
     }
 
@@ -400,8 +400,8 @@ impl VolumetricParams {
     ///
     /// [`to_bytes`]: VolumetricParams::to_bytes
     #[must_use]
-    pub fn from_bytes(bytes: &[u8; PARAMS_SIZE]) -> Self {
-        fn floats<const N: usize>(bytes: &[u8; PARAMS_SIZE], at: &mut usize) -> [f32; N] {
+    pub fn from_bytes(bytes: &[u8; PARAMS_BYTES]) -> Self {
+        fn floats<const N: usize>(bytes: &[u8; PARAMS_BYTES], at: &mut usize) -> [f32; N] {
             core::array::from_fn(|_| {
                 let value = f32::from_le_bytes(
                     bytes[*at..*at + 4]
@@ -412,7 +412,7 @@ impl VolumetricParams {
                 value
             })
         }
-        fn word(bytes: &[u8; PARAMS_SIZE], at: &mut usize) -> u32 {
+        fn word(bytes: &[u8; PARAMS_BYTES], at: &mut usize) -> u32 {
             let value = u32::from_le_bytes(
                 bytes[*at..*at + 4]
                     .try_into()
@@ -816,7 +816,7 @@ pub(crate) mod tests {
             aerial_params: [13.5; 4],
         };
         let bytes = params.to_bytes();
-        assert_eq!(bytes.len(), PARAMS_SIZE);
+        assert_eq!(bytes.len(), PARAMS_BYTES);
 
         let float_at = |offset: usize| {
             f32::from_le_bytes(bytes[offset..offset + 4].try_into().expect("four bytes"))
@@ -869,9 +869,9 @@ pub(crate) mod tests {
         );
         // And the aerial row after them, which is where the block now ends.
         assert_eq!(float_at(aerial), 13.5, "the aerial row's first lane");
-        assert_eq!(aerial + 16, PARAMS_SIZE, "the aerial row closes the block");
+        assert_eq!(aerial + 16, PARAMS_BYTES, "the aerial row closes the block");
         assert_eq!(
-            float_at(PARAMS_SIZE - 4),
+            float_at(PARAMS_BYTES - 4),
             13.5,
             "the aerial row's last lane"
         );

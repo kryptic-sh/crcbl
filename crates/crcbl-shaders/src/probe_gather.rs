@@ -121,10 +121,10 @@ pub const GATHER_WORKGROUP_SIZE: u32 = 64;
 
 /// Bytes in the gather's parameter block, matching `struct GatherParams` in
 /// `shaders/probe_gather.slang`: one `float4`, one `float` and three `uint`.
-pub const GATHER_PARAMS_SIZE: usize = 32;
+pub const GATHER_PARAMS_BYTES: usize = 32;
 
 const _: () = assert!(
-    GATHER_PARAMS_SIZE.is_multiple_of(16),
+    GATHER_PARAMS_BYTES.is_multiple_of(16),
     "std140 rounds a uniform block to 16 bytes"
 );
 
@@ -166,8 +166,8 @@ impl GatherParams {
     /// does to a `float3`; the padding is written as zero and the shader does not
     /// read it.
     #[must_use]
-    pub fn to_bytes(&self) -> [u8; GATHER_PARAMS_SIZE] {
-        let mut bytes = [0u8; GATHER_PARAMS_SIZE];
+    pub fn to_bytes(&self) -> [u8; GATHER_PARAMS_BYTES] {
+        let mut bytes = [0u8; GATHER_PARAMS_BYTES];
         let mut at = 0usize;
         let mut put = |value: [u8; 4]| {
             bytes[at..at + 4].copy_from_slice(&value);
@@ -181,7 +181,7 @@ impl GatherParams {
         put(self.rsm_side.to_le_bytes());
         put(self.probes.to_le_bytes());
         put(self.producers.to_le_bytes());
-        debug_assert_eq!(at, GATHER_PARAMS_SIZE);
+        debug_assert_eq!(at, GATHER_PARAMS_BYTES);
         bytes
     }
 }

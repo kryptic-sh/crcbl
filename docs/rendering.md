@@ -4921,7 +4921,7 @@ Where the build differs from the draft:
   `ClusterDrawConstants`.** `meshMain`, the entry point a device without
   `Features::TASK_SHADER` draws through, reads the same extents and needs one
   workgroup per pair. So the rewrite is switched by a new
-  `DrawGenParams::task_lanes` (`PARAMS_SIZE` 80 → 96), which the renderer sets
+  `DrawGenParams::task_lanes` (`PARAMS_BYTES` 80 → 96), which the renderer sets
   from `culls_clusters` for every generator. `write_task_extents` runs in
   `startsMain` for every region but occlusion's region 0 and late region, and in
   `lateFinishMain` for those two. That makes no new pass or buffer region.
@@ -5034,9 +5034,9 @@ Where the build differs from the draft:
   `ClusterDrawConstants` gained `chunk_starts_at` and `chunk_starts_end`, and
   the search runs from the segment's first bucket to the region's end. It cannot
   leave the segment: every workgroup inside it has a target below the segment's
-  end word. `CLUSTER_DRAW_CONSTANTS_SIZE` went 32 → 48.
+  end word. `CLUSTER_DRAW_CONSTANTS_BYTES` went 32 → 48.
 - **`DrawGenParams` grew by one word of its tail padding**, `flat_segments_at`;
-  `PARAMS_SIZE` stayed 96.
+  `PARAMS_BYTES` stayed 96.
 
 Priced on `bucket_price.rs`'s protocol: release, validation off, 240 frames,
 1920x1080, RX 7900 XTX, three alternating rounds of the parent commit and this
@@ -5336,3 +5336,13 @@ closed-form eigen-solve came within `2.7e-3` on κ, and a κ under the true one
 drops geometry that faces the camera, so it has to be inflated by a stated
 margin. The solve is per instance, so it belongs in `draw_gen` rather than once
 per cluster.
+
+## What the deleted 64-file-splits-render plan left behind (2026-12-26)
+
+`mesh.slang` stays whole: each build follows its four non-nested `#if` blocks,
+there is no `__target_switch`, and none wraps an entry point or changes shading
+by target. Ask again if a condition nests, wraps a whole stage or changes
+shading by target. `FRAME_UNIFORMS_SIZE` keeps its name until the next change
+that edits both `mesh.slang` and `grass.slang`; the rename and the shader
+comment fixes wait in
+[the stale comments item](backlog/stale-source-comments.md).

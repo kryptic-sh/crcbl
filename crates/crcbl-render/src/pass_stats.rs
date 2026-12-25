@@ -235,7 +235,6 @@ impl PassStats {
     /// one frame cost, this says what a pass normally costs and how far its tail
     /// runs.
     #[must_use]
-    #[allow(clippy::cast_precision_loss)]
     pub fn report(&self) -> String {
         if self.passes.is_empty() {
             return "gpu passes: no GPU timestamps (the device has none)\n".to_string();

@@ -59,7 +59,7 @@
 use crcbl::client::ClientQueryWorld;
 use crcbl::math::{DVec3, Vec3};
 use crcbl::phys::{QueryFilter, Segment};
-use crcbl::render::orbit::PITCH_LIMIT;
+use crcbl::render::orbit::PITCH_MAX_RADIANS;
 use crcbl::render::{Camera, OrbitCamera, Projection};
 
 /// How far behind the character the eye sits, in metres.
@@ -118,7 +118,7 @@ impl Default for Follow {
 impl Follow {
     /// Turns the view by `yaw` and `pitch` radians.
     ///
-    /// The pitch is clamped to [`PITCH_LIMIT`], which is the same bound
+    /// The pitch is clamped to [`PITCH_MAX_RADIANS`], which is the same bound
     /// [`OrbitCamera::orbit`] would apply — applied here as well because this
     /// module keeps the angle and hands the whole of it to a fresh controller
     /// each frame, so an unclamped one would accumulate past vertical and be
@@ -139,7 +139,7 @@ impl Follow {
             "camera deltas must be finite, got yaw {yaw} and pitch {pitch}"
         );
         self.yaw += yaw;
-        self.pitch = (self.pitch + pitch).clamp(-PITCH_LIMIT, PITCH_LIMIT);
+        self.pitch = (self.pitch + pitch).clamp(-PITCH_MAX_RADIANS, PITCH_MAX_RADIANS);
     }
 
     /// The azimuth the view is at — **what the walk direction is derived
@@ -290,11 +290,11 @@ mod tests {
         for _ in 0..1000 {
             follow.turn(0.0, 1.0);
         }
-        assert!((follow.pitch - PITCH_LIMIT).abs() < 1e-6);
+        assert!((follow.pitch - PITCH_MAX_RADIANS).abs() < 1e-6);
         for _ in 0..2000 {
             follow.turn(0.0, -1.0);
         }
-        assert!((follow.pitch + PITCH_LIMIT).abs() < 1e-6);
+        assert!((follow.pitch + PITCH_MAX_RADIANS).abs() < 1e-6);
         // And the camera it builds is still a camera: `Camera::view` panics on
         // an eye directly above its target.
         let _ = follow.camera(Vec3::ZERO, &mut open_air()).view();
@@ -363,7 +363,7 @@ mod tests {
                     let mut follow = Follow::default();
                     follow.turn(
                         core::f32::consts::TAU * yaw_step as f32 / 24.0,
-                        PITCH_LIMIT * pitch_step as f32 / 8.0 - START_PITCH,
+                        PITCH_MAX_RADIANS * pitch_step as f32 / 8.0 - START_PITCH,
                     );
                     let camera = follow.camera(focus, &mut world);
                     assert!(

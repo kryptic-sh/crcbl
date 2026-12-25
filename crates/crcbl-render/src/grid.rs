@@ -53,6 +53,7 @@
 //! derivative as an argument where the shader computes it. Everything else is
 //! the same expression in the same order.
 
+use crcbl_frame::shader_entry;
 use crcbl_hal::{
     BindGroupDesc, BindGroupEntry, BindGroupHandle, BindGroupLayoutDesc, BindGroupLayoutEntry,
     BindGroupLayoutHandle, BindingFlags, BindingKind, BindingResource, BlendState, BufferDesc,
@@ -66,6 +67,7 @@ use crcbl_shaders::{GRID, Stage};
 use glam::{Mat4, Vec2, Vec3};
 
 use crate::graph::{ImageId, RenderGraph};
+use crate::partial::Partial;
 
 /// Vertices in the over-sized full-screen triangle `grid.slang` generates from
 /// `SV_VertexID`. No geometry is bound anywhere — see `shaders/tonemap.slang`,
@@ -77,7 +79,7 @@ const FULLSCREEN_VERTICES: u32 = 3;
 /// `std140` gives a `float4x4` four sixteen-byte columns and a `float4` one
 /// row, and the total is already a multiple of sixteen, so there is no tail
 /// padding to write.
-const PARAMS_SIZE: usize = 64 + 64 + 16 + 16 + 16;
+const PARAMS_BYTES: usize = 64 + 64 + 16 + 16 + 16;
 
 /// How nearly parallel to the ground a ray may be before [`plane_hit`] treats
 /// it as missing the plane, matching `static const float PARALLEL_EPSILON` in
@@ -309,8 +311,8 @@ pub fn composite(style: &GridStyle, fine: f32, coarse: f32, fade: f32) -> [f32; 
 /// produces and the order every other block this crate writes is in — see
 /// `crcbl_shaders::ssao::SsaoParams`, whose `proj` pair these two are siblings
 /// of.
-fn params_bytes(inv_view_proj: Mat4, view_proj: Mat4, style: &GridStyle) -> [u8; PARAMS_SIZE] {
-    let mut bytes = [0u8; PARAMS_SIZE];
+fn params_bytes(inv_view_proj: Mat4, view_proj: Mat4, style: &GridStyle) -> [u8; PARAMS_BYTES] {
+    let mut bytes = [0u8; PARAMS_BYTES];
     let mut at = 0;
     let rows = [
         style.spacing,
@@ -329,7 +331,7 @@ fn params_bytes(inv_view_proj: Mat4, view_proj: Mat4, style: &GridStyle) -> [u8;
         bytes[at..at + 4].copy_from_slice(&value.to_le_bytes());
         at += 4;
     }
-    debug_assert_eq!(at, PARAMS_SIZE, "the block is written whole");
+    debug_assert_eq!(at, PARAMS_BYTES, "the block is written whole");
     bytes
 }
 
@@ -374,24 +376,25 @@ impl Grid {
         target_format: Format,
         depth_format: Format,
     ) -> Result<Self, HalError> {
-        let mut rollback = Rollback::default();
-        match Self::build(device, frames, target_format, depth_format, &mut rollback) {
-            Ok(grid) => Ok(grid),
-            Err(error) => {
-                rollback.run(device);
-                Err(error)
+        let mut made = Partial::new(device);
+        let built = Self::build(device, frames, target_format, depth_format, &mut made);
+        match built {
+            Ok(grid) => {
+                made.keep();
+                Ok(grid)
             }
+            Err(error) => Err(error),
         }
     }
 
-    /// The body of [`Grid::new`], recording what it has created into `rollback`
-    /// as it goes.
+    /// The body of [`Grid::new`], recording what it has created into `made` as
+    /// it goes.
     fn build(
         device: &dyn Device,
         frames: usize,
         target_format: Format,
         depth_format: Format,
-        rollback: &mut Rollback,
+        made: &mut Partial<'_>,
     ) -> Result<Self, HalError> {
         // One binding, and it is the whole interface: the pass samples nothing.
         // The plane it draws is reconstructed per fragment out of the matrices
@@ -414,32 +417,29 @@ impl Grid {
             entries: &entries,
         };
         check_portable_storage_buffers(Some("grid"), &[&desc])?;
-        let layout = device.create_bind_group_layout(&desc)?;
-        rollback.bind_group_layouts.push(layout);
+        let layout = made.add(device.create_bind_group_layout(&desc)?);
 
         let set_layouts = [layout];
-        let pipeline_layout = device.create_pipeline_layout(&PipelineLayoutDesc {
+        let pipeline_layout = made.add(device.create_pipeline_layout(&PipelineLayoutDesc {
             label: Some("grid"),
             bind_group_layouts: &set_layouts,
             // No range at all, for [`crate::ui_pass`]'s reason: the block
             // arrives through the bind group so that there is one code path on
             // every backend, including the one with no push constants.
             push_constants: None,
-        })?;
-        rollback.pipeline_layouts.push(pipeline_layout);
+        })?);
 
         let mut uniforms = Vec::with_capacity(frames);
         let mut groups = Vec::with_capacity(frames);
         for _ in 0..frames {
-            let buffer = device.create_buffer(&BufferDesc {
+            let buffer = made.add(device.create_buffer(&BufferDesc {
                 label: Some("grid params"),
-                size: PARAMS_SIZE as u64,
+                size: PARAMS_BYTES as u64,
                 usage: BufferUsage::UNIFORM,
                 memory: MemoryLocation::HostUpload,
-            })?;
-            rollback.buffers.push(buffer);
+            })?);
             uniforms.push(buffer);
-            let group = device.create_bind_group(&BindGroupDesc {
+            let group = made.add(device.create_bind_group(&BindGroupDesc {
                 label: Some("grid params"),
                 layout,
                 entries: &[BindGroupEntry {
@@ -448,8 +448,7 @@ impl Grid {
                     resource: BindingResource::whole_buffer(buffer),
                 }],
                 variable_count: None,
-            })?;
-            rollback.bind_groups.push(group);
+            })?);
             groups.push(group);
         }
 
@@ -457,8 +456,8 @@ impl Grid {
         // [`crate::ui_pass`]'s reason: a manifest that disagreed with the
         // artifact would otherwise fail inside the descriptor literal, with the
         // module already created and nothing holding it.
-        let vertex = entry(Stage::Vertex)?;
-        let fragment = entry(Stage::Fragment)?;
+        let vertex = shader_entry(&GRID, Stage::Vertex, Some("SPIR-V"))?;
+        let fragment = shader_entry(&GRID, Stage::Fragment, Some("SPIR-V"))?;
         let module = device.create_shader_module(&ShaderModuleDesc {
             label: Some(GRID.source()),
             spirv: GRID.spirv(),
@@ -509,8 +508,7 @@ impl Grid {
             color_targets: &targets,
         });
         device.destroy_shader_module(module);
-        let pipeline = pipeline?;
-        rollback.pipelines.push(pipeline);
+        let pipeline = made.add(pipeline?);
 
         Ok(Self {
             layout,
@@ -611,52 +609,6 @@ impl Grid {
         device.destroy_graphics_pipeline(self.pipeline);
         device.destroy_pipeline_layout(self.pipeline_layout);
         device.destroy_bind_group_layout(self.layout);
-    }
-}
-
-/// `grid.slang`'s entry point for `stage`.
-fn entry(stage: Stage) -> Result<&'static str, HalError> {
-    GRID.entry_point(stage).ok_or_else(|| {
-        HalError::ShaderCompilation(format!(
-            "grid.slang exposes no unambiguous {stage:?} entry point; the committed SPIR-V and \
-             its manifest disagree, which crates/crcbl-shaders/tools/compile-shaders.sh would fix"
-        ))
-    })
-}
-
-/// What a partly-built [`Grid`] has to give back.
-///
-/// [`Grid::build`] creates a handful of objects with `?` between them and the
-/// seam's `destroy_*` is explicit, so a failure half way through would
-/// otherwise leak everything created before it. [`crate::ui_pass`] carries the
-/// same shape for the same reason.
-#[derive(Default)]
-struct Rollback {
-    buffers: Vec<BufferHandle>,
-    bind_groups: Vec<BindGroupHandle>,
-    bind_group_layouts: Vec<BindGroupLayoutHandle>,
-    pipeline_layouts: Vec<PipelineLayoutHandle>,
-    pipelines: Vec<GraphicsPipelineHandle>,
-}
-
-impl Rollback {
-    /// Releases everything recorded, in dependency order.
-    fn run(self, device: &dyn Device) {
-        for group in self.bind_groups {
-            device.destroy_bind_group(group);
-        }
-        for buffer in self.buffers {
-            device.destroy_buffer(buffer);
-        }
-        for pipeline in self.pipelines {
-            device.destroy_graphics_pipeline(pipeline);
-        }
-        for layout in self.pipeline_layouts {
-            device.destroy_pipeline_layout(layout);
-        }
-        for layout in self.bind_group_layouts {
-            device.destroy_bind_group_layout(layout);
-        }
     }
 }
 
@@ -1075,7 +1027,7 @@ mod tests {
         };
         let bytes = params_bytes(Mat4::IDENTITY, Mat4::from_scale(Vec3::splat(2.0)), &style);
 
-        assert_eq!(bytes.len(), PARAMS_SIZE);
+        assert_eq!(bytes.len(), PARAMS_BYTES);
         assert_eq!(&bytes[0..4], &1.0f32.to_le_bytes(), "inv_view_proj[0][0]");
         assert_eq!(&bytes[64..68], &2.0f32.to_le_bytes(), "view_proj[0][0]");
         assert_eq!(&bytes[128..132], &2.0f32.to_le_bytes(), "spacing");
@@ -1264,5 +1216,56 @@ mod tests {
         let bytes = params_bytes(Mat4::IDENTITY, Mat4::IDENTITY, grid.style());
         assert_eq!(&bytes[128..132], &0.25f32.to_le_bytes());
         grid.destroy(device.as_ref());
+    }
+
+    /// Every creation failing in turn leaves nothing behind, and a build that
+    /// finishes releases everything on destroy.
+    #[test]
+    fn a_build_failing_at_any_creation_leaks_nothing() {
+        let (recorder, device, _queue) = open();
+        let device = device.as_ref();
+        let before = recorder.total_live_objects();
+        let mut failed = 0;
+        for creates in 0.. {
+            recorder.fail_create_after(creates);
+            match Grid::new(device, 2, Format::Rgba16Float, Format::D32Float) {
+                Err(error) => {
+                    assert!(
+                        !recorder.create_failure_pending(),
+                        "the build failed before reaching creation {creates}: {error}"
+                    );
+                    assert!(
+                        matches!(error, HalError::OutOfDeviceMemory),
+                        "the build did not propagate the injected failure at creation {creates}: \
+                         {error}"
+                    );
+                    assert_eq!(
+                        recorder.total_live_objects(),
+                        before,
+                        "the build leaked when creation {creates} failed"
+                    );
+                    failed += 1;
+                }
+                Ok(grid) => {
+                    assert!(
+                        recorder.create_failure_pending(),
+                        "the build succeeded through its injected failure at creation {creates}"
+                    );
+                    recorder.cancel_create_failure();
+                    grid.destroy(device);
+                    assert_eq!(
+                        recorder.total_live_objects(),
+                        before,
+                        "the grid leaked on the success path"
+                    );
+                    break;
+                }
+            }
+        }
+        assert!(
+            failed > 0,
+            "the build created nothing, so this checked nothing"
+        );
+        recorder.assert_valid();
     }
 }

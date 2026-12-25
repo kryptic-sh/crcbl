@@ -440,15 +440,19 @@ fn create_staging(
 }
 
 /// The row pitch in **bytes**: at least `row_bytes`, a multiple of `alignment`,
-/// and a whole number of texels.
+/// and a whole number of `texel`-byte texels.
 ///
 /// The last of those is why this is not one `next_multiple_of` call. The copy
 /// expresses its pitch in texels, so a byte pitch that is not divisible by the
 /// texel size cannot be expressed at all. Every real device's alignment is a
 /// power of two at least as large as any uncompressed texel, so in practice the
 /// lcm *is* the alignment — this costs nothing and removes the assumption.
-fn padded_row_pitch(row_bytes: u64, texel: u32, alignment: u64) -> u64 {
-    let texel = u64::from(texel);
+///
+/// `texel` is the byte size of one texel; a zero is treated as one rather than
+/// dividing by zero.
+pub fn padded_row_pitch(row_bytes: u64, texel: u32, alignment: u64) -> u64 {
+    let texel = u64::from(texel).max(1);
+    let alignment = alignment.max(1);
     let step = texel / gcd(texel, alignment) * alignment;
     row_bytes.next_multiple_of(step)
 }
@@ -527,7 +531,7 @@ struct UploadArgs<'a> {
 }
 
 /// The whole of a colour image `mips` levels deep and `layers` layers deep.
-const fn color_range(mips: u32, layers: u32) -> ImageSubresourceRange {
+pub const fn color_range(mips: u32, layers: u32) -> ImageSubresourceRange {
     ImageSubresourceRange {
         aspect: ImageAspect::COLOR,
         base_mip: 0,

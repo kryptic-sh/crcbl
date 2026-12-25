@@ -340,7 +340,7 @@ fn the_mesh_tail_records_a_flat_call_per_partition_behind_a_task_stage() {
                 assert!(
                     calls
                         .iter()
-                        .all(|call| call.stride == crcbl_shaders::draw_gen::MESH_ARGS_SIZE as u32),
+                        .all(|call| call.stride == crcbl_shaders::draw_gen::MESH_ARGS_BYTES as u32),
                     "{case}: one structure a bucket, or a flat call's one"
                 );
                 if task.is_empty() {
@@ -893,7 +893,7 @@ fn the_task_stage_is_built_only_where_the_device_has_one() {
 /// camera generator's own region count rather than from
 /// `DrawGen::flat_args_offset`, for [`mesh_dispatch_calls`]' reason.
 fn flat_dispatch_calls(renderer: &ForwardRenderer, key: u32) -> (Vec<DrawIndirect>, Vec<u32>) {
-    let stride = crcbl_shaders::draw_gen::MESH_ARGS_SIZE as u32;
+    let stride = crcbl_shaders::draw_gen::MESH_ARGS_BYTES as u32;
     let buckets = u32::try_from(renderer.bucket_constants.len()).expect("a few buckets");
     let regions = renderer.primary.draws.mode().regions();
     let segments = crcbl_shaders::draw_gen::flat_segments(&renderer.bucket_modes);
@@ -942,7 +942,7 @@ fn flat_dispatch_calls(renderer: &ForwardRenderer, key: u32) -> (Vec<DrawIndirec
 /// every bucket would agree with itself, and three calls onto one structure
 /// is a frame that draws one bucket's geometry three times.
 fn mesh_dispatch_calls(renderer: &ForwardRenderer) -> Vec<DrawIndirect> {
-    let stride = crcbl_shaders::draw_gen::MESH_ARGS_SIZE as u32;
+    let stride = crcbl_shaders::draw_gen::MESH_ARGS_BYTES as u32;
     // The extents share a buffer with the one draw count per bucket that
     // precedes them, so every offset is that far in. Written out from the
     // bucket count here rather than taken from `DrawGen::mesh_args_offset`,

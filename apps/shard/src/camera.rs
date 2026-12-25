@@ -216,7 +216,7 @@ mod tests {
         );
         // And it is inside the bound `OrbitCamera` clamps to, so the rig is
         // never quietly flattened by the camera it is built on.
-        const { assert!(ISO_PITCH < crcbl::render::orbit::PITCH_LIMIT) };
+        const { assert!(ISO_PITCH < crcbl::render::orbit::PITCH_MAX_RADIANS) };
         const { assert!(ISO_PITCH > 0.0, "an isometric camera looks down") };
     }
 

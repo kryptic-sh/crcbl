@@ -59,6 +59,7 @@
 //! blessed as. The pipeline itself is built lazily, on the first frame that has
 //! both, so a renderer nobody draws through never pays for it either.
 
+use crcbl_frame::{grown, shader_entry};
 use crcbl_hal::{
     BindGroupDesc, BindGroupEntry, BindGroupHandle, BindGroupLayoutDesc, BindGroupLayoutEntry,
     BindGroupLayoutHandle, BindingFlags, BindingKind, BindingResource, BlendState, BufferDesc,
@@ -72,6 +73,7 @@ use crcbl_shaders::{DEBUG_DRAW, Stage};
 use glam::{Mat4, Vec3, Vec4Swizzles};
 
 use crate::graph::{ImageId, RenderGraph};
+use crate::partial::Partial;
 
 crcbl_console::convar! {
     /// Draw the debug-draw layer's segments over the scene, pre-tonemap.
@@ -131,22 +133,10 @@ pub struct DebugVertex {
 }
 
 /// Bytes of `debug_draw.slang`'s constant block: one `float4x4`.
-const CONSTANTS_SIZE: u64 = 64;
+const CONSTANTS_BYTES: u64 = 64;
 
 /// Starting size of each frame's segment buffer, in bytes.
 const INITIAL_RING_BYTES: u64 = 4096;
-
-/// The size a ring buffer grows to when `needed` bytes no longer fit.
-///
-/// Doubling rather than fitting exactly, on [`crate::ui_pass`]'s terms: a system
-/// that appends a few more segments each frame reallocates a handful of times
-/// rather than every frame.
-fn grown(needed: u64) -> u64 {
-    needed
-        .max(INITIAL_RING_BYTES)
-        .next_power_of_two()
-        .next_multiple_of(256)
-}
 
 /// The eight world-space corners of the view volume `view_proj` projects, or
 /// [`None`] where that volume has no finite corners.
@@ -437,23 +427,20 @@ impl DebugDraw {
 impl Gpu {
     /// Builds the pipeline and one ring per frame in flight.
     fn new(device: &dyn Device, frames: usize) -> Result<Self, HalError> {
-        let mut rollback = Rollback::default();
-        match Self::build(device, frames, &mut rollback) {
-            Ok(gpu) => Ok(gpu),
-            Err(error) => {
-                rollback.run(device);
-                Err(error)
+        let mut made = Partial::new(device);
+        let built = Self::build(device, frames, &mut made);
+        match built {
+            Ok(gpu) => {
+                made.keep();
+                Ok(gpu)
             }
+            Err(error) => Err(error),
         }
     }
 
-    /// The body of [`Gpu::new`], recording what it has created into `rollback`
-    /// as it goes.
-    fn build(
-        device: &dyn Device,
-        frames: usize,
-        rollback: &mut Rollback,
-    ) -> Result<Self, HalError> {
+    /// The body of [`Gpu::new`], recording what it has created into `made` as
+    /// it goes.
+    fn build(device: &dyn Device, frames: usize, made: &mut Partial<'_>) -> Result<Self, HalError> {
         // Both `VERTEX`, and declared in binding order — see
         // `crcbl_shaders::declaration_order`, and [`crate::ui_pass`], whose
         // storage buffer and constant block sit at the same two stages.
@@ -482,46 +469,41 @@ impl Gpu {
             entries: &entries,
         };
         check_portable_storage_buffers(Some("debug draw"), &[&desc])?;
-        let layout = device.create_bind_group_layout(&desc)?;
-        rollback.bind_group_layouts.push(layout);
+        let layout = made.add(device.create_bind_group_layout(&desc)?);
 
         let set_layouts = [layout];
-        let pipeline_layout = device.create_pipeline_layout(&PipelineLayoutDesc {
+        let pipeline_layout = made.add(device.create_pipeline_layout(&PipelineLayoutDesc {
             label: Some("debug draw"),
             bind_group_layouts: &set_layouts,
             // No range at all, for [`crate::ui_pass`]'s reason: the block
             // arrives through the bind group so there is one code path on every
             // backend, including the one with no push constants.
             push_constants: None,
-        })?;
-        rollback.pipeline_layouts.push(pipeline_layout);
+        })?);
 
         let mut buffers = Vec::with_capacity(frames);
         let mut capacity = Vec::with_capacity(frames);
         let mut uniforms = Vec::with_capacity(frames);
         let mut groups = Vec::with_capacity(frames);
         for _ in 0..frames {
-            let segments = device.create_buffer(&BufferDesc {
+            let segments = made.add(device.create_buffer(&BufferDesc {
                 label: Some("debug draw segments"),
                 size: INITIAL_RING_BYTES,
                 usage: BufferUsage::STORAGE,
                 memory: MemoryLocation::HostUpload,
-            })?;
-            rollback.buffers.push(segments);
-            let block = device.create_buffer(&BufferDesc {
+            })?);
+            let block = made.add(device.create_buffer(&BufferDesc {
                 label: Some("debug draw camera"),
-                size: CONSTANTS_SIZE,
+                size: CONSTANTS_BYTES,
                 usage: BufferUsage::UNIFORM,
                 memory: MemoryLocation::HostUpload,
-            })?;
-            rollback.buffers.push(block);
-            let group = device.create_bind_group(&BindGroupDesc {
+            })?);
+            let group = made.add(device.create_bind_group(&BindGroupDesc {
                 label: Some("debug draw frame"),
                 layout,
                 entries: &frame_entries(segments, block),
                 variable_count: None,
-            })?;
-            rollback.bind_groups.push(group);
+            })?);
             buffers.push(segments);
             capacity.push(INITIAL_RING_BYTES);
             uniforms.push(block);
@@ -532,8 +514,8 @@ impl Gpu {
         // [`crate::ui_pass`]'s reason: a manifest that disagreed with the
         // artifact would otherwise fail inside the descriptor literal, with the
         // module already created and nothing holding it.
-        let vertex = entry(Stage::Vertex)?;
-        let fragment = entry(Stage::Fragment)?;
+        let vertex = shader_entry(&DEBUG_DRAW, Stage::Vertex, Some("SPIR-V"))?;
+        let fragment = shader_entry(&DEBUG_DRAW, Stage::Fragment, Some("SPIR-V"))?;
         let module = device.create_shader_module(&ShaderModuleDesc {
             label: Some(DEBUG_DRAW.source()),
             spirv: DEBUG_DRAW.spirv(),
@@ -583,8 +565,7 @@ impl Gpu {
             color_targets: &targets,
         });
         device.destroy_shader_module(module);
-        let pipeline = pipeline?;
-        rollback.pipelines.push(pipeline);
+        let pipeline = made.add(pipeline?);
 
         Ok(Self {
             layout,
@@ -609,7 +590,7 @@ impl Gpu {
     ) -> Result<(), HalError> {
         let needed = std::mem::size_of_val(vertices) as u64;
         if needed > self.capacity[frame] {
-            let size = grown(needed);
+            let size = grown(needed, INITIAL_RING_BYTES);
             // Create before destroying, on [`crate::ui_pass`]'s terms: a
             // creation that fails must not leave a destroyed handle in the
             // struct for `destroy` to hand back to the device a second time.
@@ -675,54 +656,7 @@ fn frame_entries(segments: BufferHandle, block: BufferHandle) -> [BindGroupEntry
     ]
 }
 
-/// `debug_draw.slang`'s entry point for `stage`.
-fn entry(stage: Stage) -> Result<&'static str, HalError> {
-    DEBUG_DRAW.entry_point(stage).ok_or_else(|| {
-        HalError::ShaderCompilation(format!(
-            "debug_draw.slang exposes no unambiguous {stage:?} entry point; the committed SPIR-V \
-             and its manifest disagree, which crates/crcbl-shaders/tools/compile-shaders.sh would \
-             fix"
-        ))
-    })
-}
-
-/// What a partly-built [`Gpu`] has to give back.
-///
-/// [`Gpu::build`] creates a handful of objects with `?` between them and the
-/// seam's `destroy_*` is explicit, so a failure half way through would otherwise
-/// leak everything created before it. [`crate::grid`] carries the same shape for
-/// the same reason.
-#[derive(Default)]
-struct Rollback {
-    buffers: Vec<BufferHandle>,
-    bind_groups: Vec<BindGroupHandle>,
-    bind_group_layouts: Vec<BindGroupLayoutHandle>,
-    pipeline_layouts: Vec<PipelineLayoutHandle>,
-    pipelines: Vec<GraphicsPipelineHandle>,
-}
-
-impl Rollback {
-    /// Releases everything recorded, in dependency order.
-    fn run(self, device: &dyn Device) {
-        for group in self.bind_groups {
-            device.destroy_bind_group(group);
-        }
-        for buffer in self.buffers {
-            device.destroy_buffer(buffer);
-        }
-        for pipeline in self.pipelines {
-            device.destroy_graphics_pipeline(pipeline);
-        }
-        for layout in self.pipeline_layouts {
-            device.destroy_pipeline_layout(layout);
-        }
-        for layout in self.bind_group_layouts {
-            device.destroy_bind_group_layout(layout);
-        }
-    }
-}
-
-#[cfg(test)]
+#[cfg(all(test, not(target_arch = "wasm32")))]
 mod tests {
     use super::*;
     use std::collections::BTreeSet;
@@ -963,5 +897,64 @@ mod tests {
                 "ring {ring} does not close"
             );
         }
+    }
+
+    /// Every creation failing in turn leaves nothing behind, and a build that
+    /// finishes releases everything on destroy.
+    #[test]
+    fn a_build_failing_at_any_creation_leaks_nothing() {
+        use crcbl_hal::null::{NullInstance, Recorder};
+        use crcbl_hal::{DeviceDesc, Instance};
+
+        let recorder = Recorder::new();
+        let instance = NullInstance::gpu_driven().with_recorder(recorder.clone());
+        let adapter = instance.adapters().remove(0);
+        let device = instance
+            .create_device(&DeviceDesc::for_adapter(adapter.id))
+            .expect("the null backend always opens");
+        let device = device.as_ref();
+        let before = recorder.total_live_objects();
+        let mut failed = 0;
+        for creates in 0.. {
+            recorder.fail_create_after(creates);
+            match Gpu::new(device, 2) {
+                Err(error) => {
+                    assert!(
+                        !recorder.create_failure_pending(),
+                        "the build failed before reaching creation {creates}: {error}"
+                    );
+                    assert!(
+                        matches!(error, HalError::OutOfDeviceMemory),
+                        "the build did not propagate the injected failure at creation {creates}: \
+                         {error}"
+                    );
+                    assert_eq!(
+                        recorder.total_live_objects(),
+                        before,
+                        "the build leaked when creation {creates} failed"
+                    );
+                    failed += 1;
+                }
+                Ok(gpu) => {
+                    assert!(
+                        recorder.create_failure_pending(),
+                        "the build succeeded through its injected failure at creation {creates}"
+                    );
+                    recorder.cancel_create_failure();
+                    gpu.destroy(device);
+                    assert_eq!(
+                        recorder.total_live_objects(),
+                        before,
+                        "the debug draw leaked on the success path"
+                    );
+                    break;
+                }
+            }
+        }
+        assert!(
+            failed > 0,
+            "the build created nothing, so this checked nothing"
+        );
+        recorder.assert_valid();
     }
 }

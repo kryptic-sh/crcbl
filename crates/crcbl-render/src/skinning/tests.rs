@@ -124,7 +124,7 @@ fn params_of(recorder: &Recorder, pass: &Skinning, frame: usize, slot: usize) ->
     let bytes = recorder
         .buffer_bytes(pass.params[frame][slot])
         .expect("the block is live");
-    assert_eq!(bytes.len(), PARAMS_SIZE);
+    assert_eq!(bytes.len(), PARAMS_BYTES);
     let word =
         |at: usize| u32::from_le_bytes(bytes[at..at + 4].try_into().expect("four bytes of a word"));
     Params {
@@ -1500,6 +1500,69 @@ fn destroy_releases_everything_the_pass_made_and_nothing_it_borrowed() {
         0,
         "and the pool's own buffers were still there to release"
     );
+}
+
+/// Every creation failing in turn leaves nothing behind, and a build that
+/// finishes releases everything on destroy.
+#[test]
+fn a_build_failing_at_any_creation_leaks_nothing() {
+    let (recorder, device, _queue) = open();
+    let device = device.as_ref();
+    let pool = pool(device, 8);
+    let desc = SkinningDesc {
+        label: Some("skinning test"),
+        frames: 2,
+        ranges: 2,
+        joints: 4,
+        bindings: 4,
+        vertices: pool.vertex_buffer(),
+        attribute_base: pool.attribute_base(),
+    };
+    let before = recorder.total_live_objects();
+    let mut failed = 0;
+    for creates in 0.. {
+        recorder.fail_create_after(creates);
+        match Skinning::new(device, &desc) {
+            Err(error) => {
+                assert!(
+                    !recorder.create_failure_pending(),
+                    "the build failed before reaching creation {creates}: {error}"
+                );
+                assert!(
+                    matches!(error, SkinningError::Hal(HalError::OutOfDeviceMemory)),
+                    "the build did not propagate the injected failure at creation {creates}: \
+                     {error}"
+                );
+                assert_eq!(
+                    recorder.total_live_objects(),
+                    before,
+                    "the build leaked when creation {creates} failed"
+                );
+                failed += 1;
+            }
+            Ok(pass) => {
+                assert!(
+                    recorder.create_failure_pending(),
+                    "the build succeeded through its injected failure at creation {creates}"
+                );
+                recorder.cancel_create_failure();
+                pass.destroy(device);
+                assert_eq!(
+                    recorder.total_live_objects(),
+                    before,
+                    "the skinning pass leaked on the success path"
+                );
+                break;
+            }
+        }
+    }
+    assert!(
+        failed > 0,
+        "the build created nothing, so this checked nothing"
+    );
+    pool.destroy(device);
+    assert_eq!(recorder.total_live_objects(), 0);
+    recorder.assert_valid();
 }
 
 /// A descriptor asking for no frames, ranges, joints or bindings is

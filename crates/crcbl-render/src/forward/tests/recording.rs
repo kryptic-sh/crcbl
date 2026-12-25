@@ -34,7 +34,7 @@ fn the_frame_records_one_indirect_call_per_bucket_whatever_the_scene_holds() {
         }
         let frame = frame(device.as_ref(), &mut renderer, queue);
 
-        let stride = crcbl_shaders::draw_gen::DRAW_ARGS_SIZE as u32;
+        let stride = crcbl_shaders::draw_gen::DRAW_INDEXED_ARGS_BYTES as u32;
         let expected: Vec<(u32, u64, u64)> = (0..renderer.bucket_constants.len())
             .map(|bucket| {
                 (
@@ -325,7 +325,7 @@ fn the_cull_pass_gets_this_frame_s_camera_and_every_occupied_slot() {
         .buffer_bytes(renderer.primary.draws.cull_params(renderer.frame))
         .expect("this frame's cull parameters are live");
     assert_eq!(
-        &written[..crcbl_shaders::cull::PARAMS_SIZE],
+        &written[..crcbl_shaders::cull::PARAMS_BYTES],
         &crcbl_shaders::cull::Params {
             planes: expected.planes.map(|plane| plane.to_array()),
             instance_count: 2,
@@ -965,7 +965,13 @@ fn the_pass_bound_is_the_widest_frame_the_renderer_records() {
     let widest =
         passes_in_a_frame(device, queue, &mut renderer, imported, &pool, WIDEST_EXTENT).len();
     assert_eq!(
-        renderer.shadow_lights.slots().iter().flatten().count(),
+        renderer
+            .shadow
+            .shadow_lights
+            .slots()
+            .iter()
+            .flatten()
+            .count(),
         shadow::LIGHT_SLOTS,
         "the spots must actually hold every slot, or this is the bare frame again \
          under another name"

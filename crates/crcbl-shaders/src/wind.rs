@@ -63,11 +63,11 @@ pub const MIN_DIRECTION_LENGTH_SQUARED: f32 = 1e-12;
 pub const MAX_CPU_GPU_ERROR: f64 = 0.03;
 
 /// Bytes of [`WindParams`]: four sixteen-byte `std140` rows.
-pub const PARAMS_SIZE: usize = 16 * 4;
+pub const PARAMS_BYTES: usize = 16 * 4;
 
 /// Bytes of [`ProbeParams`]: one `uint`, padded to the sixteen-byte row
 /// `std140` gives a uniform buffer.
-pub const PROBE_PARAMS_SIZE: usize = 16;
+pub const PROBE_PARAMS_BYTES: usize = 16;
 
 /// The wind's uniform block, matching `struct WindParams` in
 /// `shaders/wind.slang`.
@@ -102,11 +102,11 @@ impl WindParams {
     /// The block as the bytes a uniform buffer holds, little-endian.
     ///
     /// The one padded row is written as zeroes rather than left alone: a
-    /// uniform buffer allocated for this block is [`PARAMS_SIZE`] bytes wide,
+    /// uniform buffer allocated for this block is [`PARAMS_BYTES`] bytes wide,
     /// and a partial write leaves its tail undefined.
     #[must_use]
-    pub fn to_bytes(self) -> [u8; PARAMS_SIZE] {
-        let words: [f32; PARAMS_SIZE / 4] = [
+    pub fn to_bytes(self) -> [u8; PARAMS_BYTES] {
+        let words: [f32; PARAMS_BYTES / 4] = [
             self.base_direction[0],
             self.base_direction[1],
             self.base_speed,
@@ -124,7 +124,7 @@ impl WindParams {
             self.intensity_uv_per_metre[0],
             self.intensity_uv_per_metre[1],
         ];
-        let mut bytes = [0u8; PARAMS_SIZE];
+        let mut bytes = [0u8; PARAMS_BYTES];
         for (word, slot) in words.into_iter().zip(bytes.as_chunks_mut::<4>().0) {
             slot.copy_from_slice(&word.to_le_bytes());
         }
@@ -137,7 +137,7 @@ impl WindParams {
     /// the part a hand-written layout gets wrong, and a writer with no reader
     /// cannot be shown to have got it right.
     #[must_use]
-    pub fn from_bytes(bytes: &[u8; PARAMS_SIZE]) -> Self {
+    pub fn from_bytes(bytes: &[u8; PARAMS_BYTES]) -> Self {
         let word = |index: usize| {
             let at = index * 4;
             f32::from_le_bytes([bytes[at], bytes[at + 1], bytes[at + 2], bytes[at + 3]])
@@ -166,10 +166,10 @@ pub struct ProbeParams {
 
 impl ProbeParams {
     /// The block as the bytes a uniform buffer holds, little-endian, padded to
-    /// [`PROBE_PARAMS_SIZE`].
+    /// [`PROBE_PARAMS_BYTES`].
     #[must_use]
-    pub fn to_bytes(self) -> [u8; PROBE_PARAMS_SIZE] {
-        let mut bytes = [0u8; PROBE_PARAMS_SIZE];
+    pub fn to_bytes(self) -> [u8; PROBE_PARAMS_BYTES] {
+        let mut bytes = [0u8; PROBE_PARAMS_BYTES];
         bytes[0..4].copy_from_slice(&self.count.to_le_bytes());
         bytes
     }
@@ -252,7 +252,7 @@ mod tests {
             intensity_uv_per_metre: [1.0 / 128.0, 1.0 / 128.0],
         };
         let bytes = params.to_bytes();
-        assert_eq!(bytes.len(), PARAMS_SIZE);
+        assert_eq!(bytes.len(), PARAMS_BYTES);
         assert!(
             bytes[24..32].iter().all(|byte| *byte == 0),
             "the spare half of the second row is written as zeroes: {:?}",
@@ -264,7 +264,7 @@ mod tests {
     #[test]
     fn the_probe_block_is_one_le_u32_in_a_sixteen_byte_row() {
         let bytes = ProbeParams { count: 0x0102_0304 }.to_bytes();
-        assert_eq!(bytes.len(), PROBE_PARAMS_SIZE);
+        assert_eq!(bytes.len(), PROBE_PARAMS_BYTES);
         assert_eq!(&bytes[0..4], &[0x04, 0x03, 0x02, 0x01]);
         assert!(bytes[4..].iter().all(|byte| *byte == 0), "{bytes:?}");
     }

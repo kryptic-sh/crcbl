@@ -1,17 +1,22 @@
-//! Compute-stage bind-group layout entry constructors and element strides.
+//! Bind-group layout entry constructors and element strides.
 
-use crcbl_hal::{BindGroupLayoutEntry, BindingFlags, BindingKind, ShaderStages};
+use crcbl_hal::{
+    BindGroupLayoutEntry, BindingFlags, BindingKind, ImageViewType, SampleType, ShaderStages,
+};
 
-/// A uniform-buffer layout entry for the compute stage.
+/// A uniform-buffer layout entry visible to `visibility`.
 ///
-/// Shared with [`crate::light_grid`], which builds a compute pass on exactly
-/// these terms: one uniform block of parameters and a handful of storage
-/// buffers, in the shader's declaration order.
-pub const fn uniform(binding: u32) -> BindGroupLayoutEntry {
+/// `dynamic` marks a block bound with a dynamic offset; it is the layout's
+/// statement of what the shader's declaration uses, not a per-frame choice.
+pub const fn uniform(
+    binding: u32,
+    visibility: ShaderStages,
+    dynamic: bool,
+) -> BindGroupLayoutEntry {
     BindGroupLayoutEntry {
         binding,
-        visibility: ShaderStages::COMPUTE,
-        kind: BindingKind::UniformBuffer { dynamic: false },
+        visibility,
+        kind: BindingKind::UniformBuffer { dynamic },
         count: 1,
         flags: BindingFlags::empty(),
     }
@@ -21,20 +26,54 @@ pub const fn uniform(binding: u32) -> BindGroupLayoutEntry {
 /// buffer these compute passes declare.
 pub const UINT_STRIDE: u32 = size_of::<u32>() as u32;
 
-/// A storage-buffer layout entry for the compute stage. `read_only` is the
+/// A storage-buffer layout entry visible to `visibility`. `read_only` is the
 /// shader's own `StructuredBuffer` versus `RWStructuredBuffer`, so it is the
 /// truth rather than a hint, and `stride` is the byte size of that buffer's
 /// element type — `crcbl-vk` and `crcbl-dx12` both refuse a pipeline whose
 /// shader disagrees.
-pub const fn storage(binding: u32, read_only: bool, stride: u32) -> BindGroupLayoutEntry {
+pub const fn storage(
+    binding: u32,
+    visibility: ShaderStages,
+    read_only: bool,
+    stride: u32,
+) -> BindGroupLayoutEntry {
     BindGroupLayoutEntry {
         binding,
-        visibility: ShaderStages::COMPUTE,
+        visibility,
         kind: BindingKind::StorageBuffer {
             read_only,
             dynamic: false,
             stride,
         },
+        count: 1,
+        flags: BindingFlags::empty(),
+    }
+}
+
+/// A 2D sampled-image layout entry of `sample_type` visible to `visibility`.
+pub const fn sampled(
+    binding: u32,
+    visibility: ShaderStages,
+    sample_type: SampleType,
+) -> BindGroupLayoutEntry {
+    BindGroupLayoutEntry {
+        binding,
+        visibility,
+        kind: BindingKind::SampledImage {
+            view_type: ImageViewType::D2,
+            sample_type,
+        },
+        count: 1,
+        flags: BindingFlags::empty(),
+    }
+}
+
+/// A filtering-sampler layout entry visible to `visibility`.
+pub const fn sampler(binding: u32, visibility: ShaderStages) -> BindGroupLayoutEntry {
+    BindGroupLayoutEntry {
+        binding,
+        visibility,
+        kind: BindingKind::Sampler { comparison: false },
         count: 1,
         flags: BindingFlags::empty(),
     }

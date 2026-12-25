@@ -82,11 +82,6 @@ pub(crate) fn halves(extent: (u32, u32), at: f32) -> Option<(Rect2d, Rect2d)> {
     if width == 0 || height == 0 || !at.is_finite() {
         return None;
     }
-    #[allow(
-        clippy::cast_possible_truncation,
-        clippy::cast_sign_loss,
-        clippy::cast_precision_loss
-    )]
     // Clamped before the cast rather than after: `at` is a console value, and a
     // float outside `0..=1` cast to `u32` is a wrap rather than a bound.
     let left = (at.clamp(0.0, 1.0) * width as f32).floor() as u32;
@@ -124,7 +119,6 @@ mod tests {
     fn the_two_halves_tile_the_target() {
         for width in 1..=64u32 {
             for step in 0..=100u32 {
-                #[allow(clippy::cast_precision_loss)]
                 let at = step as f32 / 100.0;
                 let Some((left, right)) = halves((width, 8), at) else {
                     continue;

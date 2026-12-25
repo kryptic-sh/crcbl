@@ -12,7 +12,7 @@
 /// `std140` gives a `float4` one sixteen-byte row and an array of them one row
 /// each, and the total is already a multiple of sixteen, so there is no tail
 /// padding to write. See [`AtlasViewParams::to_bytes`].
-pub const PARAMS_SIZE: usize = 16 + 16 + 16 * crate::mesh::SHADOW_ATLAS_TILES;
+pub const PARAMS_BYTES: usize = 16 + 16 + 16 * crate::mesh::SHADOW_ATLAS_TILES;
 
 /// The reversed-Z far plane the shadow pass clears the atlas to, matching
 /// `static const float DEPTH_CLEAR = 0.0;` in `shaders/atlas_view.slang`.
@@ -149,13 +149,13 @@ impl AtlasViewParams {
     ///
     /// Little-endian, and the two padding words after [`atlas`] are written
     /// rather than left alone for [`crate::contact_shadows::ContactShadowParams::to_bytes`]'s
-    /// reason: the buffer is [`PARAMS_SIZE`] wide and a partial write leaves the
+    /// reason: the buffer is [`PARAMS_BYTES`] wide and a partial write leaves the
     /// tail undefined.
     ///
     /// [`atlas`]: Self::atlas
     #[must_use]
-    pub fn to_bytes(self) -> [u8; PARAMS_SIZE] {
-        let mut bytes = [0u8; PARAMS_SIZE];
+    pub fn to_bytes(self) -> [u8; PARAMS_BYTES] {
+        let mut bytes = [0u8; PARAMS_BYTES];
         let mut at = 0;
         for value in self
             .view
@@ -168,7 +168,7 @@ impl AtlasViewParams {
             bytes[at..at + 4].copy_from_slice(&value.to_le_bytes());
             at += 4;
         }
-        debug_assert_eq!(at, PARAMS_SIZE, "the block is written whole");
+        debug_assert_eq!(at, PARAMS_BYTES, "the block is written whole");
         bytes
     }
 }
@@ -298,7 +298,7 @@ mod tests {
             }),
         };
         let bytes = params.to_bytes();
-        assert_eq!(bytes.len(), PARAMS_SIZE);
+        assert_eq!(bytes.len(), PARAMS_BYTES);
         assert_eq!(&bytes[0..4], &1.0f32.to_le_bytes());
         assert_eq!(&bytes[12..16], &4.0f32.to_le_bytes());
         assert_eq!(&bytes[16..20], &5.0f32.to_le_bytes());
