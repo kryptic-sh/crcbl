@@ -75,6 +75,7 @@
 
 use core::ops::Range;
 
+use crcbl_frame::{grown, shader_entry};
 use crcbl_hal::{
     BindGroupDesc, BindGroupEntry, BindGroupHandle, BindGroupLayoutDesc, BindGroupLayoutEntry,
     BindGroupLayoutHandle, BindingFlags, BindingKind, BindingResource, BlendState, BufferDesc,
@@ -436,17 +437,6 @@ const QUAD_VERTICES: u32 = 6;
 /// `PrimitiveState::default()` — a triangle list — is what makes it true.
 const TRIANGLES_PER_QUAD: u64 = QUAD_VERTICES as u64 / 3;
 
-/// The size the instance ring grows to when `needed` bytes no longer fit.
-///
-/// Doubling rather than fitting exactly, so a scene that gains a sprite a frame
-/// reallocates a handful of times rather than every frame.
-fn grown(needed: u64) -> u64 {
-    needed
-        .max(INITIAL_RING_BYTES)
-        .next_power_of_two()
-        .next_multiple_of(256)
-}
-
 /// One consecutive run of sprites sharing a sheet: exactly one draw call.
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct Batch {
@@ -732,8 +722,8 @@ impl SpriteRenderer {
         // Entry points resolved before the module exists, as in `ui_pass`: a
         // manifest that disagreed with the artifact would otherwise fail inside
         // the descriptor literal with the module created and nothing holding it.
-        let vertex_entry = entry(Stage::Vertex)?;
-        let fragment_entry = entry(Stage::Fragment)?;
+        let vertex_entry = shader_entry(&SPRITE, Stage::Vertex, None)?;
+        let fragment_entry = shader_entry(&SPRITE, Stage::Fragment, None)?;
         let module = device.create_shader_module(&ShaderModuleDesc {
             label: Some("sprite.slang"),
             spirv: SPRITE.spirv(),
@@ -1035,7 +1025,7 @@ impl SpriteRenderer {
         let needed = (instances.len() * INSTANCE_STRIDE) as u64;
         let mut buffer_replaced = false;
         if needed > self.instance_capacity[idx] {
-            let size = grown(needed);
+            let size = grown(needed, INITIAL_RING_BYTES);
             // Create before destroying: a creation that fails must not leave a
             // destroyed handle in the struct for `destroy` to hand back twice.
             let fresh = device.create_buffer(&BufferDesc {
@@ -1377,15 +1367,6 @@ fn constant_blocks(
 fn grown_constants(needed: u64, stride: u32) -> u64 {
     let stride = u64::from(stride);
     needed.div_ceil(stride).next_power_of_two() * stride
-}
-
-/// `sprite.slang`'s entry point for `stage`.
-fn entry(stage: Stage) -> Result<&'static str, HalError> {
-    SPRITE.entry_point(stage).ok_or_else(|| {
-        HalError::ShaderCompilation(format!(
-            "sprite.slang exposes no unambiguous {stage:?} entry point"
-        ))
-    })
 }
 
 /// What a partly-built [`SpriteRenderer`] has to give back.

@@ -195,11 +195,11 @@ impl DrawGenPipelines {
     ) -> Result<(BindGroupLayoutHandle, PipelineLayoutHandle), HalError> {
         // --- the clearing pass ---
         let clear_entries = [
-            uniform(0),
-            storage(1, false, UINT_STRIDE),
-            storage(2, false, UINT_STRIDE),
+            uniform(0, ShaderStages::COMPUTE, false),
+            storage(1, ShaderStages::COMPUTE, false, UINT_STRIDE),
+            storage(2, ShaderStages::COMPUTE, false, UINT_STRIDE),
             // The draw counts and the mesh-dispatch extents, one buffer.
-            storage(3, false, UINT_STRIDE),
+            storage(3, ShaderStages::COMPUTE, false, UINT_STRIDE),
         ];
         let clear_desc = BindGroupLayoutDesc {
             label: Some("clear counters"),
@@ -230,14 +230,24 @@ impl DrawGenPipelines {
         // bind the frustum where the instance array goes. See
         // `crcbl_shaders`' declaration-order lint.
         let cull_entries = [
-            uniform(0),
+            uniform(0, ShaderStages::COMPUTE, false),
             // `StructuredBuffer` in the shader, so read-only here: the cull
             // pass decides what is visible and never edits an instance or a
             // mesh entry.
-            storage(1, true, crcbl_shaders::mesh::INSTANCE_STRIDE as u32),
-            storage(2, true, crcbl_shaders::mesh::MESH_ENTRY_STRIDE as u32),
-            storage(3, false, UINT_STRIDE),
-            storage(4, false, UINT_STRIDE),
+            storage(
+                1,
+                ShaderStages::COMPUTE,
+                true,
+                crcbl_shaders::mesh::INSTANCE_STRIDE as u32,
+            ),
+            storage(
+                2,
+                ShaderStages::COMPUTE,
+                true,
+                crcbl_shaders::mesh::MESH_ENTRY_STRIDE as u32,
+            ),
+            storage(3, ShaderStages::COMPUTE, false, UINT_STRIDE),
+            storage(4, ShaderStages::COMPUTE, false, UINT_STRIDE),
         ];
         let cull_desc = BindGroupLayoutDesc {
             label: Some("cull"),
@@ -270,31 +280,41 @@ impl DrawGenPipelines {
         // below is what turns a ninth into a failure here rather than into a
         // pipeline-layout refusal on somebody else's device.
         let gen_entries = [
-            uniform(0),
+            uniform(0, ShaderStages::COMPUTE, false),
             // The instance array and the mesh table, read only.
-            storage(1, true, crcbl_shaders::mesh::INSTANCE_STRIDE as u32),
-            storage(2, true, crcbl_shaders::mesh::MESH_ENTRY_STRIDE as u32),
+            storage(
+                1,
+                ShaderStages::COMPUTE,
+                true,
+                crcbl_shaders::mesh::INSTANCE_STRIDE as u32,
+            ),
+            storage(
+                2,
+                ShaderStages::COMPUTE,
+                true,
+                crcbl_shaders::mesh::MESH_ENTRY_STRIDE as u32,
+            ),
             // The culling statistics, read only: this pass clamps against the
             // survivor count and adds to nothing.
-            storage(3, true, UINT_STRIDE),
+            storage(3, ShaderStages::COMPUTE, true, UINT_STRIDE),
             // Every host-written table in one buffer, read only: the bucket
             // table, the per-bucket cluster counts and topic 25's
             // three selection tables were all decided when a mesh became
             // resident.
-            storage(4, true, UINT_STRIDE),
+            storage(4, ShaderStages::COMPUTE, true, UINT_STRIDE),
             // The survivor list, its routes, the per-bucket runs and their
             // starts. Writable, and read through the same descriptor — binding
             // one buffer read-only *and* writable in one group is a usage
             // conflict on WebGPU.
-            storage(5, false, UINT_STRIDE),
+            storage(5, ShaderStages::COMPUTE, false, UINT_STRIDE),
             // The indirect arguments.
-            storage(6, false, UINT_STRIDE),
+            storage(6, ShaderStages::COMPUTE, false, UINT_STRIDE),
             // The draw counts and the mesh-dispatch extents.
-            storage(7, false, UINT_STRIDE),
+            storage(7, ShaderStages::COMPUTE, false, UINT_STRIDE),
             // The hysteresis state, read *and* written: this pass is the
             // only writer, and it reads the previous frame's answer out of
             // the same element it then overwrites.
-            storage(8, false, UINT_STRIDE),
+            storage(8, ShaderStages::COMPUTE, false, UINT_STRIDE),
         ];
         let gen_desc = BindGroupLayoutDesc {
             label: Some("draw args"),

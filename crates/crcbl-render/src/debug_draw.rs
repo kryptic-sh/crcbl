@@ -59,6 +59,7 @@
 //! blessed as. The pipeline itself is built lazily, on the first frame that has
 //! both, so a renderer nobody draws through never pays for it either.
 
+use crcbl_frame::{grown, shader_entry};
 use crcbl_hal::{
     BindGroupDesc, BindGroupEntry, BindGroupHandle, BindGroupLayoutDesc, BindGroupLayoutEntry,
     BindGroupLayoutHandle, BindingFlags, BindingKind, BindingResource, BlendState, BufferDesc,
@@ -135,18 +136,6 @@ const CONSTANTS_BYTES: u64 = 64;
 
 /// Starting size of each frame's segment buffer, in bytes.
 const INITIAL_RING_BYTES: u64 = 4096;
-
-/// The size a ring buffer grows to when `needed` bytes no longer fit.
-///
-/// Doubling rather than fitting exactly, on [`crate::ui_pass`]'s terms: a system
-/// that appends a few more segments each frame reallocates a handful of times
-/// rather than every frame.
-fn grown(needed: u64) -> u64 {
-    needed
-        .max(INITIAL_RING_BYTES)
-        .next_power_of_two()
-        .next_multiple_of(256)
-}
 
 /// The eight world-space corners of the view volume `view_proj` projects, or
 /// [`None`] where that volume has no finite corners.
@@ -532,8 +521,8 @@ impl Gpu {
         // [`crate::ui_pass`]'s reason: a manifest that disagreed with the
         // artifact would otherwise fail inside the descriptor literal, with the
         // module already created and nothing holding it.
-        let vertex = entry(Stage::Vertex)?;
-        let fragment = entry(Stage::Fragment)?;
+        let vertex = shader_entry(&DEBUG_DRAW, Stage::Vertex, Some("SPIR-V"))?;
+        let fragment = shader_entry(&DEBUG_DRAW, Stage::Fragment, Some("SPIR-V"))?;
         let module = device.create_shader_module(&ShaderModuleDesc {
             label: Some(DEBUG_DRAW.source()),
             spirv: DEBUG_DRAW.spirv(),
@@ -609,7 +598,7 @@ impl Gpu {
     ) -> Result<(), HalError> {
         let needed = std::mem::size_of_val(vertices) as u64;
         if needed > self.capacity[frame] {
-            let size = grown(needed);
+            let size = grown(needed, INITIAL_RING_BYTES);
             // Create before destroying, on [`crate::ui_pass`]'s terms: a
             // creation that fails must not leave a destroyed handle in the
             // struct for `destroy` to hand back to the device a second time.
@@ -673,17 +662,6 @@ fn frame_entries(segments: BufferHandle, block: BufferHandle) -> [BindGroupEntry
             resource: BindingResource::whole_buffer(block),
         },
     ]
-}
-
-/// `debug_draw.slang`'s entry point for `stage`.
-fn entry(stage: Stage) -> Result<&'static str, HalError> {
-    DEBUG_DRAW.entry_point(stage).ok_or_else(|| {
-        HalError::ShaderCompilation(format!(
-            "debug_draw.slang exposes no unambiguous {stage:?} entry point; the committed SPIR-V \
-             and its manifest disagree, which crates/crcbl-shaders/tools/compile-shaders.sh would \
-             fix"
-        ))
-    })
 }
 
 /// What a partly-built [`Gpu`] has to give back.

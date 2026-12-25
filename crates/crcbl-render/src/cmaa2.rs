@@ -199,10 +199,10 @@ impl Cmaa2 {
         // Slang's Metal target follows the declarations — see
         // `crcbl_shaders::declaration_order`.
         let working_entries = [
-            uniform(0),
+            uniform(0, ShaderStages::COMPUTE, false),
             sampled_compute(1),
-            storage(2, false, UINT_STRIDE),
-            storage(3, false, UINT_STRIDE),
+            storage(2, ShaderStages::COMPUTE, false, UINT_STRIDE),
+            storage(3, ShaderStages::COMPUTE, false, UINT_STRIDE),
         ];
         let working_desc = BindGroupLayoutDesc {
             label: Some("cmaa2 working"),

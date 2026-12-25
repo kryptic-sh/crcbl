@@ -202,7 +202,7 @@ impl Exposure {
         // `exposure.slang`'s declaration order, which is the only order Metal
         // and D3D12 agree about — see `crcbl_shaders::declaration_order`.
         let entries = [
-            uniform(0),
+            uniform(0, ShaderStages::COMPUTE, false),
             BindGroupLayoutEntry {
                 binding: 1,
                 visibility: ShaderStages::COMPUTE,
@@ -215,12 +215,12 @@ impl Exposure {
                 count: 1,
                 flags: BindingFlags::empty(),
             },
-            storage(2, false, UINT_STRIDE),
-            storage(3, false, size_of::<f32>() as u32),
+            storage(2, ShaderStages::COMPUTE, false, UINT_STRIDE),
+            storage(3, ShaderStages::COMPUTE, false, size_of::<f32>() as u32),
             // Read-only: the reduce reads the frame before's exposure and never
             // writes through this binding, which is what lets it be a different
             // slot of the same ring the entry above writes.
-            storage(4, true, size_of::<f32>() as u32),
+            storage(4, ShaderStages::COMPUTE, true, size_of::<f32>() as u32),
         ];
         let desc = BindGroupLayoutDesc {
             label: Some("exposure"),

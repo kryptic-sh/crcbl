@@ -13,6 +13,16 @@ effect, test-only and docs-only changes, CI repairs — is deliberately left out
 
 ## [Unreleased]
 
+### Added
+
+- **Shared frame helpers in `crcbl-frame`.** `crcbl_frame::shader_entry` looks
+  up a shader's entry point for a stage and builds the refusal a missing or
+  ambiguous one earns; `crcbl_frame::grown` computes a ring buffer's doubled
+  capacity from the bytes it needs and its floor;
+  `crcbl_frame::texture::padded_row_pitch` and
+  `crcbl_frame::texture::color_range` expose the upload row pitch and colour
+  subresource range the passes share.
+
 ### Breaking
 
 - **`crcbl-webgpu`'s three request types are renamed:** `AdapterProbe` →

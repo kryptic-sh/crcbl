@@ -245,7 +245,7 @@ use bindings::{
 };
 use build::{BucketTables, BuildEnv, BuiltScene};
 use load::{ScenePages, SceneTables};
-use pipelines::{MeshModules, MeshPipelines, SidedPipelines, Tonemap, entry};
+use pipelines::{MeshModules, MeshPipelines, SidedPipelines, Tonemap};
 
 use pages::{PageBindings, RetiredPage, upload_page};
 

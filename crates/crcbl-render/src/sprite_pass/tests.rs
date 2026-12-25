@@ -1368,12 +1368,15 @@ fn a_bigger_frame_grows_the_ring_and_rebinds_it() {
 /// sprite a frame reallocates a handful of times rather than every frame.
 #[test]
 fn the_ring_grows_in_power_of_two_steps() {
-    assert_eq!(grown(1), INITIAL_RING_BYTES);
-    assert_eq!(grown(INITIAL_RING_BYTES), INITIAL_RING_BYTES);
-    assert_eq!(grown(INITIAL_RING_BYTES + 1), 2048);
-    assert_eq!(grown(3072), 4096);
+    assert_eq!(grown(1, INITIAL_RING_BYTES), INITIAL_RING_BYTES);
+    assert_eq!(
+        grown(INITIAL_RING_BYTES, INITIAL_RING_BYTES),
+        INITIAL_RING_BYTES
+    );
+    assert_eq!(grown(INITIAL_RING_BYTES + 1, INITIAL_RING_BYTES), 2048);
+    assert_eq!(grown(3072, INITIAL_RING_BYTES), 4096);
     for needed in [1u64, 49, 1025, 3072, 100_000] {
-        let size = grown(needed);
+        let size = grown(needed, INITIAL_RING_BYTES);
         assert!(size >= needed);
         assert_eq!(size % 256, 0, "{needed} grew to an unaligned {size}");
     }

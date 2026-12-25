@@ -290,8 +290,13 @@ impl VolumetricLayouts {
         // `volumetric.slang`'s declaration order, which is the only order Metal
         // and D3D12 agree about — see `crcbl_shaders::declaration_order`.
         let compute_entries = [
-            uniform(0),
-            storage(1, false, crcbl_shaders::volumetric::FROXEL_STRIDE as u32),
+            uniform(0, ShaderStages::COMPUTE, false),
+            storage(
+                1,
+                ShaderStages::COMPUTE,
+                false,
+                crcbl_shaders::volumetric::FROXEL_STRIDE as u32,
+            ),
             BindGroupLayoutEntry {
                 binding: 2,
                 visibility: ShaderStages::COMPUTE,
@@ -317,12 +322,22 @@ impl VolumetricLayouts {
                 count: 1,
                 flags: BindingFlags::empty(),
             },
-            storage(4, false, crcbl_shaders::volumetric::LIGHTING_STRIDE as u32),
+            storage(
+                4,
+                ShaderStages::COMPUTE,
+                false,
+                crcbl_shaders::volumetric::LIGHTING_STRIDE as u32,
+            ),
             // The light rows and the froxel lists, read and never written —
             // `StructuredBuffer` in the shader, and the clustering pass is what
             // wrote the second before this pass runs.
-            storage(5, true, crcbl_shaders::light::LIGHT_STRIDE as u32),
-            storage(6, true, UINT_STRIDE),
+            storage(
+                5,
+                ShaderStages::COMPUTE,
+                true,
+                crcbl_shaders::light::LIGHT_STRIDE as u32,
+            ),
+            storage(6, ShaderStages::COMPUTE, true, UINT_STRIDE),
         ];
         let compute_desc = BindGroupLayoutDesc {
             label: Some("volumetric"),

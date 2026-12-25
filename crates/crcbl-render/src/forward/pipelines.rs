@@ -2,6 +2,8 @@
 
 use super::*;
 
+use crcbl_frame::shader_entry;
+
 /// A pipeline and its [`CullMode::None`] twin: the two objects a pass binds to
 /// draw single-sided and double-sided buckets of one frame.
 ///
@@ -125,8 +127,8 @@ impl ForwardRenderer {
         color_targets: &[ColorTargetState],
         depth_stencil: Option<DepthStencilState>,
     ) -> Result<GraphicsPipelineHandle, HalError> {
-        let vertex = entry(shader, Stage::Vertex)?;
-        let fragment = entry(shader, Stage::Fragment)?;
+        let vertex = shader_entry(shader, Stage::Vertex, Some("SPIR-V"))?;
+        let fragment = shader_entry(shader, Stage::Fragment, Some("SPIR-V"))?;
         let module = device.create_shader_module(&ShaderModuleDesc {
             label: Some(shader.source()),
             spirv: shader.spirv(),
@@ -515,8 +517,8 @@ impl ForwardRenderer {
             push_constants: None,
         })?;
         rollback.pipeline_layouts.push(tonemap_pipeline_layout);
-        let tonemap_vertex = entry(&TONEMAP, Stage::Vertex)?;
-        let tonemap_fragment = entry(&TONEMAP, Stage::Fragment)?;
+        let tonemap_vertex = shader_entry(&TONEMAP, Stage::Vertex, Some("SPIR-V"))?;
+        let tonemap_fragment = shader_entry(&TONEMAP, Stage::Fragment, Some("SPIR-V"))?;
         let tonemap_module = device.create_shader_module(&ShaderModuleDesc {
             label: Some("tonemap.slang"),
             spirv: TONEMAP.spirv(),
@@ -620,8 +622,8 @@ pub(super) struct MeshModules {
     /// describing the surface rather than shading it.
     ///
     /// **The reason the shaded stage above is looked up by name.** A module with
-    /// two fragment entry points has no unambiguous one, which is what `entry`
-    /// answers `None` for.
+    /// two fragment entry points has no unambiguous one, which is what
+    /// `shader_entry` answers `None` for.
     rsm_fragment: &'static str,
     /// `mesh_cluster.slang`'s, on the mesh-shader path alone.
     cluster: Option<ClusterStages>,
@@ -743,9 +745,9 @@ impl MeshModules {
         // **Named rather than looked up by stage, on the vertex entry points'
         // terms exactly.** Since the irradiance probes' updater
         // landed, this module has *two* fragment entry points — the shaded one
-        // and `rsmFragmentMain` — and `entry` answers `None` for two matches, so
-        // a stage lookup here refuses the build outright with "exposes no
-        // unambiguous Fragment entry point".
+        // and `rsmFragmentMain` — and `shader_entry` answers `None` for two
+        // matches, so a stage lookup here refuses the build outright with
+        // "exposes no unambiguous Fragment entry point".
         let fragment = named_entry(&MESH, "fragmentMain", Stage::Fragment)?;
         let depth_masked_fragment = named_entry(&MESH, "depthMaskedFragmentMain", Stage::Fragment)?;
         let rsm_fragment = named_entry(&MESH, "rsmFragmentMain", Stage::Fragment)?;
@@ -1263,27 +1265,10 @@ impl MeshModules {
     }
 }
 
-/// The entry point for `stage`, or an error naming the shader.
-///
-/// Unreachable in practice — `crcbl-shaders`' own tests assert both modules
-/// expose both stages — but the alternative is an `expect` in engine code.
-pub(super) fn entry(
-    shader: &crcbl_shaders::Shader,
-    stage: Stage,
-) -> Result<&'static str, HalError> {
-    shader.entry_point(stage).ok_or_else(|| {
-        HalError::ShaderCompilation(format!(
-            "{}.slang exposes no unambiguous {stage:?} entry point; the committed SPIR-V and its \
-             manifest disagree, which crates/crcbl-shaders/tools/compile-shaders.sh would fix",
-            shader.name()
-        ))
-    })
-}
-
 /// The entry point called `name`, checked to be `stage`'s.
 ///
-/// [`entry`] cannot serve `mesh_cluster.slang`: it has **two** mesh entry
-/// points — one behind the amplification stage and one without it — and a
+/// [`shader_entry`] cannot serve `mesh_cluster.slang`: it has **two** mesh
+/// entry points — one behind the amplification stage and one without it — and a
 /// lookup by stage answers `None` for two matches rather than picking one, for
 /// the good reason that picking one would draw the wrong geometry.
 ///

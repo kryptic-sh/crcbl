@@ -21,6 +21,7 @@ use crcbl_ui::text::FontAtlas;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 
+use crate::shader_entry;
 use crate::texture::{
     ClearedTextureDesc, PendingUpload, TexturePatch, UploadBatch, UploadedTexture,
 };
@@ -334,15 +335,6 @@ impl Rollback {
             device.destroy_bind_group_layout(handle);
         }
     }
-}
-
-fn entry(shader: &crcbl_shaders::Shader, stage: Stage) -> Result<&'static str, HalError> {
-    shader.entry_point(stage).ok_or_else(|| {
-        HalError::ShaderCompilation(format!(
-            "{}.slang exposes no unambiguous {stage:?} entry point",
-            shader.name()
-        ))
-    })
 }
 
 /// The page textures a renderer owns, with the samplers they are sampled
@@ -725,8 +717,8 @@ fn build_pipelines(
     // Entry points resolved before the module exists: a manifest that
     // disagreed with the artifact would otherwise fail inside the descriptor
     // literal, with the module already created and nothing holding it.
-    let vertex_entry = entry(&UI, Stage::Vertex)?;
-    let fragment_entry = entry(&UI, Stage::Fragment)?;
+    let vertex_entry = shader_entry(&UI, Stage::Vertex, None)?;
+    let fragment_entry = shader_entry(&UI, Stage::Fragment, None)?;
     let ui_module = device.create_shader_module(&ShaderModuleDesc {
         label: Some("ui.slang"),
         spirv: UI.spirv(),

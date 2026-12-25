@@ -19,6 +19,7 @@ use std::sync::atomic::Ordering;
 
 use crate::counters::FrameCounters;
 use crate::graph::{ImageId, ImportedImage, InitialClaim, PassContext, RenderGraph};
+use crate::grown;
 use crate::texture::stage_region;
 use crate::transient::TransientImageDesc;
 
@@ -28,17 +29,6 @@ use super::{
     FrameTextures, GlyphUpload, IMAGE_FORMAT, INITIAL_RING_BYTES, ImageUpload, TEXTURE_SET,
     UiConstants, UiRenderer, frame_entries,
 };
-
-/// The size a ring buffer grows to when `needed` bytes no longer fit.
-///
-/// Doubling rather than fitting exactly, so a UI that grows a few vertices per
-/// frame reallocates a handful of times rather than every frame.
-fn grown(needed: u64) -> u64 {
-    needed
-        .max(INITIAL_RING_BYTES)
-        .next_power_of_two()
-        .next_multiple_of(256)
-}
 
 impl UiRenderer {
     /// Uploads the draw list's triangulated geometry and advances the ring.
@@ -119,7 +109,7 @@ impl UiRenderer {
         // is the only thing that makes the group stale.
         let mut vertex_buffer_replaced = false;
         if vb_needed > self.vertex_capacity[idx] {
-            let size = grown(vb_needed);
+            let size = grown(vb_needed, INITIAL_RING_BYTES);
             // Create before destroying: a creation that fails must not leave a
             // destroyed handle in the struct for `destroy` to hand back to the
             // device a second time. `TransientPool::image` has the same shape.
@@ -134,7 +124,7 @@ impl UiRenderer {
             vertex_buffer_replaced = true;
         }
         if ib_needed > self.index_capacity[idx] {
-            let size = grown(ib_needed);
+            let size = grown(ib_needed, INITIAL_RING_BYTES);
             let fresh = device.create_buffer(&BufferDesc {
                 label: Some("ui indices"),
                 size,

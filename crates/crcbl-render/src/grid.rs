@@ -53,6 +53,7 @@
 //! derivative as an argument where the shader computes it. Everything else is
 //! the same expression in the same order.
 
+use crcbl_frame::shader_entry;
 use crcbl_hal::{
     BindGroupDesc, BindGroupEntry, BindGroupHandle, BindGroupLayoutDesc, BindGroupLayoutEntry,
     BindGroupLayoutHandle, BindingFlags, BindingKind, BindingResource, BlendState, BufferDesc,
@@ -457,8 +458,8 @@ impl Grid {
         // [`crate::ui_pass`]'s reason: a manifest that disagreed with the
         // artifact would otherwise fail inside the descriptor literal, with the
         // module already created and nothing holding it.
-        let vertex = entry(Stage::Vertex)?;
-        let fragment = entry(Stage::Fragment)?;
+        let vertex = shader_entry(&GRID, Stage::Vertex, Some("SPIR-V"))?;
+        let fragment = shader_entry(&GRID, Stage::Fragment, Some("SPIR-V"))?;
         let module = device.create_shader_module(&ShaderModuleDesc {
             label: Some(GRID.source()),
             spirv: GRID.spirv(),
@@ -612,16 +613,6 @@ impl Grid {
         device.destroy_pipeline_layout(self.pipeline_layout);
         device.destroy_bind_group_layout(self.layout);
     }
-}
-
-/// `grid.slang`'s entry point for `stage`.
-fn entry(stage: Stage) -> Result<&'static str, HalError> {
-    GRID.entry_point(stage).ok_or_else(|| {
-        HalError::ShaderCompilation(format!(
-            "grid.slang exposes no unambiguous {stage:?} entry point; the committed SPIR-V and \
-             its manifest disagree, which crates/crcbl-shaders/tools/compile-shaders.sh would fix"
-        ))
-    })
 }
 
 /// What a partly-built [`Grid`] has to give back.

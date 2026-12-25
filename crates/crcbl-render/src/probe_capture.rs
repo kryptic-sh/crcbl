@@ -51,6 +51,8 @@
 //! process's life is storage for something that runs when a camera crosses a
 //! probe.
 
+use crcbl_frame::shader_entry;
+use crcbl_frame::texture::{color_range, padded_row_pitch};
 use crcbl_hal::{
     Barriers, BindGroupDesc, BindGroupEntry, BindGroupHandle, BindGroupLayoutDesc,
     BindGroupLayoutEntry, BindGroupLayoutHandle, BindingFlags, BindingKind, BindingResource,
@@ -279,22 +281,6 @@ fn probe_positions(volume: &ProbeVolume) -> Vec<Vec3> {
     positions
 }
 
-/// The row pitch of one layer of the moments buffer, in **bytes**: at least a
-/// row of texels, on the device's copy alignment, and a whole number of texels.
-///
-/// [`crate::texture`]'s `padded_row_pitch` for the same reason it exists there
-/// — the copy expresses its pitch in texels, so a byte pitch that is not
-/// divisible by the texel size cannot be expressed at all.
-fn padded_row_pitch(row_bytes: u64, texel: u64, alignment: u64) -> u64 {
-    let mut a = texel;
-    let mut b = alignment;
-    while b != 0 {
-        (a, b) = (b, a % b);
-    }
-    let step = texel / a * alignment;
-    row_bytes.next_multiple_of(step.max(1))
-}
-
 /// Everything [`capture`] created, so one path releases it whether the
 /// capture succeeded or failed part-way.
 #[derive(Default)]
@@ -377,7 +363,7 @@ impl Layout {
             .optimal_buffer_copy_offset_alignment
             .max(1);
         let row_bytes = u64::from(EXTENT) * TEXEL_BYTES as u64;
-        let row_pitch = padded_row_pitch(row_bytes, TEXEL_BYTES as u64, copy_alignment);
+        let row_pitch = padded_row_pitch(row_bytes, TEXEL_BYTES as u32, copy_alignment);
         Self {
             probes,
             chunk_probes,
@@ -871,7 +857,7 @@ fn build_atlas(
         image: colour,
         view_type: ImageViewType::D2,
         format: Format::R32Float,
-        range: color_range(1),
+        range: color_range(1, 1),
     })?;
     transients.views.push(colour_view);
 
@@ -976,8 +962,8 @@ fn build_raster(
     // reason: a manifest that disagreed with the artifact would otherwise fail
     // inside the descriptor literal, with the module already created and
     // nothing holding it.
-    let vertex = entry_point(&PROBE_CAPTURE, Stage::Vertex)?;
-    let fragment = entry_point(&PROBE_CAPTURE, Stage::Fragment)?;
+    let vertex = shader_entry(&PROBE_CAPTURE, Stage::Vertex, Some("artifact"))?;
+    let fragment = shader_entry(&PROBE_CAPTURE, Stage::Fragment, Some("artifact"))?;
     let module = device.create_shader_module(&ShaderModuleDesc {
         label: Some(PROBE_CAPTURE.source()),
         spirv: PROBE_CAPTURE.spirv(),
@@ -1184,7 +1170,7 @@ fn build_target(device: &dyn Device, layers: u32) -> Result<UploadedTexture, Hal
         image,
         view_type: ImageViewType::D2Array,
         format: Format::Rg32Float,
-        range: color_range(layers),
+        range: color_range(1, layers),
     }) {
         Ok(view) => Ok(UploadedTexture { image, view }),
         Err(error) => {
@@ -1237,7 +1223,7 @@ fn encode(device: &dyn Device, queue: QueueHandle, plan: &Recording<'_>) -> Resu
             images: &[
                 ImageBarrier::new(
                     plan.atlas.colour,
-                    color_range(1),
+                    color_range(1, 1),
                     atlas_state,
                     ResourceState::ColorAttachment,
                 ),
@@ -1258,7 +1244,7 @@ fn encode(device: &dyn Device, queue: QueueHandle, plan: &Recording<'_>) -> Resu
         encoder.pipeline_barrier(&Barriers {
             images: &[ImageBarrier::new(
                 plan.atlas.colour,
-                color_range(1),
+                color_range(1, 1),
                 atlas_state,
                 ResourceState::ShaderRead,
             )],
@@ -1361,7 +1347,7 @@ fn draw_cubes(encoder: &mut Box<dyn CommandEncoder>, plan: &Recording<'_>, base:
 /// a scroll exposed and this is what puts each of them back where the table
 /// addresses it.
 fn copy_moments(encoder: &mut Box<dyn CommandEncoder>, plan: &Recording<'_>) {
-    let every_layer = color_range(plan.image_layers);
+    let every_layer = color_range(1, plan.image_layers);
     encoder.pipeline_barrier(&Barriers {
         buffers: &[BufferBarrier::new(
             plan.moments,
@@ -1402,17 +1388,6 @@ fn copy_moments(encoder: &mut Box<dyn CommandEncoder>, plan: &Recording<'_>) {
         )],
         ..Default::default()
     });
-}
-
-/// A colour subresource range over every layer of the one level.
-const fn color_range(layers: u32) -> ImageSubresourceRange {
-    ImageSubresourceRange {
-        aspect: ImageAspect::COLOR,
-        base_mip: 0,
-        mip_count: 1,
-        base_layer: 0,
-        layer_count: layers,
-    }
 }
 
 /// The depth aspect of the one level of the one layer.
@@ -1467,17 +1442,6 @@ fn dynamic_offset_refusal(alignment: u64) -> HalError {
     HalError::InvalidDescriptor(format!(
         "min_uniform_buffer_offset_alignment is {alignment}, which no dynamic offset can express"
     ))
-}
-
-/// The entry point `stage` of `shader`, or a refusal naming the drift.
-fn entry_point(shader: &crcbl_shaders::Shader, stage: Stage) -> Result<&str, HalError> {
-    shader.entry_point(stage).ok_or_else(|| {
-        HalError::ShaderCompilation(format!(
-            "{}.slang exposes no unambiguous {stage:?} entry point; the committed artifact and \
-             its manifest disagree, which crates/crcbl-shaders/tools/compile-shaders.sh would fix",
-            shader.name()
-        ))
-    })
 }
 
 // `Instance::create_device` is native-only: see the `crcbl_hal::device` module docs.
@@ -1568,7 +1532,7 @@ mod tests {
     fn the_row_pitch_holds_a_row_on_every_alignment() {
         let row = u64::from(EXTENT) * TEXEL_BYTES as u64;
         for alignment in [1u64, 4, 8, 16, 64, 256, 512] {
-            let pitch = padded_row_pitch(row, TEXEL_BYTES as u64, alignment);
+            let pitch = padded_row_pitch(row, TEXEL_BYTES as u32, alignment);
             assert!(pitch >= row, "an alignment of {alignment} lost a texel");
             assert!(pitch.is_multiple_of(alignment), "off {alignment}");
             assert!(

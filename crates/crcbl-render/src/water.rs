@@ -74,6 +74,7 @@ use crcbl_shaders::water::{MEDIUM_STRIDE, PARAMS_BYTES, VERTEX_STRIDE, WaterPara
 use crcbl_shaders::{Stage, WATER, WATER_COPY};
 
 use crate::graph::{BufferId, ImageId, ImportedBuffer, RenderGraph};
+use crate::layout_entry::{sampled, storage, uniform};
 use crate::partial::Partial;
 use crate::ssao::cached_group;
 
@@ -232,12 +233,12 @@ impl WaterLayouts {
         // `check_portable_storage_buffers` below holds it to.
         let both = ShaderStages::VERTEX.union(ShaderStages::FRAGMENT);
         let surface_entries = [
-            uniform(binding::PARAMS, both),
-            uniform(binding::FRAME, both),
-            uniform(binding::REFLECTION, both),
-            uniform(binding::FROXEL_BLOCK, both),
-            storage(binding::VERTICES, both, VERTEX_STRIDE as u32),
-            storage(binding::MEDIA, both, MEDIUM_STRIDE as u32),
+            uniform(binding::PARAMS, both, false),
+            uniform(binding::FRAME, both, false),
+            uniform(binding::REFLECTION, both, false),
+            uniform(binding::FROXEL_BLOCK, both, false),
+            storage(binding::VERTICES, both, true, VERTEX_STRIDE as u32),
+            storage(binding::MEDIA, both, true, MEDIUM_STRIDE as u32),
             sampled(binding::COLOR, both, SampleType::Float),
             sampled(binding::DEPTH, both, SampleType::Depth),
             sampled(binding::SHADOW_ATLAS, both, SampleType::Depth),
@@ -251,6 +252,7 @@ impl WaterLayouts {
             storage(
                 binding::PROBES,
                 both,
+                true,
                 crcbl_shaders::probe::PROBE_STRIDE as u32,
             ),
             sampled(binding::SKY_PREFILTER, both, SampleType::Float),
@@ -269,16 +271,19 @@ impl WaterLayouts {
             storage(
                 binding::SKY_VIEW,
                 both,
+                true,
                 crcbl_shaders::atmosphere::SKY_VIEW_ROW_BYTES as u32,
             ),
             storage(
                 binding::FROXELS,
                 both,
+                true,
                 crcbl_shaders::volumetric::FROXEL_STRIDE as u32,
             ),
             storage(
                 binding::LIGHTING,
                 both,
+                true,
                 crcbl_shaders::volumetric::LIGHTING_STRIDE as u32,
             ),
         ];
@@ -802,50 +807,6 @@ fn build_surface(
     });
     device.destroy_shader_module(module);
     pipeline
-}
-
-/// A uniform-buffer layout entry.
-const fn uniform(binding: u32, visibility: ShaderStages) -> BindGroupLayoutEntry {
-    BindGroupLayoutEntry {
-        binding,
-        visibility,
-        kind: BindingKind::UniformBuffer { dynamic: false },
-        count: 1,
-        flags: BindingFlags::empty(),
-    }
-}
-
-/// A read-only storage-buffer layout entry of `stride` bytes a row.
-const fn storage(binding: u32, visibility: ShaderStages, stride: u32) -> BindGroupLayoutEntry {
-    BindGroupLayoutEntry {
-        binding,
-        visibility,
-        kind: BindingKind::StorageBuffer {
-            read_only: true,
-            dynamic: false,
-            stride,
-        },
-        count: 1,
-        flags: BindingFlags::empty(),
-    }
-}
-
-/// A 2D sampled-image layout entry.
-const fn sampled(
-    binding: u32,
-    visibility: ShaderStages,
-    sample_type: SampleType,
-) -> BindGroupLayoutEntry {
-    BindGroupLayoutEntry {
-        binding,
-        visibility,
-        kind: BindingKind::SampledImage {
-            view_type: ImageViewType::D2,
-            sample_type,
-        },
-        count: 1,
-        flags: BindingFlags::empty(),
-    }
 }
 
 // `Instance::create_device` is native-only: see the `crcbl_hal::device` module docs.
