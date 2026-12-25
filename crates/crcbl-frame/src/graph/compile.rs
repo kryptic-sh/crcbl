@@ -1,10 +1,11 @@
 //! Graph compilation: validation, transient aliasing, and barrier synthesis.
 
 use crcbl_hal::{
-    ImageAspect, ImageSubresourceRange, QueueHandle, QueueTransfer, Rect2d, ResourceState,
+    BufferHandle, ImageAspect, ImageHandle, ImageSubresourceRange, QueueHandle, QueueTransfer,
+    Rect2d, ResourceState,
 };
 
-use crate::transient::TransientPool;
+use crate::transient::{TransientBufferDesc, TransientImageDesc, TransientPool, TransientUse};
 
 use super::compiled::ordinal;
 use super::tracking::{ImageTracker, Subrect, Tracked, subrect_of};
@@ -39,6 +40,48 @@ pub(super) fn compile<'a>(
     validate(&images, &buffers, &passes)?;
     validate_imports(&images, &buffers, pool)?;
 
+    let mut allocation = allocate(&images, &buffers, &passes, pool)?;
+    let compiled = compile_passes(&images, passes, &mut allocation)?;
+    let final_barriers = final_barriers(&images, &buffers, &allocation);
+    let record = pool_record(&images, &buffers, &allocation);
+
+    Ok(CompiledGraph {
+        images,
+        buffers,
+        passes: compiled,
+        final_barriers,
+        image_slots: allocation.image_slots,
+        buffer_slots: allocation.buffer_slots,
+        transient_images: allocation.transient_images,
+        transient_buffers: allocation.transient_buffers,
+        transient_image_end: record.transient_image_end,
+        transient_buffer_end: record.transient_buffer_end,
+        imported_image_end: record.imported_image_end,
+        imported_buffer_end: record.imported_buffer_end,
+    })
+}
+
+/// The transient aliasing plan and the per-resource trackers compilation
+/// starts from.
+struct Allocation {
+    image_slots: Vec<Slot>,
+    buffer_slots: Vec<Slot>,
+    transient_images: Vec<TransientImageDesc>,
+    transient_buffers: Vec<TransientBufferDesc>,
+    image_state: Vec<ImageTracker>,
+    transient_image_state: Vec<ImageTracker>,
+    buffer_state: Vec<Tracked>,
+    transient_buffer_state: Vec<Tracked>,
+}
+
+/// Packs transients onto physical slots and seeds every state tracker from
+/// where the pool left its resource.
+fn allocate(
+    images: &[ImageNode],
+    buffers: &[BufferNode],
+    passes: &[Pass<'_>],
+    pool: &TransientPool,
+) -> Result<Allocation, GraphError> {
     let image_lifetimes = lifetimes(passes.len(), passes.iter().map(|pass| &pass.images), |a| {
         a.image.0
     });
@@ -50,7 +93,7 @@ pub(super) fn compile<'a>(
     // lifetimes allow.
     let mut transient_images = Vec::new();
     let image_slots = assign(
-        &images,
+        images,
         &image_lifetimes,
         |node| match node.source {
             ImageSource::Transient(desc) => Some(desc),
@@ -61,7 +104,7 @@ pub(super) fn compile<'a>(
     )?;
     let mut transient_buffers = Vec::new();
     let buffer_slots = assign(
-        &buffers,
+        buffers,
         &buffer_lifetimes,
         |node| match node.source {
             BufferSource::Transient(desc) => Some(desc),
@@ -79,7 +122,7 @@ pub(super) fn compile<'a>(
     // is what the owner declared; for a transient it is what the pool remembers
     // of the last frame that used the very same handle, which is the whole of
     // the cross-frame fix.
-    let mut image_state: Vec<ImageTracker> = images
+    let image_state: Vec<ImageTracker> = images
         .iter()
         .zip(&image_slots)
         .map(|(node, slot)| match (slot, node.source) {
@@ -92,7 +135,7 @@ pub(super) fn compile<'a>(
             ),
         })
         .collect();
-    let mut transient_image_state: Vec<ImageTracker> = (0..transient_images.len())
+    let transient_image_state: Vec<ImageTracker> = (0..transient_images.len())
         .map(|slot| {
             let desc = transient_images[slot];
             ImageTracker::new(
@@ -104,7 +147,7 @@ pub(super) fn compile<'a>(
             )
         })
         .collect();
-    let mut buffer_state: Vec<Tracked> = buffers
+    let buffer_state: Vec<Tracked> = buffers
         .iter()
         .zip(&buffer_slots)
         .map(|(node, slot)| Tracked {
@@ -116,7 +159,7 @@ pub(super) fn compile<'a>(
             last_pass: None,
         })
         .collect();
-    let mut transient_buffer_state: Vec<Tracked> = (0..transient_buffers.len())
+    let transient_buffer_state: Vec<Tracked> = (0..transient_buffers.len())
         .map(|slot| {
             Tracked::carried(
                 pool.buffer_use(transient_buffers[slot], ordinal(&transient_buffers, slot)),
@@ -124,6 +167,25 @@ pub(super) fn compile<'a>(
         })
         .collect();
 
+    Ok(Allocation {
+        image_slots,
+        buffer_slots,
+        transient_images,
+        transient_buffers,
+        image_state,
+        transient_image_state,
+        buffer_state,
+        transient_buffer_state,
+    })
+}
+
+/// Compiles each pass in declaration order, emitting the barriers it needs and
+/// the release half of any queue transfer.
+fn compile_passes<'a>(
+    images: &[ImageNode],
+    passes: Vec<Pass<'a>>,
+    allocation: &mut Allocation,
+) -> Result<Vec<CompiledPass<'a>>, GraphError> {
     let mut compiled: Vec<CompiledPass<'a>> = Vec::with_capacity(passes.len());
     for (index, pass) in passes.into_iter().enumerate() {
         let mut barriers = GraphBarriers::default();
@@ -133,11 +195,12 @@ pub(super) fn compile<'a>(
             let aspect = access
                 .range
                 .map_or_else(|| ImageAspect::of(node.format()), |range| range.aspect);
+            let slot = allocation.image_slots[access.image.index()];
             let tracked = tracker(
-                image_slots[access.image.index()],
+                slot,
                 access.image.0,
-                &mut image_state,
-                &mut transient_image_state,
+                &mut allocation.image_state,
+                &mut allocation.transient_image_state,
             );
             let rect = access
                 .range
@@ -168,11 +231,12 @@ pub(super) fn compile<'a>(
             }
         }
         for access in &pass.buffers {
+            let slot = allocation.buffer_slots[access.buffer.index()];
             let tracked = tracker(
-                buffer_slots[access.buffer.index()],
+                slot,
                 access.buffer.0,
-                &mut buffer_state,
-                &mut transient_buffer_state,
+                &mut allocation.buffer_state,
+                &mut allocation.transient_buffer_state,
             );
             if let Some(barrier) = transition(tracked, access.state, pass.queue, index) {
                 let compiled_barrier = GraphBufferBarrier {
@@ -193,7 +257,7 @@ pub(super) fn compile<'a>(
             }
         }
 
-        let render_area = render_area(&images, &pass)?;
+        let render_area = render_area(images, &pass)?;
         compiled.push(CompiledPass {
             label: pass.label,
             kind: pass.kind,
@@ -206,16 +270,24 @@ pub(super) fn compile<'a>(
             body: pass.body,
         });
     }
+    Ok(compiled)
+}
 
-    // Return every imported resource to the state its owner requires. This is
-    // the barrier that used to be hand-written after the render pass in
-    // `apps/sandbox`, and the reason it can be computed rather than remembered.
+/// Return every imported resource to the state its owner requires.
+///
+/// This is the barrier that used to be hand-written after the render pass in
+/// `apps/sandbox`, and the reason it can be computed rather than remembered.
+fn final_barriers(
+    images: &[ImageNode],
+    buffers: &[BufferNode],
+    allocation: &Allocation,
+) -> GraphBarriers {
     let mut final_barriers = GraphBarriers::default();
     for (index, node) in images.iter().enumerate() {
         let ImageSource::Imported(imported) = node.source else {
             continue;
         };
-        let tracker = &image_state[index];
+        let tracker = &allocation.image_state[index];
         let aspect = ImageAspect::of(imported.format);
         let whole = tracker.segments.len() == 1;
         // `!=` rather than `needs_barrier`: this transition guards nothing —
@@ -242,7 +314,7 @@ pub(super) fn compile<'a>(
         let BufferSource::Imported(imported) = node.source else {
             continue;
         };
-        let tracked = buffer_state[index];
+        let tracked = allocation.buffer_state[index];
         if tracked.state != imported.final_state {
             final_barriers.buffers.push(GraphBufferBarrier {
                 buffer: BufferId(u32::try_from(index).expect("a frame has few resources")),
@@ -252,15 +324,36 @@ pub(super) fn compile<'a>(
             });
         }
     }
+    final_barriers
+}
 
+/// What the pool is told once these commands are actually recorded.
+struct PoolRecord {
+    transient_image_end: Vec<TransientUse>,
+    transient_buffer_end: Vec<TransientUse>,
+    imported_image_end: Vec<(ImageHandle, ResourceState)>,
+    imported_buffer_end: Vec<(BufferHandle, ResourceState)>,
+}
+
+/// Reads the ending state of every resource off the trackers and the imports.
+fn pool_record(
+    images: &[ImageNode],
+    buffers: &[BufferNode],
+    allocation: &Allocation,
+) -> PoolRecord {
     // What the pool is told once these commands are actually recorded. Read off
     // the trackers rather than re-derived, so the state the next frame barriers
     // against is by construction the state this frame's last barrier reached.
-    let transient_image_end = transient_image_state
+    let transient_image_end = allocation
+        .transient_image_state
         .iter()
         .map(ImageTracker::end)
         .collect();
-    let transient_buffer_end = transient_buffer_state.iter().map(|t| t.end()).collect();
+    let transient_buffer_end = allocation
+        .transient_buffer_state
+        .iter()
+        .map(|t| t.end())
+        .collect();
     // Read off the declaration rather than off the tracker, because the loop
     // above has just made them the same thing: every segment of an imported
     // image that is not already at `final_state` gets a trailing barrier into
@@ -290,20 +383,12 @@ pub(super) fn compile<'a>(
         })
         .collect();
 
-    Ok(CompiledGraph {
-        images,
-        buffers,
-        passes: compiled,
-        final_barriers,
-        image_slots,
-        buffer_slots,
-        transient_images,
-        transient_buffers,
+    PoolRecord {
         transient_image_end,
         transient_buffer_end,
         imported_image_end,
         imported_buffer_end,
-    })
+    }
 }
 
 fn tracker<'s, T>(
