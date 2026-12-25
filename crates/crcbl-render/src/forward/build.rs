@@ -700,7 +700,7 @@ impl ForwardRenderer {
 
         // One ring per shadow view, indexed `[view][frame]`: topic 25's
         // observable, one word per resident cluster holding the cut the descent
-        // chose — see `ForwardRenderer::shadow_selection` for why a view cannot
+        // chose — see `ShadowState::shadow_selection` for why a view cannot
         // share the camera's, which [`View::build`] allocates beside its cull.
         //
         // Allocated on the whole mesh path rather than only where there is an
@@ -1343,9 +1343,6 @@ impl ForwardRenderer {
             },
             lod_error_budget: LOD_ERROR_BUDGET,
             lod_hold_ratio: LOD_HOLD_RATIO,
-            // Overwritten by the first `begin_frame`, which is the only thing
-            // that can know the viewport.
-            shadow_lod_params: [0.0, 0.0, 0.0],
             extra_lights: Vec::new(),
             primary: rollback
                 .primary
@@ -1378,12 +1375,9 @@ impl ForwardRenderer {
             wireframe_pipeline: None,
             wireframe_on: false,
             occlusion_culling: OcclusionCulling::OFF,
-            point_face_culls: true,
             skinning_culls: true,
-            skin_shadow_reach: Vec::new(),
             skin_cull: skin_cull::SkinCull::default(),
             skinned_skipped: 0,
-            shadow_view_tamper: None,
             // Off, on the line above's terms: the normals view is opt-in, so a
             // caller that never asks for one draws the frame it drew before
             // `set_normals_view` existed. It builds nothing, so there is no
@@ -1409,59 +1403,68 @@ impl ForwardRenderer {
             // `set_frozen_selection_eye` on hands `begin_frame` exactly what it
             // handed before this field existed.
             frozen_selection_eye: None,
-            shadow_atlas,
-            shadow_atlas_view,
-            shadow_placeholder,
-            shadow_placeholder_view,
-            shadow_sampler,
-            shadow_pipeline,
+            shadow: ShadowState {
+                // Overwritten by the first `begin_frame`, which is the only thing
+                // that can know the viewport.
+                shadow_lod_params: [0.0, 0.0, 0.0],
+                skin_shadow_reach: Vec::new(),
+                point_face_culls: true,
+                shadow_view_tamper: None,
+                shadow_atlas,
+                shadow_atlas_view,
+                shadow_placeholder,
+                shadow_placeholder_view,
+                shadow_sampler,
+                shadow_pipeline,
+                shadow_clear_pipeline,
+                rsm_pipeline,
+                // Overwritten by the first `begin_frame`, which is the only reader's
+                // only source. Zero is the honest placeholder: no cascade has been
+                // fitted yet, and a gather recorded against it would scale by zero
+                // rather than by a number nobody chose.
+                cascade_reach: 0.0,
+                // Nothing has been fitted before the first `begin_frame`.
+                rsm_cull_ready: false,
+                sun_color: Vec3::ZERO,
+                shadow_draws: std::mem::take(&mut rollback.shadow_draws),
+                shadow_uniforms,
+                shadow_prepare_views: Vec::new(),
+                shadow_prepare_culls: Vec::new(),
+                shadow_groups,
+                shadow_selection,
+                shadow_lights: shadow::Selection::default(),
+                // Nothing has drawn the atlas, so the first frame draws every group
+                // whatever it is asked for — which is also what gives the image a
+                // defined content before anything samples it. A record is never
+                // empty, so the first frame's is a change and takes every id past
+                // the zero below it.
+                shadow_group_inputs: vec![Vec::new(); SHADOW_CULLS],
+                shadow_group_id: vec![0; SHADOW_CULLS],
+                shadow_group_writes: vec![0; SHADOW_CULLS],
+                shadow_footprints: Vec::new(),
+                shadow_dag_elements: std::collections::BTreeSet::new(),
+                shadow_written: Vec::new(),
+                shadow_moved: Vec::new(),
+                shadow_pass_id: 0,
+                shadow_pass_ran: Arc::new(AtomicU64::new(0)),
+                shadow_pending: None,
+                // A reach of zero, so every centre on the first frame is further
+                // from what the image holds than the nothing it holds reaches —
+                // which is the reset that frame should be.
+                shadow_group_held: vec![(0, Vec3::ZERO, 0.0); SHADOW_CULLS],
+                shadow_group_redrawn: vec![false; SHADOW_CULLS],
+                shadow_atlas_layout: None,
+                shadow_atlas_cached: false,
+                shadow_cadence_reset: false,
+                shadow_faces_redrawn: 0,
+                shadow_cadence_request: None,
+                shadow_atlas_clears: true,
+                shadow_frame: 0,
+                shadow_group_entries,
+            },
             depth_masked_pipeline,
-            shadow_clear_pipeline,
-            rsm_pipeline,
             probe_gather: rollback.probe_gather.take(),
             probe_update: scene.probes.update,
-            // Overwritten by the first `begin_frame`, which is the only reader's
-            // only source. Zero is the honest placeholder: no cascade has been
-            // fitted yet, and a gather recorded against it would scale by zero
-            // rather than by a number nobody chose.
-            cascade_reach: 0.0,
-            // Nothing has been fitted before the first `begin_frame`.
-            rsm_cull_ready: false,
-            sun_color: Vec3::ZERO,
-            shadow_draws: std::mem::take(&mut rollback.shadow_draws),
-            shadow_uniforms,
-            shadow_prepare_views: Vec::new(),
-            shadow_prepare_culls: Vec::new(),
-            shadow_groups,
-            shadow_selection,
-            shadow_lights: shadow::Selection::default(),
-            // Nothing has drawn the atlas, so the first frame draws every group
-            // whatever it is asked for — which is also what gives the image a
-            // defined content before anything samples it. A record is never
-            // empty, so the first frame's is a change and takes every id past
-            // the zero below it.
-            shadow_group_inputs: vec![Vec::new(); SHADOW_CULLS],
-            shadow_group_id: vec![0; SHADOW_CULLS],
-            shadow_group_writes: vec![0; SHADOW_CULLS],
-            shadow_footprints: Vec::new(),
-            shadow_dag_elements: std::collections::BTreeSet::new(),
-            shadow_written: Vec::new(),
-            shadow_moved: Vec::new(),
-            shadow_pass_id: 0,
-            shadow_pass_ran: Arc::new(AtomicU64::new(0)),
-            shadow_pending: None,
-            // A reach of zero, so every centre on the first frame is further
-            // from what the image holds than the nothing it holds reaches —
-            // which is the reset that frame should be.
-            shadow_group_held: vec![(0, Vec3::ZERO, 0.0); SHADOW_CULLS],
-            shadow_group_redrawn: vec![false; SHADOW_CULLS],
-            shadow_atlas_layout: None,
-            shadow_atlas_cached: false,
-            shadow_cadence_reset: false,
-            shadow_faces_redrawn: 0,
-            shadow_cadence_request: None,
-            shadow_atlas_clears: true,
-            shadow_frame: 0,
             // [`FRAMES_IN_FLIGHT`], the number every other ring here is sized
             // by, so a slot has been through the whole loop before it is read.
             // `culls_clusters` rather than the device's feature bits: what
@@ -1494,7 +1497,6 @@ impl ForwardRenderer {
             specular_dfg,
             ltc_table,
             sky_prefilter,
-            shadow_group_entries,
             // Off, and unbuilt: the grid is opt-in, so a caller that never asks
             // for one draws the frame it drew before this module existed.
             ground_grid: None,

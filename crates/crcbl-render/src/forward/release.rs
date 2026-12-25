@@ -207,9 +207,9 @@ impl ForwardRenderer {
         device.destroy_bind_group_layout(self.tonemap_layout);
 
         let depth_and_rsm = [
-            Some(self.shadow_pipeline),
+            Some(self.shadow.shadow_pipeline),
             self.depth_masked_pipeline,
-            self.rsm_pipeline,
+            self.shadow.rsm_pipeline,
         ];
         for pipeline in depth_and_rsm
             .into_iter()
@@ -218,32 +218,32 @@ impl ForwardRenderer {
         {
             device.destroy_graphics_pipeline(pipeline);
         }
-        device.destroy_graphics_pipeline(self.shadow_clear_pipeline);
-        for groups in self.shadow_groups {
+        device.destroy_graphics_pipeline(self.shadow.shadow_clear_pipeline);
+        for groups in self.shadow.shadow_groups {
             for group in groups {
                 device.destroy_bind_group(group);
             }
         }
-        for buffers in self.shadow_uniforms {
+        for buffers in self.shadow.shadow_uniforms {
             for buffer in buffers {
                 device.destroy_buffer(buffer);
             }
         }
-        for buffers in self.shadow_selection {
+        for buffers in self.shadow.shadow_selection {
             for buffer in buffers {
                 device.destroy_buffer(buffer);
             }
         }
-        for draws in self.shadow_draws {
+        for draws in self.shadow.shadow_draws {
             draws.destroy(device);
         }
         // After every generator: the cameras' above and the shadow culls'.
         DrawGenPipelines::release(self.draw_pipelines, device);
-        device.destroy_sampler(self.shadow_sampler);
-        device.destroy_image_view(self.shadow_atlas_view);
-        device.destroy_image(self.shadow_atlas);
-        device.destroy_image_view(self.shadow_placeholder_view);
-        device.destroy_image(self.shadow_placeholder);
+        device.destroy_sampler(self.shadow.shadow_sampler);
+        device.destroy_image_view(self.shadow.shadow_atlas_view);
+        device.destroy_image(self.shadow.shadow_atlas);
+        device.destroy_image_view(self.shadow.shadow_placeholder_view);
+        device.destroy_image(self.shadow.shadow_placeholder);
 
         if let Some(grid) = self.ground_grid {
             grid.destroy(device);

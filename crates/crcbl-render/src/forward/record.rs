@@ -208,7 +208,7 @@ impl ForwardRenderer {
     ///
     /// Four pipelines for [`DEPTH_MODES`]' four values, which is what makes the
     /// split total: the opaque buckets are drawn with
-    /// [`shadow_pipeline`](Self::shadow_pipeline) — `depthVertexMain` and no
+    /// [`shadow_pipeline`](ShadowState::shadow_pipeline) — `depthVertexMain` and no
     /// fragment stage — the masked ones with
     /// [`depth_masked_pipeline`](Self::depth_masked_pipeline), which can
     /// `discard`, and each of those has a [`CullMode::None`] twin for the
@@ -226,12 +226,12 @@ impl ForwardRenderer {
             draws,
             mesh::GpuMaterial::MODE_MASK,
             &[
-                (DEPTH_MODES[0], Some(self.shadow_pipeline.single)),
+                (DEPTH_MODES[0], Some(self.shadow.shadow_pipeline.single)),
                 (
                     DEPTH_MODES[1],
                     self.depth_masked_pipeline.map(|masked| masked.single),
                 ),
-                (DEPTH_MODES[2], self.shadow_pipeline.double),
+                (DEPTH_MODES[2], self.shadow.shadow_pipeline.double),
                 (
                     DEPTH_MODES[3],
                     self.depth_masked_pipeline.and_then(|masked| masked.double),
@@ -584,6 +584,7 @@ impl ForwardRenderer {
         // the state the previous frame left it in, which is the one declared as
         // final.
         let tile_selection: Vec<BufferId> = self
+            .shadow
             .shadow_selection
             .get(self.frame)
             .into_iter()

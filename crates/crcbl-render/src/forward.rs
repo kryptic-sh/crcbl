@@ -259,8 +259,8 @@ use release::Rollback;
 
 use record::{MaterialPages, import_read_write, read_draw_sources};
 use shadow_pass::{
-    CASCADE_ZERO_VIEW, SHADOW_CULLS, SHADOW_VIEWS, ShadowCommit, ShadowReads, ShadowViews,
-    shadow_cull, shadow_view,
+    CASCADE_ZERO_VIEW, SHADOW_CULLS, SHADOW_VIEWS, ShadowCommit, ShadowReads, ShadowState,
+    ShadowViews, shadow_cull, shadow_view,
 };
 
 use view::{
@@ -1158,14 +1158,6 @@ pub struct ForwardRenderer {
     /// [`LOD_HOLD_RATIO`] until
     /// [`ForwardRenderer::set_lod_hold_ratio`] says otherwise.
     lod_hold_ratio: f32,
-    /// The same three numbers the shadow cascades selected under, which is
-    /// [`ForwardRenderer::lod_params`] with both budgets scaled by
-    /// [`SHADOW_LOD_BIAS`] and the same pixels-per-unit.
-    ///
-    /// Kept beside the camera's for its reason: a reader comparing the two cuts
-    /// takes both pairs from here rather than re-deriving the bias, which would
-    /// be comparing two copies of one arithmetic instead of two selections.
-    shadow_lod_params: [f32; 3],
 
     /// The lights a caller set beside the sun, as
     /// [`ForwardRenderer::set_lights`] was handed them.
@@ -1232,25 +1224,12 @@ pub struct ForwardRenderer {
     /// cull can draw this frame — see
     /// [`set_skinning_culls`](ForwardRenderer::set_skinning_culls).
     skinning_culls: bool,
-    /// Every shadow cull this frame redraws, and the probe updater's on a
-    /// frame with shadows off: the shadow half of what
-    /// [`ForwardRenderer::cull_skinned_regions`] tests a skinned object's
-    /// footprint against. Written by `begin_frame_body`.
-    skin_shadow_reach: Vec<Frustum>,
     /// The skinning cull's storage and its last answer — see
     /// [`ForwardRenderer::cull_skinned_regions`].
     skin_cull: skin_cull::SkinCull,
     /// Regions the last recorded skinned frame planned and did not dispatch —
     /// see [`skinned_regions_skipped`](ForwardRenderer::skinned_regions_skipped).
     skinned_skipped: u32,
-    /// Whether a point light's six faces cull separately — see
-    /// [`set_point_face_culls`](ForwardRenderer::set_point_face_culls).
-    point_face_culls: bool,
-    /// What a test asked every shadow view's uploaded block to be rewritten
-    /// with — see
-    /// [`set_shadow_view_tamper`](ForwardRenderer::set_shadow_view_tamper).
-    /// [`None`] outside a test.
-    shadow_view_tamper: Option<fn(&mut mesh::FrameUniforms)>,
     /// Whether [`begin_frame`](ForwardRenderer::begin_frame) writes
     /// [`FrameUniforms::NORMALS_VIEW_ON`] into the frame block, which makes
     /// `mesh.slang`'s fragment stage draw world-space normals instead of shading
@@ -1412,45 +1391,9 @@ pub struct ForwardRenderer {
     /// exists for, so the two cannot be alternatives.
     frozen_selection_eye: Option<Vec3>,
 
-    /// Topic 18's shadow atlas: one `D32Float` image holding
-    /// [`shadow::TILES`] square tiles in a fixed grid — the sun's cascades
-    /// first, then one per shadowed light.
-    ///
-    /// Owned here rather than created by the graph per frame, because its
-    /// extent is a **quality setting and not a window size** — nothing about it
-    /// changes on a resize, so a transient would be re-created for no reason
-    /// and could not be read back by a test that does not own the graph.
-    shadow_atlas: ImageHandle,
-    shadow_atlas_view: ImageViewHandle,
-    /// A 1×1 depth image that exists so the depth-only pipeline's bind group can
-    /// fill [`bindings::SHADOW_ATLAS_BINDING`] without naming the atlas it is writing.
-    ///
-    /// Both halves of that sentence are forced:
-    ///
-    /// * **The slot has to be filled.** Slang's Metal backend materialises every
-    ///   global into every entry point — `msl/mesh.metal`'s `vertexMain` takes
-    ///   `shadow_atlas [[texture(1)]]` whether it reads it or not — so a
-    ///   depth-only pipeline sharing this layout still declares the argument. A
-    ///   layout with the slot removed would break Metal alone, on a runner this
-    ///   team cannot debug on, which is the trap binding 6's comment already
-    ///   records.
-    /// * **It cannot be the atlas.** WebGPU refuses a texture that is a render
-    ///   attachment and a bind-group resource in the same pass, and the shadow
-    ///   pass is exactly that pass.
-    ///
-    /// Nothing samples it: the shadow pipeline has no fragment stage. It is
-    /// brought into the graph beside the atlas so its layout transition is the
-    /// graph's like every other, rather than a hand-written barrier.
-    shadow_placeholder: ImageHandle,
-    shadow_placeholder_view: ImageViewHandle,
-    /// The **comparison** sampler the atlas is read through — hardware PCF.
-    shadow_sampler: SamplerHandle,
-    /// The depth-only pipeline every tile is rendered with — and, driven with
-    /// the camera's own draws, the depth prepass's: `mesh.slang`'s
-    /// `depthVertexMain` where the geometry comes from a vertex stage, the same
-    /// geometry stage as [`ForwardRenderer::mesh_pipeline`] where it comes from
-    /// a mesh one, and no fragment stage in either case.
-    shadow_pipeline: SidedPipelines,
+    /// Topic 18's shadow atlas state — see [`ShadowState`].
+    shadow: ShadowState,
+
     /// The same two passes' pipeline for the buckets whose material mode cuts
     /// an alpha mask: `vertexMain` and `depthMaskedFragmentMain` — see
     /// [`MeshModules::depth_masked_pipeline`].
@@ -1462,71 +1405,17 @@ pub struct ForwardRenderer {
     /// [`ForwardRenderer::depth_partitions`], and it is a **partition of one
     /// frame's draws** rather than a choice for the whole frame.
     depth_masked_pipeline: Option<SidedPipelines>,
-    /// The pipeline that resets one tile of the atlas before it is redrawn, on a
-    /// frame that is keeping some of the others — see
-    /// [`MeshModules::depth_clear_pipeline`], which is where the whole argument
-    /// for it lives.
-    shadow_clear_pipeline: GraphicsPipelineHandle,
-    /// The irradiance probes' reflective shadow map — see
-    /// [`MeshModules::rsm_pipeline`]. Built only for a volume that asked for
-    /// [`ProbeUpdate::EveryFrame`], beside [`ForwardRenderer::probe_gather`] and
-    /// for its reason, and [`None`] everywhere else; the pass that draws the
-    /// map is recorded only where this is `Some`.
-    rsm_pipeline: Option<SidedPipelines>,
     /// The compute pass that reads that map into the probe rows, and [`None`]
     /// for every scene whose volume is [`ProbeUpdate::Authored`] — which is the
     /// whole of what the default costs such a scene: no pipeline, no buffers, no
     /// pass and no frame time.
     probe_gather: Option<ProbeGather>,
-    /// Whether cascade 0's view block and cull parameters were written for the
-    /// frame being recorded, so the reflective shadow map can be drawn from
-    /// them.
-    ///
-    /// Not [`ForwardRenderer::shadow_group_redrawn`], which is a claim about the
-    /// *atlas*: a frame drawing without
-    /// [`RenderEffects::SHADOWS`](crate::effects::RenderEffects::SHADOWS) fits
-    /// cascade 0 for the map and writes no tile, and overloading that flag would
-    /// report a cascade as redrawn when nothing drew it.
-    rsm_cull_ready: bool,
     /// What the scene said fills the probe rows.
     ///
     /// Read by [`ForwardRenderer::begin_frame`] — which keeps cascade 0 off the
     /// shadow atlas's static-cache hold when the updater is on, because the map
     /// is that cascade's own draws — and by the pass recording below.
     probe_update: ProbeUpdate,
-    /// How far cascade 0 reached on the frame being recorded, which is the
-    /// radius of the sphere it was fitted to — `crate::rsm::texel_area` is what
-    /// reads it.
-    ///
-    /// Written by [`ForwardRenderer::begin_frame`] beside the cascade matrices
-    /// themselves, rather than recomputed at pass-record time: a frame that
-    /// scaled its gather by one cascade's footprint while drawing the map
-    /// through another's would be a bounce that is uniformly wrong, and nothing
-    /// in the frame could see it.
-    cascade_reach: f32,
-    /// The sun's colour premultiplied by its intensity, this frame.
-    ///
-    /// The reflective shadow map holds albedo rather than flux — `RsmOutput` in
-    /// `mesh.slang` argues why — so this is what the gather multiplies by, and it
-    /// is read off the same [`DirectionalLight`] the cascades were fitted to.
-    /// The sun's *direction* is not carried beside it: the gather needs none, on
-    /// `probe_gather.slang`'s own derivation.
-    sun_color: Vec3,
-    /// One cull and draw-argument pass **per cascade and per shadowed light**,
-    /// which is topic 18's "one cull dispatch per cascade against the same
-    /// instance/geometry pools" with a shadowed light counting as a cascade does.
-    ///
-    /// A whole [`DrawGen`] rather than just its cull half: the shadow pass emits
-    /// the same indirect call the colour pass does, so it needs the same
-    /// arguments, and there is no "cull only" constructor to reach for. The cost
-    /// is [`DrawGen`]'s own buffers and per-instance state — see
-    /// [`shadow_pass::TileBuffers::group_state`], which is where that price is written down,
-    /// and [`SHADOW_CULLS`], which is why a point light has one of these rather
-    /// than six.
-    ///
-    /// **Indexed by cull**: `0..shadow::CASCADES` are the sun's and
-    /// [`shadow_cull`] is where a light slot's is.
-    shadow_draws: Vec<DrawGen>,
     /// The layouts and pipelines every [`DrawGen`] above and in each view
     /// dispatches, compiled once and shared rather than once per generator.
     ///
@@ -1536,178 +1425,12 @@ pub struct ForwardRenderer {
     ///
     /// [`create_view`]: Self::create_view
     draw_pipelines: Arc<DrawGenPipelines>,
-    /// `[frame][view]`: a copy of the frame block whose `view_proj` **is** that
-    /// view's matrix, so the depth-only pipeline runs the unmodified vertex and
-    /// mesh stages rather than a second transform path.
-    shadow_uniforms: Vec<Vec<BufferHandle>>,
-    /// Empty between frame preparations, with capacity retained for assembly.
-    shadow_prepare_views: Vec<(usize, usize, mesh::FrameUniforms)>,
-    /// Empty between frame preparations, with capacity retained for frusta.
-    shadow_prepare_culls: Vec<(usize, Frustum)>,
-    /// `[frame][view]`: the mesh layout again, reading that view's uniforms and
-    /// the survivors of the cull its slot owns.
-    shadow_groups: Vec<Vec<BindGroupHandle>>,
-    /// `[frame][view]`: the cut that view's amplification stage chose, one word
-    /// per resident cluster — and empty where there is no such stage.
-    ///
-    /// **A buffer per view rather than the camera's**, unlike every other
-    /// resource these passes share: the colour pass is recorded last and writes
-    /// [`ForwardRenderer::cluster_selection`] over whatever a view left in it,
-    /// so a view writing there leaves nothing behind to read. Without one of
-    /// these the shadow pass's descent is unobservable — which is the state
-    /// [`SHADOW_LOD_BIAS`] arrived in, and it is what a bias nothing can measure
-    /// would have stayed in.
-    shadow_selection: Vec<Vec<BufferHandle>>,
-    /// Which of [`ForwardRenderer::extra_lights`] holds each shadow slot, where
-    /// in the atlas's light region its tiles are, and the memory that keeps that
-    /// answer from flickering.
-    ///
-    /// Re-run every [`ForwardRenderer::begin_frame`] and read by
-    /// [`ForwardRenderer::add_shadow_pass`], which records a cull for each
-    /// occupied slot and a viewport per face it has, and nothing at all for the
-    /// free ones — so an unheld tile keeps the reversed-Z clear, which reads as
-    /// "nothing stored, fully lit" wherever anything did sample it.
-    shadow_lights: shadow::Selection,
-    /// `[group]`: everything that group's maps would be drawn from, as
-    /// [`ForwardRenderer::shadow_group_record`] spells it.
-    ///
-    /// Kept only to tell one frame's answer from the last one's: it is compared
-    /// and then replaced, and what travels from there is the number below.
-    ///
-    /// **Per group rather than per atlas**, since the cadence rung: a group is a
-    /// cascade or a light slot's whole run of tiles, and holding one map while
-    /// redrawing another is the whole of what that rung buys.
-    shadow_group_inputs: Vec<Vec<u8>>,
-    /// `[group]`: a number that moves whenever that group's entry of
-    /// [`ForwardRenderer::shadow_group_inputs`] does, and never comes back to a
-    /// value it has had.
-    ///
-    /// So "the image already holds this" is one integer comparison, which is
-    /// what lets the pass body below carry the answer out of the graph.
-    shadow_group_id: Vec<u64>,
-    /// `[group]`: how many instance writes that group's cull could have seen,
-    /// over the renderer's life — the per-group stand-in for
-    /// [`InstancePool::revision`] in
-    /// [`ForwardRenderer::shadow_group_record`], moved by
-    /// [`ForwardRenderer::note_caster_writes`].
-    shadow_group_writes: Vec<u64>,
-    /// `[element]`: where each element of the instance array could draw into a
-    /// shadow map, as of the last [`ForwardRenderer::note_caster_writes`] —
-    /// which is what a write's *before* is read from. Grows to the highest
-    /// element written; an element past its end has never been written and is
-    /// [`shadow_inputs::CasterFootprint::Nowhere`].
-    shadow_footprints: Vec<shadow_inputs::CasterFootprint>,
-    /// The live elements whose mesh has a DAG, and so whose level the selection
-    /// eye chooses — the ones that put the eye into a light group's record.
-    shadow_dag_elements: std::collections::BTreeSet<u32>,
-    /// Scratch for [`InstancePool::take_written`], kept so a frame that moved
-    /// an instance does not allocate its list.
-    shadow_written: Vec<u32>,
-    /// This frame's written elements' footprints, before and after the write,
-    /// from [`ForwardRenderer::note_caster_writes`] for
-    /// [`shadow_inputs::shadow_groups_reached`]. Empty on a frame nothing was
-    /// written in.
-    shadow_moved: Vec<(
-        shadow_inputs::CasterFootprint,
-        shadow_inputs::CasterFootprint,
-    )>,
-    /// The number given to the shadow pass this renderer recorded last.
-    ///
-    /// Moves once per recorded pass, so the body below can say *which* pass ran
-    /// with one integer.
-    shadow_pass_id: u64,
-    /// The [`ForwardRenderer::shadow_pass_id`] of the last shadow pass that
-    /// **ran**, written by that pass's own body.
-    ///
-    /// By the body rather than by the call that recorded it, and that is the
-    /// whole of why this is shared state rather than a plain field: a frame
-    /// whose graph was refused — or built and dropped — recorded a pass that
-    /// never executed, so the image still holds whatever the frame before it
-    /// left there. `a_refused_frame_leaves_the_shadow_atlas_where_it_was` is
-    /// that case, and it is the same boundary [`TransientPool`]'s ledger of
-    /// imported images uses for the same reason.
-    ///
-    /// Zero until a pass has run, and the ids start above it, so the first frame
-    /// of all draws.
-    shadow_pass_ran: Arc<AtomicU64>,
-    /// What the shadow pass recorded last would leave the image holding, if its
-    /// body ran.
-    ///
-    /// Taken and applied by the next [`ForwardRenderer::begin_frame`], which is
-    /// the only place that can tell whether it did — see
-    /// [`ForwardRenderer::shadow_pass_ran`].
-    shadow_pending: Option<ShadowCommit>,
-    /// `[group]`: the id, the centre that group's maps were projected from and
-    /// how far they reach, as the record the **image** holds describes them.
-    ///
-    /// The id is what says a map is out of date. The centre and reach are what
-    /// say it is about somewhere else: a map whose own centre has moved further
-    /// than its own reach covers ground it was never drawn for, and holding
-    /// that is worse than a shadow that lags — see
-    /// [`ForwardRenderer::shadow_cadence_reset`].
-    shadow_group_held: Vec<(u64, Vec3, f32)>,
-    /// `[group]`: whether this frame redraws that group's maps.
-    ///
-    /// Frozen by [`ForwardRenderer::begin_frame`] for
-    /// [`ForwardRenderer::frame_effects`]' reason: this call decides it and
-    /// `add_passes` acts on it, and a value that moved between them would skip
-    /// a cull whose draws were recorded, or the other way about.
-    shadow_group_redrawn: Vec<bool>,
-    /// Where every atlas slot's map was laid out on the frame the **image** was
-    /// drawn from, so a frame can tell whether the texels it is keeping still
-    /// describe the layout it is about to sample through.
-    ///
-    /// A layout that has moved is what makes a frame clear the whole attachment
-    /// and redraw every group: a tile left over from a different layout is
-    /// texels nothing this frame can account for. Promoted beside
-    /// [`ForwardRenderer::shadow_group_held`].
-    ///
-    /// [`None`] until a pass has drawn, which is **not** the layout a frame
-    /// with shadows off produces: an image no pass has touched holds undefined
-    /// memory rather than a clear, so the first frame of all has to write one
-    /// whatever it is asked for.
-    shadow_atlas_layout: Option<Vec<shadow::TileRect>>,
-    /// Whether any map this frame samples is one an earlier frame drew, rather
-    /// than one this frame did.
-    ///
-    /// The cadence's own readback — see
-    /// [`ForwardRenderer::shadow_atlas_cached`], which is this for the whole
-    /// atlas.
-    shadow_atlas_cached: bool,
-    /// Whether this frame ignored the cadence because some map's region moved
-    /// out from under it — see [`ForwardRenderer::shadow_cadence_reset`].
-    shadow_cadence_reset: bool,
-    /// How many tiles this frame redraws — see
-    /// [`ForwardRenderer::shadow_faces_redrawn`].
-    shadow_faces_redrawn: u32,
-    /// A shadow cadence the caller pinned, or [`None`] to take the console's.
-    ///
-    /// [`ForwardRenderer::set_effect_request`]'s shape at this knob and for its
-    /// reason: `shadow::r_shadow_cadence` and `shadow::r_shadow_faces` are
-    /// process-global, and an application that wants a tier's own pair — or a
-    /// test that wants a frame nothing else in the process can move — needs one
-    /// that is not.
-    shadow_cadence_request: Option<shadow::Cadence>,
-    /// Whether this frame's shadow pass clears the whole attachment, rather
-    /// than loading it and resetting only the tiles it redraws.
-    ///
-    /// Frozen beside [`ForwardRenderer::shadow_group_redrawn`] and for its
-    /// reason: the decision is `begin_frame`'s and the recording is
-    /// `add_shadow_pass`'s, and a value that moved between them would load an
-    /// attachment whose tiles nothing had reset.
-    shadow_atlas_clears: bool,
-    /// How many frames have been opened, which is what the cadence is keyed to.
-    ///
-    /// **Monotonic, unlike [`ForwardRenderer::frame`]**, which is the index of
-    /// the frame in flight and wraps every [`FRAMES_IN_FLIGHT`]. A schedule
-    /// keyed to that would repeat every few frames and bound nothing.
-    shadow_frame: u64,
 
     /// Topic 03 §3.6's one permitted readback: the camera cull's statistics, on
     /// a delayed ring — see [`crate::cull_stats`], which is where the shape and
     /// the latency are argued.
     ///
-    /// **The camera's cull only.** [`ForwardRenderer::shadow_draws`] each have a
+    /// **The camera's cull only.** [`ShadowState::shadow_draws`] each have a
     /// statistics buffer of their own and none of them is read: a cascade's
     /// survivor count is a different question about a different frustum, and
     /// added into this one it would produce a number larger than the pool holds.
@@ -1752,7 +1475,7 @@ pub struct ForwardRenderer {
     /// the mesh layout can fill [`AMBIENT_OCCLUSION_BINDING`] without naming an
     /// occlusion image that does not exist yet.
     ///
-    /// [`ForwardRenderer::shadow_placeholder`]'s argument, one binding along.
+    /// [`ShadowState::shadow_placeholder`]'s argument, one binding along.
     /// The shadow pass and the depth prepass name it and never sample it — a
     /// depth-only pipeline has no fragment stage — and **the forward pass names
     /// it too on a frame drawing without [`RenderEffects::AMBIENT_OCCLUSION`]**,
@@ -1826,13 +1549,6 @@ pub struct ForwardRenderer {
     /// are the same for every view, so each view's [`crate::ssr::Ssr`] borrows
     /// this image, and it is destroyed after the views.
     sky_prefilter: UploadedTexture,
-    /// `[frame][view]`: the entries [`ForwardRenderer::shadow_groups`] was built
-    /// from.
-    ///
-    /// Kept for one rebuild only: the pages' and their sampler's, which
-    /// [`ForwardRenderer::adopt_pages`] performs on every group of the mesh
-    /// layout a slot holds — [`View::prepass_group_entries`]' reason.
-    shadow_group_entries: Vec<Vec<Vec<BindGroupEntry>>>,
 
     /// The ground grid's pipeline and uniform ring — see [`crate::grid`].
     ///

@@ -59,7 +59,13 @@ fn each_effect_toggle_removes_exactly_the_passes_it_owns() {
         "the control frame has to be the every-effect one"
     );
     assert_eq!(
-        renderer.shadow_lights.slots().iter().flatten().count(),
+        renderer
+            .shadow
+            .shadow_lights
+            .slots()
+            .iter()
+            .flatten()
+            .count(),
         1,
         "the spot must actually hold a slot, or the shadow arm below is only about cascades"
     );

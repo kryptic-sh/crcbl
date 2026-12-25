@@ -65,7 +65,8 @@ impl ForwardRenderer {
     /// one of [`shadow::CASCADES`].
     #[must_use]
     pub fn shadow_selection(&self, frame: usize, cascade: usize) -> Option<BufferHandle> {
-        self.shadow_selection
+        self.shadow
+            .shadow_selection
             .get(frame)
             .and_then(|cascades| cascades.get(cascade))
             .copied()
@@ -158,7 +159,7 @@ impl ForwardRenderer {
     /// If `cull` is not one of the renderer's shadow culls.
     #[must_use]
     pub fn shadow_generator(&self, cull: usize) -> &DrawGen {
-        &self.shadow_draws[cull]
+        &self.shadow.shadow_draws[cull]
     }
 
     /// The primary camera's farthest-depth pyramid — every level's image, view

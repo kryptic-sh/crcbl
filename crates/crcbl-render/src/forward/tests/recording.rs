@@ -965,7 +965,13 @@ fn the_pass_bound_is_the_widest_frame_the_renderer_records() {
     let widest =
         passes_in_a_frame(device, queue, &mut renderer, imported, &pool, WIDEST_EXTENT).len();
     assert_eq!(
-        renderer.shadow_lights.slots().iter().flatten().count(),
+        renderer
+            .shadow
+            .shadow_lights
+            .slots()
+            .iter()
+            .flatten()
+            .count(),
         shadow::LIGHT_SLOTS,
         "the spots must actually hold every slot, or this is the bare frame again \
          under another name"

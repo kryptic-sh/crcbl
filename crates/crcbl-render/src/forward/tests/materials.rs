@@ -176,7 +176,7 @@ fn a_masked_material_moves_its_own_meshs_depth_draws_onto_the_cutout_pipeline() 
             .execute(device, &mut pool, encoder.as_mut(), None)
             .expect("the graph executed");
         encoder.finish().expect("recording succeeded");
-        let plain = renderer.shadow_pipeline.single;
+        let plain = renderer.shadow.shadow_pipeline.single;
         // `None` for the opaque scene, which builds no cutout shape at all
         // and so can bind none — the comparisons below read it as such.
         let cutout = renderer.depth_masked_pipeline.map(|masked| masked.single);
@@ -490,8 +490,8 @@ fn a_double_sided_material_moves_every_passs_draws_onto_the_cull_none_twins() {
         assert_eq!(renderer.depth_masked_pipeline, None);
         let sided: Vec<SidedPipelines> = [
             Some(renderer.mesh_pipeline),
-            Some(renderer.shadow_pipeline),
-            renderer.rsm_pipeline,
+            Some(renderer.shadow.shadow_pipeline),
+            renderer.shadow.rsm_pipeline,
         ]
         .into_iter()
         .flatten()

@@ -258,7 +258,7 @@ pub(super) struct MeshGroup {
     ///
     /// **A buffer per pass**, not one shared: the colour pass is recorded last,
     /// so a cascade writing the camera's would leave nothing of its own to read.
-    /// See [`ForwardRenderer::shadow_selection`].
+    /// See [`ShadowState::shadow_selection`].
     pub(super) cluster_selection: Option<BufferHandle>,
     /// Binding 19, likewise: topic 25's hysteresis state, which the
     /// draw-argument pass wrote this frame and this one only reads.
@@ -269,7 +269,7 @@ pub(super) struct MeshGroup {
     pub(super) group_state: Option<BufferHandle>,
     /// Binding [`SHADOW_ATLAS_BINDING`]. The atlas for the pass that reads it,
     /// and the placeholder for the pass that writes it — see
-    /// [`ForwardRenderer::shadow_placeholder`], which is where that is argued.
+    /// [`ShadowState::shadow_placeholder`], which is where that is argued.
     pub(super) shadow_map: ImageViewHandle,
     /// Binding [`AMBIENT_OCCLUSION_BINDING`]. The blurred occlusion channel for
     /// a forward pass that computed one, and the white placeholder everywhere

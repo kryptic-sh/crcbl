@@ -70,7 +70,7 @@ impl ForwardRenderer {
     /// frame.
     #[must_use]
     pub const fn shadow_lod_params(&self) -> [f32; 3] {
-        self.shadow_lod_params
+        self.shadow.shadow_lod_params
     }
 
     /// Sets the multiplier the tonemap pass applies before its clamp, clamped

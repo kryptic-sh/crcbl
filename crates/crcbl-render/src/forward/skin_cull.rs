@@ -33,7 +33,7 @@ enum Verdict {
 #[derive(Debug, Default)]
 pub(super) struct SkinCull {
     /// The frame's culls: the cameras of the views it records, then
-    /// [`ForwardRenderer::skin_shadow_reach`].
+    /// [`crate::forward::ShadowState::skin_shadow_reach`].
     culls: Vec<Frustum>,
     /// Every skinned object's region and footprint, sorted by region.
     members: Vec<([u32; 2], CasterFootprint)>,
@@ -66,7 +66,7 @@ impl ForwardRenderer {
     ///   matrices their culls were handed, see `View::camera_view_proj`;
     /// * every shadow cull the frame redraws, and the probe updater's cascade
     ///   and light culls on a frame with shadows off — see
-    ///   [`ForwardRenderer::skin_shadow_reach`].
+    ///   [`crate::forward::ShadowState::skin_shadow_reach`].
     ///
     /// The footprint is the shadow cache's own: the record's box carried by
     /// its transform with slack in the safe direction, so the host answers
@@ -134,7 +134,7 @@ impl ForwardRenderer {
             return;
         }
 
-        let footprints = &self.shadow_footprints;
+        let footprints = &self.shadow.shadow_footprints;
         let instances = &self.instances;
         let footprint = |handle| {
             instances
@@ -164,7 +164,7 @@ impl ForwardRenderer {
                 .and_then(Option::as_ref)
                 .map(|view| Frustum::from_view_projection(view.camera_view_proj))
         }));
-        cull.culls.extend_from_slice(&self.skin_shadow_reach);
+        cull.culls.extend_from_slice(&self.shadow.skin_shadow_reach);
         // A plane that is not finite compares false everywhere, which reads as
         // "outside" — the one answer this must never give by accident. Such a
         // cull reaches everything, so nothing is skipped.

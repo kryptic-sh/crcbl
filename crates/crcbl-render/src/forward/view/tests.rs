@@ -681,6 +681,7 @@ fn every_shadow_cull_rejects_on_the_no_shadow_bit_and_no_camera_cull_does() {
     // cull, so its block is still the zeroes it was created with; every cull
     // the frame does run carries the bit.
     let written: Vec<(usize, u32)> = renderer
+        .shadow
         .shadow_draws
         .iter()
         .map(hidden_view)

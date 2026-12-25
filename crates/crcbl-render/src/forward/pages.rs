@@ -346,7 +346,7 @@ impl ForwardRenderer {
         }
         let layout = self.mesh_layout;
         let mut fresh =
-            Vec::with_capacity(2 * (1 + self.views.len()) + self.shadow_groups[frame].len());
+            Vec::with_capacity(2 * (1 + self.views.len()) + self.shadow.shadow_groups[frame].len());
         // Every view's pair — the primary camera's and each secondary view's —
         // then the shadow views, in the order the swap below walks them.
         let lists = std::iter::once(&mut self.primary)
@@ -358,7 +358,7 @@ impl ForwardRenderer {
                 ]
             })
             .chain(
-                self.shadow_group_entries[frame]
+                self.shadow.shadow_group_entries[frame]
                     .iter_mut()
                     .map(|entries| (entries, "shadow view")),
             );
@@ -390,7 +390,7 @@ impl ForwardRenderer {
                 device.destroy_bind_group(stale);
             }
         }
-        for group in &mut self.shadow_groups[frame] {
+        for group in &mut self.shadow.shadow_groups[frame] {
             swap(group);
         }
         self.slot_pages[frame] = bindings;

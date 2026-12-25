@@ -67,7 +67,7 @@ impl ForwardRenderer {
     /// and the switch exists so a test can hold them against each other and a
     /// price can be read off both.
     pub fn set_point_face_culls(&mut self, on: bool) {
-        self.point_face_culls = on;
+        self.shadow.point_face_culls = on;
     }
 
     /// What [`set_occlusion_culling`](Self::set_occlusion_culling) last asked

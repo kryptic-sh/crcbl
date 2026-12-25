@@ -59,7 +59,7 @@ fn the_shadow_atlas_enters_each_frame_in_the_state_the_last_one_left_it() {
     let device = device.as_ref();
     let mut renderer = ForwardRenderer::new(device, queue, Format::Rgba8UnormSrgb).expect("built");
     let atlas = renderer.shadow_atlas();
-    let placeholder = renderer.shadow_placeholder;
+    let placeholder = renderer.shadow.shadow_placeholder;
     let mut pool = crate::TransientPool::new();
     let imported = swapchain_image(device);
     let mut recorded = Vec::with_capacity(SHADOW_LAPS);
@@ -209,12 +209,12 @@ fn shadow_preparation_retains_empty_scratch_after_redraw_and_cached_frames() {
         &sun
     ));
     let capacity = (
-        renderer.shadow_prepare_views.capacity(),
-        renderer.shadow_prepare_culls.capacity(),
+        renderer.shadow.shadow_prepare_views.capacity(),
+        renderer.shadow.shadow_prepare_culls.capacity(),
     );
     assert!(capacity.0 >= SHADOW_VIEWS && capacity.1 >= SHADOW_CULLS);
-    assert!(renderer.shadow_prepare_views.is_empty());
-    assert!(renderer.shadow_prepare_culls.is_empty());
+    assert!(renderer.shadow.shadow_prepare_views.is_empty());
+    assert!(renderer.shadow.shadow_prepare_culls.is_empty());
     for _ in 0..FRAMES_IN_FLIGHT {
         assert!(!drew_the_atlas(
             &recorder,
@@ -225,12 +225,12 @@ fn shadow_preparation_retains_empty_scratch_after_redraw_and_cached_frames() {
             &camera,
             &sun
         ));
-        assert!(renderer.shadow_prepare_views.is_empty());
-        assert!(renderer.shadow_prepare_culls.is_empty());
+        assert!(renderer.shadow.shadow_prepare_views.is_empty());
+        assert!(renderer.shadow.shadow_prepare_culls.is_empty());
         assert_eq!(
             (
-                renderer.shadow_prepare_views.capacity(),
-                renderer.shadow_prepare_culls.capacity()
+                renderer.shadow.shadow_prepare_views.capacity(),
+                renderer.shadow.shadow_prepare_culls.capacity()
             ),
             capacity
         );
@@ -252,10 +252,10 @@ fn shadow_preparation_retains_empty_scratch_after_redraw_and_cached_frames() {
                 memory: MemoryLocation::HostUpload,
             })
             .unwrap();
-        let original = std::mem::replace(&mut renderer.shadow_uniforms[slot][view], short);
+        let original = std::mem::replace(&mut renderer.shadow.shadow_uniforms[slot][view], short);
         let before = recorder.buffer_bytes(short).unwrap();
         let result = renderer.begin_frame(device, &camera, &sun, TEST_EXTENT);
-        renderer.shadow_uniforms[slot][view] = original;
+        renderer.shadow.shadow_uniforms[slot][view] = original;
         assert!(
             matches!(result, Err(HalError::InvalidDescriptor(ref cause)) if cause.contains("exceeds")),
             "observe a refused shadow uniform: {result:?}"
@@ -266,16 +266,16 @@ fn shadow_preparation_retains_empty_scratch_after_redraw_and_cached_frames() {
                 |event| matches!(event, Event::BufferWritten { buffer, .. } if *buffer == short)
             )
         );
-        assert!(renderer.shadow_prepare_views.is_empty());
-        assert!(renderer.shadow_prepare_culls.is_empty());
+        assert!(renderer.shadow.shadow_prepare_views.is_empty());
+        assert!(renderer.shadow.shadow_prepare_culls.is_empty());
         assert_eq!(
             (
-                renderer.shadow_prepare_views.capacity(),
-                renderer.shadow_prepare_culls.capacity()
+                renderer.shadow.shadow_prepare_views.capacity(),
+                renderer.shadow.shadow_prepare_culls.capacity()
             ),
             capacity
         );
-        let refused_inputs = renderer.shadow_group_inputs.clone();
+        let refused_inputs = renderer.shadow.shadow_group_inputs.clone();
         device.destroy_buffer(short);
         recorder.assert_valid();
         assert!(drew_the_atlas(
@@ -287,13 +287,13 @@ fn shadow_preparation_retains_empty_scratch_after_redraw_and_cached_frames() {
             &camera,
             &sun
         ));
-        assert_eq!(renderer.shadow_group_inputs, refused_inputs);
-        assert!(renderer.shadow_prepare_views.is_empty());
-        assert!(renderer.shadow_prepare_culls.is_empty());
+        assert_eq!(renderer.shadow.shadow_group_inputs, refused_inputs);
+        assert!(renderer.shadow.shadow_prepare_views.is_empty());
+        assert!(renderer.shadow.shadow_prepare_culls.is_empty());
         assert_eq!(
             (
-                renderer.shadow_prepare_views.capacity(),
-                renderer.shadow_prepare_culls.capacity()
+                renderer.shadow.shadow_prepare_views.capacity(),
+                renderer.shadow.shadow_prepare_culls.capacity()
             ),
             capacity
         );
@@ -1192,7 +1192,7 @@ fn a_refused_frame_leaves_the_shadow_atlas_where_it_was() {
     let device = device.as_ref();
     let mut renderer = ForwardRenderer::new(device, queue, Format::Rgba8UnormSrgb).expect("built");
     let atlas = renderer.shadow_atlas();
-    let placeholder = renderer.shadow_placeholder;
+    let placeholder = renderer.shadow.shadow_placeholder;
     let mut pool = crate::TransientPool::new();
     let imported = swapchain_image(device);
 

@@ -120,13 +120,13 @@ impl ForwardRenderer {
         light: &DirectionalLight,
         target_extent: (u32, u32),
     ) -> Result<(), HalError> {
-        let mut views = std::mem::take(&mut self.shadow_prepare_views);
-        let mut culls = std::mem::take(&mut self.shadow_prepare_culls);
+        let mut views = std::mem::take(&mut self.shadow.shadow_prepare_views);
+        let mut culls = std::mem::take(&mut self.shadow.shadow_prepare_culls);
         views.clear();
         culls.clear();
         // Emptied first, so a frame refused part-way leaves no other frame's
         // culls for the skinning cull to read.
-        self.skin_shadow_reach.clear();
+        self.shadow.skin_shadow_reach.clear();
         let result = (|| {
             // This slot's groups first, so everything below binds groups naming
             // the pages and the sampler in force — see `adopt_pages`.
@@ -182,7 +182,7 @@ impl ForwardRenderer {
             // negative infinity, so a camera with no distance falloff still draws
             // the base level into the shadow map rather than a level chosen by a
             // budget the metric cannot reach.
-            self.shadow_lod_params = [
+            self.shadow.shadow_lod_params = [
                 lod_scale,
                 lod_budget * SHADOW_LOD_BIAS,
                 lod_budget * self.lod_hold_ratio * SHADOW_LOD_BIAS,
@@ -198,11 +198,11 @@ impl ForwardRenderer {
             // frame that scaled its gather against one fitting while it drew the map
             // through another would be a bounce nothing in the frame could see was
             // wrong.
-            self.cascade_reach = cascades.far[0];
+            self.shadow.cascade_reach = cascades.far[0];
             // And the sun the map is drawn through, as the light table carries it.
             // The map holds albedo rather than flux — `RsmOutput` in `mesh.slang`
             // argues why — so this is what the gather multiplies by.
-            self.sun_color = light.color;
+            self.shadow.sun_color = light.color;
             let mut shadow_view_proj = [[0.0f32; 16]; shadow::CASCADES];
             for (matrix, cascade) in shadow_view_proj.iter_mut().zip(&cascades.view_proj) {
                 *matrix = cascade.to_cols_array();
@@ -222,14 +222,14 @@ impl ForwardRenderer {
             // an incumbent held until a challenger clearly beats it — lives in
             // `shadow::Selection`, and a light it refuses is a light whose row says
             // `NO_SHADOW_TILE`: it still lights, it just does not occlude.
-            self.shadow_lights.update(&self.extra_lights, camera);
+            self.shadow.shadow_lights.update(&self.extra_lights, camera);
             let mut rows = Vec::with_capacity(1 + self.extra_lights.len());
             rows.push(sun_row(light));
             rows.extend(
                 self.extra_lights
                     .iter()
                     .enumerate()
-                    .map(|(index, extra)| extra.row(self.shadow_lights.base_of(index))),
+                    .map(|(index, extra)| extra.row(self.shadow.shadow_lights.base_of(index))),
             );
 
             // And where each of those maps went in the atlas, out of the allocator
@@ -239,7 +239,7 @@ impl ForwardRenderer {
             // the froxel volume's — because a froxel reading one frame's rectangle
             // against another's matrix would sample the right map's place for the
             // wrong map.
-            let atlas_rects = self.shadow_lights.atlas_rects();
+            let atlas_rects = self.shadow.shadow_lights.atlas_rects();
 
             // One matrix per held light tile, and the identity in a free one — a
             // spot fills the one tile it was given and a point light the six from
@@ -249,7 +249,7 @@ impl ForwardRenderer {
             // tile carry `NO_SHADOW_TILE` — and it is written rather than left stale
             // so a block dumped for debugging says plainly that the tile is empty.
             let mut light_view_proj = [Mat4::IDENTITY.to_cols_array(); shadow::LIGHT_TILES];
-            for assignment in self.shadow_lights.slots().iter().flatten() {
+            for assignment in self.shadow.shadow_lights.slots().iter().flatten() {
                 match self.extra_lights.get(assignment.light) {
                     Some(Light::Spot(spot)) => {
                         light_view_proj[assignment.base] =
@@ -447,15 +447,15 @@ impl ForwardRenderer {
                     camera_position: from.extend(1.0).to_array(),
                     // **This view's budgets, not the camera's**, which is the pair
                     // its own draw generator selected under —
-                    // [`shadow_lod_params`](Self::shadow_lod_params). Nothing reads
+                    // [`shadow_lod_params`](ShadowState::shadow_lod_params). Nothing reads
                     // the colour these stages produce, because `depth_pipeline`
                     // names no fragment stage; carrying the camera's numbers here
                     // would still be a block that says a cascade selected under a
                     // budget it did not.
                     lod_params: [
-                        self.shadow_lod_params[0],
-                        self.shadow_lod_params[1],
-                        self.shadow_lod_params[2],
+                        self.shadow.shadow_lod_params[0],
+                        self.shadow.shadow_lod_params[1],
+                        self.shadow.shadow_lod_params[2],
                         0.0,
                     ],
                     // **This view's own matrix, so the interpolant is zero motion**
@@ -552,7 +552,7 @@ impl ForwardRenderer {
                     // the held map does not reach at all.
                     *region = Some((cascade, centre, scene.cascades.far[cascade]));
                 }
-                for (slot, held) in self.shadow_lights.slots().iter().enumerate() {
+                for (slot, held) in self.shadow.shadow_lights.slots().iter().enumerate() {
                     let Some(held) = held else {
                         continue;
                     };
@@ -588,22 +588,22 @@ impl ForwardRenderer {
 
             // The frame the cadence is keyed to, and the one thing in this whole
             // decision that is not a function of the scene.
-            self.shadow_frame = self.shadow_frame.wrapping_add(1);
+            self.shadow.shadow_frame = self.shadow.shadow_frame.wrapping_add(1);
 
             // The pass recorded last, if its body ran: what it drew is now what the
             // image holds. Applied here rather than where it was recorded, for
-            // [`ForwardRenderer::shadow_pass_ran`]'s reason — a frame whose graph
+            // [`ShadowState::shadow_pass_ran`]'s reason — a frame whose graph
             // was refused left the image exactly as it was.
-            if let Some(pending) = self.shadow_pending.take()
-                && self.shadow_pass_ran.load(Ordering::Relaxed) == pending.id
+            if let Some(pending) = self.shadow.shadow_pending.take()
+                && self.shadow.shadow_pass_ran.load(Ordering::Relaxed) == pending.id
             {
                 for (group, held) in pending.groups.iter().enumerate() {
                     if let Some(held) = *held {
-                        self.shadow_group_held[group] = held;
+                        self.shadow.shadow_group_held[group] = held;
                     }
                 }
                 if pending.layout.is_some() {
-                    self.shadow_atlas_layout = pending.layout;
+                    self.shadow.shadow_atlas_layout = pending.layout;
                 }
             }
 
@@ -615,7 +615,7 @@ impl ForwardRenderer {
             let layout: Vec<shadow::TileRect> = (0..shadow::TILES)
                 .map(|slot| {
                     if shadows {
-                        self.shadow_lights.atlas_rect(slot)
+                        self.shadow.shadow_lights.atlas_rect(slot)
                     } else {
                         shadow::TileRect::EMPTY
                     }
@@ -626,13 +626,13 @@ impl ForwardRenderer {
             // and the only clear this seam has covers the whole attachment — so such
             // a frame clears everything and redraws every group, with no cadence and
             // no budget deciding otherwise.
-            let relaid = self.shadow_atlas_layout.as_ref() != Some(&layout);
+            let relaid = self.shadow.shadow_atlas_layout.as_ref() != Some(&layout);
 
             // Which groups the instance writes since the last frame could reach,
             // against the culls just fitted.
             shadow_inputs::shadow_groups_reached(
-                &mut self.shadow_group_writes,
-                &self.shadow_moved,
+                &mut self.shadow.shadow_group_writes,
+                &self.shadow.shadow_moved,
                 &culls,
             );
 
@@ -644,11 +644,12 @@ impl ForwardRenderer {
                     continue;
                 };
                 let record = self.shadow_group_record(group, &views, &culls, eye, instance_count);
-                if record != self.shadow_group_inputs[group] {
-                    self.shadow_group_inputs[group] = record;
-                    self.shadow_group_id[group] = self.shadow_group_id[group].wrapping_add(1);
+                if record != self.shadow.shadow_group_inputs[group] {
+                    self.shadow.shadow_group_inputs[group] = record;
+                    self.shadow.shadow_group_id[group] =
+                        self.shadow.shadow_group_id[group].wrapping_add(1);
                 }
-                let (held_id, held_centre, held_reach) = self.shadow_group_held[group];
+                let (held_id, held_centre, held_reach) = self.shadow.shadow_group_held[group];
                 // A skinned frame needs no veto of its own here: every object it
                 // re-points is an instance write, so its footprint is already in
                 // `shadow_group_writes` — see
@@ -668,7 +669,7 @@ impl ForwardRenderer {
                 // texels they already held, so the atlas is unchanged; what it buys
                 // is a map for the gather to read.
                 let updater_needs_it = self.probe_update_runs();
-                if !relaid && !updater_needs_it && held_id == self.shadow_group_id[group] {
+                if !relaid && !updater_needs_it && held_id == self.shadow.shadow_group_id[group] {
                     continue;
                 }
                 wanted[group] = Some(shadow::Group {
@@ -688,35 +689,36 @@ impl ForwardRenderer {
             let cadence = if relaid {
                 shadow::Cadence::EVERY_FRAME
             } else {
-                self.shadow_cadence_request
+                self.shadow
+                    .shadow_cadence_request
                     .unwrap_or_else(shadow::Cadence::from_console)
             };
-            let redraw = cadence.schedule(self.shadow_frame, &wanted);
-            self.shadow_group_redrawn.copy_from_slice(&redraw);
+            let redraw = cadence.schedule(self.shadow.shadow_frame, &wanted);
+            self.shadow.shadow_group_redrawn.copy_from_slice(&redraw);
             // **The redrawn groups' culls only**, for the skinning cull: a held
             // group draws no vertex this frame, so a pose only it could reach is
             // read by nothing. A group the cadence defers is redrawn by a later
             // frame, from the pose that frame skins.
-            self.skin_shadow_reach.extend(
+            self.shadow.skin_shadow_reach.extend(
                 culls
                     .iter()
                     .filter(|(group, _)| redraw[*group])
                     .map(|(_, frustum)| *frustum),
             );
-            self.shadow_faces_redrawn = wanted
+            self.shadow.shadow_faces_redrawn = wanted
                 .iter()
                 .enumerate()
                 .filter(|(group, _)| redraw[*group])
                 .filter_map(|(_, want)| *want)
                 .map(|want| u32::try_from(want.faces).unwrap_or(u32::MAX))
                 .sum();
-            self.shadow_cadence_reset = wanted.iter().flatten().any(|want| want.forced);
+            self.shadow.shadow_cadence_reset = wanted.iter().flatten().any(|want| want.forced);
             // **Whether the pass clears the whole attachment or loads it.** Clearing
             // is what shipped and is what a frame keeping nothing should do — every
             // group it draws at all, it redraws. Loading is the cadence's own path,
             // and there each redrawn tile is reset by
             // [`MeshModules::depth_clear_pipeline`] instead.
-            self.shadow_atlas_clears = relaid
+            self.shadow.shadow_atlas_clears = relaid
                 || regions
                     .iter()
                     .enumerate()
@@ -735,28 +737,28 @@ impl ForwardRenderer {
             // is what says a floor already in full sun must not move when the
             // shadows go.
             let updater_drives_cascade_zero = !shadows && self.probe_update_runs();
-            self.shadow_atlas_cached =
+            self.shadow.shadow_atlas_cached =
                 !relaid && !redraw.iter().any(|drawn| *drawn) && !updater_drives_cascade_zero;
-            if self.shadow_atlas_cached {
+            if self.shadow.shadow_atlas_cached {
                 // Nothing was fitted, so there is nothing for the map to be drawn
-                // from — see [`ForwardRenderer::rsm_cull_ready`].
-                self.rsm_cull_ready = false;
+                // from — see [`ShadowState::rsm_cull_ready`].
+                self.shadow.rsm_cull_ready = false;
                 self.frame_scene = Some(scene);
                 return Ok(());
             }
 
-            self.shadow_pass_id = self.shadow_pass_id.wrapping_add(1);
-            self.shadow_pending = Some(ShadowCommit {
-                id: self.shadow_pass_id,
+            self.shadow.shadow_pass_id = self.shadow.shadow_pass_id.wrapping_add(1);
+            self.shadow.shadow_pending = Some(ShadowCommit {
+                id: self.shadow.shadow_pass_id,
                 groups: regions
                     .iter()
                     .enumerate()
                     .map(|(group, region)| {
                         let (_, centre, reach) = (*region)?;
-                        redraw[group].then_some((self.shadow_group_id[group], centre, reach))
+                        redraw[group].then_some((self.shadow.shadow_group_id[group], centre, reach))
                     })
                     .collect(),
-                layout: self.shadow_atlas_clears.then_some(layout),
+                layout: self.shadow.shadow_atlas_clears.then_some(layout),
             });
 
             for (group, view, block) in &views {
@@ -765,7 +767,7 @@ impl ForwardRenderer {
                 }
                 // A test's rewrite, after the record above was taken from the
                 // block as the frame built it — see `set_shadow_view_tamper`.
-                let bytes = match self.shadow_view_tamper {
+                let bytes = match self.shadow.shadow_view_tamper {
                     None => block.to_bytes(),
                     Some(tamper) => {
                         let mut tampered = *block;
@@ -773,20 +775,20 @@ impl ForwardRenderer {
                         tampered.to_bytes()
                     }
                 };
-                device.write_buffer(self.shadow_uniforms[self.frame][*view], 0, &bytes)?;
+                device.write_buffer(self.shadow.shadow_uniforms[self.frame][*view], 0, &bytes)?;
             }
             for (cull, frustum) in &culls {
                 if !redraw[*cull] {
                     continue;
                 }
-                self.shadow_draws[*cull].begin_frame_with(
+                self.shadow.shadow_draws[*cull].begin_frame_with(
                     device,
                     self.frame,
                     frustum,
                     instance_count,
                     crate::draw_gen::Selection {
                         camera_position: eye,
-                        lod_params: self.shadow_lod_params,
+                        lod_params: self.shadow.shadow_lod_params,
                     },
                     &face_culls[*cull]
                         .as_ref()
@@ -805,22 +807,22 @@ impl ForwardRenderer {
                 // Cascade 0's draws feed the reflective shadow map, so the
                 // skinning cull has to count it too — and each light below.
                 let cascade_zero = Frustum::from_view_projection(view_proj);
-                self.skin_shadow_reach.push(cascade_zero);
+                self.shadow.skin_shadow_reach.push(cascade_zero);
                 device.write_buffer(
                     // **Cascade 0's view is view 0.** `shadow_view` numbers a light
                     // slot's faces, which start past `shadow::CASCADES` — a cascade
                     // is its own index, which is what the loop above pushes.
-                    self.shadow_uniforms[self.frame][CASCADE_ZERO_VIEW],
+                    self.shadow.shadow_uniforms[self.frame][CASCADE_ZERO_VIEW],
                     0,
                     &view_block(view_proj, centre).to_bytes(),
                 )?;
-                self.shadow_draws[0].begin_frame(
+                self.shadow.shadow_draws[0].begin_frame(
                     device,
                     self.frame,
                     &cascade_zero,
                     instance_count,
                     eye,
-                    self.shadow_lod_params,
+                    self.shadow.shadow_lod_params,
                 )?;
                 // And the punctual producer's views, on exactly the terms above:
                 // the lamp's bounce is drawn through the very faces the atlas would
@@ -828,7 +830,7 @@ impl ForwardRenderer {
                 // *bounce* off with the shadows — which is the one thing the block
                 // above exists to prevent, and `apps/lantern`'s frame claim 6 is
                 // what would say so.
-                for (slot, held) in self.shadow_lights.slots().iter().enumerate() {
+                for (slot, held) in self.shadow.shadow_lights.slots().iter().enumerate() {
                     let Some(held) = *held else {
                         continue;
                     };
@@ -836,23 +838,23 @@ impl ForwardRenderer {
                         continue;
                     };
                     let (faces, frustum) = slot_matrices(held, light);
-                    self.skin_shadow_reach.push(frustum);
+                    self.shadow.skin_shadow_reach.push(frustum);
                     let face_planes = self.point_face_planes(light, &faces);
                     for (face, view_proj) in faces.into_iter().enumerate() {
                         device.write_buffer(
-                            self.shadow_uniforms[self.frame][shadow_view(slot, face)],
+                            self.shadow.shadow_uniforms[self.frame][shadow_view(slot, face)],
                             0,
                             &view_block(view_proj, light.sphere().0).to_bytes(),
                         )?;
                     }
-                    self.shadow_draws[shadow_cull(slot)].begin_frame_with(
+                    self.shadow.shadow_draws[shadow_cull(slot)].begin_frame_with(
                         device,
                         self.frame,
                         &frustum,
                         instance_count,
                         crate::draw_gen::Selection {
                             camera_position: eye,
-                            lod_params: self.shadow_lod_params,
+                            lod_params: self.shadow.shadow_lod_params,
                         },
                         &face_planes
                             .as_ref()
@@ -864,7 +866,7 @@ impl ForwardRenderer {
             // on, and cascade 0's block and cull were written this frame — by the
             // loops above where shadows are on, or by the branch above where they
             // are off.
-            self.rsm_cull_ready = self.probe_update_runs()
+            self.shadow.rsm_cull_ready = self.probe_update_runs()
                 && (updater_drives_cascade_zero || (redraw[0] && regions[0].is_some()));
             // The irradiance probes' gather, parameterised from the
             // cascade this frame just fitted and the sun it was fitted to. Written
@@ -890,8 +892,8 @@ impl ForwardRenderer {
                 gather.begin_frame(
                     device,
                     self.frame,
-                    self.sun_color.to_array(),
-                    rsm::texel_area(self.cascade_reach),
+                    self.shadow.sun_color.to_array(),
+                    rsm::texel_area(self.shadow.cascade_reach),
                     &producers,
                 )?;
             }
@@ -900,8 +902,8 @@ impl ForwardRenderer {
         })();
         views.clear();
         culls.clear();
-        self.shadow_prepare_views = views;
-        self.shadow_prepare_culls = culls;
+        self.shadow.shadow_prepare_views = views;
+        self.shadow.shadow_prepare_culls = culls;
         result
     }
 }

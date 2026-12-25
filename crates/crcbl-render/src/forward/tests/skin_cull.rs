@@ -135,7 +135,7 @@ fn reached_by_the_frame(renderer: &ForwardRenderer, centre: Vec3) -> bool {
     core::iter::once(Frustum::from_view_projection(
         renderer.primary.camera_view_proj,
     ))
-    .chain(renderer.skin_shadow_reach.iter().copied())
+    .chain(renderer.shadow.skin_shadow_reach.iter().copied())
     .any(|frustum| frustum.intersects(&bounds))
 }
 
@@ -151,7 +151,7 @@ fn a_boxed_object_nothing_draws_is_not_skinned() {
     let device = device.as_ref();
     let (mut fixture, _) = skinned_scene(device, queue, Some(skinned_box(UNSEEN)));
     assert!(
-        !fixture.renderer.skin_shadow_reach.is_empty(),
+        !fixture.renderer.shadow.skin_shadow_reach.is_empty(),
         "the scene fits shadow culls, or the test below asks about the camera alone"
     );
     assert!(
@@ -192,6 +192,7 @@ fn a_boxed_object_in_any_view_or_shadow_is_skinned() {
     let (mut fixture, handle) = skinned_scene(device, queue, Some(skinned_box(CAMERA_ONLY)));
     let in_shadows = fixture
         .renderer
+        .shadow
         .skin_shadow_reach
         .iter()
         .any(|frustum| frustum.intersects(&skinned_box(CAMERA_ONLY)));
@@ -699,7 +700,7 @@ fn only_the_spot_reaches(renderer: &ForwardRenderer, centre: Vec3) {
     let reached: Vec<bool> = core::iter::once(Frustum::from_view_projection(
         renderer.primary.camera_view_proj,
     ))
-    .chain(renderer.skin_shadow_reach.iter().copied())
+    .chain(renderer.shadow.skin_shadow_reach.iter().copied())
     .map(|frustum| frustum.intersects(&bounds))
     .collect();
     assert_eq!(
