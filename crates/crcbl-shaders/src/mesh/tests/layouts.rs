@@ -2,6 +2,7 @@
 
 use super::super::*;
 use super::shader_float;
+use crate::probe::{PROBE_VOLUME_SIZE, ProbeVolume};
 
 /// [`DECLARED_BINDINGS`] is what `mesh.slang` actually declares.
 ///

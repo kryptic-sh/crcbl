@@ -1,5 +1,6 @@
 //! Demo geometry: cube, pyramid, and open box.
 
+use super::super::shapes::{H, PYRAMID_BASE_Y, QUAD_UV, TRIANGLE_UV, triangle_normal};
 use super::super::*;
 
 /// Every coordinate this module's meshes carry survives the trip through
