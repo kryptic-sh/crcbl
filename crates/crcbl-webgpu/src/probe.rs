@@ -541,8 +541,8 @@ use self::occlusion::OcclusionValuesProbe;
 use self::parity::ParityReport;
 use self::pass_span::PassSpanProbe;
 use self::timestamp::TimestampProbe;
-use crate::device::DeviceProbe;
-use crate::instance::{AdapterProbe, SurfaceCapsProbe};
+use crate::device::DeviceRequest;
+use crate::instance::{AdapterRequest, SurfaceCapsRequest};
 use crate::reply::Reply;
 use crate::web::{StreamChannel, install};
 
@@ -714,7 +714,7 @@ const fn unorm8(byte: u8) -> f32 {
 ///
 /// Shared by every probe whose setup frame ends in `request_readback` and is
 /// answered by [`Reply::ReadbackReady`], [`Reply::ReadbackPending`], or
-/// [`Reply::ReadbackFailed`]. Unlike [`SurfaceCapsProbe`], whose one query has
+/// [`Reply::ReadbackFailed`]. Unlike [`SurfaceCapsRequest`], whose one query has
 /// one answer, a readback is polled across frames: the setup frame requests,
 /// and each frame after it polls until the browser's `mapAsync` has resolved.
 ///
@@ -772,7 +772,7 @@ impl ReadbackState {
     /// [`Reply::ReadbackReady`] makes it [`Ready`](Self::Ready); a
     /// [`Reply::ReadbackPending`] drops it back to [`Pending`](Self::Pending)
     /// so the next frame re-polls. Everything not naming this probe's sequence
-    /// is left alone, exactly as [`SurfaceCapsProbe::absorb`] leaves the other
+    /// is left alone, exactly as [`SurfaceCapsRequest::absorb`] leaves the other
     /// probes' answers.
     fn absorb(&mut self, replies: &[(u64, Reply)]) -> bool {
         let Some(waiting) = self.sequence() else {
@@ -895,16 +895,16 @@ struct Probe {
     /// [`install`] keeps only a [`Weak`](std::rc::Weak):
     /// dropping this is what puts every transport export back to `0`.
     channel: Option<Rc<StreamChannel>>,
-    state: AdapterProbe,
+    state: AdapterRequest,
     /// The adapter's name, the reason there is none, or a decode error.
     text: String,
-    device: DeviceProbe,
+    device: DeviceRequest,
     /// Why no device opened, or a decode error. Its own string rather than a
     /// share of [`text`](Self::text): the probes settle at different times and
     /// each export reads the text belonging to its own `state` call, so one
     /// buffer would mean whichever ran last.
     reason: String,
-    caps: SurfaceCapsProbe,
+    caps: SurfaceCapsRequest,
     /// Why the capability query answered nothing, or a decode error. Its own
     /// string for [`reason`](Self::reason)'s reason.
     caps_reason: String,
@@ -944,11 +944,11 @@ impl Probe {
     const fn new() -> Self {
         Self {
             channel: None,
-            state: AdapterProbe::Unasked,
+            state: AdapterRequest::Unasked,
             text: String::new(),
-            device: DeviceProbe::Unasked,
+            device: DeviceRequest::Unasked,
             reason: String::new(),
-            caps: SurfaceCapsProbe::Unasked,
+            caps: SurfaceCapsRequest::Unasked,
             caps_reason: String::new(),
             readback: ReadbackState::Unasked,
             draw: ReadbackState::Unasked,

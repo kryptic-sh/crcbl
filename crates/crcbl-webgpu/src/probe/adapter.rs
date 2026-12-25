@@ -1,15 +1,15 @@
 //! Adapter enumeration probe: state codes, [`Probe`] methods, and wasm exports.
 
 use super::Probe;
-use crate::instance::AdapterProbe;
+use crate::instance::AdapterRequest;
 
-/// [`AdapterProbe::Unasked`], or no channel to ask through.
+/// [`AdapterRequest::Unasked`], or no channel to ask through.
 pub const PROBE_UNASKED: u32 = 0;
-/// [`AdapterProbe::Waiting`] — the request is out and unanswered.
+/// [`AdapterRequest::Waiting`] — the request is out and unanswered.
 pub const PROBE_WAITING: u32 = 1;
-/// [`AdapterProbe::Granted`]; the text is the adapter's name.
+/// [`AdapterRequest::Granted`]; the text is the adapter's name.
 pub const PROBE_GRANTED: u32 = 2;
-/// [`AdapterProbe::Refused`]; the text is the reason.
+/// [`AdapterRequest::Refused`]; the text is the reason.
 pub const PROBE_REFUSED: u32 = 3;
 /// The committed reply buffer would not decode, or answered a command nobody
 /// asked; the text is the [`DecodeError`](crate::DecodeError).
@@ -25,7 +25,7 @@ impl Probe {
         let Some(channel) = self.channel() else {
             return false;
         };
-        let Some(state) = AdapterProbe::request(channel) else {
+        let Some(state) = AdapterRequest::request(channel) else {
             return false;
         };
         self.state = state;
@@ -39,13 +39,13 @@ impl Probe {
             return PROBE_UNDECODABLE;
         }
         match &self.state {
-            AdapterProbe::Unasked => PROBE_UNASKED,
-            AdapterProbe::Waiting { .. } => PROBE_WAITING,
-            AdapterProbe::Granted { info, .. } => {
+            AdapterRequest::Unasked => PROBE_UNASKED,
+            AdapterRequest::Waiting { .. } => PROBE_WAITING,
+            AdapterRequest::Granted { info, .. } => {
                 self.text.clone_from(&info.name);
                 PROBE_GRANTED
             }
-            AdapterProbe::Refused { reason } => {
+            AdapterRequest::Refused { reason } => {
                 self.text.clone_from(reason);
                 PROBE_REFUSED
             }
@@ -60,7 +60,7 @@ impl Probe {
         &self,
     ) -> Option<(&crcbl_hal::AdapterInfo, &crcbl_hal::DeviceCaps)> {
         match &self.state {
-            AdapterProbe::Granted { info, caps } => Some((info, caps)),
+            AdapterRequest::Granted { info, caps } => Some((info, caps)),
             _ => None,
         }
     }

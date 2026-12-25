@@ -8,7 +8,7 @@ use crcbl_hal::{
     Instance, PendingDevice, PresentMode, SurfaceCaps, SurfaceHandle,
 };
 
-use crate::device::DeviceProbe;
+use crate::device::DeviceRequest;
 
 use super::channel::{HandlePool, SharedChannel};
 use super::device::WebGpuPendingDevice;
@@ -170,7 +170,7 @@ impl WebGpuInstance {
 
         let probe = self
             .channel
-            .with(|channel| DeviceProbe::request(channel, desc))
+            .with(|channel| DeviceRequest::request(channel, desc))
             .ok_or_else(|| {
                 HalError::Backend(
                     "the WebGPU stream channel would not accept the device request".to_string(),

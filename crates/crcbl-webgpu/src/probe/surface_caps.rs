@@ -3,7 +3,7 @@
 use crcbl_hal::SurfaceCaps;
 
 use super::Probe;
-use crate::instance::SurfaceCapsProbe;
+use crate::instance::SurfaceCapsRequest;
 use crate::reply::SurfaceCapsFailure;
 
 /// Nothing has been asked, or there is no channel to ask through.
@@ -43,7 +43,7 @@ impl Probe {
         let Some(channel) = self.channel() else {
             return false;
         };
-        let Some(state) = SurfaceCapsProbe::request(channel) else {
+        let Some(state) = SurfaceCapsRequest::request(channel) else {
             return false;
         };
         self.caps = state;
@@ -57,13 +57,13 @@ impl Probe {
             return CAPS_UNDECODABLE;
         }
         match &self.caps {
-            SurfaceCapsProbe::Unasked => CAPS_UNASKED,
-            SurfaceCapsProbe::Waiting { .. } => CAPS_WAITING,
-            SurfaceCapsProbe::Answered { .. } => {
+            SurfaceCapsRequest::Unasked => CAPS_UNASKED,
+            SurfaceCapsRequest::Waiting { .. } => CAPS_WAITING,
+            SurfaceCapsRequest::Answered { .. } => {
                 self.caps_reason.clear();
                 CAPS_ANSWERED
             }
-            SurfaceCapsProbe::Refused { reason, .. } => {
+            SurfaceCapsRequest::Refused { reason, .. } => {
                 self.caps_reason.clone_from(reason);
                 CAPS_REFUSED
             }
@@ -76,7 +76,7 @@ impl Probe {
     /// Which failure refused the capability query, or `None` if none did.
     pub(super) const fn caps_failure(&self) -> Option<SurfaceCapsFailure> {
         match &self.caps {
-            SurfaceCapsProbe::Refused { cause, .. } => Some(*cause),
+            SurfaceCapsRequest::Refused { cause, .. } => Some(*cause),
             _ => None,
         }
     }

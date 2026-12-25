@@ -157,12 +157,12 @@ pub mod writer;
 
 pub use bytes::DecodeError;
 pub use command::Command;
-pub use device::DeviceProbe;
+pub use device::DeviceRequest;
 pub use hal::{
     HandlePool, SharedChannel, WebGpuCommandEncoder, WebGpuDevice, WebGpuInstance,
     WebGpuInstanceOpen, WebGpuPendingDevice,
 };
-pub use instance::AdapterProbe;
+pub use instance::AdapterRequest;
 pub use reader::{StreamReader, decode_stream};
 pub use reply::{Reply, ReplyReader, ReplyWriter, SurfaceCapsFailure, decode_replies};
 pub use writer::StreamWriter;

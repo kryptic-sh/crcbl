@@ -3,20 +3,20 @@
 use crcbl_hal::{AdapterId, DeviceDesc, Features};
 
 use super::Probe;
-use crate::device::DeviceProbe;
+use crate::device::DeviceRequest;
 
-/// [`DeviceProbe::Unasked`], or no adapter to open.
+/// [`DeviceRequest::Unasked`], or no adapter to open.
 pub const DEVICE_UNASKED: u32 = 0;
-/// [`DeviceProbe::Waiting`] — `requestDevice` has not settled.
+/// [`DeviceRequest::Waiting`] — `requestDevice` has not settled.
 ///
 /// [`DeviceRequestState::Pending`](crcbl_hal::DeviceRequestState::Pending) seen
 /// through the ABI, and the ordinary answer on every frame between the ask and
 /// the answer.
 pub const DEVICE_WAITING: u32 = 1;
-/// [`DeviceProbe::Opened`]; the three numeric exports carry the device's own
+/// [`DeviceRequest::Opened`]; the three numeric exports carry the device's own
 /// capabilities and the reason is empty.
 pub const DEVICE_OPENED: u32 = 2;
-/// [`DeviceProbe::Failed`]; the reason says what the browser refused, or what
+/// [`DeviceRequest::Failed`]; the reason says what the browser refused, or what
 /// this backend refused to ask it for.
 pub const DEVICE_FAILED: u32 = 3;
 /// The committed reply buffer would not decode; the reason is the
@@ -61,7 +61,7 @@ impl Probe {
         let Some(channel) = self.channel() else {
             return false;
         };
-        let Some(state) = DeviceProbe::request(channel, &probe_device_desc(adapter)) else {
+        let Some(state) = DeviceRequest::request(channel, &probe_device_desc(adapter)) else {
             return false;
         };
         self.device = state;
@@ -75,13 +75,13 @@ impl Probe {
             return DEVICE_UNDECODABLE;
         }
         match &self.device {
-            DeviceProbe::Unasked => DEVICE_UNASKED,
-            DeviceProbe::Waiting { .. } => DEVICE_WAITING,
-            DeviceProbe::Opened { .. } => {
+            DeviceRequest::Unasked => DEVICE_UNASKED,
+            DeviceRequest::Waiting { .. } => DEVICE_WAITING,
+            DeviceRequest::Opened { .. } => {
                 self.reason.clear();
                 DEVICE_OPENED
             }
-            DeviceProbe::Failed { reason, .. } => {
+            DeviceRequest::Failed { reason, .. } => {
                 self.reason.clone_from(reason);
                 DEVICE_FAILED
             }

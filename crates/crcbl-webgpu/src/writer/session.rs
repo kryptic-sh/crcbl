@@ -19,7 +19,7 @@ impl StreamWriter {
     /// buffer. Reach it through
     /// [`StreamChannel::encode_awaited`](crate::web::StreamChannel::encode_awaited),
     /// which encodes and registers in one step;
-    /// [`AdapterProbe::request`](crate::instance::AdapterProbe::request) is that
+    /// [`AdapterRequest::request`](crate::instance::AdapterRequest::request) is that
     /// call written out.
     ///
     /// The body is empty: the HAL call takes nothing, and what comes back is a
@@ -33,7 +33,7 @@ impl StreamWriter {
     /// The second command whose answer comes back, and it goes through
     /// [`StreamChannel::encode_awaited`](crate::web::StreamChannel::encode_awaited)
     /// for [`enumerate_adapters`](Self::enumerate_adapters)'s reason;
-    /// [`DeviceProbe::request`](crate::device::DeviceProbe::request) is that call
+    /// [`DeviceRequest::request`](crate::device::DeviceRequest::request) is that call
     /// written out.
     ///
     /// **Both feature words go over as [`Features::bits`](crcbl_hal::Features::bits),

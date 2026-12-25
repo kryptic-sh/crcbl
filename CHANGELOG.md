@@ -13,6 +13,12 @@ effect, test-only and docs-only changes, CI repairs — is deliberately left out
 
 ## [Unreleased]
 
+### Breaking
+
+- **`crcbl-webgpu`'s three request types are renamed:** `AdapterProbe` →
+  `AdapterRequest`, `DeviceProbe` → `DeviceRequest`, and `SurfaceCapsProbe` →
+  `SurfaceCapsRequest`. Their variants and methods are unchanged.
+
 ### Changed
 
 - **A glTF that requires an extension the importer does not implement is refused

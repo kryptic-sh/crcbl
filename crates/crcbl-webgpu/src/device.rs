@@ -5,7 +5,7 @@
 //! [`PendingDevice`](crcbl_hal::PendingDevice) to poll — and that shape exists
 //! *because* of this backend: a browser cannot block on `requestDevice`, which
 //! resolves on a later turn of the event loop. So this is the call the polled
-//! HAL was designed for, and [`DeviceProbe`] is the state between the frame that
+//! HAL was designed for, and [`DeviceRequest`] is the state between the frame that
 //! asked and the frame that was answered.
 //!
 //! # The probe is the state `impl PendingDevice` polls
@@ -15,10 +15,10 @@
 //! [`PendingDevice::poll`](crcbl_hal::PendingDevice::poll) answers
 //! [`DeviceRequestState`](crcbl_hal::DeviceRequestState), whose `Ready` arm
 //! carries a `Box<dyn Device>` — the [`WebGpuDevice`](crate::hal::WebGpuDevice)
-//! built around the caps [`Opened`](DeviceProbe::Opened) names. The state
+//! built around the caps [`Opened`](DeviceRequest::Opened) names. The state
 //! machine stayed exposed here rather than folding into the impl, exactly as
-//! [`AdapterProbe`](crate::instance::AdapterProbe) did: `poll` is
-//! [`absorb`](DeviceProbe::absorb) plus a match on this enum, and holding the
+//! [`AdapterRequest`](crate::instance::AdapterRequest) did: `poll` is
+//! [`absorb`](DeviceRequest::absorb) plus a match on this enum, and holding the
 //! two apart lets each be tested without the other.
 //!
 //! # The features the caller asked for, and what a browser can do with them
@@ -59,7 +59,7 @@
 //!
 //! | Event | WebGPU | Where it lands |
 //! | --- | --- | --- |
-//! | the request failed | `requestDevice()` rejects, or this backend refuses to ask | [`Reply::DeviceFailed`] → [`DeviceProbe::Failed`], and an `Err` from `poll` once the trait exists |
+//! | the request failed | `requestDevice()` rejects, or this backend refuses to ask | [`Reply::DeviceFailed`] → [`DeviceRequest::Failed`], and an `Err` from `poll` once the trait exists |
 //! | a device was lost, or a call was invalid | `GPUDevice.lost`, `uncapturederror` | `take_error`, on a device that is open — [`Command::TakeError`](crate::Command::TakeError) → [`Reply::DeviceErrors`] |
 //!
 //! Reporting a lost device as a failed request would be wrong in both
@@ -85,7 +85,7 @@
 //! ```
 //! use std::rc::Rc;
 //! use crcbl_hal::{AdapterId, DeviceCaps, DeviceDesc, Features, Limits};
-//! use crcbl_webgpu::device::DeviceProbe;
+//! use crcbl_webgpu::device::DeviceRequest;
 //! use crcbl_webgpu::web::StreamChannel;
 //! use crcbl_webgpu::{Command, ReplyWriter, decode_stream};
 //!
@@ -100,7 +100,7 @@
 //!     optional_features: Features::TIMESTAMP_QUERY,
 //!     compatible_surface: None,
 //! };
-//! let probe = DeviceProbe::request(&channel, &desc).expect("a fresh channel has room");
+//! let probe = DeviceRequest::request(&channel, &desc).expect("a fresh channel has room");
 //! let sequence = probe.sequence().expect("a fresh request is waiting");
 //!
 //! // What JS replays. The feature words are the caller's, unfiltered.
@@ -138,7 +138,7 @@ use crate::writer::StreamWriter;
 /// One device request, from the frame that asked to the frame that was
 /// answered.
 ///
-/// The counterpart of [`AdapterProbe`](crate::instance::AdapterProbe), and a
+/// The counterpart of [`AdapterRequest`](crate::instance::AdapterRequest), and a
 /// state rather than a future for its reason: there is no executor here. The
 /// engine holds one, hands [`absorb`](Self::absorb) whatever
 /// [`drain_replies`](crate::web::StreamChannel::drain_replies) produced, and
@@ -147,7 +147,7 @@ use crate::writer::StreamWriter;
 /// **Not [`Eq`]**, because [`Opened`](Self::Opened) holds
 /// [`Limits`](crcbl_hal::Limits) and two of its fields are `f32`.
 #[derive(Clone, Debug, Default, PartialEq)]
-pub enum DeviceProbe {
+pub enum DeviceRequest {
     /// Nothing has been asked. The state a probe is constructed in, and the one
     /// [`request`](Self::request) leaves it in if the channel had no room.
     #[default]
@@ -182,13 +182,13 @@ pub enum DeviceProbe {
     },
 }
 
-impl DeviceProbe {
+impl DeviceRequest {
     /// Ask the browser to open `desc`, on this frame's stream.
     ///
     /// `None` when the channel would not take the request — a full waiting set,
     /// or a buffer already borrowed — and nothing is encoded then. Same
     /// contract, and the same reason, as
-    /// [`AdapterProbe::request`](crate::instance::AdapterProbe::request): a
+    /// [`AdapterRequest::request`](crate::instance::AdapterRequest::request): a
     /// command whose sequence nothing waits on turns the frame's *entire* reply
     /// buffer into a
     /// [`DecodeError::UnexpectedSequence`](crate::DecodeError::UnexpectedSequence).
@@ -256,7 +256,7 @@ impl DeviceProbe {
     ///
     /// `true` when this call settled the probe. Everything not naming this
     /// probe's sequence is left alone rather than consumed —
-    /// [`AdapterProbe::absorb`](crate::instance::AdapterProbe::absorb)'s rule,
+    /// [`AdapterRequest::absorb`](crate::instance::AdapterRequest::absorb)'s rule,
     /// and it is what lets both probes read the same drained buffer.
     pub fn absorb(&mut self, replies: &[(u64, Reply)]) -> bool {
         let Some(waiting) = self.sequence() else {
@@ -327,7 +327,7 @@ mod tests {
     #[test]
     fn a_request_encodes_the_whole_descriptor_and_registers_exactly_one_wait() {
         let channel = channel();
-        let probe = DeviceProbe::request(&channel, &desc()).expect("a fresh channel has room");
+        let probe = DeviceRequest::request(&channel, &desc()).expect("a fresh channel has room");
         assert_eq!(channel.waiting_replies(), 1);
         let commands = channel
             .encode(|stream| decode_stream(stream.bytes()))
@@ -361,7 +361,7 @@ mod tests {
                 .contains(Features::TIMELINE_SEMAPHORE),
             "the default descriptor is what makes this case reachable"
         );
-        DeviceProbe::request(&channel, &desc).expect("room");
+        DeviceRequest::request(&channel, &desc).expect("room");
         let commands = channel
             .encode(|stream| decode_stream(stream.bytes()))
             .expect("not borrowed")
@@ -380,14 +380,14 @@ mod tests {
     #[test]
     fn a_device_reply_settles_the_probe_and_a_failure_settles_it_the_other_way() {
         let channel = channel();
-        let mut probe = DeviceProbe::request(&channel, &desc()).expect("room");
+        let mut probe = DeviceRequest::request(&channel, &desc()).expect("room");
         let sequence = probe.sequence().expect("a fresh request waits");
         assert!(probe.absorb(&[(sequence, Reply::Device { caps: opened() })]));
         assert!(probe.is_settled());
         assert_eq!(probe.caps(), Some(opened()));
         assert_eq!(probe.failure(), None);
 
-        let mut refused = DeviceProbe::request(&channel, &desc()).expect("room");
+        let mut refused = DeviceRequest::request(&channel, &desc()).expect("room");
         let sequence = refused.sequence().expect("a fresh request waits");
         assert!(refused.absorb(&[(
             sequence,
@@ -410,7 +410,7 @@ mod tests {
     #[test]
     fn an_opened_probe_carries_the_capabilities_the_reply_named() {
         let channel = channel();
-        let mut probe = DeviceProbe::request(&channel, &desc()).expect("room");
+        let mut probe = DeviceRequest::request(&channel, &desc()).expect("room");
         let sequence = probe.sequence().expect("a fresh request waits");
 
         let caps = DeviceCaps {
@@ -434,7 +434,7 @@ mod tests {
     #[test]
     fn a_probe_ignores_replies_that_do_not_name_its_sequence() {
         let channel = channel();
-        let mut probe = DeviceProbe::request(&channel, &desc()).expect("room");
+        let mut probe = DeviceRequest::request(&channel, &desc()).expect("room");
         let sequence = probe.sequence().expect("a fresh request waits");
         assert!(!probe.absorb(&[(sequence + 1, Reply::Device { caps: opened() })]));
         assert_eq!(probe.sequence(), Some(sequence));
@@ -444,7 +444,7 @@ mod tests {
     #[test]
     fn a_settled_probe_does_not_absorb_again() {
         let channel = channel();
-        let mut probe = DeviceProbe::request(&channel, &desc()).expect("room");
+        let mut probe = DeviceRequest::request(&channel, &desc()).expect("room");
         let sequence = probe.sequence().expect("a fresh request waits");
         probe.absorb(&[(sequence, Reply::Device { caps: opened() })]);
         assert!(!probe.absorb(&[(
@@ -460,7 +460,7 @@ mod tests {
     #[test]
     fn a_reply_of_the_wrong_shape_settles_the_probe_with_a_reason_naming_it() {
         let channel = channel();
-        let mut probe = DeviceProbe::request(&channel, &desc()).expect("room");
+        let mut probe = DeviceRequest::request(&channel, &desc()).expect("room");
         let sequence = probe.sequence().expect("a fresh request waits");
         assert!(probe.absorb(&[(
             sequence,
@@ -482,11 +482,11 @@ mod tests {
     /// otherwise strand one of them.
     #[test]
     fn an_adapter_answer_and_a_device_answer_in_one_frame_reach_their_own_probes() {
-        use crate::instance::AdapterProbe;
+        use crate::instance::AdapterRequest;
 
         let channel = channel();
-        let mut adapters = AdapterProbe::request(&channel).expect("room");
-        let mut device = DeviceProbe::request(&channel, &desc()).expect("room");
+        let mut adapters = AdapterRequest::request(&channel).expect("room");
+        let mut device = DeviceRequest::request(&channel, &desc()).expect("room");
         let adapter_sequence = adapters.sequence().expect("waiting");
         let device_sequence = device.sequence().expect("waiting");
         assert_ne!(adapter_sequence, device_sequence);
@@ -510,12 +510,12 @@ mod tests {
     fn a_request_is_refused_once_the_waiting_set_is_full_and_encodes_nothing() {
         let channel = channel();
         for _ in 0..crate::tag::MAX_WAITING_REPLIES {
-            assert!(DeviceProbe::request(&channel, &desc()).is_some());
+            assert!(DeviceRequest::request(&channel, &desc()).is_some());
         }
         let full = channel
             .encode(|stream| stream.bytes().len())
             .expect("not borrowed");
-        assert_eq!(DeviceProbe::request(&channel, &desc()), None);
+        assert_eq!(DeviceRequest::request(&channel, &desc()), None);
         assert_eq!(
             channel.encode(|stream| stream.bytes().len()),
             Some(full),

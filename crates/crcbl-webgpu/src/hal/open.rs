@@ -4,7 +4,7 @@
 //! `crcbl-vk`, `crcbl-mtl` and `crcbl-dx12` all enumerate synchronously. This
 //! one cannot: it learns its adapters over the reply channel a frame or more
 //! after it asks, so the constructor hands back a `Future` whose
-//! `poll` drains the channel and absorbs into an [`AdapterProbe`] each frame
+//! `poll` drains the channel and absorbs into an [`AdapterRequest`] each frame
 //! until the browser answers.
 //!
 //! **Two questions are asked on that one trip, not one.** The canvas
@@ -14,7 +14,7 @@
 //! `create_surface`, so an instance that had not already fetched them would have
 //! to guess — and guessing the format a canvas is configured with costs a
 //! full-canvas copy on every present when the guess is wrong. So
-//! [`SurfaceCapsProbe`] is asked alongside the enumeration, on the same frame
+//! [`SurfaceCapsRequest`] is asked alongside the enumeration, on the same frame
 //! and through the same drain, and the instance is assembled when both have
 //! answered.
 //!
@@ -28,7 +28,7 @@ use core::task::{Context, Poll};
 
 use crcbl_hal::HalError;
 
-use crate::instance::{AdapterProbe, SurfaceCapsProbe};
+use crate::instance::{AdapterRequest, SurfaceCapsRequest};
 
 use super::channel::{HandlePool, SharedChannel, refused_replies};
 use super::instance::WebGpuInstance;
@@ -44,20 +44,20 @@ use super::instance::WebGpuInstance;
 pub struct WebGpuInstanceOpen {
     channel: SharedChannel,
     pool: HandlePool,
-    probe: AdapterProbe,
-    canvas: SurfaceCapsProbe,
+    probe: AdapterRequest,
+    canvas: SurfaceCapsRequest,
 }
 
 impl WebGpuInstanceOpen {
     /// Start opening an instance: install a fresh channel, ask it to enumerate
     /// adapters, and ask what a canvas will accept.
     ///
-    /// [`AdapterProbe::request`](crate::instance::AdapterProbe::request) encodes
+    /// [`AdapterRequest::request`](crate::instance::AdapterRequest::request) encodes
     /// `enumerate_adapters` and registers the wait in one step. A channel that
-    /// would not take it leaves the probe [`Unasked`](crate::instance::AdapterProbe::Unasked),
+    /// would not take it leaves the probe [`Unasked`](crate::instance::AdapterRequest::Unasked),
     /// which [`poll`](Future::poll) reports as a backend error rather than a
     /// request that waits for ever.
-    /// [`SurfaceCapsProbe::request`](crate::instance::SurfaceCapsProbe::request)
+    /// [`SurfaceCapsRequest::request`](crate::instance::SurfaceCapsRequest::request)
     /// is the same call for the canvas query, and its refusal is reported the
     /// same way.
     ///
@@ -69,8 +69,10 @@ impl WebGpuInstanceOpen {
     pub fn start() -> Self {
         let channel = SharedChannel::new();
         channel.install();
-        let probe = channel.with(AdapterProbe::request).unwrap_or_default();
-        let canvas = channel.with(SurfaceCapsProbe::request).unwrap_or_default();
+        let probe = channel.with(AdapterRequest::request).unwrap_or_default();
+        let canvas = channel
+            .with(SurfaceCapsRequest::request)
+            .unwrap_or_default();
         Self {
             channel,
             pool: HandlePool::new(),
@@ -114,36 +116,36 @@ impl Future for WebGpuInstanceOpen {
         // call it belongs to. An adapter is what an instance cannot be built
         // without.
         let (info, canvas) = match (&this.probe, &this.canvas) {
-            (AdapterProbe::Refused { reason }, _) => {
+            (AdapterRequest::Refused { reason }, _) => {
                 return Poll::Ready(Err(HalError::Backend(format!(
                     "the browser granted no WebGPU adapter: {reason}"
                 ))));
             }
-            (AdapterProbe::Unasked, _) => {
+            (AdapterRequest::Unasked, _) => {
                 return Poll::Ready(Err(HalError::Backend(
                     "the WebGPU stream channel would not accept the adapter enumeration"
                         .to_string(),
                 )));
             }
-            (_, SurfaceCapsProbe::Unasked) => {
+            (_, SurfaceCapsRequest::Unasked) => {
                 return Poll::Ready(Err(HalError::Backend(
                     "the WebGPU stream channel would not accept the canvas capability query"
                         .to_string(),
                 )));
             }
             (
-                AdapterProbe::Granted {
+                AdapterRequest::Granted {
                     info,
                     caps: adapter_caps,
                 },
-                SurfaceCapsProbe::Answered { caps },
+                SurfaceCapsRequest::Answered { caps },
             ) => ((info, adapter_caps), Ok(caps.clone())),
             (
-                AdapterProbe::Granted {
+                AdapterRequest::Granted {
                     info,
                     caps: adapter_caps,
                 },
-                SurfaceCapsProbe::Refused { reason, .. },
+                SurfaceCapsRequest::Refused { reason, .. },
             ) => ((info, adapter_caps), Err(reason.clone())),
             _ => {
                 // The rAF loop re-polls next frame; wake so a generic executor
