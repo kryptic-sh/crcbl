@@ -1331,6 +1331,7 @@ jobs:
       # `docs/backlog/gpu-dx12-golden-only.md` carries the D3D12 half.
       - name: Hold the browser's pixels against vk's
         if: runner.os == 'Linux'
+        shell: bash
         env:
           CRCBL_VK_ICD: /usr/share/vulkan/icd.d/lvp_icd.x86_64.json
         run:
@@ -1361,6 +1362,7 @@ jobs:
       # `crcbl-cli` build and one screenshot per scene.
       - name: Hold the browser's pixels against Metal's
         if: runner.os == 'macOS'
+        shell: bash
         run: ./web/run-cross-backend-e2e.sh --reference mtl
 
       # The rendered frame, the golden and the diff, for every scene that did

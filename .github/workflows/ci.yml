@@ -731,6 +731,13 @@ jobs:
       - name: No web tool prints through console
         run: ./tools/check-gate-printing.sh
 
+      # PowerShell, a Windows runner's default shell, takes a `.sh` file and
+      # succeeds without running it, so such a step is green and tests nothing.
+      - name: No Windows step hands a script to PowerShell
+        run: ./tools/check-workflow-shell.sh
+      - name: The workflow-shell guard rejects the steps it is there to reject
+        run: ./tools/check-workflow-shell-test.sh
+
   prettier:
     name: prettier (markdown, web, workflows)
     if:
@@ -1694,7 +1701,11 @@ jobs:
       # Scoped to the one test: the reviewed-divergence snapshot and the
       # pipeline-layout ceiling describe the capable configuration and
       # legitimately do not hold here.
+      # `shell: bash` or nothing runs: PowerShell, the runner's default, takes
+      # a `.sh` file and succeeds. `tools/check-workflow-shell.sh` holds every
+      # step to it.
       - name: Check the refusal half of the parity contract on WARP
+        shell: bash
         env:
           CRCBL_GPU: dx12
           CRCBL_SEAM_WITHHOLD: all
@@ -4080,6 +4091,7 @@ jobs:
       # dependencies are enough: a missing `libasound` is a failed launch. The
       # images drop man pages at install time, so each is told to keep them.
       - name: Install and run
+        shell: bash
         run: |
           cat > check.sh <<'EOF'
           set -eu

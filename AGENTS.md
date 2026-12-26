@@ -357,6 +357,7 @@ cargo deny --all-features check && cargo audit && cargo machete
 tools/check-doc-citations.sh && tools/check-wrapped-strings.sh && tools/check-no-renderer-deps.sh
 shellcheck -x tools/*.sh crates/*/tests/*.sh crates/*/tools/*.sh apps/*/tests/*.sh web/*.sh
 bash tools/prose-checks-test.sh && tools/check-gate-printing.sh
+tools/check-workflow-shell.sh && tools/check-workflow-shell-test.sh
 git ls-files -z '*.md' '*.js' '*.mjs' '*.json' '*.yml' '*.yaml' '*.css' '*.html' | xargs -0 npx --yes prettier@3.8.3 --check
 ```
 

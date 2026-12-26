@@ -2229,11 +2229,23 @@ unconditionally while the arm beside it gated the timeline group on
 `Features::TIMELINE_SEMAPHORE` — and `ID3D12Fence` and `MTLSharedEvent` are both
 core, so `create_semaphore` built a timeline regardless. Found by reading, since
 nothing here runs either backend. Each got the two changes `crcbl-vk` got, and
-each job got the narrow step, so the fix is exercised rather than asserted.
+each job got the narrow step.
 
 **Both were landed type-checked only**, against `x86_64-pc-windows-msvc` and
 `aarch64-apple-darwin` — the project's own practice for platform code, and the
 same footing the nanosecond refactor was landed on. CI is what settles them.
+
+**D3D12's copy of that step ran nothing until 2026-12-26.** It did not name
+`shell: bash`, so PowerShell, the runner's default, was handed the `.sh` file
+and the step passed without a test; `tools/check-workflow-shell.sh` now refuses
+such a step. Read from the source at the same time, `crcbl-dx12` built wireframe
+and depth-clamp pipelines, timestamp and pipeline-statistics query sets and mesh
+pipelines it had not been granted, and answered withheld anisotropy with
+`InvalidDescriptor`. Each is now refused as `HalError::Unsupported` by
+`crcbl-dx12`'s `grant` module, unit-tested on any host. The seam suite leaves
+`MeshShading` and `TaskShaderStage` unexercised, so on this backend their
+refusals are held by those unit tests and by
+`a_d3d12_device_refuses_what_it_was_not_granted`, not by this pass.
 
 **`crcbl-webgpu` was examined by reading and is clean on this point.** The
 native suite cannot open it — `crcbl::backend::open` answers "the crcbl-webgpu
