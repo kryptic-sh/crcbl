@@ -1,8 +1,8 @@
 # File splits: Native GPU
 
-**Status:** planned 2026-12-23, on the owner's request. N1 is done; the later
-slices are not. The frame, the sizes and the checks every area shares are in
-[62-file-splits.md](62-file-splits.md).
+**Status:** planned 2026-12-23, on the owner's request. N1 and N2 are done; the
+later slices are not. The frame, the sizes and the checks every area shares are
+in [62-file-splits.md](62-file-splits.md).
 
 The area is `crcbl-hal`, `crcbl-vk`, `crcbl-mtl`, `crcbl-dx12`, `crcbl-dcomp`
 and the seam suite, `crates/crcbl/tests/hal_seam_e2e.rs`.
@@ -31,7 +31,7 @@ corrected.
 | ------------------------------------- | ---------: | ----: | -------------------------------- |
 | `crates/crcbl-dx12/src/device.rs`     |      5,220 | 9,961 | tests out, modules (N5, N6, N22) |
 | `crates/crcbl/tests/hal_seam_e2e.rs`  |          0 | 9,596 | by subject (N20)                 |
-| `crates/crcbl-hal/src/null/tests.rs`  |          0 | 5,748 | by subject (N2)                  |
+| `crates/crcbl-hal/src/null/tests.rs`  |          0 | 5,748 | pre-split size; by subject (N2)  |
 | `crates/crcbl-vk/src/device.rs`       |      4,632 |   118 | modules, `handle.rs` (N4, N21)   |
 | `crates/crcbl-mtl/src/device.rs`      |      3,400 | 4,453 | tests out, modules (N7, N8, N23) |
 | `crates/crcbl-mtl/src/command.rs`     |      3,517 |   224 | modules (N11)                    |
@@ -198,8 +198,9 @@ and the `include!` goes. The path of its tests keeps the segment that
   together. `State`, `Object` and `Detail` become `pub(in crate::null)`, since
   `pub(super)` would reach `record` only.
 
-`null/tests.rs` splits by subject: recording, resources, swapchain, queries,
-semaphores, ownership, mesh, bindings and indirect draws.
+`null/tests.rs` splits by subject into `devices`, `resources`, `pipelines`,
+`mesh`, `bindings`, `swapchain`, `recording`, `queries`, `semaphores`,
+`ownership`, `readback` and `indirect`, and keeps the shared helpers.
 
 ### The encoders and the rest
 

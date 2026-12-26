@@ -3437,10 +3437,10 @@ the scoping rules — including "passes do not nest" — and then says a backend
 so the graph's unit suite can catch a violation without a GPU. `crcbl-vk` is
 conformant; `null` is the reference.
 
-The checking half is guarded: `crcbl-hal`'s `null::tests` asserts `NestedPass`
-for a compute pass opened inside another, and `OutsidePass` at three more sites.
-No test asserts the _absence_ of a check in `crcbl-vk` — that would pin a gap in
-place if the design ever changed.
+The checking half is guarded: `crcbl-hal`'s `null::tests::recording` asserts
+`NestedPass` for a compute pass opened inside another, and it and
+`null::tests::mesh` assert `OutsidePass`. No test asserts the _absence_ of a
+check in `crcbl-vk` — that would pin a gap in place if the design ever changed.
 
 Recorded because it is the second place the mock is stricter than the backend it
 models, after the cross-instance surface bug, and that pattern is worth watching

@@ -1,8 +1,8 @@
 # 62 — Files into modules
 
 **Status:** planned 2026-12-23, on the owner's request. In progress: areas 63 to
-65 are done, and slice N1 of 66. The rules are in `AGENTS.md`: "File size",
-"Finding a seam", "Splitting is a move", "Naming" and "Rust".
+65 are done, and slices N1 and N2 of 66. The rules are in `AGENTS.md`: "File
+size", "Finding a seam", "Splitting is a move", "Naming" and "Rust".
 
 The work is too large for one writer, so it is planned area by area. This file
 is the frame: what is measured, how the areas are ordered, and what holds for
@@ -129,7 +129,7 @@ functions and names are there.
 | `crates/crcbl/src/registry.rs`                     |      1,177 |      0 | Engine     | leave: one job                        |
 | `crates/crcbl-dx12/src/device.rs`                  |      5,220 |  9,961 | Native GPU | tests out, modules (N5, N6, N22)      |
 | `crates/crcbl/tests/hal_seam_e2e.rs`               |          0 |  9,596 | Native GPU | by subject (N20)                      |
-| `crates/crcbl-hal/src/null/tests.rs`               |          0 |  5,748 | Native GPU | by subject (N2)                       |
+| `crates/crcbl-hal/src/null/tests.rs`               |          0 |  5,748 | Native GPU | pre-split size; by subject (N2)       |
 | `crates/crcbl-vk/src/device.rs`                    |      4,632 |    118 | Native GPU | modules, `handle.rs` (N4, N21)        |
 | `crates/crcbl-mtl/src/device.rs`                   |      3,400 |  4,453 | Native GPU | tests out, modules (N7, N8, N23)      |
 | `crates/crcbl-mtl/src/command.rs`                  |      3,517 |    224 | Native GPU | modules (N11)                         |
