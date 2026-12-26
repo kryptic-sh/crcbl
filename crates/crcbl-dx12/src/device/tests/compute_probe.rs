@@ -401,65 +401,7 @@ impl ComputeProbe {
         record: impl FnOnce(&mut dyn CommandEncoder),
     ) -> Vec<u32> {
         run(device, |encoder| {
-            encoder.pipeline_barrier(&Barriers {
-                buffers: &[buffer_barrier(
-                    self.destination,
-                    ResourceState::TransferSrc,
-                    ResourceState::TransferDst,
-                )],
-                ..Barriers::default()
-            });
-            encoder.copy_buffer_to_buffer(&BufferCopy {
-                src: self.sentinel,
-                src_offset: 0,
-                dst: self.destination,
-                dst_offset: 0,
-                size: probe_bytes(),
-            });
-            // `ShaderReadWrite`, not `ShaderWrite`: a barrier names the
-            // access the *descriptor* permits rather than the one the
-            // source performs, and an unordered-access view is both.
-            encoder.pipeline_barrier(&Barriers {
-                buffers: &[buffer_barrier(
-                    self.destination,
-                    ResourceState::TransferDst,
-                    ResourceState::ShaderReadWrite,
-                )],
-                ..Barriers::default()
-            });
-
-            if let Some(writes) = timestamps {
-                let first = writes.beginning_of_pass.min(writes.end_of_pass);
-                let last = writes.beginning_of_pass.max(writes.end_of_pass);
-                encoder.reset_query_set(writes.set, first..last + 1);
-            }
-            encoder.begin_compute_pass(&ComputePassDesc {
-                label: Some("compute probe"),
-                timestamp_writes: timestamps,
-                statistics_writes: statistics,
-            });
-            encoder.bind_compute_pipeline(self.pipeline);
-            // Inside the pass, because the open scope is the only signal the
-            // seam gives the backend about which bind point a group is for.
-            encoder.bind_group(0, self.group, &self.dynamic_offsets, self.pipeline_layout);
-            record(encoder);
-            encoder.end_compute_pass();
-
-            encoder.pipeline_barrier(&Barriers {
-                buffers: &[buffer_barrier(
-                    self.destination,
-                    ResourceState::ShaderReadWrite,
-                    ResourceState::TransferSrc,
-                )],
-                ..Barriers::default()
-            });
-            encoder.copy_buffer_to_buffer(&BufferCopy {
-                src: self.destination,
-                src_offset: 0,
-                dst: self.staging,
-                dst_offset: 0,
-                size: probe_bytes(),
-            });
+            self.record(encoder, timestamps, statistics, record);
         });
 
         let request = device
@@ -479,6 +421,76 @@ impl ComputeProbe {
             .iter()
             .map(|word| u32::from_le_bytes([word[0], word[1], word[2], word[3]]))
             .collect()
+    }
+
+    /// Everything [`run`](Self::run) records, for a caller that submits it
+    /// itself.
+    pub(super) fn record(
+        &self,
+        encoder: &mut dyn CommandEncoder,
+        timestamps: Option<crcbl_hal::PassTimestampWrites>,
+        statistics: Option<crcbl_hal::PassStatisticsWrites>,
+        dispatch: impl FnOnce(&mut dyn CommandEncoder),
+    ) {
+        encoder.pipeline_barrier(&Barriers {
+            buffers: &[buffer_barrier(
+                self.destination,
+                ResourceState::TransferSrc,
+                ResourceState::TransferDst,
+            )],
+            ..Barriers::default()
+        });
+        encoder.copy_buffer_to_buffer(&BufferCopy {
+            src: self.sentinel,
+            src_offset: 0,
+            dst: self.destination,
+            dst_offset: 0,
+            size: probe_bytes(),
+        });
+        // `ShaderReadWrite`, not `ShaderWrite`: a barrier names the
+        // access the *descriptor* permits rather than the one the
+        // source performs, and an unordered-access view is both.
+        encoder.pipeline_barrier(&Barriers {
+            buffers: &[buffer_barrier(
+                self.destination,
+                ResourceState::TransferDst,
+                ResourceState::ShaderReadWrite,
+            )],
+            ..Barriers::default()
+        });
+
+        if let Some(writes) = timestamps {
+            let first = writes.beginning_of_pass.min(writes.end_of_pass);
+            let last = writes.beginning_of_pass.max(writes.end_of_pass);
+            encoder.reset_query_set(writes.set, first..last + 1);
+        }
+        encoder.begin_compute_pass(&ComputePassDesc {
+            label: Some("compute probe"),
+            timestamp_writes: timestamps,
+            statistics_writes: statistics,
+        });
+        encoder.bind_compute_pipeline(self.pipeline);
+        // Inside the pass, because the open scope is the only signal the
+        // seam gives the backend about which bind point a group is for.
+        encoder.bind_group(0, self.group, &self.dynamic_offsets, self.pipeline_layout);
+        dispatch(encoder);
+        encoder.end_compute_pass();
+
+        encoder.pipeline_barrier(&Barriers {
+            buffers: &[buffer_barrier(
+                self.destination,
+                ResourceState::ShaderReadWrite,
+                ResourceState::TransferSrc,
+            )],
+            ..Barriers::default()
+        });
+        encoder.copy_buffer_to_buffer(&BufferCopy {
+            src: self.destination,
+            src_offset: 0,
+            dst: self.staging,
+            dst_offset: 0,
+            size: probe_bytes(),
+        });
     }
 
     pub(super) fn destroy(self, device: &Dx12Device) {

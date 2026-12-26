@@ -198,21 +198,20 @@ fn d3d12_a_retired_sets_read_does_not_wait_for_later_submissions() {
             count: TIMED_QUERIES,
         })
         .expect("a timestamp query heap");
-    // `run` waits for the queue, so this set's only submission has retired
-    // before anything below is queued.
-    run(&device, |encoder| {
-        encoder.reset_query_set(set, 0..TIMED_QUERIES);
-        encoder.begin_compute_pass(&ComputePassDesc {
-            label: Some("timed"),
-            timestamp_writes: Some(crcbl_hal::PassTimestampWrites {
-                set,
-                beginning_of_pass: 0,
-                end_of_pass: 1,
-            }),
-            statistics_writes: None,
-        });
-        encoder.end_compute_pass();
-    });
+    // The timed work is a dispatch, because the two writes around an empty
+    // pass can land on one tick. `ComputeProbe::run` waits for the queue, so
+    // this set's only submission has retired before anything below is queued.
+    let probe = ComputeProbe::new(&device);
+    probe.run(
+        &device,
+        Some(crcbl_hal::PassTimestampWrites {
+            set,
+            beginning_of_pass: 0,
+            end_of_pass: 1,
+        }),
+        None,
+        |encoder| encoder.dispatch(PROBE_GROUPS, 1, 1),
+    );
 
     let gate = device
         .create_semaphore(&SemaphoreDesc {
@@ -279,6 +278,7 @@ fn d3d12_a_retired_sets_read_does_not_wait_for_later_submissions() {
 
     device.wait_idle().expect("the gate is open");
     device.destroy_semaphore(gate);
+    probe.destroy(&device);
     device.destroy_query_set(set);
 }
 
@@ -321,22 +321,24 @@ fn d3d12_an_in_flight_sets_read_waits_for_its_own_submission() {
             kind: SemaphoreKind::Timeline { initial_value: 0 },
         })
         .expect("every D3D12 device creates fences");
+    let probe = ComputeProbe::new(&device);
     let mut encoder = device.create_command_encoder(&CommandEncoderDesc {
         label: Some("crcbl-dx12 gated timed pass"),
         queue,
     });
-    encoder.reset_query_set(set, 0..TIMED_QUERIES);
-    encoder.begin_compute_pass(&ComputePassDesc {
-        label: Some("timed"),
-        timestamp_writes: Some(crcbl_hal::PassTimestampWrites {
+    // The dispatch goes in the gated submission itself, so the pass this set
+    // times is the one the gate holds back.
+    probe.record(
+        encoder.as_mut(),
+        Some(crcbl_hal::PassTimestampWrites {
             set,
             beginning_of_pass: 0,
             end_of_pass: 1,
         }),
-        statistics_writes: None,
-    });
-    encoder.end_compute_pass();
-    let buffer = encoder.finish().expect("an empty timed pass records");
+        None,
+        |encoder| encoder.dispatch(PROBE_GROUPS, 1, 1),
+    );
+    let buffer = encoder.finish().expect("a timed dispatch records");
     device
         .submit(
             queue,
@@ -385,6 +387,7 @@ fn d3d12_an_in_flight_sets_read_waits_for_its_own_submission() {
     device.wait_idle().expect("the gate is open");
     device.destroy_command_buffer(buffer);
     device.destroy_semaphore(gate);
+    probe.destroy(&device);
     device.destroy_query_set(set);
 }
 
