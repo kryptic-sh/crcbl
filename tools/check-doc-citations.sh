@@ -40,8 +40,6 @@ cd "$script_dir/.."
 # that the entry exists to report.
 allowed() {
   case "$1" in
-    # The layout plan 65 cuts `web.rs` into; not yet a real path.
-    'crates/crcbl/src/web/') return 0 ;;
     # The one-file backlog this repository converted. Only the files here may
     # still name it: `AGENTS.md`, for its shared rule, the sources that
     # `docs/backlog/stale-source-comments.md` reports, and that item.

@@ -139,7 +139,7 @@ fn ring() -> MutexGuard<'static, Ring> {
 ///
 /// **What a sink calls, before its own level filter**, and the one push both of
 /// the engine's sinks make: `StderrLogger::emit` here and `WebLogger::log` in
-/// `crates/crcbl/src/web.rs`. `elapsed` is the sink's own clock, because the two
+/// `crates/crcbl/src/web/logger.rs`. `elapsed` is the sink's own clock, because the two
 /// do not share one — the native side measures from an `Instant` taken at
 /// install, the browser from `performance.now()` at the first frame.
 pub fn push(level: Level, target: &str, elapsed: Duration, args: fmt::Arguments<'_>) {
