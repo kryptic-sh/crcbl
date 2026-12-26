@@ -6,6 +6,8 @@ deletes its file and its line.
 
 ## Waiting on the owner
 
+- [A contributor offers to take the Metal plan](metal-contributor-offer.md)
+  (#102)
 - [Publish secrets: the `release` environment or the organisation](ci-publish-secrets-environment.md)
 - [CI speed: two calls that trade coverage or process](ci-speed-calls.md)
 - [New dependencies asked for, one answer each](dependency-calls.md)
