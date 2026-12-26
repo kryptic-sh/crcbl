@@ -31,6 +31,7 @@ deletes its file and its line.
 
 ## Next
 
+- [CI runs that still owe a verdict](ci-runs-owed-2026-12-26.md)
 - [Code comments still cite plans by number](plan-names-without-numbers.md)
 - [D3D12 records draws it was not granted](gpu-d3d12-withheld-features.md)
 - [Speed up CI: Pages sets the push cycle](ci-speed.md)
