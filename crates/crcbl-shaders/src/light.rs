@@ -1,8 +1,8 @@
 //! The light list and the froxel grid `light_cluster.slang` fills, in the byte
 //! layouts those shaders declare.
 //!
-//! Topic 44's "Many lights" rule (`docs/rendering.md`), both halves: a
-//! light is a row in a storage buffer exactly as [`GpuInstance`] and
+//! The lighting plan's many-lights decision (`docs/rendering.md`), both halves:
+//! a light is a row in a storage buffer exactly as [`GpuInstance`] and
 //! [`GpuMaterial`] already are, and a compute pass assigns the rows to a froxel
 //! grid — screen tiles by depth slices — which the fragment stage indexes by its
 //! own position.
@@ -23,10 +23,11 @@
 ///
 /// **Four `float4` then four 4-byte scalars**, which is 80 exactly with no
 /// padding at all. It was 64 — three `float4` and two scalars, rounded up from
-/// 56 by the `float4`s' alignment — until topic 44's rung 5
-/// spent the two spare words and added a fourth vector for the rectangle's
-/// orientation and extents. Spelled out in the shader struct rather than
-/// implied, exactly as [`GpuMaterial`](crate::mesh::GpuMaterial) spells its own.
+/// 56 by the `float4`s' alignment — until the lighting plan's
+/// (`docs/rendering.md`) area lights spent the two spare words and added a
+/// fourth vector for the rectangle's orientation and extents. Spelled out in
+/// the shader struct rather than implied, exactly as
+/// [`GpuMaterial`](crate::mesh::GpuMaterial) spells its own.
 /// `the_light_row_writes_its_fields_in_declaration_order` is what holds the
 /// bytes to those offsets, and `crate::cull`'s
 /// `the_shared_structs_are_declared_identically_in_every_shader` is what holds
@@ -66,12 +67,12 @@ pub const KIND_RECT: u32 = 3;
 /// [`GpuLight::flags`] for a **fill** light: one that lights but does not
 /// shadow and adds no specular.
 ///
-/// Topic 44's rung 5 asked for it beside the area lights and
-/// said why it is a flag rather than a kind: everything else about such a light
-/// — its cluster, its falloff, its colour — is the ordinary light's, and what
-/// differs is only what it is allowed to contribute. It is how a stack with no
-/// baked bounce lights the far end of a room without paying for a shadow map or
-/// leaving a highlight where no fixture is.
+/// The lighting plan (`docs/rendering.md`) asked for it beside the area lights.
+/// This is why it is a flag rather than a kind: everything else about such a
+/// light — its cluster, its falloff, its colour — is the ordinary light's, and
+/// what differs is only what it is allowed to contribute. It is how a stack
+/// with no baked bounce lights the far end of a room without paying for a
+/// shadow map or leaving a highlight where no fixture is.
 ///
 /// **Its two halves are enforced in two places, each once.** The specular is
 /// refused in `mesh.slang`, which is the only file that adds one; the shadow is
@@ -99,7 +100,8 @@ pub const CLUSTER_DEPTH_SLICES: u32 = 24;
 ///
 /// A froxel that wants more keeps the first this many, in light-list order, and
 /// counts the rest into [`CLUSTER_OVERFLOW_WORD`] — never silently dropping
-/// them, which is topic 44's requirement on this number.
+/// them, which is the lighting plan's (`docs/rendering.md`) requirement on this
+/// number.
 pub const CLUSTER_LIGHT_CAPACITY: u32 = 16;
 
 /// Words one froxel occupies in the grid buffer: its light count, then
@@ -121,10 +123,11 @@ pub const CLUSTER_STRIDE: u32 = CLUSTER_LIGHT_CAPACITY + 1;
 /// `crcbl`'s `forward_e2e::lights` does, on every backend.
 ///
 /// It is a word of `cull.slang`'s statistics buffer rather than a counter of its
-/// own for the reason [`crate::cull::CLUSTER_SURVIVOR_WORD`] is: topic 03 §3.6
-/// allows the frame loop **one** readback, and a second buffer would be a second
-/// one. `clear_counters.slang` zeroes it with the rest because that pass is told
-/// how many words the buffer has rather than assuming.
+/// own for the reason [`crate::cull::CLUSTER_SURVIVOR_WORD`] is: the GPU-driven
+/// rendering plan (`docs/rendering.md`) allows the frame loop **one** readback,
+/// and a second buffer would be a second one. `clear_counters.slang` zeroes it
+/// with the rest because that pass is told how many words the buffer has rather
+/// than assuming.
 pub const CLUSTER_OVERFLOW_WORD: u32 = 2;
 
 const _: () = assert!(CLUSTER_OVERFLOW_WORD < crate::cull::STATS_WORDS);
@@ -161,9 +164,9 @@ pub const CLUSTER_FAR: f32 = 1000.0;
 /// multiplies** rather than calling `pow`. That is not a micro-optimisation: a
 /// slice boundary is an integer index in `light_cluster.slang`, where a
 /// last-place disagreement changes nothing, and an endpoint of an optical-depth
-/// integral in the volumetric pair, where it reaches a colour and
-/// topic 44's shading rule applies. A multiply chain is exact
-/// arithmetic on every target and has no add in it for a compiler to contract.
+/// integral in the volumetric pair, where it reaches a colour and the shading
+/// rule (`docs/rendering.md`) applies. A multiply chain is exact arithmetic on
+/// every target and has no add in it for a compiler to contract.
 ///
 /// `the_slice_ratio_is_the_split_it_claims` is what holds the constant to the
 /// power it stands for.
@@ -302,7 +305,8 @@ pub struct GpuLight {
     /// An index into [`FrameUniforms::light_view_proj`](crate::mesh::FrameUniforms::light_view_proj),
     /// and through `crcbl_render::shadow::light_tile` the atlas tile the map was
     /// rendered into. `crcbl_render::shadow::Selection` is what fills it and
-    /// topic 45's third decision (2026-08-13) is the rule it applies.
+    /// the shadows plan's third decision (`docs/rendering.md`, 2026-08-13) is
+    /// the rule it applies.
     ///
     /// **The first, because a light may own more than one.** A spot owns this
     /// tile alone; a point light owns the

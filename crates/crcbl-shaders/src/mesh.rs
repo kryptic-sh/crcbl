@@ -10,14 +10,14 @@
 //! `crcbl-render`'s forward pass, and `crcbl-vk`'s golden-image suite), which is
 //! the number at which a duplicated layout silently stops matching.
 //!
-//! # This is demo geometry, and the plan expects some
+//! # This is demo geometry, and the ladder expects some
 //!
-//! Stage 2's ladder puts a "hardcoded cube/sphere" at
-//! rung 3, and a cube is the honest choice: six flat faces with distinct normals
-//! make a directional light *visible* in a way a sphere's smooth shading does
-//! not, and six distinct face colours make an orientation mistake a different
-//! picture rather than a plausible one. Real meshes arrive from assets at P9 and
-//! are ranges in a global pool (topic 03 §3.1).
+//! The Vulkan backend plan's ladder (`docs/backends.md`) asks for a
+//! depth-tested spinning cube, and a cube is the honest choice: six flat faces
+//! with distinct normals make a directional light *visible* in a way a sphere's
+//! smooth shading does not, and six distinct face colours make an orientation
+//! mistake a different picture rather than a plausible one. Real meshes arrive
+//! from assets and are ranges in a global pool.
 //!
 //! # Indexed, unlike the triangle
 //!
@@ -57,9 +57,9 @@ pub use shapes::{
 
 /// Bytes one vertex spends in the **position** stream: a `float3`, no padding.
 ///
-/// Topic 43 §2's 2026-08-30 layout, stream 0. This is
-/// the whole of what a depth prepass or a shadow cascade has to fetch, and it
-/// is why the pool keeps the two streams in regions of their own rather than
+/// The 2026-08-30 vertex layout (`docs/rendering.md`), stream 0. This is the
+/// whole of what a depth prepass or a shadow cascade has to fetch, and it is
+/// why the pool keeps the two streams in regions of their own rather than
 /// interleaved — see [`MeshVertex`], whose docs carry the arithmetic.
 ///
 /// A struct of three scalar `float`s rather than a `float3`: `std430` gives a
@@ -72,14 +72,12 @@ pub const POSITION_STRIDE: usize = 12;
 /// Bytes one vertex spends in the **attribute** stream: five `uint`s, no
 /// padding.
 ///
-/// §2's stream 1, in the order [`MeshVertex::attribute_bytes`] writes them: two
-/// words of `snorm16x4` tangent frame, one of `unorm16x2` for each UV set, and
-/// one of `rgba8`.
+/// Stream 1 of the 2026-08-30 vertex layout (`docs/rendering.md`), in the order
+/// [`MeshVertex::attribute_bytes`] writes them: two words of `snorm16x4`
+/// tangent frame, one of `unorm16x2` for each UV set, and one of `rgba8`.
 ///
-/// **Twenty, where the plan's table says thirty-two.** The table's own rows add
-/// to twenty — 8 + 4 + 4 + 4 — and the prose beside it carried the wider figure
-/// from an earlier draft. The arithmetic is what this constant follows; padding
-/// up to a round number would be four bytes a vertex that nothing reads.
+/// **Twenty, the sum of the fields** — 8 + 4 + 4 + 4. Padding up to a round
+/// number would be four bytes a vertex that nothing reads.
 pub const ATTRIBUTE_STRIDE: usize = 20;
 
 /// Bytes one vertex costs a caller's description, both streams together.
@@ -99,8 +97,8 @@ pub const VERTEX_STRIDE: usize = POSITION_STRIDE + ATTRIBUTE_STRIDE;
 /// `DrawConstants` in `shaders/mesh.slang`.
 pub const DRAW_CONSTANTS_BYTES: usize = 16;
 
-/// One vertex in the two-stream layout topic 43 §2
-/// decided on 2026-08-30.
+/// One vertex in the two-stream layout decided on 2026-08-30
+/// (`docs/rendering.md`).
 ///
 /// # Two streams, one record
 ///
@@ -112,8 +110,8 @@ pub const DRAW_CONSTANTS_BYTES: usize = 16;
 /// [`ATTRIBUTE_STRIDE`] bytes per vertex of attributes, and a pass that wants
 /// geometry alone reads a contiguous run of [`POSITION_STRIDE`] instead of
 /// striding over [`VERTEX_STRIDE`] and discarding most of every fetch. That is
-/// the whole point of the split; the depth-only entry point that spends it is a
-/// later rung.
+/// the whole point of the split; `depthVertexMain` is the depth-only entry
+/// point that spends it.
 ///
 /// **One buffer, two regions, and that is forced.** The obvious spelling is two
 /// storage buffers, one bound per stream. The raster path's bind group layout
@@ -147,9 +145,9 @@ pub struct MeshVertex {
     /// importer reads `TEXCOORD_0` alone and reports a material sampling
     /// `TEXCOORD_1` as skipped, so every constructor in this workspace writes
     /// zero here and no shader declares a second coordinate. The lanes are in
-    /// the layout because §2 decided the layout once and every golden in the
-    /// tree re-blesses when it changes; they are not a working second UV set,
-    /// and the importer that fills them is
+    /// the layout because it was decided once and every golden in the tree
+    /// re-blesses when it changes; they are not a working second UV set, and
+    /// the importer that fills them is
     /// `docs/backlog/rendering-material-pages-gaps.md`'s.
     pub uv1: [u16; 2],
     /// Linear RGBA albedo as `rgba8`.
@@ -332,10 +330,10 @@ pub struct DrawConstants {
     /// **The bucket's, not the drawn instance's.** They name the same geometry
     /// for every instance a bucket can hold, because an indexed draw has one
     /// index range and `draw_gen.slang` takes it from this same entry. What the
-    /// distinction buys is topic 25's uniform cut: a DAG's levels
-    /// are mesh table entries of their own and a bucket is one of them, while
-    /// the instance goes on naming level 0 — the entry the cull pass reads a
-    /// bounding box out of.
+    /// distinction buys is the LOD uniform cut: a DAG's levels are mesh table
+    /// entries of their own and a bucket is one of them, while the instance
+    /// goes on naming level 0 — the entry the cull pass reads a bounding box
+    /// out of.
     pub mesh: u32,
     /// The word of the same buffer [`start_at`](Self::start_at) names that
     /// holds [`mesh`](Self::mesh) —

@@ -21,21 +21,21 @@
 //!
 //! # Why this module exists, when `exp` is one instruction
 //!
-//! Topic 44 states this workspace's shading rule: **no
-//! transcendental function may reach a colour**, because the four backends'
-//! implementations of them differ in the last place and this engine blesses one
-//! set of golden images across all four. The `log2` calls in `mesh.slang`'s
-//! `froxel_of` are not a precedent — their result is floored into an integer
-//! slice index, where a last-place disagreement changes nothing.
+//! The lighting plan (`docs/rendering.md`) states this workspace's shading
+//! rule: **no transcendental function may reach a colour**, because the four
+//! backends' implementations of them differ in the last place and this engine
+//! blesses one set of golden images across all four. The `log2` calls in
+//! `mesh.slang`'s `froxel_of` are not a precedent — their result is floored
+//! into an integer slice index, where a last-place disagreement changes
+//! nothing.
 //!
-//! Topic 43 §4 ranks height fog as the cheapest large
-//! win left on its gap list and then names that rule as what blocks it, with
-//! three exits: fit the exponential the way `tonemap.slang` fits the ACES RRT,
-//! let the fog goldens be the first in the tree to carry a tolerance, or drop
-//! the closed form and march a froxel grid. **This module is a fourth exit and
-//! it is cheaper than all three**: an exponential built out of the operations
-//! the rule already permits, with no fit to be wrong about, no exception to
-//! declare and no pass to write.
+//! Height fog is a cheap, large win, and that rule is what blocks its closed
+//! form. There are three obvious exits: fit the exponential the way
+//! `tonemap.slang` fits the ACES RRT, give the fog goldens a wider tolerance
+//! than the rest of the tree's, or drop the closed form and march a froxel
+//! grid. **This module is a fourth exit and it is cheaper than all three**: an
+//! exponential built out of the operations the rule already permits, with no
+//! fit to be wrong about, no exception to declare and no pass to write.
 //!
 //! # The construction
 //!

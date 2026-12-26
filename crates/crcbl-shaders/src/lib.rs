@@ -40,21 +40,17 @@
 //!
 //! # Decision: Slang source, committed SPIR-V, no compiler in the build
 //!
-//! Stage 2 §2.3 chose Slang and gave the reasons — "first-class SPIR-V target,
-//! HLSL-compatible syntax eases the DX12 stage, good buffer-device-address
-//! support" — and three other topics depend on that choice: the Metal and D3D12
-//! backends need Slang's MSL and DXIL outputs, the browser track needs a WGSL
-//! artifact at P5, and stage 3's design review said per-tier authoring is "one
-//! source: Slang with a `TIER_B` capability specialization", **"Decided before
-//! any shader is written, because P1's shaders become P5's inputs."** So the
-//! sources here are Slang, from the first triangle.
+//! The Vulkan backend plan (`docs/backends.md`) chose Slang, for its SPIR-V
+//! target, its HLSL-like syntax and its buffer-device-address support, and
+//! other work depends on that choice: the Metal and D3D12 backends need Slang's
+//! MSL and DXIL outputs, and the browser backend needs a WGSL artifact. It was
+//! decided before any shader was written, so the sources here are Slang, from
+//! the first triangle.
 //!
-//! The *artifacts* take that topic's own escape hatch, verbatim: "Slang
-//! toolchain friction in build.rs. Fallback: check in compiled SPIR-V alongside
-//! sources until the toolchain story is smooth." The compiled SPIR-V is
-//! committed, and **nothing in a normal build needs a shader compiler** —
-//! not a contributor's first `cargo build`, not the macOS or Windows CI legs,
-//! not CI's `linux` job.
+//! The *artifacts* take the escape hatch that plan named for Slang toolchain
+//! friction. The compiled SPIR-V is committed, and **nothing in a normal build
+//! needs a shader compiler** — not a contributor's first `cargo build`, not the
+//! macOS or Windows CI legs, not CI's `linux` job.
 //!
 //! The obvious hazard of committing generated files is that they rot. Three
 //! things stop that, in increasing order of strength:
@@ -76,15 +72,15 @@
 //!
 //! ## What this defers, deliberately
 //!
-//! Stage 6's hot reload (owed in `docs/backlog/assets-hot-reload-gaps.md`)
-//! wants **runtime** recompilation for shaders, "keyed by shader hash", at P9.
-//! Nothing here forecloses it: the hash is already in the manifest and
-//! [`sha256`] is already public, and a runtime path adds a `slangc`-shaped
-//! compiler behind a dev-only feature without changing this crate's shape. P5's
-//! WGSL took exactly that shape — another artifact column in the manifest,
-//! another `include_bytes!` in the generated table — P14's MSL took it again,
-//! and the DXIL artifacts took it a third time, widened only by the
-//! per-entry-point split above.
+//! Hot reload (owed in `docs/backlog/assets-hot-reload-gaps.md`) wants
+//! **runtime** recompilation for shaders, keyed by shader hash. Nothing here
+//! forecloses it: the hash is already in the manifest and [`sha256`] is already
+//! public, and a runtime path adds a `slangc`-shaped compiler behind a dev-only
+//! feature without changing this crate's shape. The WGSL artifacts took exactly
+//! that shape — another artifact column in the manifest, another
+//! `include_bytes!` in the generated table — the MSL ones took it again, and
+//! the DXIL artifacts took it a third time, widened only by the per-entry-point
+//! split above.
 //!
 //! # The MSL column is *source*, not a `.metallib`
 //!
@@ -98,9 +94,9 @@
 //! design exists to avoid. The cost is a compile at start-up per module, the
 //! same shape a browser's `createShaderModule` already has for WGSL.
 //!
-//! What is *not* here is stage 3's tier permutation axis.
-//! The triangle does not vary by tier, and a permutation system with one
-//! permutation would be a guess at the shape `material-authoring.md` owns.
+//! What is *not* here is a tier permutation axis. The triangle does not vary by
+//! tier, and a permutation system with one permutation would be a guess at the
+//! shape `material-authoring.md` owns.
 //!
 //! # A push constant costs the WGSL target
 //!
@@ -178,9 +174,9 @@ pub mod sha256;
 
 /// The manifest format, and its parser.
 ///
-/// Public because `build.rs` shares this exact code, and because P9's hot
-/// reload will re-read the same file at runtime to key pipeline rebuilds by
-/// shader hash (owed in `docs/backlog/assets-hot-reload-gaps.md`).
+/// Public because `build.rs` shares this exact code, and because hot reload
+/// will re-read the same file at runtime to key pipeline rebuilds by shader
+/// hash (owed in `docs/backlog/assets-hot-reload-gaps.md`).
 pub mod manifest;
 
 /// The declaration-order lint over `shaders/*.slang`.
@@ -234,9 +230,8 @@ pub mod draw_gen;
 pub mod mesh;
 
 /// The v2 vertex's attribute encodings — the tangent-frame quaternion, the
-/// per-mesh UV range and the `rgba8` colour topic 43
-/// §2 narrows the vertex into. Host side only until the slice that replaces
-/// [`mesh::MeshVertex`] wires them.
+/// per-mesh UV range and the `rgba8` colour [`mesh::MeshVertex`] narrows its
+/// attributes into.
 pub mod vertex;
 
 /// The light row and froxel grid `light_cluster.slang` fills and `mesh.slang`
@@ -262,9 +257,8 @@ pub mod probe_gather;
 /// declares. `crcbl_scene::meshlet` is what builds them.
 pub mod meshlet;
 
-/// The dunes patch: the terrain-sized mesh topic 25's per-cluster
-/// selection needs, and the geometry [`cluster_dag`]'s committed DAG is built
-/// over.
+/// The dunes patch: the terrain-sized mesh that per-cluster LOD selection
+/// needs, and the geometry [`cluster_dag`]'s committed DAG is built over.
 pub mod dunes;
 
 /// A mesh's cluster DAG as a committed artifact, and the codec it is committed
@@ -533,9 +527,9 @@ pub struct Shader {
     source_sha256: &'static str,
     /// The SPIR-V artifact, as raw bytes.
     spirv_bytes: &'static [u8],
-    /// The WGSL artifact, as raw UTF-8 bytes. `&[]` when not compiled (P5+).
+    /// The WGSL artifact, as raw UTF-8 bytes. `&[]` when not compiled.
     wgsl_bytes: &'static [u8],
-    /// The MSL artifact, as raw UTF-8 bytes. `&[]` when not compiled (P14+).
+    /// The MSL artifact, as raw UTF-8 bytes. `&[]` when not compiled.
     msl_bytes: &'static [u8],
     entry_points: &'static [EntryPoint],
     /// The SPIR-V byte stream decoded into words, once.
@@ -664,7 +658,7 @@ impl Shader {
 
     /// The SHA-256 of the source this was compiled from.
     ///
-    /// The identity P9's hot reload will key a pipeline rebuild on.
+    /// The identity hot reload will key a pipeline rebuild on.
     #[must_use]
     pub const fn source_sha256(&self) -> &'static str {
         self.source_sha256

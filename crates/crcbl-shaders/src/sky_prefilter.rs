@@ -1,14 +1,14 @@
 //! The gradient sky convolved against the GGX lobe: the prefiltered-radiance
 //! half of specular image-based lighting, as one committed table.
 //!
-//! Topic 44's rung 3 is Karis's split-sum, and [`crate::dfg`]
-//! is its BRDF half. The other half is the environment prefiltered against the
-//! lobe at every roughness, which an engine with a cubemap sky stores as a mip
-//! chain and bakes again for every sky. This engine's sky is
-//! [`crate::sky::SkyGradient`], and a gradient has a property a cubemap does
-//! not: it is **linear in its three colours** and reads nothing of a direction
-//! but its `y`. A convolution is linear too, so the prefiltered radiance along
-//! a reflection `R` is
+//! The lighting plan's (`docs/rendering.md`) specular image lighting is Karis's
+//! split-sum, and [`crate::dfg`] is its BRDF half. The other half is the
+//! environment prefiltered against the lobe at every roughness, which an engine
+//! with a cubemap sky stores as a mip chain and bakes again for every sky. This
+//! engine's sky is [`crate::sky::SkyGradient`], and a gradient has a property a
+//! cubemap does not: it is **linear in its three colours** and reads nothing of
+//! a direction but its `y`. A convolution is linear too, so the prefiltered
+//! radiance along a reflection `R` is
 //!
 //! ```text
 //! far · W_far + opposite · W_opposite + horizon · (1 − W_far − W_opposite)

@@ -8,8 +8,8 @@
 //!
 //! # What a row holds, and why evaluating it is three dot products
 //!
-//! Topic 50's irradiance-probe design (`docs/rendering.md`): a grid of
-//! **L1 spherical-harmonic** probes, trilinearly interpolated, added to the flat
+//! The irradiance-probe design (`docs/rendering.md`): a grid of **L1
+//! spherical-harmonic** probes, trilinearly interpolated, added to the flat
 //! ambient term. Four coefficients per channel, packed so that the irradiance a
 //! normal receives is `dot(sh, float4(N, 1))` — no `pow` and no trigonometry,
 //! which is the rule `ggx_lobe` is already held to and the one that file's

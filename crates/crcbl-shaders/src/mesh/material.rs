@@ -9,19 +9,18 @@
 /// `ArrayStride` and the `Offset` decorations `slangc` emits by this module's
 /// `the_material_layout_matches_the_offsets_slangc_emits`.
 ///
-/// # Sixty-four was topic 43 §2's number, and the specular words are the rest
+/// # Sixty-four was the planned size, and the specular words are the rest
 ///
-/// That section's table sizes the row at 64 bytes for "four page rows … plus
-/// the alpha cutoff and flags", and the four page rows are what make the
-/// arithmetic tight. Written as four separate `uint`s the row wants eighteen
-/// words — 72, which `std430` rounds to 80 — so the four layer indices ride
-/// **two per word**, sixteen bits each — `color_normal_pages` and
-/// `mro_emissive_pages` as `shaders/mesh.slang` names them, four plain fields on
-/// this side. A page layer index is bounded by the device's maximum array
-/// layers, which no target this engine runs on reports above a few thousand, so
-/// sixteen bits is not a limit anybody reaches — and it is the same trick the
-/// vertex stream is built out of, with the same kind of unpack beside it in the
-/// shader.
+/// The row was planned at 64 bytes for four page rows plus the alpha cutoff and
+/// flags, and the four page rows are what make the arithmetic tight. Written as
+/// four separate `uint`s the row wants eighteen words — 72, which `std430`
+/// rounds to 80 — so the four layer indices ride **two per word**, sixteen bits
+/// each — `color_normal_pages` and `mro_emissive_pages` as `shaders/mesh.slang`
+/// names them, four plain fields on this side. A page layer index is bounded by
+/// the device's maximum array layers, which no target this engine runs on
+/// reports above a few thousand, so sixteen bits is not a limit anybody reaches
+/// — and it is the same trick the vertex stream is built out of, with the same
+/// kind of unpack beside it in the shader.
 ///
 /// **The last sixteen bytes are glTF's dielectric specular**:
 /// [`GpuMaterial::specular_f0`] and [`GpuMaterial::specular_f90`], which
@@ -62,7 +61,7 @@ const PAGE_HALF_MASK: u32 = 0xFFFF;
 /// One material's shading factors and its base-colour texture, matching
 /// `struct GpuMaterial` in `shaders/mesh.slang`.
 ///
-/// Topic 03 §3.2's material table:
+/// The GPU-driven rendering plan's (`docs/rendering.md`) material table:
 /// [`GpuInstance::material`](crate::mesh::GpuInstance::material) indexes an array of these and the fragment stage
 /// multiplies [`GpuMaterial::base_color`] and the texel
 /// [`GpuMaterial::base_color_texture`] selects into the vertex albedo, then
@@ -72,15 +71,15 @@ const PAGE_HALF_MASK: u32 = 0xFFFF;
 ///
 /// # The texture index is an `ArrayPages` layer, not a `Bindless` slot
 ///
-/// §3.2 pairs the table with "a bindless texture array
-/// ([`BindingModel::Bindless`]) or texture array pages ([`ArrayPages`])", and
-/// says the table "holds texture indices + factors". The index here is the
-/// second of those: `mesh.slang` binds **one** `Texture2DArray` and the number
-/// selects a layer of it. A `Bindless` slot would be an index into a runtime
-/// sized array *of descriptors*, which needs
-/// `Features::DESCRIPTOR_INDEXING` — a feature `crcbl-mtl` withdraws — where a
-/// layer index needs nothing at all. So one column serves every device, and
-/// what a bindless device gains later is capacity, not a different field.
+/// That plan pairs the table with a bindless texture array
+/// ([`BindingModel::Bindless`]) or texture array pages ([`ArrayPages`]), and
+/// has it hold texture indices and factors. The index here is the second of
+/// those: `mesh.slang` binds **one** `Texture2DArray` and the number selects a
+/// layer of it. A `Bindless` slot would be an index into a runtime sized array
+/// *of descriptors*, which needs `Features::DESCRIPTOR_INDEXING` — a feature
+/// not every device has — where a layer index needs nothing at all. So one
+/// column serves every device, and what a bindless device gains later is
+/// capacity, not a different field.
 ///
 /// # A zeroed row is black, and there is no empty value
 ///
@@ -162,8 +161,8 @@ pub struct GpuMaterial {
     /// its environment, so a fully metallic surface out of every light's reach
     /// is the environment rather than black. It is black only under a zeroed
     /// probe volume with nothing on screen to reflect. That is the model being
-    /// right rather than the shader being wrong — see topic 44's BRDF decision
-    /// in `docs/rendering.md`.
+    /// right rather than the shader being wrong — see the lighting plan's BRDF
+    /// decision in `docs/rendering.md`.
     pub metallic: f32,
     /// How rough the surface is: `0.0` a mirror, `1.0` fully diffuse.
     ///
@@ -271,7 +270,7 @@ pub struct GpuMaterial {
     ///
     /// **`occlusionTexture.strength` is not carried**, and the shader applies
     /// this channel at the glTF default strength of one. The factor has no field
-    /// here and the importer that would fill it is §2's next half; see
+    /// here and the importer does not read it; see
     /// `docs/backlog/scene-gltf-import-gaps.md`.
     pub metallic_roughness_occlusion_texture: u32,
     /// Which layer of the emissive page this material samples, on
@@ -303,12 +302,11 @@ pub struct GpuMaterial {
     /// Per-material bits: [`ALPHA_MODE_MASK`](Self::ALPHA_MODE_MASK) and
     /// [`DOUBLE_SIDED`](Self::DOUBLE_SIDED).
     ///
-    /// The word §2's table names beside the alpha cutoff, and the home glTF's
-    /// alpha modes take: `OPAQUE` is the absence of every bit, `MASK` is the
-    /// first bit below, and `BLEND` has no bit because the renderer has no
-    /// blended pass to honour one with — see
-    /// topic 43 §3. `doubleSided` is the second, and
-    /// it is a mode in its own right rather than an alpha mode.
+    /// The word beside the alpha cutoff, and the home glTF's alpha modes take:
+    /// `OPAQUE` is the absence of every bit, `MASK` is the first bit below, and
+    /// `BLEND` has no bit because the renderer has no blended pass to honour
+    /// one with — see `docs/plan/transparency.md`. `doubleSided` is the second,
+    /// and it is a mode in its own right rather than an alpha mode.
     ///
     /// **Zero is the honest default**, exactly as [`GpuMesh::flags`](crate::mesh::GpuMesh::flags) is: a
     /// material nobody marked is opaque, which is what every row written before
@@ -414,7 +412,7 @@ impl GpuMaterial {
     /// page — a full `extent² × 4` bytes of white on the colour page and of
     /// `(0.5, 0.5, 1.0)` on the normal one — plus an invariant every producer
     /// of a page had to keep and `crcbl_render`'s `PageDesc::check` had to
-    /// police. See topic 43 §2's row (d).
+    /// police.
     ///
     /// [`ForwardRenderer::with_scene`](https://docs.rs/crcbl-render) exempts a
     /// column carrying this from the row check it applies to every other, which
@@ -481,10 +479,10 @@ impl GpuMaterial {
     ///
     /// **A cutout, not a fade**: there is no sorting, no blend state and no new
     /// pass — the surface is either there or it is not, which is what foliage,
-    /// grates and chain-link want and is the whole of
-    /// topic 43 §3's first step. `BLEND` has no
-    /// constant beside this one because it has no pass to be drawn in; an
-    /// importer that meets one records `OPAQUE` and says so.
+    /// grates and chain-link want and is the whole of transparency's first step
+    /// (`docs/plan/transparency.md`). `BLEND` has no constant beside this one
+    /// because it has no pass to be drawn in; an importer that meets one
+    /// records `OPAQUE` and says so.
     ///
     /// **The mask is honoured wherever the surface is drawn**, which is more
     /// than the shaded pass: `shaders/mesh.slang`'s `depthMaskedFragmentMain`

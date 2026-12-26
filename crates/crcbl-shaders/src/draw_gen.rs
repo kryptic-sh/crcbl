@@ -130,8 +130,8 @@ impl DrawMode {
 /// The uniform block, matching `struct DrawGenParams` in
 /// `shaders/draw_gen.slang`.
 ///
-/// `PartialEq` but not `Eq` since 2026-08: it holds the two floats
-/// topic 25's uniform cut selects under.
+/// `PartialEq` but not `Eq` since 2026-08: it holds the two floats the LOD
+/// uniform cut selects under.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Params {
     /// Buckets in the table, which is also how many argument structures the
@@ -203,13 +203,12 @@ pub struct Params {
     pub camera_position: [f32; 3],
     /// How many pixels one unit of length subtends one unit from the eye, the
     /// pixel budget a group's projected error is compared against, and the
-    /// budget an already-expanded group is held down to — topic 25's
-    /// hysteresis, and [`LodBudgets`](crate::cluster_select::LodBudgets)' two
-    /// halves.
+    /// budget an already-expanded group is held down to — the LOD hysteresis,
+    /// and [`LodBudgets`](crate::cluster_select::LodBudgets)' two halves.
     ///
     /// **This block is the only place they are uploaded.** They travelled in
-    /// [`FrameUniforms`](crate::mesh::FrameUniforms) as well until topic 18's
-    /// light list needed that slot; no shader had read them there since the
+    /// [`FrameUniforms`](crate::mesh::FrameUniforms) as well until the light
+    /// list needed that slot; no shader had read them there since the
     /// hysteresis landed, because a group's expansion is decided once per
     /// (instance, group) here and `mesh_cluster.slang`'s amplification stage
     /// reads the answer rather than the numbers.

@@ -8,10 +8,9 @@
 #
 # # Why the artifacts are committed
 #
-# Stage 2 §2.3 chose Slang, and its own risk list
-# names the escape hatch this script implements: "Slang toolchain friction in
-# build.rs. Fallback: check in compiled SPIR-V alongside sources until the
-# toolchain story is smooth."
+# The Vulkan backend plan (`docs/backends.md`) chose Slang, and this script
+# implements the escape hatch it named for Slang toolchain friction: commit the
+# compiled artifacts.
 #
 # The consequence is that **`cargo build` needs no shader compiler at all** —
 # not on a contributor's machine, not on the macOS and Windows CI legs, not in

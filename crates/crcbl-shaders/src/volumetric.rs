@@ -4,10 +4,10 @@
 //!
 //! [`crate::fog`] answers the second question alone, in closed form, for a
 //! medium that only *absorbs*. This module is the other half of the standard
-//! froxel volumetric pass described in topic 43 §4:
-//! the frustum is cut into slices along `z`, each slice is shaded once against
-//! the lights its froxel already lists, and the column is composited front to
-//! back. What a slice owes that composite is two numbers —
+//! froxel volumetric pass (`docs/rendering.md`, the volumetrics record): the
+//! frustum is cut into slices along `z`, each slice is shaded once against the
+//! lights its froxel already lists, and the column is composited front to back.
+//! What a slice owes that composite is two numbers —
 //!
 //! ```text
 //! scattering    = the radiance the slice itself adds, self-attenuated
@@ -44,8 +44,8 @@
 //!
 //! # The shading rule
 //!
-//! Topic 44: **no transcendental function may reach a
-//! colour.** Neither of these two calls one. The exponential is
+//! The shading rule (`docs/rendering.md`): **no transcendental function may
+//! reach a colour.** Neither of these two calls one. The exponential is
 //! [`crate::fog::exp_neg`], built from operations IEEE-754 pins down; and
 //! [`phase`]'s three-halves power is written `d * sqrt(d)` rather than
 //! `pow(d, 1.5)`, because IEEE-754 requires a correctly rounded `sqrt` and
@@ -188,10 +188,10 @@ pub const FROXEL_STRIDE: usize = 16;
 /// exactly one shader: the alternative is a second copy of each in the
 /// composite, run per pixel, which is the cost the froxel grid exists to avoid.
 ///
-/// It was one `float` — the visibility — until the froxel ladder's
-/// rung 2 put the punctual lights beside it: the same argument, and a lane the
-/// composite would otherwise have had to earn by walking the froxel's list
-/// again.
+/// It was one `float` — the visibility — until the volumetrics plan
+/// (`docs/rendering.md`) put the punctual lights beside it: the same argument,
+/// and a lane the composite would otherwise have had to earn by walking the
+/// froxel's list again.
 pub const LIGHTING_STRIDE: usize = 16;
 
 /// Invocations per workgroup in both of `volumetric.slang`'s entry points.
@@ -1202,11 +1202,10 @@ pub(crate) mod tests {
     /// [`both_shaders_spell_the_same_atlas_walk`]'s terms; the walk itself is
     /// inline in both files, so its load-bearing lines are compared as text.
     ///
-    /// The shadow tile is the third thing the plan named the copy has to carry,
-    /// and it is held the same way: the two tile checks and the map's own
-    /// frustum test are lines both files spell, and the lookup the scatter
-    /// pass makes through them — unbiased, at the froxel's own point — is a
-    /// line only it spells.
+    /// The shadow tile is the third thing the copy has to carry, and it is held
+    /// the same way: the two tile checks and the map's own frustum test are
+    /// lines both files spell, and the lookup the scatter pass makes through
+    /// them — unbiased, at the froxel's own point — is a line only it spells.
     #[test]
     fn both_shaders_spell_the_same_punctual_light() {
         const MESH: &str = include_str!("../shaders/mesh.slang");

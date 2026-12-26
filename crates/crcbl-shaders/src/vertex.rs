@@ -1,30 +1,27 @@
 //! The v2 vertex's attribute encodings, host side.
 //!
-//! Topic 43 §2's 2026-08-30 decision splits the
-//! vertex into a position stream and an attribute stream, and pays for the
-//! split by narrowing every attribute: the normal and the tangent become one
-//! `snorm16x4` quaternion, each UV pair becomes `unorm16x2` over a per-mesh
-//! range, and the colour becomes `rgba8`. This module is the arithmetic that
-//! produces those lanes and reads them back.
+//! The 2026-08-30 vertex decision (`docs/rendering.md`) splits the vertex into
+//! a position stream and an attribute stream, and pays for the split by
+//! narrowing every attribute: the normal and the tangent become one `snorm16x4`
+//! quaternion, each UV pair becomes `unorm16x2` over a per-mesh range, and the
+//! colour becomes `rgba8`. This module is the arithmetic that produces those
+//! lanes and reads them back.
 //!
 //! # Why it is a module of its own
 //!
-//! Every place that constructs a vertex today — the plan's "Who constructs a
-//! vertex today" list — would otherwise carry its own copy of a quaternion
-//! extraction and two quantisations. One tested module means the slice that
-//! replaces `MeshVertex` calls into arithmetic that already has known values
-//! behind it, and that the Slang decode written beside it can be held to the
-//! same ones.
+//! Every place that constructs a vertex would otherwise carry its own copy of a
+//! quaternion extraction and two quantisations. One tested module means
+//! [`MeshVertex`](crate::mesh::MeshVertex) calls into arithmetic with known
+//! values behind it, and that the Slang decode written beside it can be held to
+//! the same ones.
 //!
 //! Beside [`mesh`](crate::mesh) rather than inside it because that module is
 //! the largest file in the crate already.
 //!
 //! # What is here and what is not
 //!
-//! The encodings alone. Nothing here changes
-//! [`MeshVertex`](crate::mesh::MeshVertex), the shader copies of it, or any
-//! constructor; that is the next slice, and it is what turns these functions
-//! from tested arithmetic into the format on the wire.
+//! The encodings alone. [`MeshVertex`](crate::mesh::MeshVertex) and the shader
+//! copies of it are what put these functions on the wire.
 
 /// The scale a snorm16 lane is quantised by, and the magnitude a decoded lane
 /// of `-32768` is clamped to.
@@ -79,8 +76,8 @@ pub struct TangentFrame {
 /// `handedness × cross(normal, tangent)` rather than by rotating `(0, 1, 0)`:
 /// the two agree for a right-handed frame, and only the first is right for a
 /// left-handed one, because the quaternion it was built from was the
-/// right-handed frame's. The Slang decode written in the slice that wires this
-/// up mirrors the same three lines.
+/// right-handed frame's. The shaders' Slang decode mirrors the same three
+/// lines.
 ///
 /// # Why `w` can never quantise to zero
 ///
@@ -296,12 +293,11 @@ impl UvRange {
 ///
 /// **This is a stand-in, not a tangent.** The frame it returns is arbitrary
 /// about the normal — it agrees with no UV parameterisation, so a normal map
-/// sampled through it is wrong. Topic 43 §2 says such a mesh takes the
-/// derivative frame in the shader until the importer fills a real tangent (the
-/// MikkTSpace call in `docs/backlog/rendering-tangents-and-normal-mips.md`);
-/// what this function is for is the host side of that gap, so the encoding
-/// never has to represent a missing frame and every vertex has eight bytes that
-/// mean something.
+/// sampled through it is wrong. Such a mesh takes the derivative frame in the
+/// shader until the importer fills a real tangent (the MikkTSpace call in
+/// `docs/backlog/rendering-tangents-and-normal-mips.md`); what this function is
+/// for is the host side of that gap, so the encoding never has to represent a
+/// missing frame and every vertex has eight bytes that mean something.
 ///
 /// Returns `(tangent, bitangent)`, right-handed with the normal.
 pub fn orthonormal_basis(normal: [f32; 3]) -> ([f32; 3], [f32; 3]) {

@@ -2,16 +2,16 @@
 //!
 //! # Why this module exists, when `sin` is one instruction
 //!
-//! Topic 44 states this workspace's shading rule: **no
-//! transcendental function may reach a colour**, because the four backends'
-//! implementations of them differ in the last place and this engine blesses one
-//! set of golden images across all four. [`crate::fog::exp_neg`] answered that
-//! rule for the exponential by building it out of the operations IEEE-754 pins
-//! down, and `docs/plan/water.md` decision 6 takes the same answer for
-//! trigonometry: every published water model is written in sines and cosines,
-//! and a construction lets Gerstner waves, a sum of sines and an FFT's phase
-//! rotation be written the way their sources write them rather than through a
-//! baked table.
+//! The lighting plan (`docs/rendering.md`) states this workspace's shading
+//! rule: **no transcendental function may reach a colour**, because the four
+//! backends' implementations of them differ in the last place and this engine
+//! blesses one set of golden images across all four. [`crate::fog::exp_neg`]
+//! answered that rule for the exponential by building it out of the operations
+//! IEEE-754 pins down, and `docs/plan/water.md` decision 6 takes the same
+//! answer for trigonometry: every published water model is written in sines and
+//! cosines, and a construction lets Gerstner waves, a sum of sines and an FFT's
+//! phase rotation be written the way their sources write them rather than
+//! through a baked table.
 //!
 //! # The construction
 //!

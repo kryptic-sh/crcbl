@@ -18,10 +18,10 @@ pub const INSTANCE_STRIDE: usize = 176;
 
 /// One drawable object, matching `struct GpuInstance` in `shaders/mesh.slang`.
 ///
-/// Topic 03 §3.2's instance record: "transform,
-/// mesh id, material id, flags", plus the sector id its 2026-07-27 correction
-/// adds. [`crcbl_render::InstancePool`] is what writes these, one storage buffer
-/// element per instance, by delta upload.
+/// The GPU-driven rendering plan's (`docs/rendering.md`) instance record: the
+/// transform, mesh id, material id and flags, plus a sector id for
+/// camera-relative rendering. [`crcbl_render::InstancePool`] is what writes
+/// these, one storage buffer element per instance, by delta upload.
 ///
 /// # One of the five fields is reserved, and that is deliberate
 ///
@@ -30,13 +30,13 @@ pub const INSTANCE_STRIDE: usize = 176;
 /// hands it to, and [`GpuInstance::flags`] by the cull pass. [`GpuInstance::sector`] is here
 /// because **changing this layout after a shader, a cull pass and a draw
 /// generator all index it is the expensive path**, and adding a field is the
-/// cheap one now. Its own docs say which slice consumes it; it is not working
+/// cheap one now. Its own docs say what is still missing; it is not working
 /// camera-relative rendering and should not be read as evidence that one
 /// exists.
 ///
 /// The material id was the other one until 2026-08, and what moved it was the
-/// table it names: see [`GpuMaterial`](crate::mesh::GpuMaterial), which is §3.2's factors *and* the
-/// base-colour texture layer they multiply.
+/// table it names: see [`GpuMaterial`](crate::mesh::GpuMaterial), which is the
+/// material's factors *and* the base-colour texture layer they multiply.
 ///
 /// [`crcbl_render::InstancePool`]: https://docs.rs/crcbl-render
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -78,14 +78,10 @@ pub struct GpuInstance {
     /// that includes the frame the instance is created because a spawn did not
     /// travel from anywhere.
     ///
-    /// **Nothing reads it yet, and that is the point of it being here.**
-    /// Topic 43 §9: temporal antialiasing, temporal
+    /// **The motion vector reads it.** The geometry stages take a fragment's
+    /// previous clip position from it, and temporal antialiasing, temporal
     /// reflections, temporal upscaling, per-object motion blur and screen-space
-    /// global illumination all want a motion vector, and a motion vector wants
-    /// this and a target to write itself into that no pass here has. Reserving
-    /// the slot is smaller than any one of those and unblocks all of them,
-    /// where widening the record later moves every offset below it in four
-    /// shader copies and re-blesses every golden.
+    /// global illumination all want that vector.
     ///
     /// [`transform`]: GpuInstance::transform
     pub previous_transform: [f32; 16],
@@ -95,7 +91,7 @@ pub struct GpuInstance {
     /// The vertex stage resolves this instance's base vertex through it, so an
     /// instance's geometry is decided by data the GPU reads rather than by the
     /// draw call — which is what lets one draw cover instances of different
-    /// meshes, and what §3.3's cull pass needs in order to emit draws at all.
+    /// meshes, and what the cull pass needs in order to emit draws at all.
     ///
     /// [`MeshPool`](https://docs.rs/crcbl-render) is what hands these out and
     /// what keeps the table in step with them; an id whose mesh has been freed
@@ -120,13 +116,12 @@ pub struct GpuInstance {
     pub material: u32,
     /// Which sector [`GpuInstance::transform`] is relative to.
     ///
-    /// **Reserved and unconsumed — this is not camera-relative rendering.** The
-    /// 2026-07-27 correction's other half is a per-frame f64 sector→camera
-    /// offset table that the vertex and cull shaders add, and that table does
-    /// not exist. Until it does, every instance is in sector 0 and `transform`
-    /// is a plain model → world matrix. The field is here now because the
-    /// format is cheap to extend today and expensive to extend once §3.3's
-    /// shaders index it.
+    /// **Reserved and unconsumed — this is not camera-relative rendering.** Its
+    /// other half is a per-frame f64 sector→camera offset table that the vertex
+    /// and cull shaders add, and that table does not exist. Until it does,
+    /// every instance is in sector 0 and `transform` is a plain model → world
+    /// matrix. The field is here now because the format is cheap to extend
+    /// today and expensive to extend once the cull and vertex shaders index it.
     pub sector: u32,
     /// Per-instance bits, low to high: [`GpuInstance::LIVE`],
     /// [`GpuInstance::BASE_VERTEX_OVERRIDE`], the two-bit material mode at

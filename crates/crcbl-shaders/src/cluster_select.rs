@@ -1,8 +1,8 @@
 //! The per-cluster record `mesh_cluster.slang`'s amplification stage descends
 //! the DAG with, and the two budgets a group's expansion is judged against.
 //!
-//! Topic 25's "Runtime selection" (recorded in `docs/rendering.md`) picks
-//! a **cut** through a mesh's [cluster DAG](crate::cluster_dag): the set of
+//! Runtime selection, as the LOD plan (`docs/rendering.md`) has it, picks a
+//! **cut** through a mesh's [cluster DAG](crate::cluster_dag): the set of
 //! clusters covering the surface exactly once. Writing `E(G)` for "group `G` is
 //! expanded", a cluster is drawn exactly when
 //!
@@ -39,8 +39,8 @@
 //!
 //! # Hysteresis: two budgets, and the state between them
 //!
-//! Topic 25: "**Hysteresis** on the threshold (switch-up and
-//! switch-down differ) kills boundary flicker."
+//! Hysteresis on the threshold, a switch-up budget that differs from the
+//! switch-down one, kills boundary flicker.
 //! [`LodBudgets`](crate::cluster_select::LodBudgets) is the pair, and
 //! [`group_is_expanded`](crate::cluster_select::group_is_expanded) is the rule:
 //!
@@ -77,10 +77,9 @@ use crate::cluster_dag::GroupBounds;
 
 /// The two pixel budgets one threshold becomes under hysteresis.
 ///
-/// Topic 25's "switch-up and switch-down differ", named for what
-/// each one does to a group rather than for which way a level moves: a group
-/// starts expanding above [`expand`](Self::expand) and stops below
-/// [`hold`](Self::hold).
+/// The LOD hysteresis's two budgets, named for what each one does to a group
+/// rather than for which way a level moves: a group starts expanding above
+/// [`expand`](Self::expand) and stops below [`hold`](Self::hold).
 ///
 /// `PartialEq` but not `Eq`: it holds floats.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -564,8 +563,8 @@ mod tests {
     /// **The two shaders project the error with one function**, character for
     /// character.
     ///
-    /// There are three spellings of topic 25's metric now, and this
-    /// is the one that closes the ring:
+    /// There are three spellings of the LOD metric now, and this is the one
+    /// that closes the ring:
     ///
     /// * [`ClusterGroup::projected_error`](crate::cluster_dag::ClusterGroup::projected_error)
     ///   and [`GroupCost::projected_error`] are held equal by

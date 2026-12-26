@@ -155,9 +155,10 @@ pub const SUN_LIMB_MEAN: [f32; 3] = [
 /// The limb-darkening fit's coefficients: ascending powers of
 /// `t = μ^{1/8}`, three channels per row.
 ///
-/// **`μ^a` is a `pow`, and topic 44 lets no transcendental
-/// reach a colour**, so the paper's curve is spent at authoring time instead —
-/// the way [`crate::dfg`]'s split-sum table and [`crate::ltc`]'s fit are.
+/// **`μ^a` is a `pow`, and the shading rule (`docs/rendering.md`) lets no
+/// transcendental reach a colour**, so the paper's curve is spent at authoring
+/// time instead — the way [`crate::dfg`]'s split-sum table and [`crate::ltc`]'s
+/// fit are.
 ///
 /// A polynomial in `μ` itself is hopeless here: `μ^{0.397}` has an infinite
 /// derivative at the limb, and the best degree-7 polynomial in `μ` still misses
@@ -180,7 +181,7 @@ pub const SUN_LIMB_FIT: [[f32; 3]; SUN_LIMB_FIT_DEGREE + 1] = [
 /// The degree of [`SUN_LIMB_FIT`]'s polynomial.
 ///
 /// Six, which is where the fit stops paying: the sweep that produced it read
-/// 5.1e-5 at degree five and 4.6e-7 at degree seven, and this rung sits an
+/// 5.1e-5 at degree five and 4.6e-7 at degree seven, and this degree sits an
 /// order of magnitude under `Rgba16Float`'s own precision at the top of the
 /// range. `the_limb_fit_tracks_the_papers_curve` prints what it reaches.
 pub const SUN_LIMB_FIT_DEGREE: usize = 6;
@@ -516,13 +517,12 @@ impl SkyView {
     /// this sky where a consumer takes a gradient and cannot take the LUT.
     ///
     /// **`ssr.slang` is that consumer**, and this is the least that keeps the
-    /// reflection pass and the drawn sky agreeing — topic 43
-    /// §8 states the decision and `docs/rendering.md` records what it
-    /// leaves. The march's own poles are the two polar bands, and the horizon
-    /// band is the LUT's azimuthal mean at `y = 0`, so a mirror pointed at the
-    /// zenith, the horizon or straight down reflects what the background shows
-    /// there and a rougher lobe blends between the three the way
-    /// [`crate::sky_prefilter`] already does.
+    /// reflection pass and the drawn sky agreeing — `docs/rendering.md` records
+    /// the decision and what it leaves. The march's own poles are the two polar
+    /// bands, and the horizon band is the LUT's azimuthal mean at `y = 0`, so a
+    /// mirror pointed at the zenith, the horizon or straight down reflects what
+    /// the background shows there and a rougher lobe blends between the three
+    /// the way [`crate::sky_prefilter`] already does.
     ///
     /// What it cannot carry is the aureole: a reflection of the sky *beside*
     /// the sun reads the azimuthal mean rather than the bright band, because a

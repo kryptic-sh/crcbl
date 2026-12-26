@@ -1,12 +1,12 @@
 //! The per-instance records `draw_gen.slang` takes a **uniform cut** with, in
 //! the byte layout that shader declares.
 //!
-//! Topic 25's "Runtime selection" (recorded in `docs/rendering.md`) gives
-//! the two indirect tails a coarser granularity than the mesh path's: "on
-//! `IndirectCount` and `IndirectPerBatch` it runs in the cull compute pass and
-//! takes a **uniform cut** — every cluster at one depth, which is exactly a
-//! whole-mesh level — drawn as ordinary index ranges. Same hierarchy, same
-//! error metric, one decision per instance instead of per cluster."
+//! The LOD plan (`docs/rendering.md`) gives the two indirect tails a coarser
+//! granularity than the mesh path's: on `IndirectCount` and `IndirectPerBatch`
+//! selection runs in the cull compute pass and takes a **uniform cut** — every
+//! cluster at one depth, which is exactly a whole-mesh level — drawn as
+//! ordinary index ranges. Same hierarchy, same error metric, one decision per
+//! instance instead of per cluster.
 //!
 //! So this module is [`crate::cluster_select`]'s sibling and not its rival: it
 //! reads the same groups, through the same
@@ -18,9 +18,9 @@
 //!
 //! Writing `E(G)` for "group `G` is expanded" —
 //! [`group_is_expanded`](crate::cluster_select::group_is_expanded), which under
-//! topic 25's hysteresis reads the previous frame's answer as well
-//! as this frame's projection —
-//! [`MeshLevels::select`](crate::level_select::MeshLevels::select) answers
+//! the LOD hysteresis reads the previous frame's answer as well as this frame's
+//! projection — [`MeshLevels::select`](crate::level_select::MeshLevels::select)
+//! answers
 //!
 //! ```text
 //! min { level(G) : E(G) }, or the top level when no group is expanded
@@ -253,8 +253,8 @@ impl MeshLevels {
     /// * The state is written for **every** group, whatever the level answer is,
     ///   because the mesh path descends the same groups per cluster and reads
     ///   exactly this buffer. A mesh whose record has a `top_level` of zero —
-    ///   which is how topic 25's per-cluster path suppresses the
-    ///   uniform cut — still needs its groups judged.
+    ///   which is how the per-cluster path suppresses the uniform cut — still
+    ///   needs its groups judged.
     /// * The level is then the finest level any group came out expanded at, which
     ///   is [`uniform_level`](Self::uniform_level)'s rule over the state rather
     ///   than over a second projection.

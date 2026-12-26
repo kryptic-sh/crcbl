@@ -50,8 +50,7 @@ fn the_fragment_stage_still_adds_the_sky_it_declares() {
     // beside it: the two are the same kind of environment and the sum is
     // what makes them add rather than one replacing the other.
     //
-    // **Along the bent normal and not the shading one**, which is the
-    // bent-normal rung: the direction the
+    // **Along the bent normal and not the shading one**: the direction the
     // occlusion channel carries is the one an environment is sampled along,
     // and a sky evaluated at the shading normal instead is the frame this
     // file drew before the channel was widened.
@@ -276,8 +275,7 @@ fn entry_point_body<'a>(artifact: &'a str, name: &str) -> &'a str {
 }
 
 /// **`depthVertexMain` fetches the position stream and nothing else**,
-/// which is the whole of what topic 43 §2's split
-/// vertex pool was for.
+/// which is the whole of what the split vertex pool was for.
 ///
 /// The claim is about the code a driver compiles, so it is asked of the
 /// committed artifacts rather than of the Slang source: `load_vertex` is
@@ -744,8 +742,8 @@ const ALPHA_MASKED: &str = concat!(
 ///
 /// The second assertion is what stops the function being decoration. A copy
 /// declared and never called leaves every fragment drawn, which is exactly
-/// the picture the tree had before this rung and which every existing
-/// golden still matches.
+/// the picture the tree had before the mask and which every existing golden
+/// still matches.
 ///
 /// **The stage a call sits in is what is checked, not the file.** The
 /// source is cut at its `[shader("` markers, so a call that drifted out of
@@ -919,16 +917,16 @@ const SPECULAR_AA_APPLIED: &str = "    alpha2 = saturate(alpha2 + specular_aa_ke
 /// **The shaded stage widens its lobe by the paper's kernel, and it is the
 /// only stage that does.**
 ///
-/// Topic 44's rung 4. The other two stages of this file
-/// that draw a material's own geometry write depth and an albedo patch; a
-/// specular lobe reaches neither, so a kernel that appeared in one of them
-/// would be arithmetic with nowhere to go.
+/// The lighting plan's (`docs/rendering.md`) specular antialiasing. The other
+/// two stages of this file that draw a material's own geometry write depth and
+/// an albedo patch; a specular lobe reaches neither, so a kernel that appeared
+/// in one of them would be arithmetic with nowhere to go.
 ///
 /// The second assertion is what stops the function being decoration, on
 /// [`every_stage_cuts_the_alpha_mask_the_same_way`]'s terms: a kernel
 /// declared and never added leaves every fragment shaded exactly as it was,
-/// which is the picture the tree had before this rung and which every
-/// golden of a flat-normalled scene still matches.
+/// which is the picture the tree had before the kernel and which every golden
+/// of a flat-normalled scene still matches.
 ///
 /// [`every_stage_cuts_the_alpha_mask_the_same_way`]: fn@every_stage_cuts_the_alpha_mask_the_same_way
 #[test]

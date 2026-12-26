@@ -61,7 +61,8 @@ fn both_shadow_lookups_offset_along_the_facet_normal() {
 }
 
 /// **Every bias is denominated in the texels of the map it is about**, which
-/// since topic 45's priority rung is not one number.
+/// since the shadows plan (`docs/rendering.md`) sizes lights by priority is not
+/// one number.
 ///
 /// A light whose coverage earned it a halving of a root cell has half the
 /// texels across its map and twice the world footprint per texel. Biasing it
@@ -274,9 +275,9 @@ fn one_body(source: &str, signature: &str) -> String {
 /// account — both are smooth, and a re-bless takes whichever it is given.
 ///
 /// What it does hold to account is the seam itself, and that is measured
-/// rather than asserted: topic 45's eighth decision has the
-/// luma steps either side of lantern's cascade boundary, with and without
-/// the band, and the sweep that picked `CASCADE_FADE_FRACTION`'s tenth.
+/// rather than asserted: the shadows plan's eighth decision has the luma steps
+/// either side of lantern's cascade boundary, with and without the band, and
+/// the sweep that picked `CASCADE_FADE_FRACTION`'s tenth.
 #[test]
 fn the_cascade_fade_grows_towards_the_outer_cascade() {
     let source = include_str!("../../../shaders/mesh.slang");
@@ -312,22 +313,21 @@ fn the_cascade_fade_grows_towards_the_outer_cascade() {
 /// **The blocker search reads the map in the sense reversed-Z gives it, and
 /// sizes the filter from what it found.**
 ///
-/// Three slips here each draw a picture and none of them draws this rung.
-/// Comparing `depth < reference` collects the depths *behind* the receiver,
-/// which is every texel of an unoccluded surface, so every fragment gets the
-/// widest filter the clamp allows and the whole frame goes soft. Dropping
-/// the depth range turns a clip-space difference into metres by accident,
-/// scaling every penumbra by the cascade's own depth — tens of metres of it
-/// — so the clamp saturates and the same thing happens. And a clamp with its
-/// ends the other way round pins every penumbra to one number, which is a
+/// Three slips here each draw a picture and none of them draws the penumbra it
+/// is there for. Comparing `depth < reference` collects the depths *behind* the
+/// receiver, which is every texel of an unoccluded surface, so every fragment
+/// gets the widest filter the clamp allows and the whole frame goes soft.
+/// Dropping the depth range turns a clip-space difference into metres by
+/// accident, scaling every penumbra by the cascade's own depth — tens of metres
+/// of it — so the clamp saturates and the same thing happens. And a clamp with
+/// its ends the other way round pins every penumbra to one number, which is a
 /// fixed filter wearing sixteen extra taps.
 ///
 /// A golden holds none of them to account: each is a smooth frame that a
 /// re-bless accepts. What is measured rather than asserted is the artefact
-/// the rung exists to remove, and topic 45's tenth decision
-/// carries the sweep — the edge wobble on `apps/lantern`'s far shadow
-/// boundary against `SHADOW_SUN_TAN_RADIUS`, with the acne and grain the
-/// same frames cost.
+/// the blocker search exists to remove, and the shadows plan's tenth decision
+/// carries the sweep — the edge wobble on `apps/lantern`'s far shadow boundary
+/// against `SHADOW_SUN_TAN_RADIUS`.
 #[test]
 fn the_blocker_search_sizes_the_filter_from_what_is_nearer_the_light() {
     let source = include_str!("../../../shaders/mesh.slang");

@@ -16,9 +16,9 @@
 //!   everything that bounces again, so it returns less than it received and the
 //!   shortfall grows with roughness. [`directional_albedo`] is exactly how much
 //!   comes back, and [`energy_compensation`] is the factor that puts the rest
-//!   in. Topic 44's rung 1.
+//!   in. It is the lighting plan's (`docs/rendering.md`) energy compensation.
 //! * **Specular image-based lighting**, whose second split-sum half is this
-//!   same table — rung 3 there. It is one table because it is one integral.
+//!   same table. It is one table because it is one integral.
 //!
 //! # Why the bytes are committed rather than computed
 //!
@@ -149,9 +149,10 @@ pub const PAIR_BYTES: usize = DFG_SIZE * DFG_SIZE * PAIR_TEXEL_BYTES;
 /// light's polygon integral by the same pair; and `mesh.slang`'s multi-scatter
 /// compensation adds the two channels, which is the table at `f0 = 1`. The
 /// compensation read a one-channel image of that sum until the area lights
-/// arrived and wanted the halves separately — one image is what
-/// topic 44's "one table serves both rungs" asked for, and it
-/// costs the compensation one add.
+/// arrived and wanted the halves separately — the lighting plan
+/// (`docs/rendering.md`) asked for one table to serve both the energy
+/// compensation and the specular image lighting, and it costs the compensation
+/// one add.
 ///
 /// `decode_fixed_pair` in `ssr.slang` and `decode_dfg_pair` in `mesh.slang` are
 /// the reads, [`decode_albedo`]'s arithmetic once per channel.

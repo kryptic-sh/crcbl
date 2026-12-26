@@ -1,13 +1,13 @@
 //! A gradient sky: the radiance the background reads as, and the environment
 //! that radiance lights the scene with.
 //!
-//! Topic 43 §8 puts a sky above scenery on the gap
-//! list for one reason: **the environment term screen-space reflections fall
-//! back to, and the ambient term a metal needs, are the same term a sky would
-//! provide.** So this module answers both at once. [`SkyGradient`] is what a
-//! ray leaving the scene sees, and [`SkyGradient::irradiance`] is the same
-//! field projected onto the L1 basis this engine's probes already speak, so a
-//! shading pass reads it with the dot product it already performs.
+//! A sky is more than scenery for one reason: **the environment term
+//! screen-space reflections fall back to, and the ambient term a metal needs,
+//! are the same term a sky would provide.** So this module answers both at
+//! once. [`SkyGradient`] is what a ray leaving the scene sees, and
+//! [`SkyGradient::irradiance`] is the same field projected onto the L1 basis
+//! this engine's probes already speak, so a shading pass reads it with the dot
+//! product it already performs.
 //!
 //! # The gradient
 //!
@@ -18,12 +18,13 @@
 //! rather than a quadrature.
 //!
 //! The blend is deliberately not a `pow`, which is the shape a hand-tuned sky
-//! usually takes to tighten its horizon band. Topic 44's
-//! shading rule forbids a transcendental that reaches a colour, and a sky is
-//! nothing but colour. A smoothstep is a cubic: multiplies and adds, identical
-//! on all four backends, and it needs neither [`crate::fog`]'s construction nor
-//! [`crate::dfg`]'s cooked table. A gradient that wants a tighter horizon than
-//! a cubic gives spends a third colour band on it rather than an exponent.
+//! usually takes to tighten its horizon band. The shading rule
+//! (`docs/rendering.md`) forbids a transcendental that reaches a colour, and a
+//! sky is nothing but colour. A smoothstep is a cubic: multiplies and adds,
+//! identical on all four backends, and it needs neither [`crate::fog`]'s
+//! construction nor [`crate::dfg`]'s cooked table. A gradient that wants a
+//! tighter horizon than a cubic gives spends a third colour band on it rather
+//! than an exponent.
 //!
 //! # Why the irradiance is a `GpuProbe`
 //!

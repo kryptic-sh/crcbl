@@ -307,8 +307,8 @@ fn the_cooked_dag_draws_a_crack_free_cut_from_every_camera() {
 /// **The uniform cut's level is the finest level the per-cluster cut
 /// draws**, at every eye and every budget of the sweep.
 ///
-/// This is what makes topic 25's two granularities one
-/// hierarchy and one metric rather than two answers that happen to look
+/// This is what makes the LOD plan's (`docs/rendering.md`) two granularities
+/// one hierarchy and one metric rather than two answers that happen to look
 /// alike: the coarse decision is not an approximation of the fine one, it is
 /// the fine one's own floor. [`crate::level_select`]'s module docs carry the
 /// argument; this runs it over the committed artifact, and `crcbl-vk`'s
@@ -657,8 +657,8 @@ fn drift_path(at: f32) -> Vec<f32> {
 /// **A camera oscillating across a threshold settles on one level**, where
 /// the same camera under one threshold changes level every frame.
 ///
-/// Topic 25: "**Hysteresis** on the threshold (switch-up and
-/// switch-down differ) kills boundary flicker." The flicker is the
+/// Hysteresis on the threshold, a switch-up budget that differs from the
+/// switch-down one, is what kills boundary flicker. The flicker is the
 /// observable and this is it, counted: the camera steps back and forth
 /// across the distance at which a uniform cut changes level, by a thousandth
 /// of that distance, and the level it selects is recorded each frame.
@@ -804,7 +804,7 @@ const MIXING_BUDGET: f32 = 32.0;
 /// at [`MIXING_BUDGET`] from [`EYES`]`[0]`.
 ///
 /// Read off a run of the committed artifact, and pinned: this is the
-/// observable the whole slice exists to produce, so it is the one number
+/// observable per-cluster selection exists to produce, so it is the one number
 /// here that has no derivation to check it against — a change in it is a
 /// change in what the model shows, and has to be looked at rather than
 /// absorbed.
@@ -824,9 +824,9 @@ const FAR_THIRD: f32 = dunes::DUNES_EXTENT / 3.0;
 /// `dunes` lays the patch out centred on the origin in `x` and `z` with the
 /// height on `y`, so an eye at negative `z` and a small `y` is a viewer
 /// standing at one edge of a ground plane that recedes away from them — the
-/// shape topic 25's per-cluster selection exists for. The rest
-/// are off a corner, high above, and level with the middle, so the sweep is
-/// not one camera's arrangement holding.
+/// shape per-cluster selection exists for. The rest are off a corner, high
+/// above, and level with the middle, so the sweep is not one camera's
+/// arrangement holding.
 const EYES: [[f32; 3]; 5] = [
     [0.0, 4.0, -dunes::DUNES_EXTENT - 2.0],
     [0.0, 8.0, -dunes::DUNES_EXTENT - 24.0],

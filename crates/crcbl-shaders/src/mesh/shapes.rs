@@ -162,7 +162,7 @@ pub fn cube_vertex_bytes() -> Vec<u8> {
 ///
 /// `u32` rather than `u16`: the seam's
 /// [`IndexFormat`](https://docs.rs/crcbl-hal) has both, and a 24-vertex cube
-/// would fit in `u16` — but P9's global index pool is one buffer for every mesh
+/// would fit in `u16` — but the global index pool is one buffer for every mesh
 /// in the world, which does not, and having the demo use the format the engine
 /// actually ships avoids a conversion nobody would remember to remove.
 #[must_use]

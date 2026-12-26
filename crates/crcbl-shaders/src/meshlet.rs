@@ -1,11 +1,11 @@
 //! The cluster record a mesh shader indexes, in the byte layout
 //! `shaders/mesh_cluster.slang` declares.
 //!
-//! Topic 03 §3.5 makes mesh shaders the primary
-//! geometry path and a cluster its unit of work. The *builder* that partitions
-//! a triangle list into clusters is `crcbl_scene::meshlet::build_meshlets` — a
-//! bake-side producer over host arrays — and this module is the record it
-//! produces and the GPU consumes.
+//! The GPU-driven rendering plan (`docs/rendering.md`) makes mesh shaders the
+//! primary geometry path and a cluster its unit of work. The *builder* that
+//! partitions a triangle list into clusters is
+//! `crcbl_scene::meshlet::build_meshlets` — a bake-side producer over host
+//! arrays — and this module is the record it produces and the GPU consumes.
 //!
 //! # Why the record lives here and the builder does not
 //!
@@ -214,9 +214,9 @@ pub fn chunk_bucket(starts: &[u32], workgroup: u32) -> (u32, u32) {
 /// A cluster's bounding sphere and normal cone, matching
 /// `struct ClusterBounds` in `shaders/mesh_cluster.slang`.
 ///
-/// Read by §3.5's per-cluster cull — `mesh_cluster.slang`'s amplification stage
-/// — and by nothing else. They are in the record rather than in a table of
-/// their own because they share a cluster's lifetime exactly: decided when the
+/// Read by the per-cluster cull — `mesh_cluster.slang`'s amplification stage —
+/// and by nothing else. They are in the record rather than in a table of their
+/// own because they share a cluster's lifetime exactly: decided when the
 /// cluster is built, gone when it is, and a second table would be a second
 /// thing to keep in step.
 ///
@@ -883,10 +883,11 @@ impl MeshClusters {
 ///
 /// `crcbl_scene::meshlet::build_meshlets` is what partitions a triangle list,
 /// and neither this crate nor `crcbl-render` can call it: `crcbl-scene` depends
-/// on this one, and the renderer must not depend on `crcbl-scene` at all. §3.5
-/// makes the meshlet build a **bake step** for exactly that reason — the
-/// renderer receives clusters rather than computing them — and the cube is
-/// this crate's own hardcoded geometry, so its clusters are cooked here.
+/// on this one, and the renderer must not depend on `crcbl-scene` at all. The
+/// GPU-driven rendering plan (`docs/rendering.md`) makes the meshlet build a
+/// **bake step** for exactly that reason — the renderer receives clusters
+/// rather than computing them — and the cube is this crate's own hardcoded
+/// geometry, so its clusters are cooked here.
 ///
 /// The values are not asserted in prose: `crcbl-scene`'s
 /// `the_hardcoded_meshes_cluster_the_way_the_shaders_crate_says` runs the real

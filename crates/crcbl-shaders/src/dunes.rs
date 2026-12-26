@@ -3,15 +3,15 @@
 //!
 //! # Why this mesh and not another
 //!
-//! Topic 25's per-cluster selection scales one stored error by the
-//! distance to the group's sphere, so **the variation across a frame comes from
-//! the distance term**. A mesh that subtends one distance — the cube, the
-//! pyramid, the open box — asks the same question of every one of its clusters
-//! and gets the same answer, whatever the DAG under it looks like. Showing the
-//! mechanism at all therefore needs a mesh that is *large in world units
-//! relative to its features*: a ground plane whose far edge is many times
-//! further away than its near edge, so a single cut through the DAG legitimately
-//! draws the two ends at different levels.
+//! Per-cluster LOD selection scales one stored error by the distance to the
+//! group's sphere, so **the variation across a frame comes from the distance
+//! term**. A mesh that subtends one distance — the cube, the pyramid, the open
+//! box — asks the same question of every one of its clusters and gets the same
+//! answer, whatever the DAG under it looks like. Showing the mechanism at all
+//! therefore needs a mesh that is *large in world units relative to its
+//! features*: a ground plane whose far edge is many times further away than its
+//! near edge, so a single cut through the DAG legitimately draws the two ends
+//! at different levels.
 //!
 //! Two further properties earn this particular surface the job, and they are
 //! `crcbl_scene::simplify`'s reasons for the fixture this shares its height

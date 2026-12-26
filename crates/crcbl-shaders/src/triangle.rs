@@ -15,10 +15,9 @@
 //! copy, the golden image would stop being evidence about what the sandbox
 //! draws the first time one of them was edited.
 //!
-//! This is demo geometry, and the plan expects some:
-//! stage 2's ladder puts a "hardcoded cube/sphere" at
-//! rung 3. Real meshes arrive from assets at P9 and are ranges in a global pool
-//! (topic 03 §3.1), not constants.
+//! This is demo geometry, and the Vulkan backend plan's ladder
+//! (`docs/backends.md`) expects some. Real meshes arrive from assets and are
+//! ranges in a global pool, not constants.
 
 /// Bytes per vertex under `std430`: two `float4`s.
 pub const VERTEX_STRIDE: usize = 32;
@@ -26,21 +25,21 @@ pub const VERTEX_STRIDE: usize = 32;
 /// One vertex, matching `struct Vertex` in `shaders/triangle.slang`.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Vertex {
-    /// Clip-space position. There is no camera until milestone 3, so this is
-    /// what reaches `SV_Position` unchanged.
+    /// Clip-space position. This shader has no camera, so this is what reaches
+    /// `SV_Position` unchanged.
     pub position: [f32; 4],
     /// Linear RGBA, interpolated across the triangle by the fragment stage.
     pub color: [f32; 4],
 }
 
-/// The milestone-2 triangle.
+/// The Vulkan backend plan's (`docs/backends.md`) first triangle.
 ///
 /// # Winding
 ///
 /// A backend that flips Y with a negative-height viewport — which `crcbl-vk`
 /// does, so the seam's Y-up convention survives Vulkan's inverted clip space —
 /// sees these three as **counter-clockwise in framebuffer space**, matching
-/// `FrontFace::Ccw`. Nothing is culled at P1.2, but the order is free to get
+/// `FrontFace::Ccw`. Nothing culls this triangle, but the order is free to get
 /// right now and is the first thing a depth-tested mesh would otherwise have to
 /// debug.
 ///

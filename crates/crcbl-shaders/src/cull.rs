@@ -26,11 +26,12 @@ pub const PLANE_COUNT: usize = 6;
 
 /// Words in the frame's culling-statistics buffer.
 ///
-/// **One buffer, and topic 03 §3.6's single permitted readback.**
-/// `cull.slang` adds surviving instances into [`INSTANCE_SURVIVOR_WORD`],
-/// `mesh_cluster.slang`'s amplification stage adds each cluster it tested into
-/// exactly one of [`CLUSTER_SURVIVOR_WORD`], [`CLUSTER_FRUSTUM_REJECT_WORD`]
-/// and [`CLUSTER_CONE_REJECT_WORD`], and `light_cluster.slang` adds the light
+/// **One buffer, and the frame loop's single permitted readback** (the
+/// GPU-driven rendering plan's rule, `docs/rendering.md`). `cull.slang` adds
+/// surviving instances into [`INSTANCE_SURVIVOR_WORD`], `mesh_cluster.slang`'s
+/// amplification stage adds each cluster it tested into exactly one of
+/// [`CLUSTER_SURVIVOR_WORD`], [`CLUSTER_FRUSTUM_REJECT_WORD`] and
+/// [`CLUSTER_CONE_REJECT_WORD`], and `light_cluster.slang` adds the light
 /// assignments its budget refused into
 /// [`CLUSTER_OVERFLOW_WORD`](crate::light::CLUSTER_OVERFLOW_WORD). A counter of
 /// its own for any of them would be another buffer to zero, to barrier and to

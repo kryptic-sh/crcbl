@@ -8,7 +8,7 @@
 //! coefficients are Bruneton and Neyret's, restated by Hillaire, and every one
 //! of them is a named constant below with the paper it comes from.
 //!
-//! Topic 43 §8 decided the technique and the shape it
+//! The sky's record in `docs/rendering.md` gives the technique and the shape it
 //! takes here, which is not quite the paper's:
 //!
 //! * **The transmittance and multiple-scattering LUTs are cooked and
@@ -30,8 +30,8 @@
 //!
 //! Hillaire's sky-view LUT is indexed by a view zenith **angle** and an azimuth
 //! **angle** relative to the sun, so both building it and reading it take a
-//! `sin`, a `cos` or an `acos`. Topic 44's rule forbids a
-//! transcendental that reaches a colour, and a sky is nothing but colour — so
+//! `sin`, a `cos` or an `acos`. The shading rule (`docs/rendering.md`) forbids
+//! a transcendental that reaches a colour, and a sky is nothing but colour — so
 //! this module indexes the same field by two algebraic coordinates instead:
 //!
 //! * [`sky_view_up_of`] maps the vertical axis to the direction's `y` through

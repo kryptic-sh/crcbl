@@ -11,9 +11,8 @@ rust-version.workspace = true
 
 # **No dependencies, on purpose — not even `crcbl-hal`.** This crate hands out
 # `&[u32]` and entry-point names, which is exactly what `ShaderModuleDesc` takes,
-# so it stays usable by a backend that has not been written yet (P5's wgpu, P14's
-# Metal/DX12) and cannot drag the seam into the build graph of anything that only
-# wants bytes.
+# so it stays usable by a backend that does not exist yet and cannot drag the
+# seam into the build graph of anything that only wants bytes.
 #
 # There is no build-dependency either: `build.rs` verifies the committed
 # artifacts with a SHA-256 implemented in `src/sha256.rs`, which the library
@@ -51,7 +50,7 @@ naga = { version = "30", features = ["wgsl-in"] }
 # * so `cargo build -p crcbl-shaders` still pulls in nothing at all — `gltf`
 #   included — which is the property the header comment above protects.
 #
-# Topic 25's "How a DAG reaches the renderer" (`docs/rendering.md`) is
+# The LOD plan's (`docs/rendering.md`) route for a DAG to reach the renderer is
 # what this implements: the artifact is committed, `--check` regenerates and
 # compares, and the consumer never sees the builder.
 crcbl-scene = { path = "../crcbl-scene", default-features = false }

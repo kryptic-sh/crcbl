@@ -19,10 +19,10 @@ pub const SHADOW_CASCADES: usize = 2;
 
 /// How many **tiles** the atlas has for shadowed lights, beside the cascades.
 ///
-/// Topic 45's third decision (2026-08-13): the atlas is a fixed
-/// tile grid, the sun's cascades take the first tiles, and the rest are handed
-/// out one per shadowed spot and six per shadowed point. A light that gets no
-/// tiles still lights and simply does not occlude.
+/// The shadows plan's third decision (`docs/rendering.md`, 2026-08-13): the
+/// atlas is a fixed tile grid, the sun's cascades take the first tiles, and the
+/// rest are handed out one per shadowed spot and six per shadowed point. A
+/// light that gets no tiles still lights and simply does not occlude.
 ///
 /// **A tile, not a light**: a point light owns [`SHADOW_POINT_FACES`] of these
 /// and a spot owns one, so this is not how many lights a frame can shadow —
@@ -45,20 +45,20 @@ pub const SHADOW_LIGHT_TILES: usize = 14;
 
 /// Tiles one point light's shadow map is: the six faces of a cube.
 ///
-/// Topic 45's first decision: six atlas tiles rather than a cube map, so
-/// one image, one sampler, one barrier story and one allocator serve the sun,
-/// the spots and the points alike. The face order is `+X, -X, +Y, -Y, +Z, -Z`
-/// — the cube-map convention — and `crcbl_render::shadow::face_axis` is the one
-/// place it is written down on the host, `point_face` in `shaders/mesh.slang`
-/// the one place on the device.
+/// The shadows plan's first decision (`docs/rendering.md`): six atlas tiles
+/// rather than a cube map, so one image, one sampler, one barrier story and one
+/// allocator serve the sun, the spots and the points alike. The face order is
+/// `+X, -X, +Y, -Y, +Z, -Z` — the cube-map convention — and
+/// `crcbl_render::shadow::face_axis` is the one place it is written down on the
+/// host, `point_face` in `shaders/mesh.slang` the one place on the device.
 pub const SHADOW_POINT_FACES: usize = 6;
 
 /// The side of one **root cell** of the shadow atlas, in texels.
 ///
 /// The largest map `crcbl_render::shadow::AtlasAllocator` can hand out, and one
 /// cell of the grid its quadtrees are rooted on — not the side of every map,
-/// which since topic 45's priority rung is whatever level a
-/// light's coverage earned it.
+/// which, since lights are sized by priority, is whatever level a light's
+/// coverage earned it.
 ///
 /// **A host number, and no longer the shader's.** Every shadow bias
 /// `mesh.slang` applies — a cascade's as much as a cone's — is denominated in
@@ -114,10 +114,10 @@ pub const SHADOW_ATLAS_TILES: usize = SHADOW_CASCADES + SHADOW_LIGHT_TILES;
 /// The shadow filters [`FrameUniforms::shadow_filter`] selects between, in the
 /// order the block's lanes number them: a mode is this array's index.
 ///
-/// * `pcss` — topic 45's ninth, tenth and eleventh decisions
-///   together: a blocker search sizes the sun's rotated disc per fragment, and
-///   a punctual map takes that disc at its fixed reach. **What ships**, and
-///   what every golden in this workspace was blessed under.
+/// * `pcss` — the shadows plan's (`docs/rendering.md`) ninth, tenth and
+///   eleventh decisions together: a blocker search sizes the sun's rotated disc
+///   per fragment, and a punctual map takes that disc at its fixed reach.
+///   **What ships**, and what every golden in this workspace was blessed under.
 /// * `disc` — the same rotated disc at the fixed reach for the sun as well, so
 ///   no blocker search runs and no penumbra widens with its caster's height.
 /// * `box` — the 3×3 hardware-PCF box the ninth decision replaced.
@@ -261,10 +261,9 @@ pub struct FrameUniforms {
     ///
     /// **Not a light and not a row.** It stands in for the bounces the direct
     /// terms do not carry, so it has no position, no froxel and no shadow. The
-    /// sun sat beside it here as a direction and a colour until
-    /// topic 44's light list existed; it is
-    /// [`GpuLight`](crate::light::GpuLight) row now, and the shader has no
-    /// special case for it.
+    /// sun sat beside it here as a direction and a colour until the light list
+    /// existed; it is [`GpuLight`](crate::light::GpuLight) row now, and the
+    /// shader has no special case for it.
     ///
     /// `w` is [`NORMALS_VIEW_OFF`](Self::NORMALS_VIEW_OFF) or
     /// [`NORMALS_VIEW_ON`](Self::NORMALS_VIEW_ON), and those two constants carry
@@ -310,12 +309,12 @@ pub struct FrameUniforms {
     /// perspective camera and `1` for an orthographic one, which has no view
     /// depth to slice by.
     ///
-    /// This slot held topic 25's selection numbers until the light
-    /// list arrived, and **no shader had read them since hysteresis landed**:
-    /// the projection moved into `draw_gen.slang`, which owns the state it
-    /// needs, and `mesh_cluster.slang`'s amplification stage reads that pass's
-    /// answer rather than the numbers. A dead vector in a block every pipeline
-    /// binds is not somewhere to leave a value nothing reads.
+    /// This slot held the LOD selection numbers until the light list arrived,
+    /// and **no shader had read them since hysteresis landed**: the projection
+    /// moved into `draw_gen.slang`, which owns the state it needs, and
+    /// `mesh_cluster.slang`'s amplification stage reads that pass's answer
+    /// rather than the numbers. A dead vector in a block every pipeline binds
+    /// is not somewhere to leave a value nothing reads.
     pub cluster_grid: [u32; 4],
     /// World → **light tile** `i`'s shadow clip, column-major, one per tile of
     /// the atlas's light region.
@@ -338,8 +337,8 @@ pub struct FrameUniforms {
     /// no existing member's offset — which is what let the cascade goldens stay
     /// byte-identical across the change that introduced it.
     pub light_view_proj: [[f32; 16]; SHADOW_LIGHT_TILES],
-    /// Topic 50's irradiance grid: where the probes
-    /// are, how far apart, and how many.
+    /// The irradiance-probe grid: where the probes are, how far apart, and how
+    /// many.
     ///
     /// The rows themselves are a storage buffer of
     /// [`GpuProbe`](crate::probe::GpuProbe) — only the header rides here, on
@@ -361,7 +360,7 @@ pub struct FrameUniforms {
     ///
     /// [`ProbeVolume::default`]: crate::probe::ProbeVolume::default
     pub probes: ProbeVolume,
-    /// Topic 25's selection numbers, the same four lanes
+    /// The LOD selection numbers, the same four lanes
     /// [`crate::draw_gen::Params::lod_params`] carries: `x` is how many pixels
     /// one unit of length subtends one unit from the eye, `y` is the budget an
     /// unexpanded group's projected error must exceed to expand, `z` is the
@@ -453,12 +452,13 @@ pub struct FrameUniforms {
     /// into the pool read as words; `yzw` unread padding `std140` aligns a
     /// vector to sixteen bytes with.
     ///
-    /// Topic 43 §2's two streams live in one buffer:
-    /// the first [`POSITION_STRIDE`](crate::mesh::POSITION_STRIDE) bytes per vertex of positions, then
-    /// [`ATTRIBUTE_STRIDE`](crate::mesh::ATTRIBUTE_STRIDE) bytes per vertex of attributes. A vertex `v`'s
-    /// position is at word `3 v` and its attributes at word `x + 5 v`, which
-    /// is the only thing a shader cannot derive for itself — the boundary is
-    /// the pool's capacity, and a shader has never been told that.
+    /// The vertex layout's two streams live in one buffer: the first
+    /// [`POSITION_STRIDE`](crate::mesh::POSITION_STRIDE) bytes per vertex of
+    /// positions, then [`ATTRIBUTE_STRIDE`](crate::mesh::ATTRIBUTE_STRIDE)
+    /// bytes per vertex of attributes. A vertex `v`'s position is at word `3 v`
+    /// and its attributes at word `x + 5 v`, which is the only thing a shader
+    /// cannot derive for itself — the boundary is the pool's capacity, and a
+    /// shader has never been told that.
     ///
     /// **One number for the whole pool, not one per mesh**, and that is what
     /// makes it right for a skinned instance too: `GpuInstance::base_vertex`
@@ -477,14 +477,14 @@ pub struct FrameUniforms {
     /// image in `xy` and an offset in `zw`, so a point `t` of that map's own
     /// `0..1` space is at `zw + t * xy`.
     ///
-    /// **This is what replaced a tile index into a fixed grid**, which is
-    /// topic 45's atlas rung: a slot's map used to be a cell of
-    /// an [`SHADOW_ATLAS_COLUMNS`] by [`SHADOW_ATLAS_ROWS`] grid the shader
-    /// derived from the index, so every map was one size and could only be that
-    /// size. Reading the rectangle instead lets a far or small light take a
-    /// halving of a cell with no second sampling path anywhere —
-    /// `mesh.slang`'s `atlas_uv` and `atlas_step` are the whole of the reading
-    /// side.
+    /// **This is what replaced a tile index into a fixed grid**, which is what
+    /// the shadows plan's (`docs/rendering.md`) atlas allocator did: a slot's
+    /// map used to be a cell of an [`SHADOW_ATLAS_COLUMNS`] by
+    /// [`SHADOW_ATLAS_ROWS`] grid the shader derived from the index, so every
+    /// map was one size and could only be that size. Reading the rectangle
+    /// instead lets a far or small light take a halving of a cell with no
+    /// second sampling path anywhere — `mesh.slang`'s `atlas_uv` and
+    /// `atlas_step` are the whole of the reading side.
     ///
     /// Indexed by **slot** rather than by light, on
     /// [`light_view_proj`](Self::light_view_proj)'s terms exactly: the cascades
@@ -793,10 +793,10 @@ pub const CASCADE_TINT_NONE: [f32; 3] = [1.0, 1.0, 1.0];
 /// What fraction of a cascade's reach the fade into the next one takes up, and
 /// `static const float CASCADE_FADE_FRACTION` in `mesh.slang`.
 ///
-/// Topic 45's eighth decision: the cascade switch is a band
-/// rather than a step, so over the last of this much of a cascade's reach both
-/// cascades are sampled and their answers mixed by distance. The shader's copy
-/// carries the sweep the tenth came out of.
+/// The shadows plan's eighth decision (`docs/rendering.md`): the cascade switch
+/// is a band rather than a step, so over the last of this much of a cascade's
+/// reach both cascades are sampled and their answers mixed by distance. The
+/// shader's copy carries the sweep the tenth came out of.
 ///
 /// Declared here on [`CASCADE_TINTS`]' terms — a test that wants to stand a
 /// fragment *inside* the band has to know how wide it is, and
@@ -809,8 +809,8 @@ pub const CASCADE_FADE_FRACTION: f32 = 0.1;
 /// `static const float SPECULAR_AA_SIGMA_PX` there.
 ///
 /// Tokuyoshi and Kaplanyan, "Improved Geometric Specular Antialiasing" (I3D
-/// 2019), and the paper's own value for the pixel filter's width.
-/// Topic 44's rung 4 is the argument for the rung, and this
+/// 2019), and the paper's own value for the pixel filter's width. The lighting
+/// plan (`docs/rendering.md`) argues for the specular antialiasing, and this
 /// module's `the_specular_antialiasing_kernel_is_spelled_the_same_way` is what
 /// holds this number and the shader's to each other.
 pub const SPECULAR_AA_SIGMA_PX: f32 = 0.5;

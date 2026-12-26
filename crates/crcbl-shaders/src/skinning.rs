@@ -19,8 +19,7 @@
 //!
 //! `crcbl_render::skinning::Skinning` builds the bind group this module
 //! describes, reserves the pool's transient region with the prev/current
-//! ping-pong topic 17's 2026-07-27 correction asks for, and records one
-//! dispatch per skinned range.
+//! ping-pong a motion vector needs, and records one dispatch per skinned range.
 //!
 //! The offsets this module pins are what `slangc` emitted, which is a claim
 //! about layout and not about arithmetic. The arithmetic is checked by
@@ -103,9 +102,8 @@ pub const PARAMS_BYTES: usize = 32;
 /// One block describes one **range**: a contiguous run of vertices belonging to
 /// one skinned primitive of one animated instance. A frame with three animated
 /// characters is three of these and three dispatches; the GPU-driven form,
-/// where one dispatch walks a table of ranges, needs a range table that the
-/// slice allocating the transient pool region owns and is deliberately not
-/// guessed at here.
+/// where one dispatch walks a table of ranges, needs a range table, which is
+/// deliberately not guessed at here.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Params {
     /// Vertices in this range. Invocations at or past it do nothing.

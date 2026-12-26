@@ -80,12 +80,12 @@ pub struct ShaderRecord {
     /// every other stage is drawn from.
     pub spirv_entries: Vec<EntryArtifact>,
     /// Compiled WGSL artifact path, relative to the crate root. Empty when
-    /// this shader has no WGSL output (pre-P5 artifacts).
+    /// this shader has no WGSL output.
     pub wgsl: String,
     /// SHA-256 of the WGSL artifact, lower-case hex. Empty when `wgsl` is.
     pub wgsl_sha256: String,
     /// Compiled MSL artifact path, relative to the crate root. Empty when this
-    /// shader has no MSL output (pre-P14 artifacts).
+    /// shader has no MSL output.
     pub msl: String,
     /// SHA-256 of the MSL artifact, lower-case hex. Empty when `msl` is.
     pub msl_sha256: String,

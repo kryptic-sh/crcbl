@@ -425,9 +425,9 @@ fn a_striped_build_is_the_one_shot_build() {
 ///
 /// `#[ignore]` because it is a measurement and not a check: a wall clock on
 /// a shared machine is not something to fail a build on. It is what the
-/// numbers in topic 43 §8 and the `CHANGELOG`
-/// entry come from, so it is here rather than in a scratch file. Medians of
-/// three, and `--release` because a debug march is not the one that ships.
+/// numbers in the sky's record in `docs/rendering.md` and the `CHANGELOG` entry
+/// come from, so it is here rather than in a scratch file. Medians of three,
+/// and `--release` because a debug march is not the one that ships.
 #[test]
 #[ignore = "measures wall time rather than checking anything"]
 fn the_amortised_step_is_a_fraction_of_the_whole_build() {
@@ -1076,13 +1076,13 @@ fn the_shader_reads_the_lut_the_way_the_host_does() {
 /// `ssr.slang` mixes the LUT into the three bands the way a host predicting
 /// a reflected pixel has to.
 ///
-/// The bullet this rung closed said a mirror must read the LUT and a rough
-/// lobe must keep the gradient, and the *ramp between them* is the whole of
-/// what a test can hold: `render_e2e`'s `an_atmosphere_mirror_reflects_the_
-/// luts_limb` predicts a floor band by evaluating this same blend on the
-/// host, so a shader that weighted the two differently would move every
-/// prediction at once. The share is `sharpness_of`'s ramp, which is why the
-/// argument is passed in rather than derived here.
+/// A mirror must read the LUT and a rough lobe must keep the gradient, and the
+/// *ramp between them* is the whole of what a test can hold: `render_e2e`'s
+/// `an_atmosphere_mirror_reflects_the_luts_limb` predicts a floor band by
+/// evaluating this same blend on the host, so a shader that weighted the two
+/// differently would move every prediction at once. The share is
+/// `sharpness_of`'s ramp, which is why the argument is passed in rather than
+/// derived here.
 #[test]
 fn the_reflection_pass_blends_the_lut_over_the_bands() {
     let source = include_str!("../../shaders/ssr.slang");

@@ -61,10 +61,10 @@ fn the_cascade_count_matches_the_one_the_shaders_declare() {
         }
     }
     // What is left of the atlas's geometry on the sampling side. The grid's
-    // two extents went with topic 45's allocator rung — a
-    // slot's place is a rectangle the host hands over in
-    // `shadow_atlas_rect` — and the tile's own side went with the priority
-    // rung, because a map is no longer always a whole root cell and the one
+    // two extents went with the shadows plan's (`docs/rendering.md`) atlas
+    // allocator — a slot's place is a rectangle the host hands over in
+    // `shadow_atlas_rect` — and the tile's own side went with sizing lights by
+    // priority, because a map is no longer always a whole root cell and the one
     // it landed in is read out of that same rectangle.
     // The face count is what is left of it, and only the sampling side reads
     // it: it is how far apart two of a point light's tiles are, so a shader
@@ -787,9 +787,9 @@ fn the_mesh_entry_layout_matches_the_offsets_slangc_emits() {
     assert_eq!(float_at(44), 9.0, "uv_range.offset.x at offset 44");
     assert_eq!(float_at(48), 10.0, "uv_range.offset.y at offset 48");
     // **Appended, so every offset above is where it always was.** The flags
-    // word is the row's fourteenth scalar and the only one the normal-map
-    // slice added; a reader that put it anywhere else would move the UV
-    // range the vertex stage decodes through.
+    // word is the row's fourteenth scalar and the only one added for normal
+    // maps; a reader that put it anywhere else would move the UV range the
+    // vertex stage decodes through.
     assert_eq!(
         uint_at(52),
         GpuMesh::MESH_AUTHORED_TANGENTS,
@@ -898,12 +898,10 @@ fn the_material_layout_matches_the_offsets_slangc_emits() {
     assert_eq!(float_at(36), 1.5, "emissive[0] at offset 36");
     assert_eq!(float_at(40), 2.5, "emissive[1] at offset 40");
     assert_eq!(float_at(44), 3.5, "emissive[2] at offset 44");
-    // **The sixteen bytes §2's table sized the row for**: the other two page
-    // rows in one word, the normal map's scale, the alpha cutoff and the
-    // flags. Three of the five are read by nothing today and are pinned all
-    // the same — the offsets test is what the rung that reads them will
-    // trust, and a member sitting where nobody checked is exactly the drift
-    // this test exists for.
+    // **The sixteen bytes that end the planned row**: the other two page rows
+    // in one word, the normal map's scale, the alpha cutoff and the flags. A
+    // member sitting where nobody checked is exactly the drift this test exists
+    // for.
     assert_eq!(
         uint_at(48) & 0xffff,
         6,

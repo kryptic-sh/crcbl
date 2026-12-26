@@ -1,12 +1,12 @@
 //! A mesh's cluster DAG, in the cooked form the renderer receives it in.
 //!
-//! Topic 25's "How a DAG reaches the renderer" decided this shape (the rule
-//! is recorded in `docs/rendering.md`).
-//! The builder is `crcbl_scene::cluster_dag::build_cluster_dag`, and neither
-//! this crate nor `crcbl-render` can call it: `crcbl-scene` depends on this one,
-//! and the renderer must not depend on `crcbl-scene` at all — that would pull
-//! `gltf` into the renderer. So the DAG arrives the way the compiled SPIR-V
-//! beside it does, **as a committed artifact with a generator and a check**:
+//! The LOD plan (`docs/rendering.md`) decided this shape for how a DAG reaches
+//! the renderer. The builder is `crcbl_scene::cluster_dag::build_cluster_dag`,
+//! and neither this crate nor `crcbl-render` can call it: `crcbl-scene` depends
+//! on this one, and the renderer must not depend on `crcbl-scene` at all — that
+//! would pull `gltf` into the renderer. So the DAG arrives the way the compiled
+//! SPIR-V beside it does, **as a committed artifact with a generator and a
+//! check**:
 //!
 //! * `tools/cook-clusters.rs` builds the DAG from the builder and writes
 //!   `clusters/dunes.dag`;
@@ -14,8 +14,8 @@
 //!   exactly as it runs `tools/compile-shaders.sh --check`;
 //! * this module is the decoder, and the only thing a consumer sees.
 //!
-//! When topic 6's asset pipeline arrives it replaces the generator, not the
-//! consumer.
+//! When the asset bake exists (`docs/backlog/assets-bake-and-cooked-mesh.md`)
+//! it replaces the generator, not the consumer.
 //!
 //! # What a cut is, and how a camera picks one
 //!
@@ -49,11 +49,12 @@
 //! for a GPU to run it one cluster at a time — see [`crate::cluster_select`],
 //! which is the record `mesh_cluster.slang`'s amplification stage reads.
 //!
-//! Topic 25's **hysteresis** is [`ClusterDag::expand`], which turns
-//! last frame's expansion into this frame's under two budgets rather than one;
+//! **Hysteresis** is [`ClusterDag::expand`], which turns last frame's expansion
+//! into this frame's under two budgets rather than one;
 //! [`ClusterDag::cut_from`] and [`ClusterDag::uniform_level_from`] are the two
-//! granularities asked of the state it produces. What is still absent is that
-//! plan's shadow LOD bias and its bake cache; neither exists anywhere yet.
+//! granularities asked of the state it produces. The shadow LOD bias is the
+//! renderer's (`crcbl_render::SHADOW_LOD_BIAS`); a bake cache does not exist
+//! yet.
 //!
 //! [`ClusterDag::expand`]: crate::cluster_dag::ClusterDag::expand
 //! [`ClusterDag::cut_from`]: crate::cluster_dag::ClusterDag::cut_from
@@ -247,9 +248,8 @@ impl DagLevel {
     /// [`clusters`] describe the surface for a mesh stage, and a vertex stage
     /// pulling through an index buffer needs the same triangles spelled the
     /// other way. Every geometry path draws a DAG level out of this — the mesh
-    /// path so its levels are resident in one vertex pool at all, and
-    /// topic 25's uniform cut because a whole level *is* a chain
-    /// level.
+    /// path so its levels are resident in one vertex pool at all, and the
+    /// uniform cut because a whole level *is* a chain level.
     ///
     /// [`positions`]: Self::positions
     /// [`clusters`]: Self::clusters
@@ -342,8 +342,8 @@ impl ClusterDag {
             .collect()
     }
 
-    /// One frame of topic 25's hysteresis: which groups are
-    /// expanded now, given which were expanded last frame.
+    /// One frame of the LOD hysteresis: which groups are expanded now, given
+    /// which were expanded last frame.
     ///
     /// [`group_is_expanded`] over every group, in
     /// [`level_groups`](Self::level_groups) order — the rule `draw_gen.slang`
@@ -391,10 +391,10 @@ impl ClusterDag {
     /// The one level a **uniform cut** draws from an eye at `eye` under a
     /// budget of `budget` pixels.
     ///
-    /// Topic 25's granularity for the two indirect tails: "every
-    /// cluster at one depth, which is exactly a whole-mesh level". The rule is
-    /// the finest level any group is expanded at, and the top level when none
-    /// is — [`crate::level_select`]'s module docs carry why that number is the
+    /// The granularity of the two indirect tails: every cluster at one depth,
+    /// which is exactly a whole-mesh level. The rule is the finest level any
+    /// group is expanded at, and the top level when none is —
+    /// [`crate::level_select`]'s module docs carry why that number is the
     /// finest level [`cut`](Self::cut) draws anywhere, which is what makes the
     /// coarser decision comparable to the finer one rather than merely similar.
     ///
@@ -521,14 +521,14 @@ impl ClusterDag {
     /// Whether `drawn` is a **crack-free cover of the surface**, and how many of
     /// its edges have a different level on either side.
     ///
-    /// The property the whole DAG exists for, and the one
-    /// topic 25 calls "what its tests assert": a cut has to cover
-    /// the surface exactly once, with no hole where two levels meet. Public
-    /// because the host rule is no longer the only thing that produces a cut —
-    /// `crcbl-vk`'s `the_gpu_descends_the_dag_to_the_cut_the_host_rule_says`
-    /// runs this over what a GPU's amplification stage actually chose, at the
-    /// camera and budget the engine ships, rather than inferring the property
-    /// across two facts.
+    /// The property the whole DAG exists for, and the one its tests assert: a
+    /// cut has to cover the surface exactly once, with no hole where two levels
+    /// meet. Public because the host rule is no longer the only thing that
+    /// produces a cut — `crcbl-vk`'s
+    /// `the_gpu_descends_the_dag_to_the_cut_the_host_rule_says` runs this over
+    /// what a GPU's amplification stage actually chose, at the camera and
+    /// budget the engine ships, rather than inferring the property across two
+    /// facts.
     ///
     /// # How one check does both halves
     ///

@@ -16,28 +16,27 @@ use crate::vertex::UvRange;
 ///
 /// **Fifty-six, and the four bytes are [`GpuMesh::flags`]' — appended, never
 /// inserted.** Every offset below it is where it was before the flags existed,
-/// which is what let the normal-map slice widen this row without moving a
-/// single field the cull and draw-argument passes read.
+/// which is what let the flags widen this row without moving a single field the
+/// cull and draw-argument passes read.
 pub const MESH_ENTRY_STRIDE: usize = 56;
 
 /// One resident mesh's range in the geometry pools and its local-space bounds,
 /// matching `struct GpuMesh` in `shaders/mesh.slang`.
 ///
-/// Topic 03 §3.1's three integers, in the buffer
-/// the *GPU* resolves them out of: [`GpuInstance::mesh`](crate::mesh::GpuInstance::mesh) indexes an array of
+/// A mesh's three integers (`docs/rendering.md`, the GPU-driven rendering
+/// plan), in the buffer the *GPU* resolves them out of:
+/// [`GpuInstance::mesh`](crate::mesh::GpuInstance::mesh) indexes an array of
 /// these, and the vertex stage adds [`GpuMesh::base_vertex`] to every index it
 /// reads. [`MeshPool`](https://docs.rs/crcbl-render) is what writes them.
 ///
-/// [`GpuMesh::base_index`] and [`GpuMesh::index_count`] are read by nothing
-/// today — the CPU still records the draws, and `draw_indexed` takes those two
-/// numbers directly. They are in the record because §3.3's cull pass builds its
-/// indirect draws out of exactly this range, and a table carrying only what the
-/// vertex stage reads would have to change layout the day it does.
+/// [`GpuMesh::base_index`] and [`GpuMesh::index_count`] are not the vertex
+/// stage's: `draw_gen.slang` builds its indirect draw arguments out of exactly
+/// this range.
 ///
-/// The bounds are the same §3.3's, and they live here rather than in a table of
+/// The bounds are the cull pass's, and they live here rather than in a table of
 /// their own because they share the range's lifetime exactly: written when a
-/// mesh is suballocated, cleared when it is freed, in the same call. `cull.slang`
-/// reads them — see [`crate::cull`] — and `mesh.slang` does not.
+/// mesh is suballocated, cleared when it is freed, in the same call.
+/// `cull.slang` reads them — see [`crate::cull`] — and `mesh.slang` does not.
 ///
 /// An entry naming no mesh is all zeroes, and [`GpuMesh::index_count`] is the
 /// field that says so: a zero index count is a range with nothing to draw,
@@ -75,13 +74,12 @@ pub struct GpuMesh {
     /// forty times wider than either needs — see [`UvRange`], where that is
     /// argued in full.
     ///
-    /// **A table field rather than a draw constant**, though
-    /// topic 43 §2 says "the draw constants": the row
-    /// is what both geometry paths already fetch to resolve a mesh's vertices,
-    /// and the mesh path fetches it through `instance.mesh` where the raster
-    /// path fetches it through the bucket's — so a pair carried in either
-    /// pass's own constant block would be a second thing to keep in step for
-    /// no gain. The row *is* this mesh's constants.
+    /// **A table field rather than a draw constant**, though the draw constants
+    /// were the plan: the row is what both geometry paths already fetch to
+    /// resolve a mesh's vertices, and the mesh path fetches it through
+    /// `instance.mesh` where the raster path fetches it through the bucket's —
+    /// so a pair carried in either pass's own constant block would be a second
+    /// thing to keep in step for no gain. The row *is* this mesh's constants.
     ///
     /// **Every level of a DAG carries the same range**, because the mesh path
     /// reads level 0's row while drawing a coarser level's vertices. The caller
@@ -118,10 +116,10 @@ impl GpuMesh {
     /// which is uniform across a primitive, so it costs nothing a per-pixel
     /// select would have saved.
     ///
-    /// Topic 43 §2's rung 1: the vertex route is the
-    /// one to take because only a stored tangent's `w` recovers the handedness
-    /// a mirrored UV shell needs, and the derivative frame is what a mesh with
-    /// no tangent gets until MikkTSpace fills one.
+    /// The render standards plan (`docs/rendering.md`) on the tangent frame:
+    /// the vertex route is the one to take because only a stored tangent's `w`
+    /// recovers the handedness a mirrored UV shell needs, and the derivative
+    /// frame is what a mesh with no tangent gets until MikkTSpace fills one.
     pub const MESH_AUTHORED_TANGENTS: u32 = 1;
 
     /// The bytes one mesh-table element holds, in `std430` order.
@@ -151,8 +149,8 @@ impl GpuMesh {
 
     /// The inverse of [`GpuMesh::to_bytes`].
     ///
-    /// So a test — or §3.6's debug readback — can decode what the table
-    /// actually holds rather than trusting a host-side copy of it.
+    /// So a test — or a debug readback — can decode what the table actually
+    /// holds rather than trusting a host-side copy of it.
     #[must_use]
     pub fn from_bytes(bytes: &[u8; MESH_ENTRY_STRIDE]) -> Self {
         let uint_at = |offset: usize| {
