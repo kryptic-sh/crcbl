@@ -27,16 +27,16 @@
 //!
 //! **The pose rather than the light**, because a frame reads two things off it:
 //! the [`crcbl::render::DirectionalLight`] the forward pass shades with and the
-//! [`crcbl::render::Atmosphere`] topic 43 §8's sky
-//! pass draws. Keeping the pose is what makes those the same sun.
+//! [`crcbl::render::Atmosphere`] Hillaire's sky pass draws. Keeping the pose is
+//! what makes those the same sun.
 //!
 //! # What a filter costs, and what it does not
 //!
 //! [`ShadowCost`] reads the two passes the shadow work is spread across —
 //! `shadow`, which draws the atlas, and `forward`, where the filter samples it —
-//! off [`PassTimers`]. **There is no per-side row**, and
-//! topic 45's fifteenth decision is why: the seam is resolved
-//! per fragment inside one scene draw, so a timer either side of it would be
+//! off [`PassTimers`]. **There is no per-side row**, and the shadows plan's
+//! fifteenth decision (`docs/rendering.md`) is why: the seam is resolved per
+//! fragment inside one scene draw, so a timer either side of it would be
 //! measuring half a scene rather than a filter. What prices a rung is the
 //! `forward` row across two runs at two settings of `r_shadow_filter`, and this
 //! is the row those two runs read.
@@ -72,8 +72,8 @@ const FRAMES_IN_FLIGHT: usize = crcbl::engine::FRAMES_IN_FLIGHT;
 /// would attribute the whole of a filter's cost to a pass it does not touch.
 const SHADOW_PASSES: [&str; 2] = ["shadow", "forward"];
 
-/// Which of topic 39's three selectors this frame was drawn
-/// through, and whether the run asked for less than the device offers.
+/// Which of the three path selectors this frame was drawn through, and whether
+/// the run asked for less than the device offers.
 ///
 /// Rule 12's "says which it took", as a value rather than as a log line, so the
 /// debug panel, the headless summary and the golden suite all read the same
@@ -130,7 +130,7 @@ impl crcbl::ui::DebugModule for Paths {
 /// What the shadow work cost on the GPU, off the last frame whose timestamps have
 /// landed.
 ///
-/// **The charter's "cost per technique, per frame"**, in the shape the fifteenth
+/// **The cost of each technique in each frame**, in the shape the fifteenth
 /// decision leaves available: the atlas render and the scene draw, each named. A
 /// person pricing a rung runs the sample twice at two settings of
 /// `r_shadow_filter` and compares the `forward` row — the module header says why
@@ -322,9 +322,9 @@ impl Gpu {
     ) -> Result<Self, GpuError> {
         let optional_features = forced.optional_features();
         let caps = ctx.device().caps();
-        // Topic 39's "every downgrade is logged once, at device creation, naming
-        // the feature and the path it selected" — including the ones `--force-*`
-        // asked for.
+        // The capabilities plan's (`docs/backends.md`) "every downgrade is
+        // logged once, at device creation, naming the feature and the path it
+        // selected" — including the ones `--force-*` asked for.
         let report = downgrades(optional_features, &caps);
         if report.is_empty() {
             crcbl::log::info!("sundial: device granted every optional feature asked for");
@@ -546,12 +546,11 @@ impl Gpu {
         // from one list, so the windowed run and the golden suite cannot disagree
         // about what is lit — `plaza::lights`' doc carries that argument.
         self.renderer.set_lights(&plaza::lights());
-        // Hillaire's sky, from the same pose the light below is built from —
-        // topic 43 §8. Handed over every frame for
-        // the lights' reason and for one of its own: the sun moves once per
-        // fixed step, and `ForwardRenderer` marches a stripe of the sky-view
-        // LUT per frame while it does. A frame whose sun has not moved costs
-        // the comparison that finds nothing to do.
+        // Hillaire's sky, from the same pose the light below is built from.
+        // Handed over every frame for the lights' reason and for one of its
+        // own: the sun moves once per fixed step, and `ForwardRenderer` marches
+        // a stripe of the sky-view LUT per frame while it does. A frame whose
+        // sun has not moved costs the comparison that finds nothing to do.
         self.renderer.set_atmosphere(Some(self.sun.atmosphere()));
         let sun = self.sun.light();
         self.renderer

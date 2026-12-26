@@ -43,9 +43,10 @@ pub const SPLIT: &str = "r_shadow_split";
 /// The sun's constant shadow bias, in texels of the cascade a fragment landed
 /// in.
 ///
-/// One of topic 45's seventh decision's pair, and the half that
-/// moves the compared depth **towards the light**: too little of it draws acne,
-/// too much lifts a shadow off the thing casting it.
+/// One of the pair in the shadows plan's seventh decision
+/// (`docs/rendering.md`), and the half that moves the compared depth **towards
+/// the light**: too little of it draws acne, too much lifts a shadow off the
+/// thing casting it.
 pub const BIAS: &str = "r_shadow_bias";
 
 /// How far along its own normal a receiver moves before the sun's shadow lookup,

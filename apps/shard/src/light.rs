@@ -13,13 +13,13 @@
 //!
 //! `docs/plan/sample/shard.md`'s milestone 1 exists to put **real content**
 //! through the raster twin: "point and spot shadows, screen-space AO and
-//! reflections, irradiance probes — every raster effect topic 18 owes, in
-//! lighting conditions that make errors obvious. A dark interior is the honest
-//! test; daylight hides exactly the mistakes this path is prone to." Every one of
-//! those already exists — `crates/crcbl-render/src/shadow.rs`, `effects.rs` and
-//! `probe.rs` are where they live, and `apps/lantern` and `apps/quarry` are the
-//! fixtures that accept them. What this module is is the **load**: a dozen
-//! lights in a dark room with stone between them.
+//! reflections, irradiance probes — every raster effect render features owes,
+//! in lighting conditions that make errors obvious. A dark interior is the
+//! honest test; daylight hides exactly the mistakes this path is prone to."
+//! Every one of those already exists — `crates/crcbl-render/src/shadow.rs`,
+//! `effects.rs` and `probe.rs` are where they live, and `apps/lantern` and
+//! `apps/quarry` are the fixtures that accept them. What this module is is the
+//! **load**: a dozen lights in a dark room with stone between them.
 //!
 //! # The engine picks which lights cast, and there are more than there are slots
 //!

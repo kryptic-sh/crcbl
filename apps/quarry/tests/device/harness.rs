@@ -1,9 +1,9 @@
 //! The fixture every quarry device test opens with, and the two readbacks
 //! they measure a frame by.
 //!
-//! Quarry's milestone 1 is "meshlet bake +
-//! `MeshShader` path rendering the scene". Both halves are asserted here
-//! without a window, through [`GpuContext::open_offscreen`]:
+//! Quarry has to bake meshlets and render the scene through the `MeshShader`
+//! path. Both halves are asserted here without a window, through
+//! [`GpuContext::open_offscreen`]:
 //!
 //! * **resident** — the scene `crcbl_quarry::scene` describes is one a
 //!   [`ForwardRenderer`] accepts: its pools fit, its meshlet clusters are
@@ -162,7 +162,7 @@ pub(crate) struct Uniform {
     /// non-zero.
     pub(crate) level: usize,
     /// Triangles the draw actually asked for, which is what
-    /// quarry's "triangle count per path" means.
+    /// quarry's triangle count per path means.
     pub(crate) triangles: u32,
 }
 
@@ -296,7 +296,7 @@ impl Quarry {
 
     /// Renders one frame from `at` along the dolly and measures what came out.
     ///
-    /// **Frames accumulate.** Topic 25's hysteresis is device-local
+    /// **Frames accumulate.** The LOD selection's hysteresis is device-local
     /// state a shader writes once a frame, so a cut depends on every frame
     /// before it on this renderer — which is what makes a dolly a different
     /// measurement from the same positions rendered by fresh contexts.
@@ -555,9 +555,9 @@ fn readback(
 
 /// **Which level each cluster of the face was drawn from.**
 ///
-/// Topic 25's observable, and the only thing that can show
-/// per-cluster selection happening: a frame whose every cluster came from one
-/// level is a plausible picture and matches any golden blessed from it.
+/// The LOD selection's observable, and the only thing that can show per-cluster
+/// selection happening: a frame whose every cluster came from one level is a
+/// plausible picture and matches any golden blessed from it.
 /// `ForwardRenderer::cluster_selection` is the buffer the amplification stage
 /// records its cut into, one `u32` per resident cluster, and nothing in the
 /// frame reads it.

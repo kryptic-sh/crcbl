@@ -10,13 +10,13 @@
 //!
 //! # Ticks, never a wall clock
 //!
-//! Sundial's scope asks for "a sun on a scripted clock,
-//! pausable, scrubbable", and its exit criteria ask for a scripted sun sweep
-//! that "runs as a determinism check, not merely as a demo". Both of those want
-//! the same thing: the sun at tick `k` is the same sun on every machine, in
-//! every process, at every frame rate. So [`Sky::at`] takes a **tick count** and
-//! reads no clock — `apps/lantern`'s lamp takes seconds off `Gpu::elapsed`, and
-//! a fixture whose sun did that could not be asked to draw tick 40 twice.
+//! The sun moves on a scripted, pausable, scrubbable clock (`docs/samples.md`),
+//! and a scripted sweep of it is a determinism check rather than only a demo.
+//! Both of those want the same thing: the sun at tick `k` is the same sun on
+//! every machine, in every process, at every frame rate. So [`Sky::at`] takes a
+//! **tick count** and reads no clock — `apps/lantern`'s lamp takes seconds off
+//! `Gpu::elapsed`, and a fixture whose sun did that could not be asked to draw
+//! tick 40 twice.
 //!
 //! The fixture's own loop advances the count once per fixed step, which is what
 //! makes it simulated time rather than real time: a run at `--tick-hz 5` sweeps
@@ -29,8 +29,8 @@
 //! follows a sine arc, high in the middle:
 //!
 //! * A linear azimuth is what makes the shadows *rotate* at a constant rate,
-//!   which is the motion sundial's "the edges do not
-//!   swim" claim is read against.
+//!   which is the motion sundial's claim that the edges do not swim is read
+//!   against.
 //! * A sine elevation is what puts a grazing sun at both ends of the sweep and a
 //!   high one in the middle, so one pass of the clock visits the whole range of
 //!   shadow lengths the scene was laid out for.
@@ -238,14 +238,13 @@ impl Sky {
     /// The **same** sun, as [`crcbl::render::ForwardRenderer::set_atmosphere`]
     /// takes it.
     ///
-    /// Topic 43 §8's Hillaire atmosphere, and this is
-    /// the whole of what sundial hands it. Both fields are read off
-    /// [`Sky::light`] rather than spelled again — the direction is
-    /// [`Sky::towards`] and the illuminance is that light's own `color`, which
-    /// is what makes the sky this fixture draws the sky of the sun it shades
-    /// with. Two spellings of one sun is exactly the mistake this method
-    /// exists to make impossible: the sky would keep drawing a sunset while the
-    /// shadows pointed somewhere else, and no golden reads both.
+    /// Hillaire's atmosphere, and this is the whole of what sundial hands it.
+    /// Both fields are read off [`Sky::light`] rather than spelled again — the
+    /// direction is [`Sky::towards`] and the illuminance is that light's own
+    /// `color`, which is what makes the sky this fixture draws the sky of the
+    /// sun it shades with. Two spellings of one sun is exactly the mistake this
+    /// method exists to make impossible: the sky would keep drawing a sunset
+    /// while the shadows pointed somewhere else, and no golden reads both.
     ///
     /// The plaza stands at sea level, so the viewpoint's altitude is zero, and
     /// it is laid out in metres, so its air is as thin as a plaza's is: an

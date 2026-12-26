@@ -10,10 +10,9 @@
 //! something spawns but how much work one tick does per live body.
 //!
 //! The rules the plan set are in `docs/samples.md`. What is here is the
-//! core loop — arena, player, enemies, damage, death — plus the progression the
-//! art sub-slice added: XP that drops where an enemy died, and a "pick 1 of 3"
-//! level-up from a fixed pool of six upgrades. The scale push, the measurement
-//! and the browser demo are the sub-slice after.
+//! core loop — arena, player, enemies, damage, death — plus the progression
+//! that came with the art: XP that drops where an enemy died, and a "pick 1 of
+//! 3" level-up from a fixed pool of six upgrades.
 //!
 //! # A level-up freezes the field, and the freeze is simulation state
 //!
@@ -297,9 +296,9 @@ pub const fn staff_muzzle(facing: Facing) -> DVec3 {
 
 /// One of the three things that come at the player.
 ///
-/// Three, which is the top of the plan's "2–3 enemy types" and the smallest
-/// number that makes the mix mean anything: something numerous, something fast
-/// and something that will not die.
+/// Three, which is the top of the plan's range of two to three enemy types and
+/// the smallest number that makes the mix mean anything: something numerous,
+/// something fast and something that will not die.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum EnemyKind {
     /// The mass. Slow, weak, and most of what is on the field.
@@ -836,10 +835,9 @@ const SPAWN_BURST_CAP: u32 = 64;
 /// oversight.** The plan's exit criterion was 10k at 60 fps and 60 Hz. Both
 /// things it was put behind have since moved: the GPU-driven renderer landed,
 /// and `crcbl-jobs` ships — this file's own `steer_enemies` runs on its pool.
-/// What has not happened is the sub-slice that raises this number and measures
-/// where it breaks, so the ceiling stays where it was last measured rather than
-/// where the plan wants it. `--max-enemies` is here so raising it needs no
-/// rebuild.
+/// The scale push measured past it with `--prefill` (`docs/samples.md`, _horde:
+/// the scale push, measured_), and the default has not been raised to where the
+/// plan wants it. `--max-enemies` is here so raising it needs no rebuild.
 pub const DEFAULT_MAX_ENEMIES: usize = 1_500;
 
 /// The gap between spawns after `elapsed` seconds of a run.
@@ -1378,8 +1376,8 @@ pub fn push_out_of_props(position: DVec3, radius: f64, props: &[PropView]) -> DV
 /// normalised vector, from the same action — and the on-screen stick is a
 /// [`Binding::Virtual`] beside it, as a pad's left stick and d-pad are.
 /// Nothing downstream can tell them apart, which is the whole of the input
-/// design's claim (`docs/simulation.md`, _What the deleted 19-input plan
-/// left behind_).
+/// design's claim (`docs/simulation.md`, _What the deleted input plan left
+/// behind_).
 ///
 /// [`Binding::Wasd`]: crcbl::input::Binding::Wasd
 /// [`Binding::Virtual`]: crcbl::input::Binding::Virtual
@@ -2341,12 +2339,12 @@ fn contact_damage(logic: &mut GameLogic, world: &mut World, dt: f64) {
 
 /// Sweeps every bolt along the path it took this tick and resolves what it hit.
 ///
-/// **This is the "never miss at any speed" half of the plan.**
-/// [`PhysicsSystem::sweep_body`] reads the bolt's own body and reconstructs the
-/// segment — from where it was (`position − velocity·dt`) to where it is
-/// (`position`) — so the "from where it was to where it is" that this function
-/// used to write by hand is gone, and the one copy asteroids also calls is the
-/// only one.
+/// **This is the half of the plan that says a bolt never misses, at any
+/// speed.** [`PhysicsSystem::sweep_body`] reads the bolt's own body and
+/// reconstructs the segment — from where it was (`position − velocity·dt`) to
+/// where it is (`position`) — so the "from where it was to where it is" that
+/// this function used to write by hand is gone, and the one copy asteroids also
+/// calls is the only one.
 ///
 /// A bolt therefore has **no collider**. It is a query, not a body in the
 /// broadphase: nothing here ever asks what a bolt is touching, so a collider
@@ -2682,8 +2680,7 @@ fn thaw_field(logic: &mut GameLogic, world: &mut World) {
 /// The cost shape, per tick, is therefore:
 ///
 /// * `N` BVH descents, each `O(log N)` in the tree's depth — for the AVL-bounded
-///   tree `crcbl-phys` landed in slice 16 that is the whole of the query's
-///   *search* cost;
+///   tree `crcbl-phys` keeps that is the whole of the query's *search* cost;
 /// * plus one exact sphere-versus-sphere test per candidate the descent turns
 ///   up, so the total is `O(N log N + Σk)` where `k` is a neighbourhood size —
 ///   which [`SEPARATION_SLACK`] is the tuning knob for, and which is bounded by
@@ -3205,9 +3202,9 @@ pub struct RenderState {
 /// How a [`Game`] is built.
 ///
 /// A struct rather than four positional arguments, because `max_enemies` is a
-/// knob the scale sub-slice will drive from the command line and from the
-/// browser, and a fifth positional `u64` would be one transposition away from a
-/// silent bug.
+/// knob for the scale push to drive from the command line and from the browser,
+/// and a fifth positional `u64` would be one transposition away from a silent
+/// bug.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Setup {
     /// Whether this run opens no audio output and keeps its own high score.
@@ -3898,7 +3895,7 @@ impl Game {
 
     /// Fills the arena with `count` enemies before the first tick.
     ///
-    /// **The scale sub-slice's fixture, and the only reason it is not
+    /// **The scale push's fixture, and the only reason it is not
     /// `#[cfg(test)]`.** The spawner ramps from one enemy every half second to
     /// one every sixteenth (see [`spawn_interval`]), so a field of ten thousand
     /// is somewhere over ten minutes of play that nothing survives — there is no

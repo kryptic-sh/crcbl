@@ -10,8 +10,8 @@
 //! # Colour over lifetime arrives as a material row, and that is a finding
 //!
 //! `docs/plan/particles.md` draws mesh particles by injecting transforms
-//! into the stage 3 instance path, and that path has **no per-instance tint**:
-//! a `crcbl::render::scene::InstanceDesc` carries a mesh, a material row and a
+//! into the instance path, and that path has **no per-instance tint**: a
+//! `crcbl::render::scene::InstanceDesc` carries a mesh, a material row and a
 //! transform, and the shader's albedo is the per-*vertex* colour times the
 //! per-*material* one. So a gradient reaches the screen quantised —
 //! [`PALETTE_STEPS`] material rows baked from it, and each particle drawn

@@ -11,11 +11,11 @@
 //! # The DAG, not the flat scene
 //!
 //! [`crate::scene::quarry_scene`] describes the face as one flat mesh, drawn at
-//! full detail from every camera. That is the right shape for milestone 1's
-//! residency proof and the wrong one for a window: this sample's whole subject
-//! is per-cluster LOD, and a flat mesh has no cut to select. So the window
-//! makes [`crate::dag::dag_scene`] resident, exactly as
-//! `tests/device/harness.rs` does for `Levels::Dag`, with one instance at
+//! full detail from every camera. That is the right shape for a residency proof
+//! and the wrong one for a window: this sample's whole subject is per-cluster
+//! LOD, and a flat mesh has no cut to select. So the window makes
+//! [`crate::dag::dag_scene`] resident, exactly as `tests/device/harness.rs`
+//! does for `Levels::Dag`, with one instance at
 //! [`Mat4::IDENTITY`](crcbl::math::Mat4::IDENTITY).
 //!
 //! # Exact geometry requests
@@ -79,8 +79,8 @@ const FRAMES_IN_FLIGHT: usize = crcbl::engine::FRAMES_IN_FLIGHT;
 /// them.
 pub const CELLS: u32 = 128;
 
-/// Which of topic 39's three selectors this frame was
-/// drawn through, and whether the run asked for less than the device offers.
+/// Which of the three path selectors this frame was drawn through, and whether
+/// the run asked for less than the device offers.
 ///
 /// Rule 12's "says which it took", as a value rather than as a log line, so the
 /// debug panel and the headless summary read the same answer.
@@ -98,7 +98,7 @@ pub struct Paths {
     pub lighting: LightingPath,
     /// What the run asked to be held down.
     pub forced: ForcedPaths,
-    /// Which of topic 18's effects the frame draws, **resolved** — what came
+    /// Which of the render effects the frame draws, **resolved** — what came
     /// out of the four layers rather than what the player's file asked for.
     ///
     /// Read back off the renderer for that reason: a request the device clamped
@@ -294,10 +294,11 @@ impl Gpu {
     ) -> Result<Self, GpuError> {
         let optional_features = forced.optional_features();
         let caps = ctx.device().caps();
-        // Topic 39's "every downgrade is logged once, at device creation,
-        // naming the feature and the path it selected" — including the ones
-        // `--force-*` asked for, which are downgrades this run made on purpose
-        // and which the line above would otherwise be silent about.
+        // The capabilities plan's (`docs/backends.md`) "every downgrade is
+        // logged once, at device creation, naming the feature and the path it
+        // selected" — including the ones `--force-*` asked for, which are
+        // downgrades this run made on purpose and which the line above would
+        // otherwise be silent about.
         let report = downgrades(optional_features, &caps);
         if report.is_empty() {
             crcbl::log::info!("quarry: device granted every optional feature asked for");
@@ -403,8 +404,7 @@ impl Gpu {
     ///
     /// The DAG's coarser levels hold fewer, so this is the count a cut is a
     /// reduction *of* rather than the count any one frame drew — which is what
-    /// quarry's "triangle count ... at a stated camera
-    /// position" is measured against.
+    /// quarry's triangle count at a stated camera position is measured against.
     #[must_use]
     pub const fn triangles(&self) -> usize {
         self.triangles

@@ -20,11 +20,11 @@
 //!
 //! Two things, and both are paths rather than features:
 //!
-//! * **A simulated particle becomes an instance**, and rides the stage 3
-//!   GPU-driven pipeline that was already there —
-//!   `docs/plan/particles.md`'s mesh particles, which "inject transforms into
-//!   the stage 3 instance path … for free". There is no particle shader in this
-//!   sample and no pass of its own.
+//! * **A simulated particle becomes an instance**, and rides the GPU-driven
+//!   pipeline that was already there — `docs/plan/particles.md`'s mesh
+//!   particles, which "inject transforms into the GPU-driven rendering instance
+//!   path … for free". There is no particle shader in this sample and no pass
+//!   of its own.
 //! * **A hostile effect is held at its share.** `docs/plan/sample/sparks.md`
 //!   asks for a "deliberately hostile effect (max spam)" that "clamps to its
 //!   pool share and the panel shows it — never a frame-rate cliff", and
@@ -40,7 +40,8 @@
 //! `crate::effects` argues it and `docs/backlog/particles-gpu-system.md`
 //! carries what changing it would cost. It is deliberately not fixed here:
 //! `docs/plan/sample/sparks.md`'s hard cap is that the gallery exercises
-//! what topic 20 ships rather than smuggling engine features in behind it.
+//! what `docs/plan/particles.md` ships rather than smuggling engine features in
+//! behind it.
 //!
 //! # What is not here yet
 //!
@@ -56,8 +57,9 @@
 //! # Rule 11 does not apply
 //!
 //! No `.crpix` art, and `docs/plan/sample/sparks.md` grants the exemption in
-//! as many words: a particle's texture comes from topic 20's own authoring path,
-//! and there is no such path in this slice — these particles are meshes.
+//! as many words: a particle's texture comes from the particle system's own
+//! authoring path, and there is no such path in this slice — these particles
+//! are meshes.
 //!
 //! # It runs itself
 //!

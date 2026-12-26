@@ -38,7 +38,7 @@ fn main() -> ExitCode {
                 summary.paths.geometry,
                 summary.paths.binding,
                 summary.paths.lighting,
-                // And which of topic 18's effects were in them, resolved.
+                // And which of the render effects were in them, resolved.
                 summary.paths.effects_row(),
                 summary.run.exit,
             )

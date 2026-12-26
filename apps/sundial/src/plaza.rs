@@ -17,10 +17,9 @@
 //! # Every shape here is here because a named shadow artefact needs somewhere to
 //! appear
 //!
-//! Sundial's charter: "the scene is built so that
-//! acne, peter-panning and a cascade seam each have a surface that would show
-//! them". Each of those is one thing below, and the constants that place it say
-//! which claim it carries:
+//! Sundial's plaza is built so that acne, peter-panning and a cascade seam each
+//! have a surface that would show them. Each of those is one thing below, and
+//! the constants that place it say which claim it carries:
 //!
 //! * **The pavement** — a large flat plane at a grazing sun, which is where
 //!   shadow acne lives. Twenty-one metres deep, so it runs past the sun's own
@@ -538,9 +537,9 @@ pub const CAPACITIES: Capacities = Capacities {
 /// the order [`place`] inserts them.
 ///
 /// **Insertion order is the caller's and it is load-bearing**, on
-/// `crcbl::render::scene`'s terms: the slot an object lands in is
-/// topic 25's hysteresis key, so a golden compared across two runs
-/// needs the two runs to have placed things in the same order.
+/// `crcbl::render::scene`'s terms: the slot an object lands in is the LOD
+/// selection's hysteresis key, so a golden compared across two runs needs the
+/// two runs to have placed things in the same order.
 const OBJECTS: [(usize, usize); 5] = [
     (PAVEMENT_MESH, GROUND_MATERIAL),
     (PARAPET_MESH, GROUND_MATERIAL),
@@ -988,9 +987,8 @@ mod tests {
     /// **The colonnade straddles the cascade split, and [`SEAM_COLUMN`]'s shadow
     /// crosses it inside the frame.**
     ///
-    /// Sundial's "geometry crossing a cascade boundary",
-    /// measured rather than asserted in prose. Three halves, and each is worth
-    /// having on its own:
+    /// Sundial's geometry crossing a cascade boundary, measured rather than
+    /// asserted in prose. Three halves, and each is worth having on its own:
     ///
     /// * The nearest column's foot is inside cascade 0, clear of the cross-fade
     ///   band, and the furthest one's is outside the split — so the boundary
@@ -1346,15 +1344,14 @@ mod tests {
     /// **Every light in the plaza is given a run of tiles**, off the engine's own
     /// allocator and with no GPU in the room.
     ///
-    /// Sundial's scope said "at least one spot and two
-    /// point lights, because two point lights is exactly what the 2026-08-26
-    /// re-tiling bought and what a third would exceed". This reads that back: a
-    /// point light's run is `POINT_FACES` tiles, two of them and a spot is
-    /// thirteen of the fourteen the light region has, and
-    /// `crcbl::render::shadow::Selection` is what hands them out. A fourth light,
-    /// or a third point light, would leave one of them lighting without
-    /// occluding — which is a frame that draws and a fixture that has stopped
-    /// being about every light in it.
+    /// The plaza has at least one spot and two point lights, because two point
+    /// lights is exactly what the 2026-08-26 re-tiling bought and what a third
+    /// would exceed. This reads that back: a point light's run is `POINT_FACES`
+    /// tiles, two of them and a spot is thirteen of the fourteen the light
+    /// region has, and `crcbl::render::shadow::Selection` is what hands them
+    /// out. A fourth light, or a third point light, would leave one of them
+    /// lighting without occluding — which is a frame that draws and a fixture
+    /// that has stopped being about every light in it.
     #[test]
     fn every_light_in_the_plaza_is_given_a_run_of_tiles() {
         use crcbl::render::shadow::{LIGHT_TILES, POINT_FACES, Selection};

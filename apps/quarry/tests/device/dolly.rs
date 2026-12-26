@@ -2,7 +2,7 @@
 //!
 //! One straight run down the face's own axis, measured frame by frame on **one
 //! renderer**, which is what makes it a different measurement from the same
-//! positions rendered by fresh contexts: topic 25's hysteresis is
+//! positions rendered by fresh contexts: the LOD selection's hysteresis is
 //! device-local state a shader writes once a frame, so a cut here depends on
 //! every frame before it.
 
@@ -57,7 +57,7 @@ fn mean_level(cut: &[usize]) -> f32 {
 /// where the camera is. Measured over nine stops, level 2's contribution falls
 /// 18 → 0 while level 0's rises 0 → 38.
 ///
-/// **Smoothly is the other half, and it is the "no LOD popping" criterion.** A
+/// **Smoothly is the other half, and it is the no-LOD-popping criterion.** A
 /// cut that reached the same end by jumping there would satisfy the fall and
 /// would pop on screen, so each step is held to [`MAY_RISE`] as well.
 #[test]
@@ -108,11 +108,11 @@ fn detail_arrives_as_the_dolly_closes_on_the_face() {
 
 /// **The uniform cut walks down the levels too, one rung at a time.**
 ///
-/// Quarry's "no LOD popping on **any** path". The two
-/// indirect paths pick one level for the whole mesh rather than one per cluster,
-/// so their observable is the bucket that drew rather than a distribution — and
-/// popping there is a visible thing: the level jumping by more than one rung
-/// between neighbouring frames, or going backwards while the camera closes.
+/// Quarry wants no LOD popping on **any** path. The two indirect paths pick one
+/// level for the whole mesh rather than one per cluster, so their observable is
+/// the bucket that drew rather than a distribution — and popping there is a
+/// visible thing: the level jumping by more than one rung between neighbouring
+/// frames, or going backwards while the camera closes.
 ///
 /// It also records what the sample's exit criteria ask for: the triangle count
 /// per path, taken from the draw that actually ran rather than from the mesh —
@@ -188,8 +188,9 @@ fn the_uniform_cut_walks_down_without_skipping() {
 ///
 /// The sample's exit criteria ask for it by name — "how much of the reduction is
 /// instance culling and how much is cluster culling, because a single total
-/// hides which one is working" — and `ForwardRenderer::cull_stats` carries both
-/// numbers out of the frame that made them.
+/// hides which one is working" (`docs/samples.md`) — and
+/// `ForwardRenderer::cull_stats` carries both numbers out of the frame that
+/// made them.
 ///
 /// **The answer for quarry today is: all of it is cluster culling**, and that is
 /// a property of the scene rather than of the engine. quarry places one instance

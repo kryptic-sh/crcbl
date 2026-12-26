@@ -47,9 +47,9 @@ pub struct Options {
     pub camera: CameraMode,
     /// Which selectors the run asks to be held below the device's own.
     pub forced: ForcedPaths,
-    /// Which of topic 18's effects the run draws.
+    /// Which of the render effects the run draws.
     ///
-    /// The charter's "every effect toggles independently", reached from the
+    /// Every effect toggles independently (`docs/samples.md`), reached from the
     /// command line: each `--no-*` flag clears one bit and the run drives the
     /// **programmatic** layer of the resolution order with what is left. The
     /// other three request layers have their own sources — [`Self::stack`] for

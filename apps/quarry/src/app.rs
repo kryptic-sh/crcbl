@@ -17,11 +17,11 @@
 //! it — anything stepped once per frame has a speed proportional to the frame
 //! rate, and a headless run pinned to 1/60 s cannot see that.
 //!
-//! The second of them is [`CameraMode::Dolly`], and it is the charter's
-//! "**a slow dolly past the switch distance shows no boundary popping, on every
-//! path**" made watchable: `tests/device/dolly.rs` asserts that claim frame by
-//! frame on one renderer, and this is the same run with a window in front of it.
-//! It is also what the browser page opens on — see `src/web.rs`, which is
+//! The second of them is [`CameraMode::Dolly`], and it is the charter's claim
+//! that **a slow dolly past the switch distance shows no boundary popping, on
+//! any path**, made watchable: `tests/device/dolly.rs` asserts that claim frame
+//! by frame on one renderer, and this is the same run with a window in front of
+//! it. It is also what the browser page opens on — see `src/web.rs`, which is
 //! compiled only for `wasm32`.
 //!
 //! # The numbers are copied out of the GPU each frame
@@ -65,9 +65,9 @@ const HEARTBEAT_TICKS: u64 = 60;
 /// its own, exactly as [`camera::FLY_SPEED`] is derived from a stated time.
 ///
 /// Thirty, and it was chosen against a measurement rather than picked. The
-/// charter's Proves section wants "a slow dolly past the switch distance" to
-/// show "no boundary popping", and a boundary arriving has to be *watchable* for
-/// that to be a claim anyone can check.
+/// charter wants a slow dolly past the switch distance to show no boundary
+/// popping, and a boundary arriving has to be *watchable* for that to be a
+/// claim anyone can check.
 ///
 /// What was read, on `--headless --frames 2000 --backend vk --camera dolly`, is
 /// the heartbeat's own `cull:` row across a full traversal: the cut ran 331
@@ -93,8 +93,8 @@ const DOLLY_SPEED: f32 = crate::face::DEPTH_METRES * 0.5 / DOLLY_SECONDS;
 /// A `const` assertion rather than a test, for [`camera::FLY_SPEED`]'s own
 /// reason: both sides are constants, so a [`DOLLY_SECONDS`] shortened until the
 /// dolly kept pace with a held `W` is something that can fail to build rather
-/// than fail to run. The charter asks for "a slow dolly", and this is the one
-/// place that word is given a floor.
+/// than fail to run. The charter asks for a slow dolly, and this is the one
+/// place the word slow is given a floor.
 const _: () = assert!(
     DOLLY_SPEED < camera::FLY_SPEED,
     "a dolly nobody is steering must not run at the speed a reviewer flies",
@@ -149,13 +149,13 @@ pub struct Summary {
 /// The cut in one line:
 /// `12 instance(s), 431 of 900 cluster(s) (312 frustum, 157 cone), from frame 57`.
 ///
-/// Quarry's exit criterion asks for "how much of the
-/// reduction is instance culling and how much is cluster culling, because a
-/// single total hides which one is working" — and then for "per-cluster frustum
-/// and normal-cone rejection counts on the debug panel", which is the same
-/// complaint one level down: `431 of 900` is equally consistent with the normal
-/// cone rejecting all 469 and with it rejecting none, so the two rejection
-/// counts are printed beside it.
+/// Quarry has to show "how much of the reduction is instance culling and how
+/// much is cluster culling, because a single total hides which one is working"
+/// (`docs/samples.md`) — and then per-cluster frustum and normal-cone rejection
+/// counts on the debug panel, which is the same complaint one level down:
+/// `431 of 900` is equally consistent with the normal cone rejecting all 469
+/// and with it rejecting none, so the two rejection counts are printed beside
+/// it.
 ///
 /// The `of` number is [`ClusterCull::tested`](crcbl::render::ClusterCull::tested)
 /// — the clusters the amplification
@@ -686,10 +686,9 @@ impl HostedGame for Quarry {
     /// Rule 12's path reporting is the first, and this is the sample it matters
     /// most in: three paths is the widest selector in the engine, and the mesh
     /// path's per-cluster cut and the indirect paths' per-instance one are not
-    /// the same picture. The second is this sample's own subject —
-    /// the sample's "amplification-stage culling is doing
-    /// work", on the screen, beside the budget that decided the cut and the
-    /// camera position it was decided from.
+    /// the same picture. The second is this sample's own subject — that
+    /// amplification-stage culling is doing work, on the screen, beside the
+    /// budget that decided the cut and the camera position it was decided from.
     fn debug_sections(&self, panel: &mut crcbl::ui::DebugPanel) {
         panel.add(&self.paths);
         panel.add(self);
@@ -733,15 +732,16 @@ impl HostedGame for Quarry {
 /// [`crcbl::ui::DebugModule`] states.
 ///
 /// **The cull rows are the sample's own claim.**
-/// Quarry's charter asks for "per-cluster frustum and normal-cone
-/// rejection counts on the debug panel". They are read out of
+/// Quarry's charter asks for per-cluster frustum and normal-cone rejection
+/// counts on the debug panel. They are read out of
 /// `crcbl::render::CullStatsRing`, which is deliberately a few frames behind —
-/// topic 03 §3.6 permits exactly one readback and this is it — so the rows name
-/// the frame they came from rather than printing an old number as this frame's,
-/// and say `pending` until the ring has come round rather than showing a zero.
-/// A path with no amplification stage has no cluster count at all, and that is
-/// said in words: reporting its zero would claim every cluster was rejected in a
-/// frame that drew all of them.
+/// the GPU-driven rendering plan (`docs/rendering.md`) permits exactly one
+/// readback and this is it — so the rows name the frame they came from rather
+/// than printing an old number as this frame's, and say `pending` until the
+/// ring has come round rather than showing a zero. A path with no amplification
+/// stage has no cluster count at all, and that is said in words: reporting its
+/// zero would claim every cluster was rejected in a frame that drew all of
+/// them.
 impl crcbl::ui::DebugModule for Quarry {
     fn debug_section(&self, section: &mut crcbl::ui::DebugSection) {
         let eye = self.camera().eye;
@@ -977,12 +977,12 @@ mod tests {
 
     /// **The panel attributes each rejection to the test that made it.**
     ///
-    /// Quarry's charter asks for "per-cluster frustum and
-    /// normal-cone rejection counts on the debug panel", and the row is only
-    /// worth having if the two numbers are told apart: printed the other way
-    /// round it reads as the normal cone doing the work the frustum did, which
-    /// is the exact confusion the split exists to end. So the two are given
-    /// different values and each is required beside the word for its own test.
+    /// Quarry's charter asks for per-cluster frustum and normal-cone rejection
+    /// counts on the debug panel, and the row is only worth having if the two
+    /// numbers are told apart: printed the other way round it reads as the
+    /// normal cone doing the work the frustum did, which is the exact confusion
+    /// the split exists to end. So the two are given different values and each
+    /// is required beside the word for its own test.
     #[test]
     fn the_panel_attributes_each_rejection_to_the_test_that_made_it() {
         let rows = cull_rows(Some(CullStats {

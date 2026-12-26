@@ -90,9 +90,10 @@ pub struct Lantern {
     /// `effects` re-read each [`HostedGame::draw`], because the pause menu can
     /// move that one mid-run.
     paths: Paths,
-    /// The three requested layers of topic 39's order, as the pause menu has
-    /// them: the command line wrote the first version at start-up and the
-    /// effect rows edit the programmatic one — see [`menu::toggled_effect`].
+    /// The three requested layers of the effect resolution order, as the pause
+    /// menu has them: the command line wrote the first version at start-up and
+    /// the effect rows edit the programmatic one — see
+    /// [`menu::toggled_effect`].
     ///
     /// Held here rather than read off the renderer per press because
     /// [`HostedGame::apply`] is handed no GPU; [`HostedGame::draw`] is where it

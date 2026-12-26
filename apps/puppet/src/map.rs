@@ -60,7 +60,7 @@
 //! `assets/scenes/blockout.scn/` is that map: a header, an environment and three
 //! chunk files, read through [`crcbl::scene::scn`] — the engine's own scene
 //! format, the directory of chunk files `docs/tooling.md` records under
-//! _What the deleted 06-assets-scenes plan left behind_.
+//! _What the deleted assets-scenes plan left behind_.
 //!
 //! ```text
 //! assets/scenes/blockout.scn/
@@ -1433,11 +1433,11 @@ pub const SUN_ELEVATION: f32 = 0.78;
 /// How long the sun takes to come back round to where it started, in seconds.
 ///
 /// **It turns, and that is not decoration.** The map is there to be seen "with
-/// shadows already on", and a shadow that never moves is indistinguishable from
-/// a dark patch painted on the ground — which is the one thing an eyeball test
-/// for "does it read as grounded" must not be fooled by. A turn of a few
-/// degrees a second is slow enough to be weather and fast enough that every
-/// shadow on the map is visibly a shadow.
+/// shadows already on" (`docs/plan/sample/puppet.md`), and a shadow that never
+/// moves is indistinguishable from a dark patch painted on the ground — which
+/// is the one thing an eyeball test for "does it read as grounded" must not be
+/// fooled by. A turn of a few degrees a second is slow enough to be weather and
+/// fast enough that every shadow on the map is visibly a shadow.
 ///
 /// It is also the only thing in this sample that moves while nobody is playing
 /// and nothing is walking, which `web/tools/browser-e2e.mjs`'s "the canvas

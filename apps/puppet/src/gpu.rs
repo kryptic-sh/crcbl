@@ -419,8 +419,8 @@ impl Gpu {
             graph.compile(&self.pool)?
         };
 
-        // "The graph must be able to explain itself" — §2.4's debug-tools
-        // principle.
+        // "The graph must be able to explain itself" — the Vulkan plan's
+        // debug-tools principle (`docs/backends.md`).
         #[cfg(test)]
         {
             self.last_dump = compiled.dump();

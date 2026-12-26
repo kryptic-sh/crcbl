@@ -1,4 +1,4 @@
-//! The device, the swapchain and the three passes this milestone draws.
+//! The device, the swapchain and the three passes the viewer draws.
 //!
 //! Everything that is not this application's — opening a backend, choosing an
 //! adapter that can present, the swapchain, the frames-in-flight ring, resize
@@ -7,11 +7,10 @@
 //!
 //! # The document, the menu, the grid and the panel
 //!
-//! The viewer's milestone 1 is "load + orbit + grid", and
-//! all three are here. The grid floor is
-//! [`crcbl::render::grid`]'s screen-space pass, switched on through
-//! [`ForwardRenderer::set_ground_grid`] — **not** a mesh in the scene. That
-//! matters for this sample in particular: the
+//! The viewer loads a document, orbits it and draws a grid under it, and all
+//! three are here. The grid floor is [`crcbl::render::grid`]'s screen-space
+//! pass, switched on through [`ForwardRenderer::set_ground_grid`] — **not** a
+//! mesh in the scene. That matters for this sample in particular: the
 //! [`SceneDesc`](crcbl::render::scene::SceneDesc) is sized by the glTF
 //! conversion for the user's document alone, so a grid made of geometry would
 //! need a resident mesh and a material row that the document did not ask for,
@@ -408,8 +407,8 @@ impl Gpu {
         // `[engine.video] render_scale` and `anisotropic_filtering` are not
         // set here: `Loop::new` hands the whole section to `apply_video`
         // before the first frame, as it does for every sample.
-        // The viewer's milestone 1 grid floor — see the
-        // [module docs](self) for why it is a pass rather than a mesh.
+        // The viewer's grid floor — see the [module docs](self) for why it is a
+        // pass rather than a mesh.
         //
         // Scaled to the document rather than [`GridStyle::default`]'s metre
         // cell. glTF is authored in metres, but nothing makes an *asset* human
@@ -993,7 +992,7 @@ impl Gpu {
         self.renderer.exposure()
     }
 
-    /// Which of topic 18's effects a frame begun now would draw — the
+    /// Which of the render effects a frame begun now would draw — the
     /// **resolved** set, read back off the renderer.
     ///
     /// Resolved rather than requested, which is why it is asked of the renderer
@@ -1195,8 +1194,8 @@ impl Gpu {
         {
             self.last_dump = compiled.dump();
         }
-        // "The graph must be able to explain itself" — §2.4's debug-tools
-        // principle.
+        // "The graph must be able to explain itself" — the Vulkan plan's
+        // debug-tools principle (`docs/backends.md`).
         if !self.dumped {
             crcbl::log::debug!("render graph for the viewer frame:\n{}", compiled.dump());
             self.dumped = true;

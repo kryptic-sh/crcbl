@@ -212,10 +212,10 @@ pub extern "C" fn __crcbl_sundial_seam_at(at: f32) -> f32 {
 ///
 /// A negative `texels` reads. This is `[` and `]` as something a finger can
 /// reach, through the same [`crate::filter::BIAS`] cell those keys, the pause
-/// panel's row and a typed `r_shadow_bias 3` all write — and the half of
-/// topic 45's seventh decision that moves the compared depth
-/// **towards the light**: too little draws acne on the open pavement, too much
-/// lifts the plinth's shadow off the plinth.
+/// panel's row and a typed `r_shadow_bias 3` all write — and the half of the
+/// shadows plan's seventh decision (`docs/rendering.md`) that moves the
+/// compared depth **towards the light**: too little draws acne on the open
+/// pavement, too much lifts the plinth's shadow off the plinth.
 ///
 /// The floor of the range is not exported beside
 /// [`__crcbl_sundial_bias_ceiling`], because a slider that asks for less than
@@ -315,12 +315,12 @@ pub extern "C" fn __crcbl_sundial_atlas_view(toggle: i32) -> i32 {
 ///
 /// # What it is for
 ///
-/// The cascade diagnostic, owed since P7. The sun's cascades are spheres about
-/// the eye and the switch between two of them is a band rather than an edge —
-/// topic 45's eighth decision — and neither the spheres nor the band is visible
-/// in a shaded frame at all. This is the picture they are visible in: the
-/// shaded frame multiplied by a tint per cascade, blended across the band
-/// exactly as the shadow answer is.
+/// The cascade diagnostic. The sun's cascades are spheres about the eye and the
+/// switch between two of them is a band rather than an edge — the shadows
+/// plan's eighth decision (`docs/rendering.md`) — and neither the spheres nor
+/// the band is visible in a shaded frame at all. This is the picture they are
+/// visible in: the shaded frame multiplied by a tint per cascade, blended
+/// across the band exactly as the shadow answer is.
 #[unsafe(no_mangle)]
 pub extern "C" fn __crcbl_sundial_cascades(toggle: i32) -> i32 {
     if toggle != 0 {

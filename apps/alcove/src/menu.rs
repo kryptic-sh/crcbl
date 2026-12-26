@@ -4,10 +4,9 @@
 //! fixture, not a game — there is no run to start and nothing to win, so a
 //! `GAME OVER` panel would be a screen it could never show.
 //!
-//! What it does have is every control
-//! alcove's milestones 1, 2 and 3 ask to be *legible*:
-//! the technique, the radius, the intensity, the bent-direction switch, the
-//! comparison seam — and, because that is the whole of what milestone 2 adds to
+//! What it does have is every control the court needs to be *legible*: the
+//! technique, the radius, the intensity, the bent-direction switch, the
+//! comparison seam — and, because that is the whole of what the sample adds to
 //! the engine's half, **which technique each side of the seam is running**.
 //!
 //! # Two rows are a picture rather than a knob
@@ -88,8 +87,8 @@ pub enum AlcoveAction {
     /// Swap the camera, and put the free one back at the golden pose when
     /// switching away from it.
     ToggleCamera,
-    /// Flip the occlusion pass itself, in the one layer of
-    /// topic 39's resolution order a panel owns.
+    /// Flip the occlusion pass itself, in the one layer of the effect
+    /// resolution order a panel owns.
     ///
     /// **Not [`ToggleOcclusionView`](Self::ToggleOcclusionView).** This one
     /// removes the passes that compute the channel, which changes what the room
@@ -315,9 +314,9 @@ pub fn pause_menu(
             INTENSITY_KEYS,
         ),
         MenuItem::new(SEAM_ID, format!("SEAM: {}", knobs.seam_row()), "ENTER"),
-        // The two rows milestone 2 is actually about. Under the seam's own row
-        // and in reading order, so they are that row's answer rather than two
-        // more switches.
+        // The two rows the comparison seam is actually about. Under the seam's
+        // own row and in reading order, so they are that row's answer rather
+        // than two more switches.
         MenuItem::new(
             NEAR_SIDE_ID,
             format!("NEAR SIDE: {}", knobs.near_side()),
@@ -470,9 +469,8 @@ mod tests {
         }
     }
 
-    /// **The panel prints the value of every knob**, which is the half of
-    /// milestone 1 the engine could not do: a console variable is live without
-    /// being shown.
+    /// **The panel prints the value of every knob**, which is the half the
+    /// engine could not do: a console variable is live without being shown.
     #[test]
     fn the_panel_prints_the_value_of_every_knob() {
         let knobs = Knobs::read();

@@ -11,20 +11,20 @@
 //! all, and it is the same reason there is this: a sample that cannot show the
 //! engine's menu is a finding about the menu.
 //!
-//! The rest are the render effects, one row each, which
-//! is the charter's milestone 4: the three switches `--no-shadows`, `--no-ao`
-//! and `--no-reflections` set, reachable with the room on screen. Holding a lit
-//! room against an unlit one is then a keypress rather than a restart, and the
-//! two vocabularies are one — the row for `--no-ao` is spelled `AO`.
+//! The rest are the render effects, one row each: the three switches
+//! `--no-shadows`, `--no-ao` and `--no-reflections` set, reachable with the
+//! room on screen. Holding a lit room against an unlit one is then a keypress
+//! rather than a restart, and the two vocabularies are one — the row for
+//! `--no-ao` is spelled `AO`.
 //!
 //! # A row writes one layer and reads the answer of all four
 //!
-//! Topic 39's order resolves four layers, and a panel owns
-//! exactly one of them — [`toggled_effect`] says which and why. What a row
-//! *shows* comes from the other end of the same order: [`EffectRequest::resolve`]
-//! against what the device permits, so a row cannot tick an effect the hardware
-//! clamped away, and an effect no device offers reads as unavailable rather than
-//! as a switch that does nothing.
+//! The effect resolution order has four layers, and a panel owns exactly one of
+//! them — [`toggled_effect`] says which and why. What a row *shows* comes from
+//! the other end of the same order: [`EffectRequest::resolve`] against what the
+//! device permits, so a row cannot tick an effect the hardware clamped away,
+//! and an effect no device offers reads as unavailable rather than as a switch
+//! that does nothing.
 
 use crcbl::engine::FIRST_GAME_ID;
 use crcbl::render::{EffectRequest, RenderEffects};
@@ -80,7 +80,7 @@ pub enum LanternAction {
     /// Swap the camera, and put the free one back at the golden pose when
     /// switching away from it.
     ToggleCamera,
-    /// Flip one of topic 18's effects, in the one layer of the resolution order
+    /// Flip one of the render effects, in the one layer of the resolution order
     /// a panel owns — see [`toggled_effect`].
     ///
     /// Always a single flag: the only source of these is the row table, and a
@@ -190,7 +190,7 @@ pub fn toggled_effect(
 /// rather than `OFF` where the device is what turned it off: a row ticking a
 /// request the device clamped away would be a switch that does nothing, which is
 /// the defect `docs/rendering.md` records against the first AO off-switch
-/// (_What the deleted 46-ambient-occlusion plan left behind_).
+/// (_What the deleted ambient-occlusion plan left behind_).
 fn effect_state(
     effect: RenderEffects,
     resolved: RenderEffects,

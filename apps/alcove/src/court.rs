@@ -16,11 +16,11 @@
 //!
 //! # Every surface here is an occluder and nothing else
 //!
-//! Alcove's scope: "one interior scene of nothing but
-//! occlusion geometry — an alcove, a stair underside, boxes resting on a floor
-//! for the contact-shadow claim, a deep crease lit directly, and a curved object
-//! silhouetted against distance". Each of those is one thing below, and the
-//! constants that place it say which claim it carries.
+//! Alcove's court is one interior scene of nothing but occlusion geometry: an
+//! alcove, a stair underside, boxes resting on a floor for the contact-shadow
+//! claim, a deep crease lit directly, and a curved object silhouetted against
+//! distance. Each of those is one thing below, and the constants that place it
+//! say which claim it carries.
 //!
 //! **Flat and near-untextured by choice.** Texture detail is exactly what hides
 //! an ambient-occlusion artefact, so the page has one white texel in it and the
@@ -174,9 +174,10 @@ const SLOT_SAMPLE_AT: f32 = 0.35;
 /// The floor at the middle of the slot: a wall `SLOT_GAP``/2` away on each
 /// side and the floor under it, and full sun on it because the sun's rays run
 /// down the slot. Alcove's "AO darkens the ambient term
-/// and nothing else" is read here — an implementation that scaled the direct
-/// term would take this point down with the rest of the crease, and this is the
-/// one place in the scene where those two are separable.
+/// and nothing else" (`docs/samples.md`) is read here — an implementation that
+/// scaled the direct term would take this point down with the rest of the
+/// crease, and this is the one place in the scene where those two are
+/// separable.
 #[must_use]
 pub fn crease_lit() -> Vec3 {
     SLOT_NEAR + slot_axis() * (SLOT_LENGTH * SLOT_SAMPLE_AT)
@@ -273,9 +274,9 @@ const LOW_BOX_MAX: Vec3 = Vec3::new(-1.3, 0.3, 1.6);
 ///
 /// In that box's own shadow — the sun is ahead of the camera, so a box shadows
 /// the floor between itself and the eye — so it carries no direct light, and a
-/// few centimetres from the box's face and of the floor's own plane.
-/// Alcove's "boxes resting on a floor for the
-/// contact-shadow claim" is read here.
+/// few centimetres from the box's face and of the floor's own plane. The
+/// court's claim about contact shadows under boxes resting on a floor is read
+/// here.
 pub const CONTACT_BAND: Vec3 = Vec3::new(0.97, 0.0, BOX_MAX.z + 0.045);
 
 /// **The contact band is floor, beside the box, close enough to be a contact
@@ -337,12 +338,12 @@ const SPHERE_RINGS: usize = 12;
 
 /// **Where the silhouette claim is framed from.**
 ///
-/// A second pose, and the charter asks for it: "a golden per technique, plus one
-/// framing the silhouette rim". [`fixed_camera`] sees the whole court and the
-/// sphere in it is a few dozen pixels across, which is not a framing anybody can
-/// judge a one-pixel rim at. This one stands square in front of the sphere with
-/// the far wall behind it, so the silhouette runs down the middle of the frame
-/// with flat wall either side.
+/// A second pose, for the golden that frames the silhouette rim.
+/// [`fixed_camera`] sees the whole court and the sphere in it is a few dozen
+/// pixels across, which is not a framing anybody can judge a one-pixel rim at.
+/// This one stands square in front of the sphere with the far wall behind it,
+/// so the silhouette runs down the middle of the frame with flat wall either
+/// side.
 ///
 /// **Straight down `-z`**, so the sphere's limb is symmetric in the image and
 /// [`frame_right`] is the world `+x` — which is what makes [`rim_outside`] a
@@ -442,8 +443,8 @@ const RIM_LIFT: f32 = 0.9;
 /// The far wall is two metres behind the sphere — four times the shipped
 /// occlusion radius — so nothing on the sphere may darken this point. It is
 /// where the escalation clause in `docs/rendering.md` (_What the deleted
-/// 47-reflections plan left behind_) becomes visible: normals reconstructed
-/// from depth are exact on a plane and wrong on the one pixel of wall next to a
+/// reflections plan left behind_) becomes visible: normals reconstructed from
+/// depth are exact on a plane and wrong on the one pixel of wall next to a
 /// silhouette, and a halo is what that looks like.
 ///
 /// Derived rather than written down, so it follows the sphere and the camera:
@@ -797,9 +798,9 @@ pub const CAPACITIES: Capacities = Capacities {
 /// the order [`place`] inserts them.
 ///
 /// **Insertion order is the caller's and it is load-bearing**, on
-/// `crcbl::render::scene`'s terms: the slot an object lands in is
-/// topic 25's hysteresis key, so a golden compared across two runs
-/// needs the two runs to have placed things in the same order.
+/// `crcbl::render::scene`'s terms: the slot an object lands in is the LOD
+/// selection's hysteresis key, so a golden compared across two runs needs the
+/// two runs to have placed things in the same order.
 const OBJECTS: [(usize, usize); 13] = [
     (FLOOR_MESH, SHELL_MATERIAL),
     (FAR_WALL_MESH, SHELL_MATERIAL),

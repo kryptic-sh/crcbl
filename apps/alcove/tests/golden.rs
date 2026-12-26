@@ -336,7 +336,7 @@ fn build(
 ) -> Result<ForwardRenderer, crcbl::screenshot::OffscreenError> {
     let scene = court::court();
     let mut renderer = ForwardRenderer::with_scene(device, queue, format, &scene)?;
-    // The **programmatic** layer of topic 39's resolution order, which is the
+    // The **programmatic** layer of the effect resolution order, which is the
     // one a test has any business driving.
     renderer.set_effect_request(EffectRequest {
         programmatic: EffectOverride::none()
@@ -1241,11 +1241,11 @@ const CONTACT_BENT_LEAN: f32 = 18.0;
 /// **The bent direction is the geometric normal where nothing occludes, and
 /// leans out towards the opening where something does.**
 ///
-/// Alcove's milestone 3, and the reason the charter
-/// asked for a picture at all: the occlusion channel's scalar can only *dim* the
-/// ambient term, and the bent direction is what decides which part of the room
-/// the surviving ambient is sampled from — so a term steering that cannot be
-/// reviewed as a grey image, and until this view there was nothing to review.
+/// Alcove's bent-normal view, and the reason the charter asked for a picture at
+/// all: the occlusion channel's scalar can only *dim* the ambient term, and the
+/// bent direction is what decides which part of the room the surviving ambient
+/// is sampled from — so a term steering that cannot be reviewed as a grey
+/// image, and until this view there was nothing to review.
 ///
 /// Four readings off one frame, every one of them placed from the court's own
 /// geometry rather than found by looking for a colour.
@@ -1600,10 +1600,10 @@ const RIM_BENT_STRADDLE: f32 = 50.0;
 /// [`the_silhouette_does_not_print_on_the_wall_behind_it`] makes the charter's
 /// rim claim about the occlusion channel's scalar. This is the same claim about
 /// the direction beside it, and the escalation clause in
-/// `docs/rendering.md` (_What the deleted 47-reflections plan left
-/// behind_) is why both are worth making: the gather is handed no normal buffer
-/// and reconstructs a normal from depth, which is exact on a plane and wrong on
-/// the pixel of wall next to a silhouette. The scalar puts that error through a
+/// `docs/rendering.md` (_What the deleted reflections plan left behind_) is why
+/// both are worth making: the gather is handed no normal buffer and
+/// reconstructs a normal from depth, which is exact on a plane and wrong on the
+/// pixel of wall next to a silhouette. The scalar puts that error through a
 /// `saturate` and a blur; the bent direction is the channel where a wrong normal
 /// is visible as itself, and at this framing the wall either side of the limb is
 /// a region a person can look at.

@@ -1,8 +1,8 @@
 //! Quarry — the geometry acceptance fixture.
 //!
-//! Sample 14, phase S4C. One dense scene drawn on every
-//! [`GeometryPath`](crcbl::hal::GeometryPath), with the cluster hierarchy made
-//! visible. Not a game: the geometry is the content.
+//! One dense scene drawn on every [`GeometryPath`](crcbl::hal::GeometryPath),
+//! with the cluster hierarchy made visible. Not a game: the geometry is the
+//! content.
 //!
 //! **No `World`, no system, no `GameModule`**, and their absence is the
 //! charter's answer rather than an oversight: sample rules 2 and 10 exist so a
@@ -18,12 +18,11 @@
 //!
 //! # What is here so far
 //!
-//! Milestones 1 to 4, whole. [`face`]
-//! generates the content, [`scene`] describes it as one flat mesh and [`dag`]
-//! as a cluster hierarchy,
-//! and `tests/device/residency.rs` draws both through the real renderer on an
-//! offscreen context — so the `MeshShader` path rendering the scene is asserted
-//! rather than looked at.
+//! The content, the hierarchy, the debug overlays and the modular tile.
+//! [`face`] generates the content, [`scene`] describes it as one flat mesh and
+//! [`dag`] as a cluster hierarchy, and `tests/device/residency.rs` draws both
+//! through the real renderer on an offscreen context — so the `MeshShader` path
+//! rendering the scene is asserted rather than looked at.
 //!
 //! Per-cluster selection over that hierarchy is asserted too: the face draws
 //! from more than one level at once, and no level dominates the cut.
@@ -39,8 +38,8 @@
 //! One assertion is not a count — that the face is shaded by the light it is
 //! given — because every other one would survive a face lit from the wrong side.
 //!
-//! [`tile`] is milestone 4's modular wall piece: two tiles decimated apart still
-//! meet, bit for bit.
+//! [`tile`] is the modular wall piece: two tiles decimated apart still meet,
+//! bit for bit.
 //!
 //! **And there is a window.** [`run`] opens one over the cluster DAG, with the
 //! three cameras the pause menu cycles — the goldens' dolly held still, that
@@ -59,21 +58,21 @@
 //! [`crcbl::hal::GeometryPath::IndirectPerBatch`] can be looked at without
 //! forcing it.
 //!
-//! Milestone 2's three debug overlays are all built. `--lod-view` tints each
-//! cluster by the DAG level it was decimated to and `--heatmap` shades it by the
-//! projected error the selection judged it on — both mesh-path only, because a
+//! The three debug overlays are all built. `--lod-view` tints each cluster by
+//! the DAG level it was decimated to and `--heatmap` shades it by the projected
+//! error the selection judged it on — both mesh-path only, because a
 //! per-cluster number exists only where selection is per cluster. [`FREEZE_KEY`]
 //! is the third: it pins the eye the cut is chosen from, so a reviewer can fly
 //! away from that viewpoint and look at the boundaries the cut drew. It is not
 //! an overlay and composes with both of the others, which is the combination it
 //! is for.
 //!
-//! Still owed, from that document's milestones: the skinned prop. The blocker
-//! is not that the engine cannot skin — `crcbl_render::skinning`, `crcbl-anim`
-//! and `apps/puppet` all ship, and a golden holds the pose a palette asks for.
-//! It is that skin weights do not survive a decimation collapse, which
-//! `crcbl_scene::simplify`'s own header states: the quadric is over positions,
-//! and a collapse has no rule for the weights of the vertex it removes.
+//! Still owed: the skinned prop. The blocker is not that the engine cannot skin
+//! — `crcbl_render::skinning`, `crcbl-anim` and `apps/puppet` all ship, and a
+//! golden holds the pose a palette asks for. It is that skin weights do not
+//! survive a decimation collapse, which `crcbl_scene::simplify`'s own header
+//! states: the quadric is over positions, and a collapse has no rule for the
+//! weights of the vertex it removes.
 //!
 //! # Rule 11 does not apply
 //!

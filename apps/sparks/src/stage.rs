@@ -23,12 +23,12 @@
 //! # A particle is an instance, and that is the whole rendering story
 //!
 //! `docs/plan/particles.md`'s mesh particles "inject transforms into the
-//! stage 3 instance path — rocks/debris ride the normal GPU-driven pipeline
-//! (culling and all) for free", and this file is that sentence. Each effect
-//! owns a block of instance handles sized to its pool share, reserved once;
-//! every frame the live particles are written into the front of the block and
-//! whatever the last frame drew beyond them is parked out of the frustum. There
-//! is no shader here, no pass and no vertex buffer of this sample's — a
+//! GPU-driven rendering instance path — rocks/debris ride the normal GPU-driven
+//! pipeline (culling and all) for free", and this file is that sentence. Each
+//! effect owns a block of instance handles sized to its pool share, reserved
+//! once; every frame the live particles are written into the front of the block
+//! and whatever the last frame drew beyond them is parked out of the frustum.
+//! There is no shader here, no pass and no vertex buffer of this sample's — a
 //! particle is a small cube or a small sphere, drawn by the same cull and draw
 //! generation as the ground it lands on.
 

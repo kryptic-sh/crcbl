@@ -1,9 +1,10 @@
 //! The sandbox as the engine hosts it: shell events in, fixed ticks and
 //! presented frames out.
 //!
-//! The foundations stage asked for exactly this — "shell window, event loop,
-//! raw surface handle plumbed to where the HAL surface will be created" — and
-//! the shape is the one `crcbl-shell`'s crate docs fix:
+//! The sandbox is the foundations plan's deliverable (`docs/backends.md`): a
+//! window that opens, resizes and closes, with its surface handle plumbed to
+//! where the HAL surface is created. The shape is the one `crcbl-shell`'s crate
+//! docs fix:
 //!
 //! ```text
 //! loop {                                  // the outer loop is *ours*
@@ -33,18 +34,15 @@
 //! constant: a headless run advances a
 //! [`ManualTime`] by a fixed step per frame and
 //! a windowed run reads [`MonotonicTime`].
-//! `crcbl-core` made that injectable at P0.2 precisely so this loop would not
-//! have to grow a `#[cfg(test)]` branch, and nothing below this comment knows
-//! which one it got.
+//! `crcbl-core` made that injectable precisely so this loop would not have to
+//! grow a `#[cfg(test)]` branch, and nothing below this comment knows which one
+//! it got.
 //!
 //! # What "no window system" means here
 //!
-//! On macOS and Windows no shell backend is compiled in
-//! ([`Backend`] has the entries; the registry
-//! has no registration until P14), so a windowed run cannot start.
-//! [`open`] says so with
-//! [`ShellError::NoBackend`], and [`run`]
-//! turns that into a diagnostic naming `--headless` rather than a panic — see
+//! A windowed run on a machine with no window system to connect to cannot
+//! start. [`open`] says so with [`ShellError::NoBackend`], and [`run`] turns
+//! that into a diagnostic naming `--headless` rather than a panic — see
 //! [`SandboxError::NoWindowSystem`]. `--headless` itself works on every
 //! platform, which is what keeps the cross-platform CI leg meaningful.
 
@@ -84,9 +82,9 @@ use crate::stress::{Simulation, SimulationTimings, Stress};
 
 /// Which projection the camera uses.
 ///
-/// **Milestone 5, entire.** Stage 2's rung 5 is
-/// "orthographic camera mode proving the 2D story (z = z-index) is just a
-/// projection matrix swap", and this enum is the proof's user-facing half:
+/// The Vulkan plan's ladder (`docs/backends.md`) ends at an orthographic
+/// camera, to show that 2D, with z as the z-index, is only a swap of projection
+/// matrix. This enum is the proof's user-facing half:
 /// [`CameraMode::projection`] is the only place the two differ, and nothing
 /// downstream of it — not the pipeline, not the shader, not the render graph —
 /// is told which one was chosen.
@@ -162,7 +160,7 @@ pub struct Options {
     /// default, so this is a value rather than an `Option` that would fall back
     /// through [`crcbl::engine::requested_window_size`].
     pub size: PhysicalSize,
-    /// Which projection the camera uses — milestone 5.
+    /// Which projection the camera uses.
     pub camera: CameraMode,
     /// Whether to open the window borderless rather than windowed.
     ///
@@ -306,7 +304,7 @@ impl Options {
 pub struct Summary {
     /// The half of the report every sample shares.
     pub run: RunSummary,
-    /// Which of topic 18's effects the frames were drawn through, **resolved**.
+    /// Which of the render effects the frames were drawn through, **resolved**.
     ///
     /// Read back off the renderer rather than copied from the request the
     /// context handed it — see [`Gpu::effects`](crate::gpu::Gpu::effects). It is
@@ -656,10 +654,10 @@ pub fn with_shell<S: Shell + ?Sized>(
 
 /// The sandbox's half of the frame, which is as little as a game can have.
 ///
-/// Two of the seven do anything at all, and neither does much: [`render`] is the
-/// empty call site P1's renderer grows into, and the scene's tick spins the
-/// cube on the fixed timestep so a `--headless --frames N` run is a
-/// bit-reproducible picture on every machine.
+/// Two of the seven do anything at all, and neither does much: [`render`] is an
+/// empty call site, and the scene's tick spins the cube on the fixed timestep
+/// so a `--headless --frames N` run is a bit-reproducible picture on every
+/// machine.
 impl HostedGame for Sandbox {
     /// All the sandbox can fail at is starting: a LAN session, the scene
     /// `--scene` named, or the `--stress` fixture's query pool.
@@ -954,7 +952,7 @@ fn show_lobby(lobby: &mut crate::lobby::Lobby, menus: &mut Menus) -> MenuKind {
 ///
 /// Also empty, and also load-bearing: `alpha` is what a renderer lerps between
 /// the last two simulated states with, and reading it here — after the tick
-/// loop — is the ordering P1's renderer inherits.
+/// loop — is the ordering an interpolating renderer needs.
 fn render(alpha: f32) {
     let _ = alpha;
 }

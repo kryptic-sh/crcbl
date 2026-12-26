@@ -1,11 +1,10 @@
 //! Where the two seams meet: a `crcbl-shell` window becomes a `crcbl-hal`
-//! surface, a swapchain, and — since P1.3 — a **render graph**.
+//! surface, a swapchain, and a **render graph**.
 //!
-//! This module was the whole point of P0.7: `crcbl-shell` had been complete
-//! since P0.6 and `crcbl-hal` since P0.3, but nothing had ever *joined* them,
-//! and the join is where a seam mismatch shows up. P0.7 drove it against
-//! [`NullBackend`](crcbl::hal::null); P1.1 drove the same code against real
-//! Vulkan; P1.2 drew a triangle through it. **P1.3 hands the frame to
+//! This module is where `crcbl-shell` and `crcbl-hal` were first *joined*, and
+//! the join is where a seam mismatch shows up. The join was driven against
+//! [`NullBackend`](crcbl::hal::null) first and against real Vulkan next, and
+//! then a triangle was drawn through it. **Now it hands the frame to
 //! `crcbl-render`.**
 //!
 //! # The join itself lives in `crcbl::engine`
@@ -27,8 +26,8 @@
 //! barrier ColorAttachment → Present
 //! ```
 //!
-//! Stage 2 §2.4 says "**no manual barriers outside the
-//! graph, ever**", and both of those are gone. What replaced them is a
+//! The Vulkan plan's rule (`docs/backends.md`) is "**no manual barriers outside
+//! the graph, ever**", and both of those are gone. What replaced them is a
 //! *declaration* — the swapchain image is imported into the graph saying "it
 //! arrives [`Undefined`](crcbl::hal::ResourceState::Undefined) and must leave
 //! [`Present`](crcbl::hal::ResourceState::Present)" — and the graph computes the
@@ -47,7 +46,7 @@
 //! and the graph's own dump explains it — `CRCBL_LOG=debug` prints it once, and
 //! once per resize.
 //!
-//! # HDR from P1
+//! # HDR from the first lit mesh
 //!
 //! The mesh is drawn into a transient `Rgba16Float` target with a `D32Float`
 //! reversed-Z depth buffer, and a second pass tonemaps that into the swapchain.
@@ -67,8 +66,8 @@
 //!
 //! # What the join revealed
 //!
-//! P0.7 was the first time anything drove both seams at once, and neither seam
-//! was frozen at P0 (`docs/backends.md` records when each froze). The
+//! This join was the first time anything drove both seams at once, and neither
+//! seam was frozen yet (`docs/backends.md` records when the HAL froze). The
 //! findings are kept here because this is where they were found.
 //!
 //! 1. **Two sources of truth for the swapchain extent, with no stated
@@ -88,10 +87,10 @@
 //!    *fixed above the seam.* [`Instance::create_surface`] is `unsafe` because
 //!    it dereferences platform handles, and the safety obligation ("these
 //!    outlive the surface") is one only the code holding *both* the shell and
-//!    the device can discharge. P1.3 predicted the home — "an engine-setup
-//!    helper in the `crcbl` umbrella, where both seams already meet" — and
-//!    that is [`GpuContext`], which this file now opens. No crate under
-//!    `apps/` contains an `unsafe` block.
+//!    the device can discharge. The predicted home was an engine-setup helper
+//!    in the `crcbl` umbrella, where both seams already meet, and that is
+//!    [`GpuContext`], which this file now opens. No crate under `apps/`
+//!    contains an `unsafe` block.
 //! 4. **Teardown order is stated in three places and enforced in none.** The
 //!    swapchain must die before the surface, the surface before the window, and
 //!    the device may outlive its instance. Still a convention rather than a
@@ -134,7 +133,7 @@ enum Subject {
     Stress(Fixture),
 }
 
-/// The sandbox's GPU side: the shared join plus the milestone 3–5 renderer.
+/// The sandbox's GPU side: the shared join plus the forward renderer.
 #[derive(Debug)]
 pub struct Gpu {
     ctx: GpuContext,
@@ -145,14 +144,14 @@ pub struct Gpu {
     /// `None` on a device without timestamp queries — the report degrades, the
     /// frame does not.
     timers: Option<PassTimers>,
-    /// Where the camera is and how it projects. Milestone 5 is a write to
-    /// `camera.projection` and nothing else.
+    /// Where the camera is and how it projects. Switching to orthographic is a
+    /// write to `camera.projection` and nothing else.
     pub camera: Camera,
-    /// The single directional light of milestone 4.
+    /// The single directional light.
     pub light: DirectionalLight,
     /// UI compositing, for the debug overlay.
     ///
-    /// The sandbox has no game HUD and is not getting one — it is a milestone
+    /// The sandbox has no game HUD and is not getting one — it is an engine
     /// harness, not a game. It has a UI pass because
     /// `docs/samples.md` rule 4 applies to it too, and a sample that
     /// cannot turn the panel on is a finding about the panel.
@@ -227,7 +226,7 @@ impl Gpu {
         projection: crcbl::render::Projection,
         stress: Option<Stress>,
     ) -> Result<Self, GpuError> {
-        // Milestones 3–5. Built after the swapchain because the tonemap
+        // The forward renderer. Built after the swapchain because the tonemap
         // pipeline has to name the colour format the pass will render to.
         let mut renderer = ForwardRenderer::new(ctx.device(), ctx.queue(), ctx.format())?;
         // The player's `[engine.video]` clamp, which the context read while it
@@ -236,7 +235,7 @@ impl Gpu {
         // only ever removes, so a sample with no settings file draws exactly
         // what it drew before.
         renderer.set_effect_request(ctx.effect_request());
-        // Milestone 3's subject, placed by the application like any other
+        // The spinning subject, placed by the application like any other
         // object. The pool is empty and thousands wide, so this cannot fail.
         let subject = match stress {
             None => Subject::Cube(
@@ -288,7 +287,7 @@ impl Gpu {
         self.ctx.extent()
     }
 
-    /// Which of topic 18's effects a frame begun now would draw — the
+    /// Which of the render effects a frame begun now would draw — the
     /// **resolved** set, read back off the renderer.
     ///
     /// Resolved rather than requested, which is the whole reason it is asked of
@@ -447,9 +446,10 @@ impl Gpu {
             graph.compile(&self.pool)?
         };
 
-        // "The graph must be able to explain itself" — §2.4's debug-tools
-        // principle. Once per shape rather than once per frame, because a dump
-        // every frame is a log nobody reads.
+        // "The graph must be able to explain itself" — the Vulkan plan's
+        // debug-tools principle (`docs/backends.md`). Once per shape rather
+        // than once per frame, because a dump every frame is a log nobody
+        // reads.
         #[cfg(test)]
         {
             self.last_dump = compiled.dump();

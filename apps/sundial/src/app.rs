@@ -81,8 +81,8 @@ pub struct Summary {
     pub clock: Clock,
     /// **What the shadow work cost, per pass.**
     ///
-    /// Sundial's "cost per technique, per frame", in the
-    /// headless summary as well as on the panel.
+    /// The cost of each shadow technique in each frame, in the headless summary
+    /// as well as on the panel.
     pub shadow_cost: ShadowCost,
 }
 
@@ -103,8 +103,8 @@ pub struct Sundial {
     clock: Clock,
     /// What the device resolved, copied once — see the module docs.
     paths: Paths,
-    /// The three requested layers of topic 39's order, as the pause menu has
-    /// them.
+    /// The three requested layers of the effect resolution order, as the pause
+    /// menu has them.
     effect_request: EffectRequest,
     /// The fourth layer, copied once: a row is built where there is no GPU to
     /// ask, and it cannot say "unavailable" without it.
@@ -280,9 +280,9 @@ pub(crate) const SEAM_KEYS: [(KeyCode, bool, &str); 2] =
 ///
 /// Not in [`KEYS`] for [`SEAM_KEYS`]' reason — an entry there is a bare `fn()`
 /// and these carry which cell they write, which way and how far — and **a pair
-/// each**, because the whole of sundial's milestone 2 is
-/// the two counts moving against each other: a single key that cycled through
-/// presets could not put one at zero while the other stands where it ships.
+/// each**, because the whole point of the bias pair is the two counts moving
+/// against each other: a single key that cycled through presets could not put
+/// one at zero while the other stands where it ships.
 ///
 /// **Bracket for the light-ward one and quote for the sideways one**, which is
 /// as much mnemonic as this fixture claims: the letters that would be better are
@@ -293,7 +293,7 @@ pub(crate) const SEAM_KEYS: [(KeyCode, bool, &str); 2] =
 ///
 /// [`filter::Step::Fine`] cannot reach the far end of either count's range in a
 /// walk anybody would make, and that end — the plinth with no shadow under it at
-/// all — is half of what milestone 2 is about. A modifier is the usual way to
+/// all — is half of what the bias pair is about. A modifier is the usual way to
 /// hang a coarser step off the same keys, and neither half of one is available
 /// here:
 ///
@@ -351,10 +351,10 @@ fn cycle_filter() {
 
 /// Swaps between the shaded picture and that picture tinted by cascade.
 ///
-/// What `C` and the panel's `CASCADES` row both do. Topic 45's
-/// eighth decision made the cascade switch a band rather than a step, and this
-/// is the picture that band is looked at in — which is the one thing a shadow
-/// fixture could not show before the overlay existed.
+/// What `C` and the panel's `CASCADES` row both do. The shadows plan's eighth
+/// decision (`docs/rendering.md`) made the cascade switch a band rather than a
+/// step, and this is the picture that band is looked at in — which is the one
+/// thing a shadow fixture could not show before the overlay existed.
 pub fn toggle_cascade_view() {
     crcbl::debug_view::toggle(DebugView::Cascades);
 }
@@ -362,10 +362,10 @@ pub fn toggle_cascade_view() {
 /// Swaps between the frame and the shadow atlas drawn over it.
 ///
 /// What `T` and the panel's `ATLAS` row both do —
-/// Sundial's milestone 1 atlas viewer. The plaza's sun
-/// and its two lamps compete for the tiles `crcbl::render::shadow` budgets, and
-/// which of them got one is the question this fixture had no way to ask: a light
-/// that was refused a tile still lights, so the frame looks the same either way.
+/// Sundial's atlas viewer. The plaza's sun and its two lamps compete for the
+/// tiles `crcbl::render::shadow` budgets, and which of them got one is the
+/// question this fixture had no way to ask: a light that was refused a tile
+/// still lights, so the frame looks the same either way.
 pub fn toggle_atlas_view() {
     crcbl::debug_view::toggle(DebugView::ShadowAtlas);
 }

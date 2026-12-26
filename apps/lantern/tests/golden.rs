@@ -172,17 +172,17 @@ const MIRROR_FRACTION_OF_PLASTER: f32 = 0.05;
 /// the surface the ray got on a finer basis — a lower confidence for the same
 /// hit, and a larger remainder. That took it to 10% against a measured 7.3%.
 ///
-/// The AO chain's bent-normal rung then widened the
-/// remainder itself. What the surface behind this hit reflects is lit by the
-/// probe grid, and that grid is now sampled along the occlusion channel's bent
-/// direction rather than along the shading normal — so the reflected surface is
-/// brighter, and zeroing the rows removes more of it. Measured 2026-09-02: the
-/// point reads 53.7 -> 47.1 on the discrete adapter and 54.1 -> 47.7 on
-/// llvmpipe, about 12% either way, against 49.7 -> 47.1 with
-/// `crcbl_render::ssao::r_ssao_bent_normals` off — and the *zeroed* reading is
-/// unmoved by the switch, which is what says the rung widened the remainder
-/// rather than changing the hit. So 15%, on the old constant's terms: margin
-/// over a measured difference the two adapters agree on.
+/// Bent normals in the AO chain then widened the remainder itself. What the
+/// surface behind this hit reflects is lit by the probe grid, and that grid is
+/// now sampled along the occlusion channel's bent direction rather than along
+/// the shading normal — so the reflected surface is brighter, and zeroing the
+/// rows removes more of it. Measured 2026-09-02: the point reads 53.7 -> 47.1
+/// on the discrete adapter and 54.1 -> 47.7 on llvmpipe, about 12% either way,
+/// against 49.7 -> 47.1 with `crcbl_render::ssao::r_ssao_bent_normals` off —
+/// and the *zeroed* reading is unmoved by the switch, which is what says the
+/// change widened the remainder rather than changing the hit. So 15%, on the
+/// old constant's terms: margin over a measured difference the two adapters
+/// agree on.
 ///
 /// **The punctual producer widened the remainder again**, and for the plainest
 /// of the three reasons: the probe rows now carry the lamp's first bounce as
@@ -690,7 +690,7 @@ fn build(
         Some(path) => ForwardRenderer::with_scene_on_path(device, queue, format, &scene, path)?,
         None => ForwardRenderer::with_scene(device, queue, format, &scene)?,
     };
-    // The **programmatic** layer of topic 39's resolution order, which is the
+    // The **programmatic** layer of the effect resolution order, which is the
     // one a test has any business driving — see `crcbl::render::effects`.
     renderer.set_effect_request(EffectRequest {
         // The **camera** layer is the view's, and the **programmatic** one is
@@ -1191,7 +1191,7 @@ fn the_room_reads_the_same_at_presentation_size() {
 /// **Switching an effect off changes the frame where that effect darkens it, and
 /// leaves the rest of the room alone.**
 ///
-/// The charter's "every effect toggles independently", as the one thing a
+/// "Every effect toggles independently" (`docs/samples.md`), as the one thing a
 /// picture can actually say about it. `crcbl-render`'s own tests already show the
 /// toggle reaches the recorded pass list; what they cannot show is that the
 /// passes it removed were the ones doing the darkening — a switch wired to the
@@ -1451,8 +1451,8 @@ fn arm_frame(
 /// **The camera stack is the only thing between the monitor's two frames**, and
 /// it is legible in pixels.
 ///
-/// Topic 39's first layer, rendered twice: the same view of
-/// the same room on the same device at the same instant, with
+/// The resolution order's first layer, rendered twice: the same view of the
+/// same room on the same device at the same instant, with
 /// [`EffectRequest::camera`](crcbl::render::EffectRequest::camera) the one field
 /// that differs — [`room::MONITOR_STACK`] in the arm the sample ships, and every
 /// effect in the arm beside it. Everything below that layer is identical, so a
@@ -1654,15 +1654,15 @@ fn live_frame(backend: &str) -> Image {
 /// **The screen in the room is showing the room**, in a frame the binary
 /// presented, against a golden of its own.
 ///
-/// The charter's "a second render-to-texture camera driving an in-scene
-/// monitor", as the one thing a picture can say about it. The two blocks are
-/// **not** placed by hand in the middle of the screen: each is a world point
-/// projected through [`room::monitor_camera`] onto the screen quad by
-/// [`room::screen_point`], and then projected again through the fixed camera —
-/// so what is asserted is that *this* patch of the screen is showing *that* part
-/// of the room. A screen holding any flat fill fails the ratio, a screen nothing
-/// wrote is [`crcbl_lantern::room`]'s opaque black and fails the floor, and a
-/// frame pasted on upside down swaps the two and fails the ratio the other way.
+/// A second render-to-texture camera drives an in-scene monitor, and this is
+/// the one thing a picture can say about it. The two blocks are **not** placed
+/// by hand in the middle of the screen: each is a world point projected through
+/// [`room::monitor_camera`] onto the screen quad by [`room::screen_point`], and
+/// then projected again through the fixed camera — so what is asserted is that
+/// *this* patch of the screen is showing *that* part of the room. A screen
+/// holding any flat fill fails the ratio, a screen nothing wrote is
+/// [`crcbl_lantern::room`]'s opaque black and fails the floor, and a frame
+/// pasted on upside down swaps the two and fails the ratio the other way.
 ///
 /// The dark half is the block's far face, which is black in the monitor's picture
 /// for the reason

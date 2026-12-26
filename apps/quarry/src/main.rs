@@ -13,13 +13,13 @@
 //! One thing here is not a run. This binary used to be a *measuring tool* with
 //! no window at all, printing the face's counts, the meshlet total and the
 //! per-level DAG breakdown — and those numbers are what
-//! quarry's "triangle count per path" leans on, they
-//! need no adapter, and they have to stay runnable in every job this repository
-//! has on a machine without one. So they are still here, behind `--report`, and
-//! answered before the front end opens anything. The counts that *do* need a
-//! device are measured and asserted rather than printed: `tests/device/` draws
-//! the face on every `GeometryPath` and reports the drawn level and triangle
-//! count per path. Run it with `CRCBL_GPU=vk apps/quarry/tests/run-quarry-e2e.sh`.
+//! quarry's triangle count per path leans on, they need no adapter, and they
+//! have to stay runnable in every job this repository has on a machine without
+//! one. So they are still here, behind `--report`, and answered before the
+//! front end opens anything. The counts that *do* need a device are measured
+//! and asserted rather than printed: `tests/device/` draws the face on every
+//! `GeometryPath` and reports the drawn level and triangle count per path. Run
+//! it with `CRCBL_GPU=vk apps/quarry/tests/run-quarry-e2e.sh`.
 //!
 //! Exit codes: 0 ran, 1 it failed, 2 bad arguments.
 
@@ -65,12 +65,12 @@ fn main() -> ExitCode {
             summary.paths.geometry,
             summary.paths.binding,
             summary.paths.lighting,
-            // And which of topic 18's effects were in those frames, resolved —
+            // And which of the render effects were in those frames, resolved —
             // the observable for this sample's own `[engine.video]` wiring.
             summary.paths.effects.row(),
-            // And the charter's "triangle count ... at a stated camera
-            // position, recorded — including how much of the reduction is
-            // instance culling and how much is cluster culling".
+            // And the charter's triangle count at a stated camera position,
+            // recorded with how much of the reduction is instance culling and
+            // how much is cluster culling.
             summary.triangles,
             summary.lod_budget,
             cull_row(summary.cull),

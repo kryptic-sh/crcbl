@@ -11,9 +11,9 @@
 //!
 //! # There is no particle pass, and that is the design
 //!
-//! `docs/plan/particles.md` puts mesh particles on the stage 3 instance
-//! path, so a particle is an ordinary instance and this file adds no pass of
-//! its own for them. The cost of a frame's worth of effects is
+//! `docs/plan/particles.md` puts mesh particles on the instance path, so a
+//! particle is an ordinary instance and this file adds no pass of its own for
+//! them. The cost of a frame's worth of effects is
 //! [`ForwardRenderer::set_instance`] per live particle — a host-side write into
 //! a pool whose dirty slots coalesce into runs, so a block's worth of particles
 //! is one upload rather than one per particle, and nothing is recorded per
@@ -304,8 +304,8 @@ impl Gpu {
             graph.compile(&self.pool)?
         };
 
-        // "The graph must be able to explain itself" — §2.4's debug-tools
-        // principle.
+        // "The graph must be able to explain itself" — the Vulkan plan's
+        // debug-tools principle (`docs/backends.md`).
         #[cfg(test)]
         {
             self.last_dump = compiled.dump();

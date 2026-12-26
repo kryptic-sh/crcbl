@@ -1,6 +1,6 @@
 //! Freezing the eye the cut is selected from —
-//! quarry's "freeze-selection-from-here camera", the
-//! third of the three overlays its charter asks for.
+//! quarry's freeze-selection-from-here camera, the third of the three overlays
+//! its charter asks for.
 //!
 //! # Why a cut has to be looked at from somewhere else
 //!
@@ -38,10 +38,10 @@ const STOPS: usize = 5;
 
 /// Frames rendered at one pose before the cut is read as settled.
 ///
-/// Topic 25's hysteresis is a per-frame fixed point: the first
-/// frame of all judges every group against the *expand* budget with no history,
-/// and the ones after it judge an expanded group against the lower hold budget.
-/// So a cut is a fact about a pose only once it has stopped moving, and freezing
+/// The LOD selection's hysteresis is a per-frame fixed point: the first frame
+/// of all judges every group against the *expand* budget with no history, and
+/// the ones after it judge an expanded group against the lower hold budget. So
+/// a cut is a fact about a pose only once it has stopped moving, and freezing
 /// before then would pin a selection still converging — which would drift on its
 /// own and pass the "it did not follow the camera" assertion for the wrong
 /// reason. Three is measured: at this budget the second frame already agrees

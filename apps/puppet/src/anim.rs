@@ -18,16 +18,16 @@
 //!
 //! # The machine runs on the server, the pose on the client
 //!
-//! The split `docs/simulation.md` gives animation (_What the deleted
-//! 17-animation plan left behind_): state-machine ticks, transition decisions,
-//! normalised clip time and events are the server's, and sampling a pose is the
-//! client's. [`Locomotion`] is the server's half — it lives on
-//! [`crate::game`]'s stage, is stepped once per tick at the fixed timestep, and
-//! counts footsteps as the machine reports them, so a footstep lands on the
-//! same tick whatever the frame rate. [`Animator`] is the client's half: it is
-//! handed the [`MachineState`] the tick left and poses the rig from it, never
-//! stepping the machine itself, so the two cannot disagree about where in a
-//! clip the character is.
+//! The split `docs/simulation.md` gives animation (_What the deleted animation
+//! plan left behind_): state-machine ticks, transition decisions, normalised
+//! clip time and events are the server's, and sampling a pose is the client's.
+//! [`Locomotion`] is the server's half — it lives on [`crate::game`]'s stage,
+//! is stepped once per tick at the fixed timestep, and counts footsteps as the
+//! machine reports them, so a footstep lands on the same tick whatever the
+//! frame rate. [`Animator`] is the client's half: it is handed the
+//! [`MachineState`] the tick left and poses the rig from it, never stepping the
+//! machine itself, so the two cannot disagree about where in a clip the
+//! character is.
 //!
 //! **Driven by measured speed, not commanded.** `speed` is
 //! [`crate::game::Stats::speed`], measured from the controller's own

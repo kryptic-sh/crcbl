@@ -35,10 +35,10 @@ pub struct Options {
     /// own.
     pub lod_budget: f32,
     /// Whether the run starts with each cluster tinted by its DAG level rather
-    /// than shaded — topic 25's overlay.
+    /// than shaded — the LOD tint.
     pub lod_view: bool,
     /// Whether the run starts with each cluster shaded by the projected error
-    /// the LOD selection judged it on — that plan's *other* overlay.
+    /// the LOD selection judged it on — the *other* LOD overlay.
     ///
     /// **Wins over [`lod_view`](Self::lod_view) when both were asked for**; see
     /// [`Options::debug_view`], which is where the two are resolved.

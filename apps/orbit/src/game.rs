@@ -66,11 +66,10 @@ pub const DEFAULT_TICK_HZ: u32 = 60;
 /// Physics substeps inside one tick.
 ///
 /// Four at [`DEFAULT_TICK_HZ`] is 240 Hz, the top of the substep band the
-/// physics plan set (`docs/simulation.md`, "What the deleted 05-physics
-/// plan left behind"). A rocket at full throttle changes
-/// velocity by about 25 m/s a second, and the drag it feels goes as the square
-/// of that, so the substep is what keeps the ascent from over-shooting its own
-/// deceleration low down.
+/// physics plan set (`docs/simulation.md`, _What the deleted physics plan left
+/// behind_). A rocket at full throttle changes velocity by about 25 m/s a
+/// second, and the drag it feels goes as the square of that, so the substep is
+/// what keeps the ascent from over-shooting its own deceleration low down.
 pub const SUBSTEPS: u32 = 4;
 
 // ---- the planet, the moon and the air ----------------------------------------

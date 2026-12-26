@@ -61,7 +61,7 @@
 //! occluded by [`CEILING_Y`]'s slab and the room would be lit by the ambient
 //! alone. What lights it instead is [`lamps`] — a row of point lights under the
 //! ceiling, on the many-lights path (`docs/rendering.md`, _What the
-//! deleted 44-lighting plan left behind_) — and the sun row is kept for the one
+//! deleted lighting plan left behind_) — and the sun row is kept for the one
 //! thing only it carries, which is the ambient.
 
 use std::borrow::Cow;
@@ -712,9 +712,9 @@ const LAMP_Z: [f64; 4] = [SPAWN_Z, LANE_LIST[0].z, LANE_LIST[1].z, LANE_LIST[2].
 
 /// The room's fittings: a row of point lights under the ceiling.
 ///
-/// The light list of topic 44's "Many lights" rule (`docs/rendering.md`),
-/// which is what an indoor scene with a ceiling actually needs — see the module
-/// docs for why the sun row cannot do this job.
+/// The light list of the lighting plan's "Many lights" rule
+/// (`docs/rendering.md`), which is what an indoor scene with a ceiling actually
+/// needs — see the module docs for why the sun row cannot do this job.
 #[must_use]
 pub fn lamps() -> Vec<Light> {
     LAMP_Z

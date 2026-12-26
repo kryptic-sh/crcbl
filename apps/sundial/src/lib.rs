@@ -19,13 +19,13 @@
 //! crosses a cascade boundary, a plinth resting on the ground so its contact is
 //! checkable, three counters hanging at graded heights so a contact-hardening
 //! penumbra is visible, and two point lights and a spot, which is exactly what
-//! the shadow atlas's light region holds — and every control the charter's
-//! first four milestones ask to be *legible*:
+//! the shadow atlas's light region holds — and every control the fixture needs
+//! to be *legible*:
 //!
-//! * **The filter selector and the comparison seam**, which
-//!   topic 45's fifteenth decision landed as
-//!   `r_shadow_filter` and `r_shadow_split` and which this sample binds to the
-//!   `F`, `X`, `,` and `.` keys and to the pause panel's `FILTER` and `SEAM` rows.
+//! * **The filter selector and the comparison seam**, which the shadows plan's
+//!   fifteenth decision (`docs/rendering.md`) landed as `r_shadow_filter` and
+//!   `r_shadow_split` and which this sample binds to the `F`, `X`, `,` and `.`
+//!   keys and to the pause panel's `FILTER` and `SEAM` rows.
 //! * **Which filter each side of the seam is running**, on the panel's `NEAR
 //!   SIDE` and `FAR SIDE` rows — because two shadowed pictures side by side name
 //!   neither.
@@ -33,10 +33,10 @@
 //!   landed and which are `r_shadow_bias` and `r_shadow_normal_offset` here:
 //!   `[` and `]` walk one, `;` and `'` walk the other, `9`/`0` and `7`/`8` walk
 //!   the same two in coarse steps that reach the far end of either range, and
-//!   the panel's `BIAS` and `NORMAL OFFSET` rows say where they stand. Milestone
-//!   2 is the pair of artefacts they trade against each other — acne where a
-//!   count is too small, a shadow off its caster where one is too large — and
-//!   neither is a thing a still frame shows.
+//!   the panel's `BIAS` and `NORMAL OFFSET` rows say where they stand. They
+//!   trade two artefacts against each other: acne where a count is too small, a
+//!   shadow off its caster where one is too large. Neither is a thing a still
+//!   frame shows.
 //! * **The sun on its clock**: [`sun::Clock`] is tick-driven and never reads a
 //!   wall clock, so tick `k` is the same sun in every process. `P` stops and
 //!   starts it, `-` and `=` scrub it, `R` puts it back, and the panel and the
@@ -44,7 +44,7 @@
 //! * **Cost per technique, per frame**: [`gpu::ShadowCost`] reads the atlas
 //!   render and the scene draw off `PassTimers`, on the panel and in the headless
 //!   summary line. There is no per-side row, and that module's header says why.
-//! * **Milestone 1's two diagnostics.** `C` and the panel's `CASCADES` row draw
+//! * **The two diagnostics.** `C` and the panel's `CASCADES` row draw
 //!   [`crcbl::render::DebugView::Cascades`], which colours the frame by the
 //!   cascade each sun-lit fragment read; `T` and the `ATLAS` row draw
 //!   [`crcbl::render::DebugView::ShadowAtlas`], which is the atlas itself — so
@@ -60,8 +60,9 @@
 //!
 //! # What is not here, and where it is written down
 //!
-//! * **Milestone 5's ray-traced shadows**, gated on P7C. The panel's `ray
-//!   tracing` row says `raster only` rather than implying a choice was made.
+//! * **Ray-traced shadows**, gated on the unbuilt ray tracing path. The panel's
+//!   `ray tracing` row says `raster only` rather than implying a choice was
+//!   made.
 //!
 //! # One library, three front ends
 //!

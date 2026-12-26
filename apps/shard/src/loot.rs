@@ -42,15 +42,15 @@
 //! # A tier is derived, never stored
 //!
 //! [`crcbl::inventory::Stack`] carries an item, an identity and a count, and
-//! shard wanted a fourth thing of it — which is a topic-34 finding rather than
-//! a field added here. What it does **not** do is keep a side table of tiers
-//! keyed by [`StackId`]: a tier is [`rarity_of`] of the seed and the foe's
-//! index, exactly as the item and the count are, so a stack in the grid, a
-//! stack on the floor and a stack read back out of a save all answer the same
-//! way without anything having to agree with anything. That is `crate::game`'s
-//! own rule about the floor — "a second copy of the same fact is a second copy
-//! that can disagree" — applied one step further, and it is why
-//! `crate::save`'s payload has no rarity field.
+//! shard wanted a fourth thing of it — which is a finding for
+//! `docs/plan/inventory.md` rather than a field added here. What it does
+//! **not** do is keep a side table of tiers keyed by [`StackId`]: a tier is
+//! [`rarity_of`] of the seed and the foe's index, exactly as the item and the
+//! count are, so a stack in the grid, a stack on the floor and a stack read
+//! back out of a save all answer the same way without anything having to agree
+//! with anything. That is `crate::game`'s own rule about the floor — "a second
+//! copy of the same fact is a second copy that can disagree" — applied one step
+//! further, and it is why `crate::save`'s payload has no rarity field.
 //!
 //! # What a tier is worth
 //!

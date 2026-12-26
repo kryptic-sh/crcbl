@@ -4,11 +4,10 @@
 //! fixture, not a game — there is no run to start and nothing to win, so a
 //! `GAME OVER` panel would be a screen it could never show.
 //!
-//! What it does have is every control sundial's
-//! milestone 1 asks to be *legible*: which filter is running, where the
-//! comparison seam stands and — because that is the whole of what the sample adds
-//! to the engine's half — **which filter each side of the seam is**, plus the sun
-//! and its clock.
+//! What it does have is every control the plaza needs to be *legible*: which
+//! filter is running, where the comparison seam stands and — because that is
+//! the whole of what the sample adds to the engine's half — **which filter each
+//! side of the seam is**, plus the sun and its clock.
 //!
 //! # Two kinds of row, and the difference is deliberate
 //!
@@ -91,8 +90,8 @@ pub enum SundialAction {
     /// Move on to the next camera, and put the free one back at the fixed pose
     /// when it comes round again.
     CycleCamera,
-    /// Flip the shadow passes themselves, in the one layer of
-    /// topic 39's resolution order a panel owns.
+    /// Flip the shadow passes themselves, in the one layer of the effect
+    /// resolution order a panel owns.
     ///
     /// **The control for every claim this fixture makes.** With the passes off
     /// every surface is lit, so a reading that did not move when they went away
@@ -107,8 +106,8 @@ pub enum SundialAction {
     /// **The one row that changes the picture rather than the shadow.** Every
     /// other control here moves what the shadow *is*; this one leaves it alone
     /// and colours the frame by which cascade each sun-lit fragment read, which
-    /// is the only way the cross-fade band topic 45's eighth
-    /// decision added is a thing a reviewer can look at.
+    /// is the only way the cross-fade band the shadows plan's eighth decision
+    /// (`docs/rendering.md`) added is a thing a reviewer can look at.
     ToggleCascades,
     /// Draw the shadow atlas over the frame, or take it away —
     /// `crcbl::debug_view`'s `DebugView::ShadowAtlas`.
@@ -320,9 +319,9 @@ pub fn pause_menu(
             // row's control. This module's header is where that split is drawn.
             "ENTER",
         ),
-        // Beside the cascade row: the two are the diagnostics
-        // sundial's milestone 1 asks for, and they are
-        // the two rows here that leave the shadow alone and change what is drawn.
+        // Beside the cascade row: the two are the plaza's diagnostics, and they
+        // are the two rows here that leave the shadow alone and change what is
+        // drawn.
         MenuItem::new(
             ATLAS_ID,
             format!("ATLAS: {}", on_off(view, DebugView::ShadowAtlas)),
@@ -343,11 +342,10 @@ pub fn pause_menu(
             SEAM_KEYS,
         ),
         MenuItem::new(FAR_SIDE_ID, format!("FAR SIDE: {}", knobs.far_side()), ""),
-        // The two counts sundial's milestone 2 is
-        // about, under the seam's readings because they are the other pair a
-        // reviewer walks rather than presses. **Readings and not pressed rows**,
-        // on this module's header's rule: each moves in two directions, and one
-        // `ENTER` cannot say which was meant.
+        // The two bias counts, under the seam's readings because they are the
+        // other pair a reviewer walks rather than presses. **Readings and not
+        // pressed rows**, on this module's header's rule: each moves in two
+        // directions, and one `ENTER` cannot say which was meant.
         MenuItem::new(
             BIAS_ID,
             format!("BIAS: {}", Knobs::bias_row(knobs.bias())),
@@ -512,8 +510,8 @@ mod tests {
     }
 
     /// **The panel prints the value of every knob and the sun's own pose**, which
-    /// is the half of milestone 1 the engine could not do: a console variable is
-    /// live without being shown, and a tick counter is not shown anywhere at all.
+    /// is the half the engine could not do: a console variable is live without
+    /// being shown, and a tick counter is not shown anywhere at all.
     #[test]
     fn the_panel_prints_every_knob_and_the_suns_pose() {
         let knobs = Knobs::read();

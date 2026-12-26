@@ -446,7 +446,7 @@ fn build(
 ) -> Result<ForwardRenderer, crcbl::screenshot::OffscreenError> {
     let scene = plaza::plaza();
     let mut renderer = ForwardRenderer::with_scene(device, queue, format, &scene)?;
-    // The **programmatic** layer of topic 39's resolution order, which is the
+    // The **programmatic** layer of the effect resolution order, which is the
     // one a test has any business driving.
     renderer.set_effect_request(EffectRequest {
         programmatic: EffectOverride::none()
@@ -979,11 +979,10 @@ const SEAM_BLEED: u32 = 1;
 /// is not what the filter selector is being asked about.
 ///
 /// **Every rung the engine declares, and not the first one that is not the
-/// shipped rung**, which is sundial's milestone 4: the
-/// filter *ladder* side by side. One pair held would say the selector routes
-/// a filter to a side; the ladder held says it routes every filter there, and a
-/// rung wired to its neighbour's branch is exactly the failure a single pair
-/// cannot see.
+/// shipped rung**, which is sundial's claim that the filter *ladder* stands
+/// side by side. One pair held would say the selector routes a filter to a
+/// side; the ladder held says it routes every filter there, and a rung wired to
+/// its neighbour's branch is exactly the failure a single pair cannot see.
 ///
 /// # How it was shown to fail
 ///
@@ -1298,10 +1297,10 @@ const ATLAS_TILE_OVER_SURROUND: f32 = 32.0;
 /// **The atlas viewer draws the atlas, borders the slot the near cascade was
 /// rendered into, and letterboxes the rest of the frame to black.**
 ///
-/// Sundial's milestone 1 diagnostic, from the sample's
-/// side. `crates/crcbl/tests/forward_e2e/shadow.rs` holds the grey the viewer
-/// draws to the depth a CPU readback finds at the very texel the shader sampled;
-/// what is added here is that the picture reaches **this** fixture's frame — the
+/// Sundial's atlas diagnostic, from the sample's side.
+/// `crates/crcbl/tests/forward_e2e/shadow.rs` holds the grey the viewer draws
+/// to the depth a CPU readback finds at the very texel the shader sampled; what
+/// is added here is that the picture reaches **this** fixture's frame — the
 /// plaza, at the pose the goldens are blessed from, through the sample's own
 /// effect stack — and a golden of it, so the picture a reviewer presses `T` for
 /// is one that cannot change unnoticed.
@@ -1445,15 +1444,14 @@ const CASCADE_PLAZA_FLATNESS: f32 = 4.0;
 /// **The cascade overlay tints the plaza by the cascade each fragment's sun
 /// shadow came from**, and it reaches this fixture's own frame.
 ///
-/// Sundial's milestone 1 diagnostic, the other half of
-/// the pair the atlas viewer is one of. `crates/crcbl/tests/forward_e2e/
-/// shadow.rs` holds the overlay to the *band* on the engine's own pavement —
-/// three readings across one cross-fade, and the middle one strictly between its
-/// neighbours. What is added here is that the picture reaches **this** frame —
-/// the plaza, at the pose the goldens are blessed from, through the sample's own
-/// effect stack — and a golden of it, so the picture `C`, the pause panel's
-/// `CASCADES` row and the page's own button all put up is one that cannot change
-/// unnoticed.
+/// Sundial's cascade diagnostic, the other half of the pair the atlas viewer is
+/// one of. `crates/crcbl/tests/forward_e2e/shadow.rs` holds the overlay to the
+/// *band* on the engine's own pavement — three readings across one cross-fade,
+/// and the middle one strictly between its neighbours. What is added here is
+/// that the picture reaches **this** frame — the plaza, at the pose the goldens
+/// are blessed from, through the sample's own effect stack — and a golden of
+/// it, so the picture `C`, the pause panel's `CASCADES` row and the page's own
+/// button all put up is one that cannot change unnoticed.
 ///
 /// Two readings, placed from [`crcbl::render::Cascades`]' own split rather than
 /// written down: one inside cascade 0 and clear of the band, one past the split.
@@ -1776,12 +1774,11 @@ fn sky_band_at(extent: (u32, u32), band: (f32, f32)) -> (u32, u32) {
 /// **The plaza stands under Hillaire's atmosphere, and it is the same sun the
 /// shadows are cast by.**
 ///
-/// Topic 43 §8. The sky over the plaza is not an
-/// authored gradient and not the clear colour: every band of it agrees with
-/// `crcbl_shaders::atmosphere::SkyView` marched on the host from
-/// [`sun::Sky::atmosphere`] — the very value `crate::gpu`'s frame and this
-/// suite's `build` both hand [`ForwardRenderer::set_atmosphere`], and the value
-/// whose direction and illuminance are read straight off
+/// The sky over the plaza is not an authored gradient and not the clear colour:
+/// every band of it agrees with `crcbl_shaders::atmosphere::SkyView` marched on
+/// the host from [`sun::Sky::atmosphere`] — the very value `crate::gpu`'s frame
+/// and this suite's `build` both hand [`ForwardRenderer::set_atmosphere`], and
+/// the value whose direction and illuminance are read straight off
 /// [`sun::Sky::light`].
 ///
 /// So the agreement is what says the two are one sun. A sky drawn from a second
@@ -2437,8 +2434,8 @@ const BEYOND_CONTACT: [f32; 5] = [0.2, 0.4, 0.6, 0.8, 1.0];
 /// from this contact to the sun is the plinth's *far* face — the whole 1.2 m
 /// depth of the block stands between the contact and the depth it is compared
 /// against, and a bias has to cross all of it. A thin caster loses its contact
-/// at a small count, which is `apps/lantern`'s wall and
-/// topic 45's seventh decision's own fixture.
+/// at a small count, which is `apps/lantern`'s wall and the fixture of the
+/// shadows plan's (`docs/rendering.md`) seventh decision.
 ///
 /// **This count on the other arms**, as the pair of terms each shows at it:
 ///
@@ -2481,11 +2478,11 @@ const PETER_PAN_BIAS: f32 = 96.0;
 /// texels.
 ///
 /// **Twenty times what ships, and the contact does not move at all** — which is
-/// topic 45's seventh decision measured on a fixture rather
-/// than argued: a move along the receiver's own normal leaves the depth it
-/// compares alone, so it cannot lift a shadow off its caster the way the count
-/// above does. What it costs instead is the shadow's *far* end, and this is the
-/// last station before it costs both.
+/// the shadows plan's seventh decision measured on a fixture rather than
+/// argued: a move along the receiver's own normal leaves the depth it compares
+/// alone, so it cannot lift a shadow off its caster the way the count above
+/// does. What it costs instead is the shadow's *far* end, and this is the last
+/// station before it costs both.
 ///
 /// **Swept** with `r_shadow_bias` left where it ships, read exactly as
 /// [`PETER_PAN_BIAS`]' table is:
@@ -2891,10 +2888,10 @@ struct Setup {
 /// **The sun's two bias counts trade acne against the plinth's own contact, and
 /// they do not trade it the same way.**
 ///
-/// Sundial's milestone 2: the pair of artefacts moving
-/// against each other as the two counts change, on the fixture the plaza was
-/// laid out for, where topic 45's seventh decision could only
-/// measure one room's wall-foot strip and one patch's dots.
+/// Sundial's bias pair: the pair of artefacts moving against each other as the
+/// two counts change, on the fixture the plaza was laid out for, where the
+/// shadows plan's seventh decision could only measure one room's wall-foot
+/// strip and one patch's dots.
 ///
 /// Five arms of one frame, all at [`sun::GRAZING_TICK`] — the most grazing sun
 /// this clock reaches, and the worst case for both artefacts — and two readings
@@ -3099,9 +3096,9 @@ struct Setup {
 /// to the next station past that window, so the contact goes with the pavement:
 ///
 /// > on the box rung at 44 texels of normal offset the contact's shadow term
-/// > moved from 70.73 to 31.29. Topic 45's seventh decision is
-/// > that a move along the receiver's own normal leaves the depth it compares
-/// > alone and therefore keeps a contact; this is the fixture that says so
+/// > moved from 70.73 to 31.29. `docs/rendering.md`'s seventh decision is that
+/// > a move along the receiver's own normal leaves the depth it compares alone
+/// > and therefore keeps a contact; this is the fixture that says so
 ///
 /// and on lavapipe that line read `70.44` and `31.13`. Pulled back to the offset
 /// the sample ships, so the pushed arm is that row's own shipped frame and the
@@ -3806,13 +3803,13 @@ fn crossing(extent: (u32, u32), name: &str, arm: Arm) -> Crossing {
 
 /// **The colonnade's shadow crosses the cascade split without a step in it.**
 ///
-/// Sundial's milestone 3, and
-/// topic 45's eighth decision from this sample's side: where two
-/// cascades meet, both are sampled and the answers are mixed by distance, so the
-/// switch is a **band** and not an edge. `crates/crcbl/tests/forward_e2e/
-/// shadow.rs` holds the cascade *overlay* to that band — the two tints blend
-/// across it — and what is added here is the thing the overlay is a picture of:
-/// the shadow itself, on the fixture the colonnade was laid out for.
+/// The shadows plan's eighth decision (`docs/rendering.md`) from this sample's
+/// side: where two cascades meet, both are sampled and the answers are mixed by
+/// distance, so the switch is a **band** and not an edge.
+/// `crates/crcbl/tests/forward_e2e/shadow.rs` holds the cascade *overlay* to
+/// that band — the two tints blend across it — and what is added here is the
+/// thing the overlay is a picture of: the shadow itself, on the fixture the
+/// colonnade was laid out for.
 ///
 /// # What is read
 ///
@@ -3900,7 +3897,7 @@ fn crossing(extent: (u32, u32), name: &str, arm: Arm) -> Crossing {
 ///
 /// **By collapsing the band to an edge** — `CASCADE_FADE_FRACTION` in
 /// `shaders/mesh.slang` set to zero and every artifact regenerated — which is
-/// the artefact this exists for and the thing topic 45's eighth
+/// the artefact this exists for and the thing the shadows plan's eighth
 /// decision removed. **Every arm went red, on both adapters**, and the run
 /// reports all three together because the arms are read into one list of faults
 /// rather than one assertion each. On radv:

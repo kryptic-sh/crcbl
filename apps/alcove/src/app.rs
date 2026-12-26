@@ -72,10 +72,10 @@ pub struct Summary {
     pub knobs: Knobs,
     /// **What the occlusion chain cost, per pass.**
     ///
-    /// Alcove's "cost per technique, per frame", in the
-    /// headless summary as well as on the panel: a run with `--split` up carries
-    /// an `ssao` row and an `ssao-shipped` row, which is the comparison the
-    /// charter asks the sample to make legible.
+    /// The cost of each technique in each frame, in the headless summary as
+    /// well as on the panel: a run with `--split` up carries an `ssao` row and
+    /// an `ssao-shipped` row, which is the comparison the sample exists to make
+    /// legible.
     pub occlusion_cost: OcclusionCost,
 }
 
@@ -95,8 +95,8 @@ pub struct Alcove {
     flyer: Flyer,
     /// What the device resolved, copied once — see the module docs.
     paths: Paths,
-    /// The three requested layers of topic 39's order, as the pause menu has
-    /// them.
+    /// The three requested layers of the effect resolution order, as the pause
+    /// menu has them.
     effect_request: EffectRequest,
     /// The fourth layer, copied once: a row is built where there is no GPU to
     /// ask, and it cannot say "unavailable" without it.
@@ -554,8 +554,8 @@ impl HostedGame for Alcove {
     ///
     /// Rule 12's path reporting is the first. The second is this sample's whole
     /// subject — every occlusion knob and, while the seam is up, the technique
-    /// on each side of it. The third is what the chain cost, which is the
-    /// charter's "cost per technique, per frame".
+    /// on each side of it. The third is what the chain cost, per technique and
+    /// per frame.
     fn debug_sections(&self, panel: &mut crcbl::ui::DebugPanel) {
         panel.add(&self.paths);
         panel.add(&self.knobs);

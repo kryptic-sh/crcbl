@@ -1,11 +1,11 @@
-//! The face as a cluster hierarchy — quarry's
-//! milestone 2, and topic 25's subject.
+//! The face as a cluster hierarchy — the levels quarry's per-cluster LOD
+//! selects from.
 //!
 //! [`crate::scene`] describes the face as one flat mesh: every cluster is drawn
-//! at full detail from every camera. That is the right shape for milestone 1
-//! and the wrong one for the sample, whose whole premise is a face receding 180
-//! metres so that near and far clusters want different levels *of the same
-//! mesh*. This module builds the levels.
+//! at full detail from every camera. That is the right shape for a residency
+//! proof and the wrong one for the sample, whose whole premise is a face
+//! receding 180 metres so that near and far clusters want different levels *of
+//! the same mesh*. This module builds the levels.
 //!
 //! # Where the normals come from, since the decimator carries none
 //!
@@ -127,7 +127,7 @@ mod tests {
     /// assertion here vacuous.
     const CELLS: u32 = 64;
 
-    /// **The face coarsens.** The whole premise of the milestone: if
+    /// **The face coarsens.** The whole premise of the hierarchy: if
     /// `build_cluster_dag` stopped at level 0 there would be no hierarchy to
     /// select from, and every later assertion would be about a flat mesh
     /// wearing a DAG's type.

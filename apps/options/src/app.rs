@@ -27,9 +27,9 @@
 //! loop applies whenever the row changes, and `anisotropic_filtering`,
 //! `render_scale` and the effect switches of `crcbl::settings::VIDEO_KEYS`,
 //! which a `ForwardRenderer` takes and this sample has none to hand them to.
-//! Above all of those sits the quality row, which writes a whole column of
-//! topic 39's tier table into the rows below it — see
-//! `Screen::set_quality`. Display mode and present mode have rows too, and
+//! Above all of those sits the quality row, which writes a whole column of the
+//! capabilities plan's tier table (`docs/backends.md`) into the rows below it —
+//! see `Screen::set_quality`. Display mode and present mode have rows too, and
 //! they are the two that do not write their keys: a step hands the key to the
 //! loop, which applies it live and holds it on the engine's confirm prompt,
 //! and the key reaches the file only when the player keeps it — see

@@ -57,8 +57,8 @@ const FRAMES_IN_FLIGHT: usize = crcbl::engine::FRAMES_IN_FLIGHT;
 /// naming the old set.
 const OCCLUSION_PASS_PREFIX: &str = "ssao";
 
-/// Which of topic 39's three selectors this frame was
-/// drawn through, and whether the run asked for less than the device offers.
+/// Which of the three path selectors this frame was drawn through, and whether
+/// the run asked for less than the device offers.
 ///
 /// Rule 12's "says which it took", as a value rather than as a log line, so the
 /// debug panel, the headless summary and the golden suite all read the same
@@ -115,7 +115,7 @@ impl crcbl::ui::DebugModule for Paths {
 /// What the occlusion chain's own passes cost on the GPU, off the last frame
 /// whose timestamps have landed.
 ///
-/// **The charter's "cost per technique, per frame".** With `r_ssao_split` up the
+/// **The cost of each technique in each frame.** With `r_ssao_split` up the
 /// frame records two gathers — `ssao` on the console's technique and
 /// `ssao-shipped` on the one that ships — so the two rows here are what a person
 /// compares; with the seam down there is one gather and one row, which is the
@@ -290,9 +290,9 @@ impl Gpu {
     ) -> Result<Self, GpuError> {
         let optional_features = forced.optional_features();
         let caps = ctx.device().caps();
-        // Topic 39's "every downgrade is logged once, at device creation,
-        // naming the feature and the path it selected" — including the ones
-        // `--force-*` asked for.
+        // The capabilities plan's (`docs/backends.md`) "every downgrade is
+        // logged once, at device creation, naming the feature and the path it
+        // selected" — including the ones `--force-*` asked for.
         let report = downgrades(optional_features, &caps);
         if report.is_empty() {
             crcbl::log::info!("alcove: device granted every optional feature asked for");

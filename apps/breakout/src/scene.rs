@@ -4,7 +4,7 @@
 //! one chunk file holding a [`Brick`] per row of the grid. It is read through
 //! [`crcbl::scene::scn`], which is the engine's own scene format — the
 //! directory of chunk files `docs/tooling.md` records under _What the
-//! deleted 06-assets-scenes plan left behind_.
+//! deleted assets-scenes plan left behind_.
 //!
 //! ```text
 //! assets/scenes/board.scn/
@@ -79,7 +79,7 @@ const BOARD_BRICKS_RON: &str = include_str!("../assets/scenes/board.scn/sys/bric
 /// `ColliderComponent::Box` take [`DVec3`], and a board written as `f32` would
 /// round on the way through the file and move the picture.
 ///
-/// **The first component an editor edits.** The editor's first slice
+/// **The first component an editor edits.** The editor's first version
 /// (`docs/editor.md`) was a tool that loads this board, picks a brick and
 /// nudges it, so [`Reflect`] is derived here rather than on a fixture: the
 /// property panel's rows are these two fields, and a range on the half extents

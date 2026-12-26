@@ -187,7 +187,7 @@ pub struct Summary {
     /// warning level by the conversion itself; the count is here so a run over
     /// a directory of models can be graded without reading the log.
     pub skipped: usize,
-    /// Which of topic 18's effects the frames were drawn through, **resolved**.
+    /// Which of the render effects the frames were drawn through, **resolved**.
     ///
     /// Read back off the renderer rather than copied from the request the
     /// context handed it — see [`Gpu::effects`](crate::gpu::Gpu::effects). It is
@@ -366,11 +366,11 @@ pub struct Viewer {
     /// to be wider than one pixel of groove, which is a drag the player can see
     /// and the viewer would ignore.
     exposure_handle: f32,
-    /// The viewer's milestone 2 listing — see
-    /// [`crate::listing`]. Hidden until [`LISTING_KEY`] is pressed.
+    /// The viewer's mesh and material listing — see [`crate::listing`]. Hidden
+    /// until [`LISTING_KEY`] is pressed.
     listing: Listing,
-    /// Milestone 3's re-export loop — see [`crate::watch`] and [`Viewer::tick`].
-    /// Native only: a page has no file to watch, see [`crate::watch`].
+    /// The re-export loop — see [`crate::watch`] and [`Viewer::tick`]. Native
+    /// only: a page has no file to watch, see [`crate::watch`].
     #[cfg(not(target_arch = "wasm32"))]
     watch: Watch,
     /// The texture hot reload — see [`crate::textures`]: the images beside the
@@ -586,8 +586,8 @@ fn assemble<S: Shell + ?Sized>(
     let mut orbit = OrbitCamera::new(model.bounds.center(), 1.0, Projection::default());
     orbit.frame(model.bounds, aspect_of(extent));
 
-    // Read off the document once, here, because nothing in this milestone can
-    // change it afterwards — see `Listing::of`.
+    // Read off the document once, here, because only another document changes
+    // it, and `Viewer::record` rebuilds the listing for one.
     let listing = Listing::of(model);
 
     // Read before the GPU is handed to the loop, and off the renderer rather
@@ -1013,12 +1013,11 @@ impl Viewer {
     /// **The drop target on the window**: opens the documents dropped on it
     /// since the last frame.
     ///
-    /// The viewer's milestone 4, first item, and the third
-    /// door onto a document: the command line names a path, a page hands over
-    /// bytes, and a window hands over a path. Called from [`Viewer::draw`]
-    /// beside the re-export poll, for that poll's reason — a paused frame still
-    /// draws, and someone who dropped a file with the panel up must not have to
-    /// close it first.
+    /// The viewer's window drop, the third door onto a document: the command
+    /// line names a path, a page hands over bytes, and a window hands over a
+    /// path. Called from [`Viewer::draw`] beside the re-export poll, for that
+    /// poll's reason — a paused frame still draws, and someone who dropped a
+    /// file with the panel up must not have to close it first.
     ///
     /// **It opens the way the command line does**, through [`model::load`],
     /// which is `load_from` over a `DirSource` rooted at the file's own
@@ -1097,12 +1096,12 @@ impl Viewer {
 
     /// **The shelf**: opens the model the panel's `SHELF` row was stepped onto.
     ///
-    /// The viewer's milestone 4, second item, and the
-    /// fourth door onto a document — the command line names a path, a window
-    /// hands over a path, a page hands over bytes, and this one is a row on a
-    /// panel. Everything past the loading is [`Viewer::record`] and
-    /// [`Viewer::opened`], as it is for the other three: one open path, four
-    /// doors. Natively the loading and the renderer build run on a worker.
+    /// The viewer's shelf, the fourth door onto a document — the command line
+    /// names a path, a window hands over a path, a page hands over bytes, and
+    /// this one is a row on a panel. Everything past the loading is
+    /// [`Viewer::record`] and [`Viewer::opened`], as it is for the other three:
+    /// one open path, four doors. Natively the loading and the renderer build
+    /// run on a worker.
     ///
     /// **It retries while the load is pending, and only then.** Natively the
     /// shelf is a directory and [`crate::shelf::load`] either finds the files
@@ -1860,12 +1859,11 @@ fn load_and_report(options: &Options) -> Result<Model, ViewerError> {
 /// The document a run that named no path opens: [`crate::shelf`]'s default.
 ///
 /// **And the document this build generates, when the shelf is not there.**
-/// The viewer's milestone 4 gives [`crate::demo_model`]
-/// exactly that job — "the fallback only for a build without the shelf" — and
-/// the case is real rather than theoretical: only Suzanne is committed, the
-/// rest is fetched, and a copied binary has no source tree under it. A viewer
-/// that refused to start would be a worse answer than one that opens with
-/// something and says on the log why it is not the monkey.
+/// [`crate::demo_model`] has exactly that job, the fallback only for a build
+/// without the shelf, and the case is real rather than theoretical: only
+/// Suzanne is committed, the rest is fetched, and a copied binary has no source
+/// tree under it. A viewer that refused to start would be a worse answer than
+/// one that opens with something and says on the log why it is not the monkey.
 ///
 /// # Errors
 ///
@@ -3464,7 +3462,7 @@ mod tests {
     }
 
     /// **A texture written again reaches the device without the document being
-    /// reopened** — stage 6's texture reload, through the viewer's own frame.
+    /// reopened** — the texture reload, through the viewer's own frame.
     ///
     /// The page image is the observable: a reload that did not reach the
     /// renderer leaves the handle where it was, and one that reopened the
@@ -3811,10 +3809,10 @@ mod tests {
 
     /// **A document dropped on the window becomes the document on screen.**
     ///
-    /// The viewer's milestone 4, first item, end to end: the
-    /// compositor raises the drop, the loop hands the path to
-    /// [`HostedGame::dropped_file`], and the frame after it the scene, the
-    /// bounds, the listing panel and the camera are all the new document's.
+    /// The viewer's window drop, end to end: the compositor raises the drop,
+    /// the loop hands the path to [`HostedGame::dropped_file`], and the frame
+    /// after it the scene, the bounds, the listing panel and the camera are all
+    /// the new document's.
     ///
     /// **The camera is asserted as well as the document**, because they fail
     /// separately: `Viewer::adopt` deliberately leaves the camera where it is —
@@ -3874,10 +3872,9 @@ mod tests {
     }
 
     /// **`viewer` with no path opens the shelf's Suzanne**, end to end:
-    /// The viewer's milestone 4, second item, and the one
-    /// half of it that is a claim about *this repository* rather than about a
-    /// fetch — Suzanne is committed, so this runs on every machine with no
-    /// network and no `tools/fetch-shelf.sh`.
+    /// The viewer's shelf, and the one half of it that is a claim about *this
+    /// repository* rather than about a fetch — Suzanne is committed, so this
+    /// runs on every machine with no network and no `tools/fetch-shelf.sh`.
     ///
     /// **The instance count is read off the real file** rather than asserted
     /// against a number this test made up: `crate::shelf`'s own
@@ -3935,8 +3932,8 @@ mod tests {
     }
 
     /// **The panel's `SHELF` row opens the model it names**, through the same
-    /// `adopt` + re-frame + watch-repoint the drop paths take — milestone 4's
-    /// second item, and the fourth door onto a document.
+    /// `adopt` + re-frame + watch-repoint the drop paths take, the fourth door
+    /// onto a document.
     ///
     /// **Driven with the real keys through the real pump.** `ESC` opens the
     /// panel, four `Down`s put the highlight on the shelf row, and the arrows
@@ -4088,12 +4085,12 @@ mod tests {
 
     /// **The re-export watch follows the document that was dropped.**
     ///
-    /// Milestone 3 meeting milestone 4: after a drop, the file an artist
-    /// re-exports is the one they just dropped, so the watch has to move to it.
-    /// Both halves are asserted, and the second is the one with teeth — a watch
-    /// left on the command line's file would go on reloading *that* document
-    /// over the top of the dropped one, which is a viewer that will not stay
-    /// where it was put.
+    /// The re-export watch meeting the window drop: after a drop, the file an
+    /// artist re-exports is the one they just dropped, so the watch has to move
+    /// to it. Both halves are asserted, and the second is the one with teeth —
+    /// a watch left on the command line's file would go on reloading *that*
+    /// document over the top of the dropped one, which is a viewer that will
+    /// not stay where it was put.
     #[test]
     fn the_re_export_watch_follows_a_dropped_document() {
         let (_dir, options) = model_at(&fixture::quad_glb(Vec3::ZERO), 4096);
@@ -4224,10 +4221,10 @@ mod tests {
     /// **The grid floor is in the frame this application records, and after the
     /// tonemap.**
     ///
-    /// The viewer's milestone 1, third item. The graph dump
-    /// is the observable rather than a field on the renderer, for the reason the
-    /// UI pass's assertion above gives: "switched on" and "in the frame" are
-    /// different claims, and only the second is the one milestone 1 makes.
+    /// The viewer's grid floor. The graph dump is the observable rather than a
+    /// field on the renderer, for the reason the UI pass's assertion above
+    /// gives: "switched on" and "in the frame" are different claims, and only
+    /// the second is the one this test makes.
     ///
     /// The order matters as much as the presence — see [`crate::gpu`]. A grid
     /// recorded before the tonemap would be tonemapped like scene content, and

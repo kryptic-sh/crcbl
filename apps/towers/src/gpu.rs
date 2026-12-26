@@ -11,7 +11,7 @@
 //!
 //! # Rule 12, as a value rather than a log line
 //!
-//! `docs/samples.md` rule 12 asks every sample to say which of topic 39's
+//! `docs/samples.md` rule 12 asks every sample to say which of the path
 //! selectors its frames took, in the debug panel **and** in the summary.
 //! [`Paths`] is that answer read once off [`DeviceCaps`], so the panel, the
 //! `[HUD]` heartbeat and the summary line all print the same three words rather
@@ -43,8 +43,8 @@ use crate::map::{self, Field, Map};
 
 const FRAMES_IN_FLIGHT: usize = crcbl::engine::FRAMES_IN_FLIGHT;
 
-/// Which of topic 39's three selectors this device drew
-/// through — rule 12's "says which it took", as a value.
+/// Which of the three path selectors this device drew through — rule 12's "says
+/// which it took", as a value.
 ///
 /// Read once at start-up because that is when it is decided: the selectors are
 /// a function of the device's capabilities, and nothing in a run changes them.
@@ -461,8 +461,8 @@ impl Gpu {
             graph.compile(&self.pool)?
         };
 
-        // "The graph must be able to explain itself" — §2.4's debug-tools
-        // principle.
+        // "The graph must be able to explain itself" — the Vulkan plan's
+        // debug-tools principle (`docs/backends.md`).
         #[cfg(test)]
         {
             self.last_dump = compiled.dump();
@@ -657,8 +657,7 @@ mod tests {
         };
 
         // What a browser is: no mesh stage, no bindless, no ray query. The
-        // fallbacks, which on the target the next slice publishes to are not a
-        // fallback at all.
+        // fallbacks, which on the browser target are not a fallback at all.
         let browser = DeviceCaps {
             features: Features::empty(),
             limits: Limits::minimum(),

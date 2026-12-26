@@ -33,9 +33,10 @@ path = "src/main.rs"
 # One engine dependency, like every other sample — with the `scene` feature on,
 # which is what this sample is the first consumer of. `crcbl::render::scene`'s
 # `Geometry::Flat` carries a `MeshClusters` and nothing above the seam can build
-# one: §3.5 makes the cluster build a bake step, so an application that
-# describes its own resident meshes needs `crcbl::scene::build_meshlets`. Every
-# other sample leaves the feature off and links no glTF parser.
+# one: the GPU-driven rendering plan (`docs/rendering.md`) makes the cluster
+# build a bake step, so an application that describes its own resident meshes
+# needs `crcbl::scene::build_meshlets`. Every other sample leaves the feature
+# off and links no glTF parser.
 [dependencies]
 crcbl = { workspace = true, features = ["scene"] }
 

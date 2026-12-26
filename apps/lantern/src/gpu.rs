@@ -67,18 +67,18 @@ const LANTERN_TIMED_PASSES: u32 = MAX_TIMED_PASSES + ForwardRenderer::MAX_PASSES
 /// command line asked for and what the player's settings allow.
 ///
 /// **The camera layer is the view's, the video layer is the player's and the
-/// programmatic layer is the run's**, which is the whole of
-/// topic 39's order made visible in one function:
-/// `--no-shadows` is an instruction about this run and belongs to the layer that
-/// can move a decision either way, `[engine.video]` is a standing preference and
-/// belongs to the one that may only remove, while "a monitor does not reflect
-/// itself" is a fact about the view. A run that turns reflections back on from
-/// the pause menu gets them in the frame it can see and still not in the
-/// monitor, because the layers are resolved in that order and not merged — and
-/// still not at all if the player's file switched them off, because every flag
-/// this run has only ever *removes*: `--no-*` sets the programmatic layer's off
-/// bits and nothing here forces one back on, so the video layer's clamp is the
-/// last word on an effect it took.
+/// programmatic layer is the run's**, which is the whole of the effect
+/// resolution order made visible in one function: `--no-shadows` is an
+/// instruction about this run and belongs to the layer that can move a decision
+/// either way, `[engine.video]` is a standing preference and belongs to the one
+/// that may only remove, while "a monitor does not reflect itself" is a fact
+/// about the view. A run that turns reflections back on from the pause menu
+/// gets them in the frame it can see and still not in the monitor, because the
+/// layers are resolved in that order and not merged — and still not at all if
+/// the player's file switched them off, because every flag this run has only
+/// ever *removes*: `--no-*` sets the programmatic layer's off bits and nothing
+/// here forces one back on, so the video layer's clamp is the last word on an
+/// effect it took.
 ///
 /// `antialiasing` is the player's too and is the one layer that is not a clamp
 /// — see [`EffectRequest::antialiasing`]. A run's `--no-*` flags still have the
@@ -103,8 +103,8 @@ fn request_for(
     }
 }
 
-/// Which of topic 39's three selectors this frame was
-/// drawn through, and whether the run asked for less than the device offers.
+/// Which of the three path selectors this frame was drawn through, and whether
+/// the run asked for less than the device offers.
 ///
 /// Rule 12's "says which it took", as a value rather than as a log line, so the
 /// debug panel, the headless summary and the golden suite all read the same
@@ -120,8 +120,8 @@ pub struct Paths {
     pub lighting: LightingPath,
     /// What the run asked to be held down.
     pub forced: ForcedPaths,
-    /// Which of topic 18's effects the frame draws, **resolved** — what came out
-    /// of the four layers rather than what the command line asked for.
+    /// Which of the render effects the frame draws, **resolved** — what came
+    /// out of the four layers rather than what the command line asked for.
     ///
     /// Read back off the renderer for that reason: the charter's toggle matrix
     /// is only checkable if the panel and the summary report what the frame did,
@@ -322,7 +322,7 @@ impl Gpu {
     /// `extent` must come from the window system — call this only after the
     /// first configure.
     ///
-    /// `effects` is which of topic 18's effects this run **asks** for; what the
+    /// `effects` is which of the render effects this run **asks** for; what the
     /// frame actually draws is [`Paths::effects`], read back off the renderer
     /// once the four layers have resolved.
     ///
@@ -387,10 +387,11 @@ impl Gpu {
     ) -> Result<Self, GpuError> {
         let optional_features = forced.optional_features();
         let caps = ctx.device().caps();
-        // Topic 39's "every downgrade is logged once, at device creation,
-        // naming the feature and the path it selected" — including the ones
-        // `--force-*` asked for, which are downgrades this run made on purpose
-        // and which the line above would otherwise be silent about.
+        // The capabilities plan's (`docs/backends.md`) "every downgrade is
+        // logged once, at device creation, naming the feature and the path it
+        // selected" — including the ones `--force-*` asked for, which are
+        // downgrades this run made on purpose and which the line above would
+        // otherwise be silent about.
         let report = downgrades(optional_features, &caps);
         if report.is_empty() {
             crcbl::log::info!("lantern: device granted every optional feature asked for");
@@ -445,7 +446,7 @@ impl Gpu {
         };
         crcbl::log::info!("lantern: {placed} object(s) placed in the room");
 
-        // Topic 39's resolution order, with two of its layers written here: the
+        // The effect resolution order, with two of its layers written here: the
         // camera stack is the view's and the programmatic override is the run's
         // — see [`request_for`].
         let video = ctx.video_effects();
@@ -1154,7 +1155,7 @@ mod tests {
     /// the monitor's view drew, both resolved through
     /// `EffectRequest::resolve` against the same device. A panel where the two
     /// read alike is a panel reporting a frame with one view in it, which is
-    /// exactly the state this slice exists to leave behind.
+    /// exactly the state this test exists to rule out.
     #[test]
     fn the_panel_reports_each_views_own_effect_set() {
         use crcbl::ui::{DebugModule, DebugSection};

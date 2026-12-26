@@ -15,12 +15,11 @@
 //! `crcbl::render::scene` bought, and this module is the first application-side
 //! use of it.
 //!
-//! # The plan
+//! # What is in the room
 //!
-//! Lantern's plan asked for "a room with a window, a
-//! mirror-grade surface, a rough metal surface, a coloured bounce wall, and a
-//! moving light". Each of those is one thing below, and each is placed where the
-//! [`fixed_camera`] can see it at once.
+//! A room with a window, a mirror-grade surface, a rough metal surface, a
+//! coloured bounce wall and a moving light. Each of those is one thing below,
+//! and each is placed where the [`fixed_camera`] can see it at once.
 //!
 //! # Two of them are lit by reflection alone, and that is the model
 //!
@@ -33,8 +32,8 @@
 //! is a reflection, and both of them now get one.
 //!
 //! The screen-space reflections (`docs/rendering.md`, _What the deleted
-//! 47-reflections plan left behind_) light **the foot of the mirror panel**,
-//! and only the foot: the panel faces the camera, so a ray leaving it goes back
+//! reflections plan left behind_) light **the foot of the mirror panel**, and
+//! only the foot: the panel faces the camera, so a ray leaving it goes back
 //! past the eye and only the lowest part of the face sends one that reaches the
 //! floor while still on screen — see [`MIRROR_FOOT`]. Everywhere else on that
 //! face the march finds nothing and returns the irradiance volume
@@ -429,16 +428,16 @@ pub const MONITOR_NEAR: f32 = 0.01;
 /// square for the same reason, and [`monitor_camera`] therefore frames at 1:1.
 pub const MONITOR_EXTENT: (u32, u32) = (PAGE_EXTENT, PAGE_EXTENT);
 
-/// What the monitor's view **asks for**, as the camera-stack layer of
-/// topic 39's resolution order.
+/// What the monitor's view **asks for**, as the camera-stack layer of the
+/// effect resolution order.
 ///
 /// [`RenderEffects::DEFAULT_STACK`](crcbl::render::RenderEffects::DEFAULT_STACK)
 /// less the reflections, which are the camera-layer rule's own example
-/// (`docs/rendering.md`, _What the deleted 48-post-processing plan left
-/// behind_) of what a render-to-texture camera does not want: a screen-space
-/// march in a view that is *about* to be pasted onto a surface standing in the
-/// same room is a frame's worth of work spent on the one thing the view cannot
-/// afford to be right about.
+/// (`docs/rendering.md`, _What the deleted post-processing plan left behind_)
+/// of what a render-to-texture camera does not want: a screen-space march in a
+/// view that is *about* to be pasted onto a surface standing in the same room
+/// is a frame's worth of work spent on the one thing the view cannot afford to
+/// be right about.
 ///
 /// It is the camera's layer and not the programmatic one on purpose. The
 /// programmatic layer is what the pause menu and the `--no-*` flags drive, and a
@@ -980,11 +979,10 @@ pub const CAPACITIES: Capacities = Capacities {
 /// the order [`place`] inserts them.
 ///
 /// **Insertion order is the caller's and it is load-bearing**, on
-/// `crcbl::render::scene`'s terms: the slot an object lands in is
-/// topic 25's hysteresis key, so a golden compared across two runs
-/// needs the two runs to have placed things in the same order. One list, walked
-/// once, is what makes that true by construction rather than by two call sites
-/// agreeing.
+/// `crcbl::render::scene`'s terms: the slot an object lands in is the LOD
+/// selection's hysteresis key, so a golden compared across two runs needs the
+/// two runs to have placed things in the same order. One list, walked once, is
+/// what makes that true by construction rather than by two call sites agreeing.
 const OBJECTS: [(usize, usize, Seen); 12] = [
     (FLOOR_MESH, FLOOR, Seen::Everywhere),
     (CEILING_MESH, PLASTER, Seen::Everywhere),
@@ -1047,9 +1045,9 @@ impl View {
     /// and the froxel path over it; the monitor asks for [`MONITOR_STACK`].
     ///
     /// **Not [`RenderEffects::all`](crcbl::render::RenderEffects::all)**, since
-    /// topic 18's bloom slice put a lens effect in that set. This sample is the
-    /// *lighting* acceptance fixture — its charter is the two lighting paths and
-    /// the effects that approximate light transport — so what it asks for is the
+    /// bloom put a lens effect in that set. This sample is the *lighting*
+    /// acceptance fixture — its charter is the two lighting paths and the
+    /// effects that approximate light transport — so what it asks for is the
     /// stack that models the room, and a lens is something a future run would
     /// have to ask for by name.
     ///
@@ -1154,10 +1152,9 @@ pub fn place(
     // all rather than part of `with_scene`: a description carries no instances.
     //
     // **Timed, and the number is reported**, because it is the one the clipmap
-    // slice is priced against — `docs/rendering.md` records what
-    // it costs today, and a capture that quietly grew a millisecond a probe is
-    // exactly the regression a clipmap of thousands of probes cannot survive.
-    // Native only:
+    // was priced against — `docs/rendering.md` records what it costs today, and
+    // a capture that quietly grew a millisecond a probe is exactly the
+    // regression a clipmap of thousands of probes cannot survive. Native only:
     // `std::time::Instant::now` panics on `wasm32-unknown-unknown`, and the web
     // build measures with the page's own clock or not at all.
     #[cfg(not(target_arch = "wasm32"))]
@@ -1335,8 +1332,8 @@ const SPOT_INTENSITY: f32 = 5.0;
 /// being readable.
 const SPOT_COLOR: Vec3 = Vec3::new(0.72, 0.82, 1.0);
 
-/// The corner downlight: topic 44's **spot** (`docs/rendering.md`, _What
-/// the deleted 44-lighting plan left behind_), in the sample.
+/// The corner downlight: the lighting plan's **spot** (`docs/rendering.md`,
+/// _What the deleted lighting plan left behind_), in the sample.
 ///
 /// A cone is the one thing neither of this room's other lights has. The sun is
 /// directional and unbounded, [`lamp`] falls off with distance and in no other
@@ -2181,12 +2178,13 @@ mod tests {
                 );
                 // **And every one of those tiles is a whole root cell**, which
                 // is what says this room's goldens are still evidence about the
-                // maps they were blessed under. Topic 45's
-                // priority rung sizes a map by how much of the frame it covers,
-                // and the downlight is the narrowest cone in the tree — the
-                // fixture `crcbl::render::shadow`'s `WHOLE_CELL_COVERAGE` is
-                // anchored against. A rung that demoted it would move
-                // `room.png` and `live.png` without any assertion here noticing.
+                // maps they were blessed under. The shadows plan's
+                // (`docs/rendering.md`) coverage ranking sizes a map by how
+                // much of the frame it covers, and the downlight is the
+                // narrowest cone in the tree — the fixture
+                // `crcbl::render::shadow`'s `WHOLE_CELL_COVERAGE` is anchored
+                // against. A ranking that demoted it would move `room.png` and
+                // `live.png` without any assertion here noticing.
                 for assignment in selection.slots().iter().flatten() {
                     for face in 0..tile_span(&lights[assignment.light]) {
                         let rect = selection.atlas_rect(light_tile(assignment.base + face));

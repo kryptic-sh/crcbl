@@ -14,11 +14,11 @@
 //! | native | `src/main.rs` → [`run`] | `while engine.frame()` inside [`run`] |
 //! | browser | `web` (`wasm32` only) | `requestAnimationFrame`, in JS |
 //!
-//! Stage 10's constraint table (in `docs/browser.md`) is the reason the split
-//! exists at all: *"Stage 1 frame loop is a `fn tick(dt)` driven by an outer
-//! loop, not a `loop {}` that owns the thread"*. `app::Loop::frame` has always
-//! been that `tick`; until P5.8 nothing but [`run`] could call it, and a
-//! browser cannot call [`run`].
+//! The wasm and WebGPU plan's constraint table (in `docs/browser.md`) is the
+//! reason the split exists at all: *"The frame loop is a `fn tick(dt)` driven
+//! by an outer loop, not a `loop {}`"*. `app::Loop::frame` has always been that
+//! `tick`; before the browser front end nothing but [`run`] could call it, and
+//! a browser cannot call [`run`].
 //!
 //! Everything below the front ends is shared verbatim — the same
 //! `app::Loop`, the same `Game`, the same render graph. The browser differs in

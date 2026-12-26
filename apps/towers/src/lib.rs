@@ -50,11 +50,11 @@
 //! # It is a real client/server sample
 //!
 //! `docs/samples.md` rule 2 has no exemption for a tower defense, and
-//! solo and co-op are one build (`docs/samples.md`, _towers (07): the
-//! rules its plan set_): `PlaceTower` and `StartWave` are **commands** the
-//! client seals into bytes and the server validates over an
-//! `InMemoryTransport`. A refused command is counted, which is how "the server
-//! decides" is a number rather than a claim.
+//! solo and co-op are one build (`docs/samples.md`, _towers: the rules its plan
+//! set_): `PlaceTower` and `StartWave` are **commands** the client seals into
+//! bytes and the server validates over an `InMemoryTransport`. A refused
+//! command is counted, which is how "the server decides" is a number rather
+//! than a claim.
 //!
 //! **And co-op is the same game over UDP.** `--host [PORT]` runs that server on
 //! a LAN host whose own player is one of its clients, `--join <IP:PORT>` and

@@ -11,7 +11,7 @@
 //!
 //! # Rule 12, as a value rather than a log line
 //!
-//! `docs/samples.md` rule 12 asks every sample to say which of topic 39's
+//! `docs/samples.md` rule 12 asks every sample to say which of the path
 //! selectors its frames took, in the debug panel **and** in the summary.
 //! [`Paths`] is that answer read once off [`DeviceCaps`], so the panel, the
 //! `[HUD]` heartbeat and the summary line all print the same words rather than
@@ -111,9 +111,9 @@ const FRAMES_IN_FLIGHT: usize = crcbl::engine::FRAMES_IN_FLIGHT;
 /// depends on where the character and the camera have got to.
 pub const EXPOSURE: f32 = 6.0;
 
-/// Which of topic 39's selectors this device drew through,
-/// and which of topic 18's effects came out of the four-layer request — rule
-/// 12's "says which it took", as a value.
+/// Which of the path selectors this device drew through, and which of the
+/// render effects came out of the four-layer request — rule 12's "says which it
+/// took", as a value.
 ///
 /// The three selectors are read once at start-up because that is when they are
 /// decided: they are a function of the device's capabilities and nothing in a run
@@ -129,7 +129,7 @@ pub struct Paths {
     pub binding: BindingModel,
     /// How indirect lighting is resolved.
     pub lighting: LightingPath,
-    /// Which of topic 18's effects the frame draws, **resolved**.
+    /// Which of the render effects the frame draws, **resolved**.
     pub effects: RenderEffects,
 }
 
@@ -454,8 +454,8 @@ impl Gpu {
             graph.compile(&self.pool)?
         };
 
-        // "The graph must be able to explain itself" — §2.4's debug-tools
-        // principle.
+        // "The graph must be able to explain itself" — the Vulkan plan's
+        // debug-tools principle (`docs/backends.md`).
         #[cfg(test)]
         {
             self.last_dump = compiled.dump();
