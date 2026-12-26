@@ -578,14 +578,6 @@ impl VkDevice {
         &self.inner
     }
 
-    /// Removes a handle this device owns and parks its driver object.
-    ///
-    /// Eleven `destroy_*` bodies differed only in which pool they name and
-    /// which [`Trash`] variant they build, and all eleven had the same bug:
-    /// `pool.remove` first, `entry.owner != id` afterwards. By then the row was
-    /// gone and the entry dropped, so the driver object leaked — and a foreign
-    /// handle that happened to resolve destroyed this device's own unrelated
-    /// object. One place to get the order right is one place to keep it right.
     /// Reads `count` queries of one statistics pool with their availability:
     /// `None` for a query no submission has written since its reset.
     fn read_statistics(
@@ -634,6 +626,14 @@ impl VkDevice {
             .collect())
     }
 
+    /// Removes a handle this device owns and parks its driver object.
+    ///
+    /// Eleven `destroy_*` bodies differed only in which pool they name and
+    /// which [`Trash`] variant they build, and all eleven had the same bug:
+    /// `pool.remove` first, `entry.owner != id` afterwards. By then the row was
+    /// gone and the entry dropped, so the driver object leaked — and a foreign
+    /// handle that happened to resolve destroyed this device's own unrelated
+    /// object. One place to get the order right is one place to keep it right.
     fn retire_from<E: Owned, M>(
         &self,
         pool: impl FnOnce(&mut DeviceState) -> &mut Pool<E>,
