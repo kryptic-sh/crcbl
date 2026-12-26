@@ -6,7 +6,7 @@
 
 #[cfg(not(target_arch = "wasm32"))]
 use crcbl::args::Consumed;
-use crcbl::args::{MAX_TICK_RATE, size};
+use crcbl::args::{MAX_TICK_HZ, size};
 use crcbl::backend::GpuBackend;
 use crcbl::engine::{FrameLimit, Pacing};
 
@@ -202,10 +202,10 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Invocation {
                     return Invocation::BadUsage("--tick-hz must be at least 1".to_string());
                 }
                 Ok(hz) => match u32::try_from(hz) {
-                    Ok(hz) if hz <= MAX_TICK_RATE => options.tick_hz = hz,
+                    Ok(hz) if hz <= MAX_TICK_HZ => options.tick_hz = hz,
                     Ok(hz) => {
                         return Invocation::BadUsage(format!(
-                            "--tick-hz {hz} is out of range (max {MAX_TICK_RATE})"
+                            "--tick-hz {hz} is out of range (max {MAX_TICK_HZ})"
                         ));
                     }
                     Err(_) => {
@@ -421,7 +421,7 @@ mod tests {
         assert_eq!(options.camera, CameraMode::Perspective);
     }
 
-    /// `MAX_TICK_RATE` is the largest rate the clock can express — `1e9 / 1e9`
+    /// `MAX_TICK_HZ` is the largest rate the clock can express — `1e9 / 1e9`
     /// is a 1 ns period — and stays accepted.
     #[test]
     fn the_largest_expressible_tick_rate_is_still_accepted() {

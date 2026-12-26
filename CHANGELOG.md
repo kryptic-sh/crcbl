@@ -69,6 +69,14 @@ effect, test-only and docs-only changes, CI repairs — is deliberately left out
   `PITCH_MAX_RADIANS`.** Callers of `crcbl_render::orbit::PITCH_LIMIT` and
   `crcbl::render::orbit::PITCH_LIMIT` update to the new name; the matching
   private constant in `fly` is renamed with it.
+- **The tick-rate names are renamed.** `crcbl sim --tick-rate` is now
+  `--tick-hz`, the `tick_rate` key in `sim --json` and `replay --json` is
+  `tick_hz`, `crcbl::args::MAX_TICK_RATE` is `MAX_TICK_HZ`,
+  `DEFAULT_SIM_TICK_RATE` is `DEFAULT_SIM_TICK_HZ`, and `SimArgs::tick_rate` is
+  `tick_hz`. The replay header's own `tick_rate` field and accessor keep their
+  names.
+- **The `engine.video.fov` settings key is renamed `engine.video.fov_degrees`.**
+  A settings file still spelling `fov` has it reported as an unknown key.
 
 ### Changed
 

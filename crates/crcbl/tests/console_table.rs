@@ -13,11 +13,11 @@ fn every_console_declaration_in_this_crate_is_in_its_table() {
     let declared = crcbl_console::guard::declared_names("src").expect("this crate's src directory");
     // A scan that matched nothing would report success forever, so the scan is
     // held to something it must have found: `quit` is declared in
-    // `src/debug_console.rs`, and its absence means the walk did not reach that
-    // file rather than that the crate declares nothing.
+    // `src/debug_console/commands.rs`, and its absence means the walk did not
+    // reach that file rather than that the crate declares nothing.
     assert!(
         declared.contains(&"quit".to_owned()),
-        "the scan did not reach `debug_console.rs`: {declared:?}",
+        "the scan did not reach `debug_console/commands.rs`: {declared:?}",
     );
 
     let table = crcbl::console_table();

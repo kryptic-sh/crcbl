@@ -464,7 +464,7 @@ settings_bindings! {
         NAMED_FLAGS, NAMED_HELP[2];
     HDR_OUTPUT: VIDEO_NAMESPACE, NAMED_VIDEO_KEYS[3].0, NAMED_VIDEO_KEYS[3].1,
         NAMED_FLAGS, NAMED_HELP[3];
-    FOV: VIDEO_NAMESPACE, NAMED_VIDEO_KEYS[4].0, NAMED_VIDEO_KEYS[4].1,
+    FOV_DEGREES: VIDEO_NAMESPACE, NAMED_VIDEO_KEYS[4].0, NAMED_VIDEO_KEYS[4].1,
         NAMED_FLAGS, NAMED_HELP[4];
 
     MASTER_VOLUME: AUDIO_NAMESPACE, Bus::ALL[0].settings_key(), GAIN_KIND,
@@ -609,7 +609,7 @@ mod tests {
     /// happens before [`apply`] is even reached.
     #[test]
     fn a_key_nothing_reads_refuses_a_set_through_both_doors() {
-        let key = format!("{VIDEO_NAMESPACE}.fov");
+        let key = format!("{VIDEO_NAMESPACE}.fov_degrees");
         let mut stack = stack_from("");
         let mut stage = Recorder::default();
         let fault = apply(&mut stack, &key, &Value::Float(90.0), &mut stage)
@@ -621,7 +621,7 @@ mod tests {
         );
         assert!(!stack.contains(&key), "a refused write reached the file");
 
-        let binding = binding_for("fov");
+        let binding = binding_for("fov_degrees");
         assert!(binding.flags().contains(Flags::READ_ONLY));
         let mut host = ConsoleHost::new(stack_from(""));
         assert_eq!(
@@ -629,7 +629,7 @@ mod tests {
                 .set(&mut host, &Value::Float(90.0))
                 .expect_err("read only")
                 .message(),
-            "`fov` is read-only"
+            "`fov_degrees` is read-only"
         );
     }
 
@@ -704,8 +704,8 @@ mod tests {
     /// half of the catalogue nothing reads.
     #[test]
     fn a_key_nothing_reads_still_prints_what_the_file_holds() {
-        let host = ConsoleHost::new(stack_from("[engine.video]\nfov = 75.0\n"));
-        assert_eq!(binding_for("fov").get(&host), Value::Float(75.0));
+        let host = ConsoleHost::new(stack_from("[engine.video]\nfov_degrees = 75.0\n"));
+        assert_eq!(binding_for("fov_degrees").get(&host), Value::Float(75.0));
         assert_eq!(
             binding_for("display_mode").get(&host),
             Value::Enum("windowed"),

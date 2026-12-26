@@ -12,7 +12,7 @@ all of them. Each area has its own file.
 | ---------- | --------------------------------------------------------------- | ------------------------------------------------------------ |
 | WebGPU     | `crcbl-webgpu`, its JavaScript half and that half's Node checks | 63 (done)                                                    |
 | Render     | `crcbl-render`, `-frame`, `-shaders`, the render test suites    | 64 (done)                                                    |
-| Engine     | `crcbl`, `crcbl-app`, `-cli`, `-server`, `-client`              | [65-file-splits-engine.md](65-file-splits-engine.md)         |
+| Engine     | `crcbl`, `crcbl-app`, `-cli`, `-server`, `-client`              | 65 (done)                                                    |
 | Native GPU | `crcbl-hal`, `-vk`, `-mtl`, `-dx12`, `-dcomp`, the seam suite   | [66-file-splits-native-gpu.md](66-file-splits-native-gpu.md) |
 | Shell      | `crcbl-shell`, `-x11`, `-wayland` and their probes and scanner  | [67-file-splits-shell.md](67-file-splits-shell.md)           |
 | Libraries  | the other crates: ui, scene, phys, input, image, sprite, and on | [68-file-splits-libraries.md](68-file-splits-libraries.md)   |

@@ -1841,7 +1841,7 @@ Verified present in the tree:
   more.
 - **`crcbl::args`** — `Common`, `Consumed`, `Invocation`, `run_front_end`,
   `COMMON_OPTIONS_HELP`, `SCREENSHOT_HELP`, `COMMON_TAIL_HELP`, `positive`,
-  `number`, `size`, `HEADLESS_FRAME_BUDGET`, `MAX_TICK_RATE`.
+  `number`, `size`, `HEADLESS_FRAME_BUDGET`, `MAX_TICK_HZ`.
 - **`crcbl::store::record::Record`** — the platform arms, the encode, the
   corrupt-file case (the residue is finding 14).
 - **`crcbl-golden`** — `Image`, `Golden`, `compare`, `Tolerance`, `srgb`.
@@ -1994,9 +1994,10 @@ considered and declined: their doc comments link `PAUSE_KEY` and
 #### The screenshot arming reaches the context through a second trait (2026-09-07)
 
 `crcbl::engine::HoldsContext` exists because `GameGpu` could not carry
-`context_mut`: `engine.rs`'s own `FakeGpu` and `BareGpu` hold no `GpuContext` at
-all, so a required method there is one they could only answer by lying. The
-sixteen inherent `context_mut` accessors were therefore **not** deleted —
+`context_mut`: the engine tests' `FakeGpu` and `BareGpu`
+(`crates/crcbl/src/engine/tests/harness.rs`) hold no `GpuContext` at all, so a
+required method there is one they could only answer by lying. The sixteen
+inherent `context_mut` accessors were therefore **not** deleted —
 `impl_game_gpu!` forwards to them, which is the pattern that keeps
 `unconditional_recursion` working — but their five-line rationale collapsed to
 one pointer at the trait. **Considered and declined:** putting the screenshot

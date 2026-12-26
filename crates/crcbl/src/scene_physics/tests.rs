@@ -209,9 +209,7 @@ fn run(world: &mut World, module: &mut dyn GameModule, ticks: u32) {
 
 /// The ticks in `seconds` of play at the world's default rate.
 fn ticks_in(seconds: f64) -> u32 {
-    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-    let ticks = (seconds / World::DEFAULT_TICK_DT).round() as u32;
-    ticks
+    (seconds / World::DEFAULT_TICK_DT).round() as u32
 }
 
 /// The `system` component of the entity filed under `id`.

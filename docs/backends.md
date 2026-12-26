@@ -100,10 +100,10 @@ The rules, each with its _why_:
   (`"auto"`, `"vsync"`, `"adaptive"`, `"off"`), `frame_limit` (frames a second,
   `0` unlimited), `render_scale` (a fraction of the surface, the internal
   extent), `brightness` (a scalar in the tonemap pass), `hdr_output` (bool),
-  `ui_scale` (a multiplier over the window's scale factor, UI only) and `fov`
-  (vertical, degrees). This topic owned rows that are properties of a window,
-  surface or monitor; graphics quality belonged to topic 39 and the file to
-  topic 14.
+  `ui_scale` (a multiplier over the window's scale factor, UI only) and
+  `fov_degrees` (vertical). This topic owned rows that are properties of a
+  window, surface or monitor; graphics quality belonged to topic 39 and the file
+  to topic 14.
   - **`resolution` and `render_scale` are two rows.** One sizes the window and
     swapchain, UI included; the other sizes an offscreen target and makes the
     frame cheaper without touching the window. A menu that conflates them
@@ -118,7 +118,7 @@ The rules, each with its _why_:
     revert (`crcbl::settings::confirm`). The keys with a genuine downward
     reading are `render_scale`, `resolution` and `frame_limit`, whose zero means
     unlimited and so sits at the top of the order (`FrameLimit::clamped_to`).
-    `monitor`, `fov` and `ui_scale` have no order.
+    `monitor`, `fov_degrees` and `ui_scale` have no order.
   - **Refresh rate is read, never written.** The engine never modesets, so
     refresh is an observation (`MonitorInfo::refresh_millihertz`), in the same
     family as `crcbl_hal::DisplayTiming`; writing one would be exclusive
@@ -3699,13 +3699,14 @@ survive a lost device can restart the engine; nothing in the samples does.
 
 **Implemented and pinned.** `Recorder::lose_device` reports a device as gone and
 keeps it gone, and `a_lost_device_stops_the_driven_loop_with_an_error_naming_it`
-in `crates/crcbl/src/engine.rs` drives `drive` over a real `GpuContext` on it:
-the run ends on the frame that hit the loss, with the driver's own message, with
-its frame budget unspent and with no rebuild attempted. The last of those is
-asserted off the `hal: reconfiguring the swapchain to ` log line rather than off
-the recorder, because a rebuild that failed records no event — so an engine that
-never tried and one that tried and was refused look identical in the stream, and
-those are exactly the two policies this entry chose between.
+in `crates/crcbl/src/engine/tests/drive_flow.rs` drives `drive` over a real
+`GpuContext` on it: the run ends on the frame that hit the loss, with the
+driver's own message, with its frame budget unspent and with no rebuild
+attempted. The last of those is asserted off the
+`hal: reconfiguring the swapchain to ` log line rather than off the recorder,
+because a rebuild that failed records no event — so an engine that never tried
+and one that tried and was refused look identical in the stream, and those are
+exactly the two policies this entry chose between.
 
 ### Declined: minimum-count floors on the e2e harnesses
 

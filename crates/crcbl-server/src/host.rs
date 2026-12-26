@@ -67,6 +67,9 @@ use crate::peer::{
     self, Counters, PartSent, PeerSession, PeerStats, SnapshotTooLarge, UpdateTooLarge,
 };
 
+mod admission;
+mod counters;
+mod messages;
 mod record;
 mod resim;
 mod scene_stream;
@@ -596,30 +599,18 @@ impl Host {
             for set in peer.link.console_sets.drain(..) {
                 self.sim.submit(Origin::Peer(peer.id), set);
             }
-            for request in std::mem::take(&mut peer.link.edit_requests) {
-                if self.serving_edits {
-                    self.edit_requests.push((peer.id, request));
-                } else if let Some(transport) = peer.transport.as_mut() {
-                    let reply = peer::not_serving_edits(&request);
-                    peer.link
-                        .send_edit_reply(transport.as_mut(), &reply, &mut self.counters);
-                }
-            }
-            for fetch_id in std::mem::take(&mut peer.link.scene_fetches) {
-                let refusal = if !self.serving_edits {
-                    peer::not_serving_scene(fetch_id)
-                } else if peer.fetch_in_flight() {
-                    busy(fetch_id)
-                } else {
-                    peer.fetch_waiting = true;
-                    self.scene_fetches.push((peer.id, fetch_id));
-                    continue;
-                };
-                if let Some(transport) = peer.transport.as_mut() {
-                    peer.link
-                        .send_scene_refusal(transport.as_mut(), &refusal, &mut self.counters);
-                }
-            }
+            drain_edit_requests(
+                peer,
+                self.serving_edits,
+                &mut self.edit_requests,
+                &mut self.counters,
+            );
+            drain_scene_fetches(
+                peer,
+                self.serving_edits,
+                &mut self.scene_fetches,
+                &mut self.counters,
+            );
         }
     }
 
@@ -643,264 +634,6 @@ impl Host {
                     .send_console_reply(transport.as_mut(), &reply, &mut self.counters);
             }
         }
-    }
-
-    /// Read every pending transport up to its first hello, and act on it.
-    fn drain_pending(&mut self) {
-        let mut index = 0;
-        while index < self.pending.len() {
-            let Some(hello) = self.next_hello(index) else {
-                index += 1;
-                continue;
-            };
-            let pending = self.pending.remove(index);
-            if let Some(pending) = self.admit(pending, &hello) {
-                self.pending.insert(index, pending);
-                index += 1;
-            }
-        }
-    }
-
-    /// The next hello on pending transport `index`, discarding (and counting)
-    /// anything else it sent.
-    fn next_hello(&mut self, index: usize) -> Option<Hello> {
-        let pending = &mut self.pending[index];
-        loop {
-            let msg = match pending.transport.recv() {
-                Ok(Some(msg)) => msg,
-                Ok(None) | Err(TransportError::Disconnected) => return None,
-                Err(_) => {
-                    self.counters.processing_errors += 1;
-                    return None;
-                }
-            };
-            if !peer::charge(
-                &mut pending.limiter,
-                msg.payload.len(),
-                self.now,
-                &mut self.counters,
-            ) {
-                return None;
-            }
-            match msg.payload.first().copied() {
-                Some(crcbl_net::codec::HELLO_TAG) => match crcbl_net::decode_hello(&msg.payload) {
-                    Ok(hello) => {
-                        pending.last_heard = self.now;
-                        return Some(hello);
-                    }
-                    Err(_) => self.counters.processing_errors += 1,
-                },
-                // Sealed, but there is no session to hold the key yet.
-                Some(crcbl_net::auth::AUTH_TAG) => self.counters.auth_failures += 1,
-                _ => self.counters.processing_errors += 1,
-            }
-        }
-    }
-
-    /// Answer a pending transport's hello. Returns the transport when it
-    /// stays pending — refused, but free to say hello again.
-    fn admit(&mut self, mut pending: Pending, hello: &Hello) -> Option<Pending> {
-        let tick = self.clock.tick();
-        // The gate checks only compatibility; the credential it would echo
-        // into an `Accept` is filled in below, so this placeholder is never
-        // sent. Checked first, so an incompatible client learns that — which
-        // is permanent — rather than a transient "full".
-        let checked = self.handshake_gate.validate(
-            hello,
-            SessionId(0),
-            ResumeToken::from_bytes([0; 32]),
-            tick,
-        );
-        if matches!(checked, HandshakeResult::Reject { .. }) {
-            self.reply(&mut pending, &checked);
-            return Some(pending);
-        }
-        if let Some(reason) = self.denylist.reason(hello.player) {
-            let banned = banned(hello.generation, reason);
-            self.reply(&mut pending, &banned);
-            return Some(pending);
-        }
-        let resume_token = match peer::generate_resume_token() {
-            Ok(token) => token,
-            Err(error) => {
-                self.counters.processing_errors += 1;
-                self.reply(
-                    &mut pending,
-                    &peer::entropy_failure(hello.generation, error),
-                );
-                return Some(pending);
-            }
-        };
-        match hello.session_token {
-            None => self.admit_new(pending, hello, resume_token),
-            Some(token) => self.resume(pending, hello, token, resume_token),
-        }
-    }
-
-    fn admit_new(
-        &mut self,
-        mut pending: Pending,
-        hello: &Hello,
-        resume_token: ResumeToken,
-    ) -> Option<Pending> {
-        if let Some(index) = self
-            .peers
-            .iter()
-            .position(|peer| peer.player == hello.player)
-        {
-            if self.peers[index].transport.is_some() {
-                let duplicate = HandshakeResult::Reject {
-                    generation: hello.generation,
-                    reason: RejectReason {
-                        code: RejectReason::DUPLICATE_PLAYER,
-                        msg: format!(
-                            "player {} is in a session of this host already",
-                            hello.player
-                        ),
-                    },
-                };
-                self.reply(&mut pending, &duplicate);
-                return Some(pending);
-            }
-            // Its link is down and it came back without the resume token: a
-            // restarted client. The old session goes, and its place with it.
-            let lost = self.peers.remove(index);
-            self.events.push(PeerEvent::Left(lost.id), lost.player);
-        }
-        // A lost peer still holds its place: counting only the connected
-        // ones would let a newcomer take it, and the lost peer's resume would
-        // then make one more than the host allows.
-        if self.peers.len() >= self.max_peers {
-            let full = HandshakeResult::Reject {
-                generation: hello.generation,
-                reason: RejectReason {
-                    code: RejectReason::SERVER_FULL,
-                    msg: format!("the host holds its {} sessions", self.max_peers),
-                },
-            };
-            self.reply(&mut pending, &full);
-            return Some(pending);
-        }
-        let session_id = SessionId(self.next_session_id);
-        let accept = HandshakeResult::Accept {
-            generation: hello.generation,
-            session_id,
-            resume_token,
-            server_tick: self.clock.tick(),
-        };
-        if !self.reply(&mut pending, &accept) {
-            // A transport that cannot carry the accept cannot carry the
-            // session either.
-            return None;
-        }
-        self.next_session_id = self.next_session_id.wrapping_add(1);
-        let mut link = PeerSession::new(
-            session_id,
-            &self.session_config,
-            resume_token,
-            self.rate_limit_config,
-            self.now,
-            crate::input_buffer::horizon_ticks(self.clock.tick_dt()),
-        );
-        link.session.begin_handshake();
-        link.session
-            .on_connected(hello.engine_build_id, hello.schema_hash);
-        link.adopt_session_key();
-        let id = PeerId(self.next_peer_id);
-        self.next_peer_id = self.next_peer_id.wrapping_add(1);
-        self.peers.push(Peer {
-            id,
-            player: hello.player,
-            transport: Some(pending.transport),
-            link,
-            was_connected: false,
-            snapshot_due: false,
-            keyed_at: self.now,
-            host_player: pending.host_player,
-            fetch_waiting: false,
-            scene_stream: None,
-        });
-        self.events.push(PeerEvent::Joined(id), hello.player);
-        None
-    }
-
-    /// Re-attach a pending transport to the lost session its token names.
-    fn resume(
-        &mut self,
-        mut pending: Pending,
-        hello: &Hello,
-        token: ResumeToken,
-        rotated: ResumeToken,
-    ) -> Option<Pending> {
-        let Some(index) = self
-            .peers
-            .iter()
-            .position(|peer| peer.link.resume_token == token)
-        else {
-            let reject = peer::invalid_session_token(hello.generation, "unknown session token");
-            self.reply(&mut pending, &reject);
-            return Some(pending);
-        };
-        let peer = &mut self.peers[index];
-        if peer.player != hello.player {
-            let reject = peer::invalid_session_token(
-                hello.generation,
-                "the session belongs to another player",
-            );
-            self.reply(&mut pending, &reject);
-            return Some(pending);
-        }
-        if peer.link.session.state() != SessionState::Reconnecting {
-            // Its owner is still connected: this is someone else holding the
-            // token, or the owner on a second link. Either way the session
-            // stays where it is.
-            let reject = peer::invalid_session_token(
-                hello.generation,
-                "the session is connected on another link",
-            );
-            self.reply(&mut pending, &reject);
-            return Some(pending);
-        }
-        if !peer
-            .link
-            .session
-            .can_reconnect(self.now, hello.engine_build_id, hello.schema_hash)
-        {
-            peer.link.session.expire_if_timed_out(self.now);
-            let reject =
-                peer::invalid_session_token(hello.generation, "reconnect grace period expired");
-            self.reply(&mut pending, &reject);
-            self.remove_ended_sessions();
-            return Some(pending);
-        }
-        let accept = HandshakeResult::Accept {
-            generation: hello.generation,
-            session_id: peer.link.session.session_id(),
-            resume_token: rotated,
-            server_tick: self.clock.tick(),
-        };
-        if !peer::send_handshake_result(pending.transport.as_mut(), &accept, &mut self.counters) {
-            return None;
-        }
-        if peer
-            .link
-            .session
-            .try_reconnect(self.now, hello.engine_build_id, hello.schema_hash)
-        {
-            // Rotating the token rotates the MAC key, which restarts the
-            // replay counter space for the resumed session.
-            peer.link.resume_token = rotated;
-            peer.link.adopt_session_key();
-            peer.keyed_at = self.now;
-            peer.transport = Some(pending.transport);
-            let (id, player) = (peer.id, peer.player);
-            self.events.push(PeerEvent::Resumed(id), player);
-        }
-        None
-    }
-
-    fn reply(&mut self, pending: &mut Pending, result: &HandshakeResult) -> bool {
-        peer::send_handshake_result(pending.transport.as_mut(), result, &mut self.counters)
     }
 
     /// Notice dropped links and expired grace periods, and drop pending
@@ -1035,224 +768,6 @@ impl Host {
             peer.link
                 .send_session_end(transport.as_mut(), reason, counters);
         }
-    }
-
-    /// Send `data` to `peer` as a [`ServerToClient::Event`], sealed with its
-    /// session's key and on the reliable channel, so it arrives once, whole
-    /// and in order with the handshake and everything else sent reliably —
-    /// which is what a game sends a newly [`Joined`](PeerEvent::Joined) peer
-    /// the state it needs before its first snapshot means anything, and
-    /// sends again when it is [`Reaccepted`](PeerEvent::Reaccepted). The
-    /// client reads it with `crcbl_client::Client::events`.
-    ///
-    /// # Errors
-    ///
-    /// [`EventNotSent`], naming why: `peer` is not a session of this host,
-    /// its link is down, `data` is past what a client reads, or the key or
-    /// the transport refused it. Nothing was sent.
-    ///
-    /// [`ServerToClient::Event`]: crcbl_net::ServerToClient::Event
-    pub fn send_event(&mut self, peer: PeerId, data: Vec<u8>) -> Result<(), EventNotSent> {
-        let limit = crcbl_net::codec::MAX_FIELD_BYTES;
-        if data.len() > limit {
-            return Err(EventNotSent::TooLarge {
-                size: data.len(),
-                limit,
-            });
-        }
-        let payload =
-            crcbl_net::encode_server_to_client(&crcbl_net::ServerToClient::Event { data });
-        self.send_sealed(peer, &payload)
-    }
-
-    /// Hold every edit a peer sends for [`take_edit_requests`](Self::take_edit_requests)
-    /// from now on, rather than refusing it as not editable — what a server
-    /// serving a scene for editing says once, before any peer connects. The
-    /// caller applies each, answers it with
-    /// [`send_edit_reply`](Self::send_edit_reply), and announces what applied
-    /// with [`broadcast_edit_notice`](Self::broadcast_edit_notice).
-    pub fn serve_edits(&mut self) {
-        self.serving_edits = true;
-    }
-
-    /// Take the edits peers sent since the last call, each with the peer that
-    /// sent it, in the order the host read them — peers in admission order,
-    /// each peer's in arrival order. Empty for a host serving no scene, which
-    /// has refused them already. Taken after each [`update`](Self::update);
-    /// the inbound budgets bound how many one update can hold.
-    pub fn take_edit_requests(&mut self) -> Vec<(PeerId, EditRequest)> {
-        std::mem::take(&mut self.edit_requests)
-    }
-
-    /// Answer one of `peer`'s edits, sealed with its session's key and on the
-    /// reliable channel, which the client reads with
-    /// `crcbl_client::Client::edit_replies`.
-    ///
-    /// # Errors
-    ///
-    /// [`EventNotSent`], naming why: `peer` is not a session of this host,
-    /// its link is down, the refusal's message is past what a client reads,
-    /// or the key or the transport refused it. Nothing was sent.
-    pub fn send_edit_reply(&mut self, peer: PeerId, reply: &EditReply) -> Result<(), EventNotSent> {
-        let payload =
-            crcbl_net::encode_edit_reply(reply).map_err(|too_long| EventNotSent::TooLarge {
-                size: too_long.len,
-                limit: too_long.limit,
-            })?;
-        self.send_sealed(peer, &payload)
-    }
-
-    /// Tell every connected peer of an edit the caller applied — its author
-    /// included, so every copy of the scene follows the same way — sealed
-    /// and on the reliable channel, which a client reads with
-    /// `crcbl_client::Client::edit_notices`. Returns how many peers it was
-    /// sent to. A peer whose link is down is passed over, and a send that
-    /// fails is counted in [`processing_error_count`](Self::processing_error_count):
-    /// either way that peer's copy misses this edit, which the notice's
-    /// revision lets it see.
-    ///
-    /// # Errors
-    ///
-    /// [`EditTooLong`] for an operation past
-    /// [`MAX_EDIT_OP_BYTES`](crcbl_net::MAX_EDIT_OP_BYTES), sent to nobody —
-    /// which an operation read off a request never is, the two sharing the
-    /// limit.
-    pub fn broadcast_edit_notice(&mut self, notice: &EditNotice) -> Result<usize, EditTooLong> {
-        let payload = crcbl_net::encode_edit_notice(notice)?;
-        let mut sent = 0;
-        for peer in &mut self.peers {
-            if !peer.is_connected() {
-                continue;
-            }
-            let Some(transport) = peer.transport.as_mut() else {
-                continue;
-            };
-            if peer
-                .link
-                .send_edit_notice(transport.as_mut(), &payload, &mut self.counters)
-            {
-                sent += 1;
-            }
-        }
-        Ok(sent)
-    }
-
-    /// Take the scene fetches peers sent since the last call, each with the
-    /// peer that sent it and the id it numbered it with, in the order the
-    /// host read them. Each is answered with [`send_scene`](Self::send_scene)
-    /// or [`refuse_scene_fetch`](Self::refuse_scene_fetch); until it is, a
-    /// further fetch from that peer is refused as busy, as one is while its
-    /// scene is being sent. Empty for a host serving no scene, which has
-    /// refused them already.
-    pub fn take_scene_fetches(&mut self) -> Vec<(PeerId, u64)> {
-        std::mem::take(&mut self.scene_fetches)
-    }
-
-    /// Answer `peer`'s fetch `fetch_id` with `scene` — the scene's files as
-    /// [`encode_scene_files`](crcbl_net::encode_scene_files) wrote them, at
-    /// `revision` — sent a part at a time, sealed and on the reliable
-    /// channel, which the client reads with
-    /// `crcbl_client::Client::scene_fetches`. The parts go from the next
-    /// [`update`](Self::update) on, at [`SCENE_FETCH_BYTES_PER_SECOND`]; a
-    /// part the key or the transport refuses ends the stream and is counted
-    /// in [`processing_error_count`](Self::processing_error_count), and the
-    /// stream is dropped if the peer's link drops. Either way the client's
-    /// fetch never completes, and it fetches again.
-    ///
-    /// # Errors
-    ///
-    /// [`EventNotSent`], naming why nothing will be sent: `peer` is not a
-    /// session of this host, its link is down, or `scene` is empty or past
-    /// [`MAX_SCENE_BYTES`](crcbl_net::MAX_SCENE_BYTES). The fetch is answered
-    /// either way: the peer may fetch again.
-    pub fn send_scene(
-        &mut self,
-        peer: PeerId,
-        fetch_id: u64,
-        revision: u64,
-        scene: Vec<u8>,
-    ) -> Result<(), EventNotSent> {
-        let now = self.now;
-        let target = self.answer_fetch(peer)?;
-        if crcbl_net::scene_part(revision, &scene, 0).is_none() {
-            return Err(EventNotSent::TooLarge {
-                size: scene.len(),
-                limit: crcbl_net::MAX_SCENE_BYTES,
-            });
-        }
-        target.scene_stream = Some(SceneStream::new(fetch_id, revision, scene, now));
-        Ok(())
-    }
-
-    /// Answer `peer`'s fetch `fetch_id` with a refusal, sealed and on the
-    /// reliable channel.
-    ///
-    /// # Errors
-    ///
-    /// [`EventNotSent`], naming why: `peer` is not a session of this host,
-    /// its link is down, `message` is past what a client reads, or the key or
-    /// the transport refused it. The fetch is answered either way.
-    pub fn refuse_scene_fetch(
-        &mut self,
-        peer: PeerId,
-        fetch_id: u64,
-        reason: EditRefusal,
-        message: String,
-    ) -> Result<(), EventNotSent> {
-        self.answer_fetch(peer)?;
-        let reply = SceneReply {
-            fetch_id,
-            outcome: SceneOutcome::Refused { reason, message },
-        };
-        let payload =
-            crcbl_net::encode_scene_reply(&reply).map_err(|too_long| EventNotSent::TooLarge {
-                size: too_long.len,
-                limit: too_long.limit,
-            })?;
-        self.send_sealed(peer, &payload)
-    }
-
-    /// `peer`, its waiting fetch answered, if it is connected — what both
-    /// answers to a fetch start with.
-    fn answer_fetch(&mut self, peer: PeerId) -> Result<&mut Peer, EventNotSent> {
-        let Some(target) = self.peers.iter_mut().find(|p| p.id == peer) else {
-            return Err(EventNotSent::NoSuchPeer(peer));
-        };
-        target.fetch_waiting = false;
-        if !target.is_connected() {
-            return Err(EventNotSent::NotConnected(peer));
-        }
-        Ok(target)
-    }
-
-    /// Seal `payload` with `peer`'s session key and send it on the reliable
-    /// channel — the body [`send_event`](Self::send_event),
-    /// [`send_edit_reply`](Self::send_edit_reply) and
-    /// [`refuse_scene_fetch`](Self::refuse_scene_fetch) share.
-    fn send_sealed(&mut self, peer: PeerId, payload: &[u8]) -> Result<(), EventNotSent> {
-        let Some(target) = self.peers.iter_mut().find(|p| p.id == peer) else {
-            return Err(EventNotSent::NoSuchPeer(peer));
-        };
-        if !target.is_connected() {
-            return Err(EventNotSent::NotConnected(peer));
-        }
-        // A connected session was keyed when it was admitted or resumed, so
-        // both of these are there whenever `is_connected` holds.
-        let (Some(transport), Some(crypto)) = (
-            target.transport.as_mut(),
-            target.link.session_crypto.as_mut(),
-        ) else {
-            return Err(EventNotSent::NotConnected(peer));
-        };
-        let sealed = crypto.seal(payload).map_err(EventNotSent::Seal)?;
-        transport
-            .send_reliable(crcbl_net::Message::reliable(sealed))
-            .map_err(EventNotSent::Transport)
-    }
-
-    /// Take the session changes since the last call, oldest first.
-    pub fn events(&mut self) -> impl Iterator<Item = PeerEvent> + '_ {
-        self.events.drain()
     }
 
     /// Every admitted peer, lost ones included, in admission order.
@@ -1438,147 +953,6 @@ impl Host {
         self.peers.iter().find(|p| p.player == player).map(|p| p.id)
     }
 
-    /// The players this host refuses at the handshake.
-    #[must_use]
-    pub const fn denylist(&self) -> &Denylist {
-        &self.denylist
-    }
-
-    /// Bans `player` for `reason` ([`Denylist::ban`]'s rules) and kicks the
-    /// session they hold, if any, which is returned. From now on their hello
-    /// is refused with [`RejectReason::BANNED`] and the reason, until
-    /// [`unban`](Self::unban).
-    pub fn ban(&mut self, player: PlayerId, reason: &str) -> Option<PeerId> {
-        self.denylist.ban(player, reason);
-        self.kick_banned().into_iter().next()
-    }
-
-    /// Lifts `player`'s ban; their next hello is answered as anyone's.
-    /// Returns whether there was one.
-    pub fn unban(&mut self, player: PlayerId) -> bool {
-        self.denylist.unban(player)
-    }
-
-    /// Replaces the denylist with `denylist` — a server's file, read at
-    /// start — and kicks every session whose player it bans. Returns the
-    /// sessions kicked.
-    pub fn set_denylist(&mut self, denylist: Denylist) -> Vec<PeerId> {
-        self.denylist = denylist;
-        self.kick_banned()
-    }
-
-    /// Kick every session whose player the denylist holds.
-    fn kick_banned(&mut self) -> Vec<PeerId> {
-        let banned: Vec<PeerId> = self
-            .peers
-            .iter()
-            .filter(|peer| self.denylist.reason(peer.player).is_some())
-            .map(|peer| peer.id)
-            .collect();
-        for &peer in &banned {
-            self.kick(peer);
-        }
-        banned
-    }
-
-    /// Messages dropped because a message-rate budget was exhausted.
-    #[must_use]
-    pub fn rate_limited_message_count(&self) -> u64 {
-        self.counters.rate_limited_messages
-    }
-
-    /// Messages dropped because a byte-rate budget was exhausted.
-    #[must_use]
-    pub fn rate_limited_byte_count(&self) -> u64 {
-        self.counters.rate_limited_bytes
-    }
-
-    /// Input frames refused because a peer's tick already held
-    /// [`MAX_CLIENT_INPUTS_PER_TICK`](crate::MAX_CLIENT_INPUTS_PER_TICK).
-    #[must_use]
-    pub fn dropped_input_count(&self) -> u64 {
-        self.counters.dropped_inputs
-    }
-
-    /// Input frames, every peer's, that arrived after the tick they target
-    /// had run and were applied on the next tick instead;
-    /// [`peer_stats`](Self::peer_stats) has each peer's share.
-    #[must_use]
-    pub fn late_input_count(&self) -> u64 {
-        self.counters.late_inputs
-    }
-
-    /// Input frames, every peer's, refused for targeting a tick further
-    /// ahead than [`crcbl_net::MAX_INPUT_LEAD`];
-    /// [`peer_stats`](Self::peer_stats) has each peer's share.
-    #[must_use]
-    pub fn early_input_count(&self) -> u64 {
-        self.counters.early_inputs
-    }
-
-    /// Messages rejected because they were unauthenticated, carried a bad
-    /// MAC, or replayed a counter.
-    #[must_use]
-    pub fn auth_failure_count(&self) -> u64 {
-        self.counters.auth_failures
-    }
-
-    /// Unrecoverable transport, encoding, decoding or lifecycle errors.
-    #[must_use]
-    pub fn processing_error_count(&self) -> u64 {
-        self.counters.processing_errors
-    }
-
-    /// Snapshots a peer's transport refused as too long for its unreliable
-    /// channel. Each is counted in
-    /// [`processing_error_count`](Self::processing_error_count) too.
-    #[must_use]
-    pub fn oversized_snapshot_count(&self) -> u64 {
-        self.counters.oversized_snapshots
-    }
-
-    /// The latest snapshot a peer's transport refused as too long, with the
-    /// limit it named: what a game logs when
-    /// [`oversized_snapshot_count`](Self::oversized_snapshot_count) moves.
-    #[must_use]
-    pub fn last_oversized_snapshot(&self) -> Option<SnapshotTooLarge> {
-        self.counters.last_oversized_snapshot
-    }
-
-    /// Entity updates withheld from peers' snapshots because no snapshot
-    /// their transport carries could hold one, summed over every snapshot
-    /// sent; [`peer_stats`](Self::peer_stats) has each peer's share. The rest
-    /// of each snapshot was sent. A figure that climbs every snapshot is one
-    /// entity whose replicated component outgrew the wire.
-    #[must_use]
-    pub fn oversized_update_count(&self) -> u64 {
-        self.counters.oversized_updates
-    }
-
-    /// The latest update withheld as too long for any snapshot, naming its
-    /// system and entity: what a game logs when
-    /// [`oversized_update_count`](Self::oversized_update_count) moves.
-    #[must_use]
-    pub fn last_oversized_update(&self) -> Option<&UpdateTooLarge> {
-        self.counters.last_oversized_update.as_ref()
-    }
-
-    /// The longest sealed snapshot any peer's transport has accepted, in
-    /// bytes — the figure to hold against a transport's unreliable limit.
-    #[must_use]
-    pub fn largest_snapshot_bytes(&self) -> usize {
-        self.counters.largest_snapshot_bytes
-    }
-
-    /// Entity updates held back to fit snapshots to their peers' unreliable
-    /// limits, summed over every snapshot sent (see [`crcbl_net::budget`]).
-    /// Each is sent in a later snapshot; a figure that climbs every tick is a
-    /// sector with more changing than one datagram carries, rotating.
-    #[must_use]
-    pub fn held_back_update_count(&self) -> u64 {
-        self.counters.held_back_updates
-    }
-
     /// Borrow the world.
     #[must_use]
     pub fn world(&self) -> &World {
@@ -1595,6 +969,52 @@ impl Host {
     #[must_use]
     pub fn tick_id(&self) -> TickId {
         self.clock.tick()
+    }
+}
+
+/// Answer or hold the edit requests `peer` read this tick: one from a host not
+/// serving edits is refused, and one from a host serving them goes to the
+/// caller.
+fn drain_edit_requests(
+    peer: &mut Peer,
+    serving_edits: bool,
+    edit_requests: &mut Vec<(PeerId, EditRequest)>,
+    counters: &mut Counters,
+) {
+    for request in std::mem::take(&mut peer.link.edit_requests) {
+        if serving_edits {
+            edit_requests.push((peer.id, request));
+        } else if let Some(transport) = peer.transport.as_mut() {
+            let reply = peer::not_serving_edits(&request);
+            peer.link
+                .send_edit_reply(transport.as_mut(), &reply, counters);
+        }
+    }
+}
+
+/// Hold or refuse the scene fetches `peer` read this tick: one from a host not
+/// serving edits is refused as such, one with a fetch already in flight as
+/// busy, and the rest go to the caller.
+fn drain_scene_fetches(
+    peer: &mut Peer,
+    serving_edits: bool,
+    scene_fetches: &mut Vec<(PeerId, u64)>,
+    counters: &mut Counters,
+) {
+    for fetch_id in std::mem::take(&mut peer.link.scene_fetches) {
+        let refusal = if !serving_edits {
+            peer::not_serving_scene(fetch_id)
+        } else if peer.fetch_in_flight() {
+            busy(fetch_id)
+        } else {
+            peer.fetch_waiting = true;
+            scene_fetches.push((peer.id, fetch_id));
+            continue;
+        };
+        if let Some(transport) = peer.transport.as_mut() {
+            peer.link
+                .send_scene_refusal(transport.as_mut(), &refusal, counters);
+        }
     }
 }
 
@@ -1666,22 +1086,6 @@ fn rehello(
         return peer::invalid_session_token(hello.generation, "session token does not match");
     }
     result
-}
-
-/// The refusal of a banned player, carrying the ban's reason.
-fn banned(generation: u64, reason: &str) -> HandshakeResult {
-    let msg = if reason.is_empty() {
-        "banned from this server".to_owned()
-    } else {
-        format!("banned from this server: {reason}")
-    };
-    HandshakeResult::Reject {
-        generation,
-        reason: RejectReason {
-            code: RejectReason::BANNED,
-            msg,
-        },
-    }
 }
 
 impl fmt::Debug for Host {

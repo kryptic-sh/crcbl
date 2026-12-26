@@ -85,7 +85,7 @@ use crate::hal::{Device, Format, GeometryPath, QueueHandle};
 use crate::render::scene::SceneDesc;
 use crate::render::{Camera, ForwardRenderer, Projection};
 
-use super::{ForwardScene, OffscreenError, place, plate_mesh};
+use super::{ForwardScene, OffscreenError, SceneState, place, plate_mesh};
 
 /// Tiles along each axis. Four, which is the smallest number that gives a
 /// dense/sparse pair and a windy/calm pair at once.
@@ -765,6 +765,48 @@ fn build_grass(
         f64::from(eye.z),
     )));
     Ok(())
+}
+
+/// Builds [`Scene::Meadow`](super::Scene::Meadow): the ground and blade field.
+pub(super) fn open_meadow(
+    device: &dyn Device,
+    queue: QueueHandle,
+    format: Format,
+    path: GeometryPath,
+) -> Result<SceneState, OffscreenError> {
+    let field = meadow_field();
+    Ok(
+        meadow_forward_on_path(device, queue, format, Some(&field), MeadowWind::Windy, path)?
+            .into(),
+    )
+}
+
+/// Builds [`Scene::MeadowBlades`](super::Scene::MeadowBlades): the blade meadow's field.
+pub(super) fn open_blades(
+    device: &dyn Device,
+    queue: QueueHandle,
+    format: Format,
+    path: GeometryPath,
+) -> Result<SceneState, OffscreenError> {
+    let field = meadow_blades_field();
+    Ok(
+        meadow_forward_on_path(device, queue, format, Some(&field), MeadowWind::Windy, path)?
+            .into(),
+    )
+}
+
+/// Builds [`Scene::MeadowShells`](super::Scene::MeadowShells): the shell meadow's field.
+pub(super) fn open_shells(
+    device: &dyn Device,
+    queue: QueueHandle,
+    format: Format,
+    path: GeometryPath,
+) -> Result<SceneState, OffscreenError> {
+    let field = meadow_shells_field();
+    Ok(
+        meadow_forward_on_path(device, queue, format, Some(&field), MeadowWind::Windy, path)?
+            .into(),
+    )
 }
 
 #[cfg(test)]

@@ -40,15 +40,13 @@ cd "$script_dir/.."
 # that the entry exists to report.
 allowed() {
   case "$1" in
-    # The layout plan 65 cuts `web.rs` into; not yet a real path.
-    'crates/crcbl/src/web/') return 0 ;;
     # The one-file backlog this repository converted. Only the files here may
     # still name it: `AGENTS.md`, for its shared rule, the sources that
     # `docs/backlog/stale-source-comments.md` reports, and that item.
     'docs/backlog.md')
       case "$2" in
         AGENTS.md | docs/backlog/stale-source-comments.md) return 0 ;;
-        crates/crcbl-cli/src/args.rs | crates/crcbl-cli/src/save_args.rs) return 0 ;;
+        crates/crcbl-cli/src/save_args.rs) return 0 ;;
         crates/crcbl-shaders/shaders/cmaa2_edges.slang) return 0 ;;
         crates/crcbl-shaders/shaders/cmaa2_shapes.slang) return 0 ;;
         crates/crcbl-shaders/shaders/grass.slang) return 0 ;;

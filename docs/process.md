@@ -1067,7 +1067,7 @@ is still live.** Every Critical is fixed or dead — the QOA LMS sign inversion,
 the unsound `unsafe impl Send/Sync for Mixer` (now a `Mutex`, zero `unsafe`),
 the 62-byte save that aborted the process, the BVH pre-sort refit index,
 breakout's restart/per-frame-stepping/invisible-ball trio, the determinism
-harness's `--tick-rate 0` divide-by-zero. Many fixes carry a comment or a
+harness's `--tick-hz 0` divide-by-zero. Many fixes carry a comment or a
 regression test naming the original defect, which is the strongest evidence the
 deletion loses nothing.
 
@@ -1942,11 +1942,11 @@ GAPS — reported honestly:
   fragment was received). The horde finding (45) was independently verified
   against the code; **flappy's zero-finding verdict is the agent's claim, not
   independently confirmed** — nothing in flappy was verified by me.
-- **`crates/crcbl/src/engine.rs`'s test module** and
+- **`crates/crcbl/src/engine/tests.rs`** and
   `crates/crcbl-ecs/src/{world,schedule}.rs` internals were not read by any
   review pass. The line range this used to cite no longer points at that module
-  — `engine.rs` has more than doubled since — so the gap has to be re-derived
-  from the file rather than followed.
+  — the suite has more than doubled since — so the gap has to be re-derived from
+  the files rather than followed.
 - **`crates/crcbl-net/fuzz/corpus/`** binary seeds — exercised via
   `include_bytes!`, not read as code.
 - **wgpu internals** (the wgpu/wgpu-core dependency) were consulted for specific

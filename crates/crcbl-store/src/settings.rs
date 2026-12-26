@@ -1121,7 +1121,7 @@ mod tests {
         let mut defaults = toml::Table::new();
         let mut video = toml::Table::new();
         video.insert("vsync".into(), true.into());
-        video.insert("fov".into(), toml::Value::Integer(90));
+        video.insert("fov_degrees".into(), toml::Value::Integer(90));
         defaults.insert("video".into(), toml::Value::Table(video));
         defaults.insert("volume".into(), toml::Value::Integer(100));
         stack.add(SettingsLayer::EngineDefaults(defaults));
@@ -1134,7 +1134,7 @@ mod tests {
         stack.add(SettingsLayer::CliOverrides(overrides));
 
         let dumped: toml::Table = toml::from_str(&stack.dump()).unwrap();
-        for key in ["volume", "video.vsync", "video.fov"] {
+        for key in ["volume", "video.vsync", "video.fov_degrees"] {
             assert_eq!(
                 get_dotted(&dumped, key),
                 stack.get::<toml::Value>(key).as_ref(),

@@ -193,7 +193,7 @@ fn a_shell_whose_compositor_does_not_pace_frames_is_not_asked() {
 
 /// **A held frame sleeps until the next tick, not until never and not at
 /// all.** On a real clock with no frame limit the limiter offers no idle —
-/// [`a_windowed_loop_idles_only_until_its_frame_limiters_deadline`] — so a
+/// [`super::pacing::a_windowed_loop_idles_only_until_its_frame_limiters_deadline`] — so a
 /// held loop that took the limiter's answer would spin, and one that waited
 /// unbounded would stop the simulation with the display. Observed through the
 /// headless shell's count of waits, and the bound read off the loop itself.

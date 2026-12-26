@@ -56,7 +56,13 @@ pub fn run(args: &CrpixArgs) -> Result<Outcome, Failure> {
             args.output.display()
         )));
     }
+    let frames = read_frames(args)?;
+    check_frames(args, &frames)?;
+    write_sheet(args, &frames)
+}
 
+/// Reads and decodes every input PNG into a [`Frame`].
+fn read_frames(args: &CrpixArgs) -> Result<Vec<Frame<'_>>, Failure> {
     let mut frames = Vec::with_capacity(args.inputs.len());
     for path in &args.inputs {
         let name = frame_name(path)?;
@@ -66,7 +72,12 @@ pub fn run(args: &CrpixArgs) -> Result<Outcome, Failure> {
             .map_err(|error| Failure::new(format!("{}: {error}", path.display())))?;
         frames.push(Frame { path, name, image });
     }
+    Ok(frames)
+}
 
+/// Checks the decoded frames against each other and the nine-slice inset in
+/// `args`.
+fn check_frames(args: &CrpixArgs, frames: &[Frame<'_>]) -> Result<(), Failure> {
     let Some(first) = frames.first() else {
         // Unreachable through the parser, which requires an input. Kept as a
         // failure rather than an `expect` so the one caller that is not the
@@ -115,7 +126,12 @@ pub fn run(args: &CrpixArgs) -> Result<Outcome, Failure> {
             nine.left, nine.right, nine.top, nine.bottom, first.image.width, first.image.height
         )));
     }
+    Ok(())
+}
 
+/// Traces, parses and writes the sheet for the checked `frames`, and builds
+/// the reported [`Outcome`].
+fn write_sheet(args: &CrpixArgs, frames: &[Frame<'_>]) -> Result<Outcome, Failure> {
     let images: Vec<Image<'_>> = frames
         .iter()
         .map(|frame| Image {

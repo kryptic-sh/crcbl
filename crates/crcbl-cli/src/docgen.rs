@@ -219,7 +219,7 @@ fn bench_command() -> Command {
 fn sim_command() -> Command {
     top("sim", SIM_USAGE)
         .arg(value(SIM_USAGE, "ticks"))
-        .arg(value(SIM_USAGE, "tick-rate"))
+        .arg(value(SIM_USAGE, "tick-hz"))
         .arg(value(SIM_USAGE, "seed"))
         .arg(value(SIM_USAGE, "threads"))
         .arg(flag(SIM_USAGE, "json"))
@@ -521,8 +521,16 @@ mod tests {
     }
 
     /// The parser's sources, which `body` reads a function's lines from.
-    const PARSER: [&str; 3] = [
+    const PARSER: [&str; 11] = [
         include_str!("args.rs"),
+        include_str!("args/bench.rs"),
+        include_str!("args/capture.rs"),
+        include_str!("args/crpix.rs"),
+        include_str!("args/lod.rs"),
+        include_str!("args/project.rs"),
+        include_str!("args/screenshot.rs"),
+        include_str!("args/settings.rs"),
+        include_str!("args/sim.rs"),
         include_str!("save_args.rs"),
         include_str!("scene_args.rs"),
     ];
@@ -541,7 +549,11 @@ mod tests {
 
     /// The lines of the parser function `name`, without its comment lines.
     fn body(name: &str) -> Vec<&'static str> {
-        let starts = [format!("fn {name}("), format!("pub fn {name}(")];
+        let starts = [
+            format!("fn {name}("),
+            format!("pub fn {name}("),
+            format!("pub(super) fn {name}("),
+        ];
         let mut bodies = Vec::new();
         for source in PARSER {
             let mut lines = source.lines();

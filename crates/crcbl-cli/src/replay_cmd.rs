@@ -92,7 +92,7 @@ pub fn run(args: &ReplayArgs) -> Result<Outcome, Failure> {
         .collect();
 
     let json_fields = vec![
-        ("tick_rate", Json::Number(transport.tick_rate() as i64)),
+        ("tick_hz", Json::Number(transport.tick_rate() as i64)),
         ("tick_count", Json::Number(transport.len() as i64)),
         (
             "tick_ids",
@@ -141,7 +141,7 @@ fn recover(spool: &Path, file: &Path) -> Result<Outcome, Failure> {
     let mut json = vec![
         ("file", Json::string(file.display().to_string())),
         ("spool", Json::string(spool.display().to_string())),
-        ("tick_rate", Json::Number(i64::from(recovery.tick_rate))),
+        ("tick_hz", Json::Number(i64::from(recovery.tick_rate))),
         ("sim_set_count", Json::Number(recovery.sim_sets as i64)),
         (
             "state_hash_count",
@@ -352,7 +352,7 @@ mod tests {
             json: true,
         };
         let outcome2 = run(&json_args).unwrap();
-        assert_eq!(outcome2.json[0], ("tick_rate", Json::Number(60)));
+        assert_eq!(outcome2.json[0], ("tick_hz", Json::Number(60)));
         assert_eq!(outcome2.json[1], ("tick_count", Json::Number(2)));
     }
 
