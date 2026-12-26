@@ -2,7 +2,8 @@
 
 2026-12-23
 
-Read from the code, not reproduced (`crcbl-app/src/present.rs`).
+Read from the code, not reproduced (`crcbl-app/src/present/open.rs`,
+`crcbl-app/src/present/adapter_walk.rs`).
 
 - `SharedGpu::open` hands its surface to `Presenter::finish`, which returns on a
   failed `create_swapchain` or `create_semaphore` without destroying it; the
