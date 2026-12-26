@@ -299,7 +299,7 @@ see the decision below.
   casts in `scene_physics/tests.rs`). The other seven become
   `#[expect(…, reason = "…")]`: five `missing_debug_implementations`,
   `large_enum_variant` on `OpenPhase`, `too_many_arguments` on `ssr_forward_on`.
-- **`mod.rs`:** one, `bench/mod.rs` of `crcbl-cli`.
+- **`mod.rs`:** none left; E1 moved `crcbl-cli`'s `bench` module to `bench.rs`.
 - **One home:** `READBACK_DEADLINE` is defined in both `crcbl::screenshot` and
   `crcbl_app::readback`; the first becomes a `pub use` of the second.
   `MAX_TICK_RATE` is in the names table.
@@ -316,7 +316,7 @@ script driven by item names that stops at an item it does not know.
 change, and by the test names before and after, compared by their last segment
 with duplicates counted.
 
-- **E1:** `bench/mod.rs` to `bench.rs`.
+- **E1:** the `bench` module from `mod.rs` to `bench.rs`.
 - **E2:** `engine.rs`. Clippy runs over the whole workspace with all targets,
   since the macro bodies compile only in the apps.
 - **E3:** `screenshot.rs`.

@@ -3699,13 +3699,14 @@ survive a lost device can restart the engine; nothing in the samples does.
 
 **Implemented and pinned.** `Recorder::lose_device` reports a device as gone and
 keeps it gone, and `a_lost_device_stops_the_driven_loop_with_an_error_naming_it`
-in `crates/crcbl/src/engine.rs` drives `drive` over a real `GpuContext` on it:
-the run ends on the frame that hit the loss, with the driver's own message, with
-its frame budget unspent and with no rebuild attempted. The last of those is
-asserted off the `hal: reconfiguring the swapchain to ` log line rather than off
-the recorder, because a rebuild that failed records no event — so an engine that
-never tried and one that tried and was refused look identical in the stream, and
-those are exactly the two policies this entry chose between.
+in `crates/crcbl/src/engine/tests/drive_flow.rs` drives `drive` over a real
+`GpuContext` on it: the run ends on the frame that hit the loss, with the
+driver's own message, with its frame budget unspent and with no rebuild
+attempted. The last of those is asserted off the
+`hal: reconfiguring the swapchain to ` log line rather than off the recorder,
+because a rebuild that failed records no event — so an engine that never tried
+and one that tried and was refused look identical in the stream, and those are
+exactly the two policies this entry chose between.
 
 ### Declined: minimum-count floors on the e2e harnesses
 
