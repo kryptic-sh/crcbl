@@ -1536,14 +1536,13 @@ empty rather than omitting it — matching the raster path — changed nothing: 
 32421732642 removed the device exactly as before. That change stayed anyway, as
 consistency, and its comment says it is not the fix.
 
-**Two repros are in the tree**, both named in
-`crates/crcbl-dx12/tests/known-red.txt`, which `run-dx12-e2e.sh` and `ci.yml`'s
-adapter-report step both read:
-`a_depth_only_mesh_pipeline_draws_the_toy_triangle_on_this_device` is the
+**Two repros are in the tree**, in `crates/crcbl-dx12/src/device.rs`.
+`crates/crcbl-dx12/tests/known-red.txt` named both until 2026-10-27 and is empty
+since. `a_depth_only_mesh_pipeline_draws_the_toy_triangle_on_this_device` is the
 minimal one, and `the_cluster_shaders_dag_descent_draws_the_cut_it_chose` drives
-`mesh_cluster.slang`'s own containers. The second one's synthetic data and
-expected values have never been checked against a device that survived, so it
-should not be trusted as a signal until the first one passes.
+`mesh_cluster.slang`'s own containers. At the deferral the second one's
+synthetic data and expected values had never been checked against a device that
+survived; given a pixel shader, it passes (above).
 
 **Option (d) has been tried, and it does not fix it.** Run 32297440428 on
 `diagnose/dx12-warp-redist` gave the runner `Microsoft.Direct3D.WARP` 1.0.20 and
@@ -1745,9 +1744,8 @@ dispatch.
 So the defect is **the depth-only mesh pipeline**, not the cluster shader, not
 the DAG descent, not the 22 bindings, and not the register skew. The same stages
 draw correctly the moment there is a colour target and a fragment stage. Both
-probes are kept and both are named in `crates/crcbl-dx12/tests/known-red.txt`,
-which `run-dx12-e2e.sh` and `ci.yml`'s adapter-report step both read and which
-announces them on every run.
+probes are kept; `crates/crcbl-dx12/tests/known-red.txt` named them until
+2026-10-27.
 
 **That also explains the renderer**, which is the part worth noticing: the mesh
 frame does not fail somewhere exotic. `ForwardRenderer` renders its shadow
@@ -1779,7 +1777,7 @@ these is a _negative_ result, and each is still progress. The entry started at
 None of it needed hardware nobody has — only a test that runs where the failure
 lives.
 
-So the decision:
+The decision as it stood then:
 
 - **(a) Withhold `MESH_SHADER` on software adapters and report it on hardware.**
   Exactly the shape `crcbl_mtl::quirk` already uses — that module's rule is that
@@ -1832,15 +1830,14 @@ So the decision:
   arriving for the price of one CI run: a bug reproducing on the newest WARP
   Microsoft ships is far more likely to be ours than theirs.
 
-  **Tried, and the harness is kept.** Branch `diagnose/dx12-warp-redist` carries
-  both halves — the unconditional `MESH_SHADER | TASK_SHADER` in `features_of`
-  with the three geometry-path assertions neutralised, and the CI step that
-  fetches the redistributable and copies `d3d10warp.dll` beside the test
-  binaries in `target/debug` and `target/debug/deps`. Run it with
-  `gh workflow run ci.yml --ref diagnose/dx12-warp-redist`; it is expected red
-  and the job log is the deliverable. Never merge it. It is rebuilt on main
-  rather than on the older `diagnose/dx12-mesh-device-removal`, which is far
-  enough behind that a result off it would say nothing.
+  **Tried; the harness branch is gone.** `diagnose/dx12-warp-redist` held it,
+  and its last run was on commit `715d19833047c6935f36c99e3e3ad97c4d3bf0fc`. It
+  added `out |= Features::MESH_SHADER | Features::TASK_SHADER;` to
+  `features_of`, neutralised the geometry-path assertions in `device.rs` and
+  `instance.rs` so the job reached its render step, and added a `ci.yml` step
+  ahead of the dx12 ones that unpacks the NuGet package and copies its
+  `build/native/bin/x64/d3d10warp.dll` into `target/debug` and
+  `target/debug/deps`. Only that step would still be worth rebuilding.
 
 - **(c) Narrow it first.** Build a smaller repro on WARP — the amplification
   dispatch alone, then with the DAG descent, then with the real bind groups —
@@ -1849,16 +1846,19 @@ So the decision:
   measured in CI round trips rather than minutes, since nothing local can run
   it.
 
-My reading is (c) then (a) or (b) on what it finds, because (a) taken now is
-reporting a capability on the strength of a _different backend's_ evidence.
+My reading then was (c), then (a) or (b) on what it found, because (a) taken at
+once would have reported a capability on the strength of a _different backend's_
+evidence. The narrowing found the cause, a missing pixel shader (top of this
+section), and D3D12 has reported `MESH_SHADER` and `TASK_SHADER` since
+`c1512aae` (2026-10-28).
 
-**The harness for (c) already exists**: branch
-`diagnose/dx12-mesh-device-removal`, pushed and kept deliberately. It reports
-`MESH_SHADER` unconditionally from `features_of` and neutralises the two
-assertions that would otherwise fail the dx12 job before it reaches its "Draw a
-frame through ForwardRenderer on WARP" step. Run it with
-`gh workflow run ci.yml --ref diagnose/dx12-mesh-device-removal`; it is expected
-red, and the job log is the deliverable. Never merge it.
+**The harness for (c)** was branch `diagnose/dx12-mesh-device-removal`, which is
+gone. Commit `3f5570e121cce15ca5be37f660b0e83d3f15fe03` reported `MESH_SHADER`
+and `TASK_SHADER` unconditionally from `features_of`, and its child
+`0c7ece7282f81957875e8a52c878605735f4ba42`, the last one run, neutralised the
+two assertions that would otherwise fail the dx12 job before it reached its
+"Draw a frame through ForwardRenderer on WARP" step. There is nothing to
+rebuild.
 
 The two hypotheses eliminated by reading are unchanged and still worth not
 re-testing: the indirect argument size is right (`IndirectKind::DispatchMesh`
@@ -1866,6 +1866,10 @@ reports the 12 bytes `D3D12_DISPATCH_MESH_ARGUMENTS` wants), and the asymmetric
 resource states on the mesh path are deliberate, not a bug.
 
 ### Reporting dx12 mesh shading removes the WARP device — measured, then reverted
+
+This is the record of the August attempt. The cause was a mesh pipeline with no
+pixel shader (top of _DEFERRED — dx12 mesh shading_ above), and D3D12 has
+reported `MESH_SHADER` and `TASK_SHADER` since `c1512aae` (2026-10-28).
 
 **This was attempted and reverted, and the reason is a real defect rather than a
 CI accident.** Reporting `Features::MESH_SHADER` from
