@@ -29,7 +29,7 @@ use crcbl_hal::{
 };
 
 use crate::instance::tests::{desc as device_desc, open as open_instance, pinned_adapter};
-use crate::{adapter, conv, query};
+use crate::{adapter, conv, query, swapchain};
 use windows::Win32::Graphics::Direct3D12::{
     D3D12_HEAP_TYPE_GPU_UPLOAD, D3D12_HEAP_TYPE_UPLOAD, D3D12_RANGE, ID3D12Device5,
 };
