@@ -131,10 +131,9 @@ allowed() {
       esac
       ;;
     # Names the `org-rules` block of `AGENTS.md` uses for files this repository
-    # does not have: the old-layout plan index, the pattern for a plan file,
-    # and one doc. The change that adds the doc takes it off here.
-    'docs/plan/00-index.md' | 'docs/plan/NN-kebab-name.md' | \
-      'docs/declined.md')
+    # does not have: the old-layout plan index and one doc. The change that
+    # adds the doc takes it off here.
+    'docs/plan/00-index.md' | 'docs/declined.md')
       case "$2" in
         AGENTS.md) return 0 ;;
       esac
