@@ -323,6 +323,10 @@ defect fix, ahead of the Vulkan ones if a fix is waiting.
 5. **N5: dx12 `device.rs` tests** out, then by subject.
 6. **N6: dx12 `device.rs`** modules.
 7. **N7: mtl `device.rs` tests** out with `mesh_proof.rs`, then by subject.
+   After the move, in a commit of its own,
+   `native_mesh_pipelines_are_refused_where_the_stages_were_not_granted` asserts
+   that its device is of the Metal 3 family: on any other, `check_mesh_support`
+   refuses first and the test passes without reaching the grant.
 8. **N8: mtl `device.rs`** modules: `handle.rs`, then the rest.
 9. **N9: vk `command.rs`.**
 10. **N10: dx12 `command.rs`.** `Transitions`' field stays private in

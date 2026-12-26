@@ -293,8 +293,8 @@ impl DeviceDesc<'_> {
     /// which is what lets a caller decline one: a renderer opened without
     /// [`Features::TASK_SHADER`] must not find the task stage on and take it.
     /// On Vulkan the device could not use it anyway, its extension never
-    /// enabled; on D3D12, which enables nothing, this is the only place the
-    /// request is honoured.
+    /// enabled. D3D12 and Metal enable nothing, so there the request holds only
+    /// as far as the backend reports this set and refuses what is outside it.
     ///
     /// The required features are in the answer even if the adapter lacks them,
     /// because opening refuses that case first

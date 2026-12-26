@@ -144,6 +144,20 @@ statistics buffer; it proves nothing about a real driver. Why the jobs use two
 images is in the [baseline](../metal-local-baseline.md) and in `ci.yml`'s
 comments.
 
+So a green `mtl-e2e-mesh` job (`mtl e2e forward + mesh`) does not check the task
+stage. Five `mesh_e2e` tests print "no task stage on this device" there, return
+early and count as passed:
+
+- `the_chunked_task_stage_draws_what_one_workgroup_per_pair_draws`
+- `the_chunked_task_stage_counts_every_pair_once`
+- `the_task_extents_are_each_bucket_s_chunks`
+- `a_two_mode_flat_frame_draws_what_one_workgroup_per_pair_draws`
+- `the_flat_work_list_is_every_closed_region_s_chunks`
+
+Those five check it only on a real Mac with Metal 3. On an M3 Pro with macOS 26
+all 123 tests passed on 2026-12-26, as
+[#102](https://github.com/kryptic-sh/crcbl/pull/102) reports.
+
 ## Slices, in build order
 
 A slice is one coder and one review. Where a slice names a backlog item, the
