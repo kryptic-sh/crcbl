@@ -17,7 +17,7 @@ deletes its file and its line.
 - [The shadow-filter rewrite costs RDNA3 Vulkan about 8% with many lights](rendering-rdna3-fill-light-cost.md)
 - [Skinning: a retained skin-binding API](skinning-retained-bindings.md)
 - [Published crates' tests read files outside their package](tests-reading-outside-their-package.md)
-- [The Windows machine has no D3D12 debug layer](windows-graphics-tools.md)
+- [The Windows machines have no D3D12 debug layer](windows-graphics-tools.md)
 - [Shadow cadence: build the low-tier row, or drop the decision?](rendering-shadow-cadence-low-tier.md)
 - [Temporal passes: may a frame depend on the frames before it?](rendering-temporal-goldens.md)
 - [ECS: two calls on its shape](ecs-shape-calls.md)

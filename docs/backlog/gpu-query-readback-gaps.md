@@ -14,3 +14,12 @@
   a query that was reset and never written blocks for ever. The settled fix
   (written-slot tracking, zero fill) and the hang test's shape are in
   [the backends notes](../backends.md).
+- **A Metal timestamp check could tie on a fast GPU.**
+  `render_timestamps_include_fragments_and_refresh_after_a_clear_only_pass`
+  asserts that the closing sample is above the opening one, and its clear-only
+  encoder has only an empty vertex stage between them. No tie has been seen.
+  `>=` there would still reject a stale closing sample, which belongs to the
+  earlier encoder, and the draw case is held strict by its other assertion.
+  Loosen it on evidence of a tie.
+- Nobody has seen the HAL seam's empty compute timestamp pair fail on a real
+  Apple GPU with `timestamp_noop` taken out of `crcbl-mtl`.
