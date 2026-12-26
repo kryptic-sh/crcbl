@@ -15,7 +15,8 @@ capabilities driven and 3 unexercised (`MeshShading`, `TaskShaderStage`,
 `BinarySemaphore`), its capability test passed 50 times over, and `crcbl-dx12`'s
 three timestamp tests passed 200 times each. `swapchain::tests` passed there too
 (7 of 7, the four window tests included, with desktop tests allowed). The two
-debug-layer self-tests did not run.
+debug-layer self-tests failed, since the layer was not installed yet
+([validated runs](windows-graphics-tools.md)).
 
 - On the RX 9060 XT, the HAL seam suite, and its capability test 50 times over,
   are owed a run with the empty compute and clear-only timestamp pairs, which
