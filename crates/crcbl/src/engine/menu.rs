@@ -28,7 +28,7 @@
 //!
 //! [`Menu`] and [`MenuSet`] are the toolkit's: layout, selection and
 //! activation, with no notion of what any button means. *Which* buttons a pause
-//! panel has is [`MenuAction`](super::MenuAction)'s, and
+//! panel has is [`MenuAction`]'s, and
 //! [`RESUME_ID`] and its two neighbours live beside it — the
 //! toolkit cannot see them, and giving it a "resume" would be the layer
 //! boundary this crate's split exists to hold.
@@ -113,7 +113,7 @@ pub fn pause_only<K: Copy + Eq>(none: K, paused: K) -> MenuSet<K> {
 /// it is — every binding [`Binding::reads_gamepad`] names — so the left stick
 /// and the d-pad move, South accepts and East backs out. The loop withholds
 /// those buttons from the game while a panel has input (see
-/// [`HostedGame::gamepad_event`](super::HostedGame::gamepad_event)), but never
+/// [`HostedGame::gamepad_event`]), but never
 /// the sticks, so the pad's movement is left alone as the keys' is.
 ///
 /// # The pad's pause
@@ -126,7 +126,7 @@ pub fn pause_only<K: Copy + Eq>(none: K, paused: K) -> MenuSet<K> {
 /// # The `text` context rides on the same map
 ///
 /// [`text::declare`] puts the reserved `text` context here too, off the stack,
-/// and [`Loop`](crate::engine::Loop) pushes it over `ui` while the debug
+/// and [`Loop`] pushes it over `ui` while the debug
 /// console's field is engaged. That is what stops a letter typed at the console
 /// from also being [`ui::MOVE`] or [`ui::ACCEPT`] for a panel underneath it: the
 /// context stack is the disambiguator, rather than the loop withholding keys

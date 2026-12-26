@@ -74,9 +74,10 @@ use screenshot::parse_screenshot;
 use settings::parse_settings;
 use sim::parse_sim;
 
+pub use bench::{BENCH_USAGE, BenchArgs, BenchScenario, SCENARIO_FLAGS, SCENARIOS};
+#[cfg(test)]
 pub use bench::{
-    BENCH_USAGE, BenchArgs, BenchScenario, DEFAULT_BENCH_BODIES, DEFAULT_BENCH_ENTITIES,
-    DEFAULT_BENCH_EXTENT, DEFAULT_BENCH_TICKS, SCENARIO_FLAGS, SCENARIOS,
+    DEFAULT_BENCH_BODIES, DEFAULT_BENCH_ENTITIES, DEFAULT_BENCH_EXTENT, DEFAULT_BENCH_TICKS,
 };
 #[cfg(test)]
 use bench::{
@@ -88,10 +89,9 @@ pub use lod::{IMPORT_USAGE, ImportArgs, LOD_USAGE, LodAction, LodArgs};
 pub use project::{BUILD_USAGE, BuildArgs, NEW_USAGE, NewArgs, RUN_USAGE, RunArgs, Target};
 pub use screenshot::{SCENES, SCREENSHOT_USAGE, ScreenshotArgs, scene_name};
 pub use settings::{SETTINGS_USAGE, SettingsAction, SettingsArgs};
-pub use sim::{
-    DEFAULT_SIM_SEED, DEFAULT_SIM_THREADS, DEFAULT_SIM_TICK_HZ, DEFAULT_SIM_TICKS, SIM_USAGE,
-    SimArgs,
-};
+#[cfg(test)]
+pub use sim::{DEFAULT_SIM_SEED, DEFAULT_SIM_THREADS, DEFAULT_SIM_TICK_HZ, DEFAULT_SIM_TICKS};
+pub use sim::{SIM_USAGE, SimArgs};
 
 /// Top-level `--help`. Its first line's summary is the package `description`
 /// in `Cargo.toml`.
