@@ -8,15 +8,15 @@
 //! each a different struct written into a different heap type, and a texture
 //! that is both sampled and rendered to genuinely needs two of them. So the
 //! image's [`ImageUsage`](crcbl_hal::ImageUsage) decides which of these are
-//! built, `device.rs` allocates a descriptor per built one, and the seam handle
-//! names the set.
+//! built, `device/resources.rs` allocates a descriptor per built one, and the
+//! seam handle names the set.
 //!
 //! # `None` is "D3D12 has no such view", and it is always a refusal
 //!
 //! Each function answers `None` for a combination D3D12 cannot express — a
 //! depth stencil view of a volume, an unordered access view of a multisampled
 //! texture, a cube view whose layer count is not a whole number of cubes.
-//! `device.rs` turns every one of those into
+//! `device/resources.rs` turns every one of those into
 //! [`HalError::InvalidDescriptor`](crcbl_hal::HalError::InvalidDescriptor)
 //! naming it.
 //!

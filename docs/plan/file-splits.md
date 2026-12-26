@@ -1,7 +1,7 @@
 # Files into modules
 
 **Status:** planned 2026-12-23, on the owner's request. In progress: the WebGPU,
-render and engine splits are done, and slices N1 to N3 and N5 of the
+render and engine splits are done, and slices N1 to N3, N5 and N6 of the
 [native GPU splits](file-splits-native-gpu.md). The rules are in `AGENTS.md`:
 "File size", "Finding a seam", "Splitting is a move", "Naming" and "Rust".
 
