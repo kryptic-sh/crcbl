@@ -264,7 +264,6 @@ fn a_present_wait_is_answered_not_refused_and_still_checks_its_swapchain() {
     instance.destroy_surface(surface);
 }
 
-/// The out-of-date injection, from the seam's side: while the latch is set,
 /// A present needs a frame to present, on the backend whose whole purpose is to
 /// model the seam's rules with no driver in the room.
 ///
@@ -356,6 +355,7 @@ fn a_present_without_a_matching_acquire_is_refused() {
     instance.destroy_surface(surface);
 }
 
+/// The out-of-date injection, from the seam's side: while the latch is set,
 /// **all three** of the calls a frame makes on a swapchain report
 /// [`SurfaceError::OutOfDate`], and only a reconfigure that actually rebuilt
 /// something clears it.
