@@ -279,8 +279,7 @@ Long test functions are not cut.
 | `SIZE`, `OVERRUN` (vk `provoke_validation`)                         | `…_BYTES` | local constants   | nobody      |
 
 No user-visible name changes. No environment variable or public `get_` function
-here breaks a rule. `crcbl-mtl`'s `PARAMS_SIZE` mirrors a shader-crate name, so
-plan 64's R37 renames it.
+here breaks a rule.
 
 ## Rust idiom
 
@@ -424,20 +423,10 @@ paths.
 
 ## Order against other work
 
-- **Plan 64, R37** renames byte-size constants this area uses: `PARAMS_SIZE` in
-  `crcbl-mtl` and the seam suite, `CONSTANTS_SIZE` in the seam suite,
-  `DRAW_ARGS_SIZE` in `crcbl-dx12`, and these names in `vk_e2e`. The frame puts
-  Render before this area, so R37 lands before this area starts. If this area
-  starts first, R37 waits for the move slices to finish. They never run beside
-  each other.
-- **Plan 63's W1** lands before N18.
-- **Plan 65** moves functions that comments in the null backend name. Whichever
-  lands second fixes them.
 - [Plan 54](54-android.md) edits `crcbl-vk`: split first.
-- The `windows` bumps (pull requests 45 and 46) change manifests and the
-  lockfile. 46 already fails CI jobs, `linux` and `windows` among them; whether
-  `crcbl-dx12` needs code for it is unknown. If it does, it lands before the
-  D3D12 slices or after them.
+- The `windows` 0.101 bump is [held back](../backlog/dependencies-held-back.md);
+  whether `crcbl-dx12` needs code for it is unknown. If it does, it lands before
+  the D3D12 slices or after them.
 
 ## Left alone, and decisions for the owner
 
