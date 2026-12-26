@@ -149,8 +149,8 @@ fn every_listed_adapter_answers_its_caps_and_no_other_does() {
 ///
 /// One adapter is the default and stays the default, because it is what every
 /// other test in this workspace has been written against. What matters here is
-/// that the list is not the only shape: `crcbl/src/engine.rs` walks it, and a
-/// walk over one element has one outcome.
+/// that the list is not the only shape: `crcbl-app`'s adapter walk reads it,
+/// and a walk over one element has one outcome.
 ///
 /// The ids and the *names* are both asserted, and the names are not decoration:
 /// the engine logs the adapter it took, and a list whose entries all read "null
@@ -217,7 +217,7 @@ fn an_instance_reports_the_adapters_it_was_built_with() {
 /// **A refused adapter never serves a surface, and its neighbours are
 /// untouched.**
 ///
-/// The injection `crcbl/src/engine.rs`'s adapter walk exists for: an `Err` from
+/// The injection `crcbl-app`'s adapter walk exists for: an `Err` from
 /// [`Instance::surface_caps`] means "not this one", so the engine's loop is
 /// only a loop if some adapter can say it and some other adapter can still say
 /// `Ok`. Both halves are asserted here, and the baseline before the injection
@@ -285,7 +285,7 @@ fn a_refused_adapter_never_serves_a_surface_while_its_neighbours_do() {
 /// channel wearing a different hat.
 ///
 /// The last two are the point. `report_device_error` is one-shot and
-/// recoverable by contract — `crcbl/src/engine.rs` asserts that taking the error
+/// recoverable by contract — `crcbl-app`'s tests assert that taking the error
 /// clears it — so a hook that latched *there* would have broken the caller it
 /// was meant to leave alone. These are two states with two lifetimes, and the
 /// assertions below are what keep them apart.

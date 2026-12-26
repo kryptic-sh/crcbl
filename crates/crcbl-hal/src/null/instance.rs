@@ -153,8 +153,8 @@ impl NullInstance {
     /// each named with its index once there is more than one to tell apart.
     ///
     /// The switch on the seam's **adapter selection** loop, which needs more
-    /// than one adapter before it is a loop at all. `crcbl/src/engine.rs`'s
-    /// `start_device` walks the list asking each adapter for
+    /// than one adapter before it is a loop at all. `crcbl-app`'s
+    /// `Presenter::start_device` walks the list asking each adapter for
     /// [`SurfaceCaps`] and takes the first that answers, because
     /// `crates/crcbl/tests/windowed_e2e.rs` found a discrete RADV GPU that
     /// enumerates first under Xvfb and cannot present to the window at all

@@ -24,7 +24,7 @@ impl NullDevice {
         desc: &SwapchainDesc<'_>,
     ) -> Result<(), SurfaceError> {
         // First, so a faulted call records nothing and changes nothing — the
-        // property `GpuContext::set_pacing`'s rollback asserts on.
+        // property `Presenter::set_pacing`'s rollback asserts on.
         if self.recorder.take_reconfigure_failure() {
             return Err(SurfaceError::Hal(HalError::OutOfDeviceMemory));
         }

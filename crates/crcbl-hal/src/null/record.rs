@@ -1482,9 +1482,9 @@ impl Recorder {
     /// `crcbl-mtl` off a drawable whose size moved; this backend has no window
     /// system to disagree with, so the field was a hardcoded `false` here and
     /// the engine's reconfigure-*after*-present policy — the arm in
-    /// `crcbl/src/engine.rs`'s `submit_and_present` that keeps a stale-extent
-    /// frame from being presented forever — was reachable from no test in the
-    /// workspace.
+    /// `crcbl-app`'s `Presenter::submit_and_present_with` that keeps a
+    /// stale-extent frame from being presented forever — was reachable from no
+    /// test in the workspace.
     ///
     /// **Counted rather than latched, and that is the opposite of its sibling
     /// on purpose.** An out-of-date swapchain refuses everything, so a caller
@@ -1523,10 +1523,11 @@ impl Recorder {
     /// branch fire once and then stay quiet, which a one-shot could not show.
     ///
     /// This backend has no window system to clamp against, so the acquired
-    /// extent was always the configured one and `crcbl/src/engine.rs`'s
-    /// "obligation 3: the answer, not the request" branch — the one that writes
-    /// the compositor's chosen size back into the config — was reachable from
-    /// no test in this workspace, and from no device it can run headlessly.
+    /// extent was always the configured one and `crcbl-app`'s
+    /// `Presenter::acquire` "obligation 3: the answer, not the request" branch
+    /// — the one that writes the compositor's chosen size back into the config
+    /// — was reachable from no test in this workspace, and from no device it
+    /// can run headlessly.
     ///
     /// Default `None`, which reports the configured extent.
     pub fn clamp_acquired_extent_to(&self, extent: (u32, u32)) {
@@ -1569,8 +1570,9 @@ impl Recorder {
     ///
     /// Why it was missing: there is no display here to be late, so this backend
     /// could only ever return `Ok`, and a frame loop's timed-out-wait arm — in
-    /// `crcbl/src/engine.rs`'s `acquire`, the one that renders the frame anyway
-    /// rather than skipping it — was reachable on no backend in this workspace.
+    /// `crcbl-app`'s `Presenter::acquire`, the one that renders the frame
+    /// anyway rather than skipping it — was reachable on no backend in this
+    /// workspace.
     ///
     /// **Counted rather than latched**, following
     /// [`report_suboptimal_acquires`](Self::report_suboptimal_acquires) and for
@@ -1616,7 +1618,7 @@ impl Recorder {
     /// the error shape a real driver produces.
     ///
     /// Why it was missing: `NullInstance::adapters` reported one adapter and
-    /// nothing made it refuse, so `crcbl/src/engine.rs`'s `start_device` could
+    /// nothing made it refuse, so `crcbl-app`'s `Presenter::start_device` could
     /// only ever take the first adapter it was offered. That loop is not
     /// decoration — `crates/crcbl/tests/windowed_e2e.rs` records a discrete
     /// RADV GPU that enumerates first under Xvfb and cannot present at all,
