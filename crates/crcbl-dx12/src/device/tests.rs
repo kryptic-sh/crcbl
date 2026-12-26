@@ -28,10 +28,10 @@ use crcbl_hal::{
     SemaphoreSignal, SemaphoreWait, ShaderEntry, ShaderStages, StoreOp,
 };
 
-use crate::adapter;
 use crate::instance::tests::{desc as device_desc, open as open_instance, pinned_adapter};
+use crate::{adapter, conv, query};
 use windows::Win32::Graphics::Direct3D12::{
-    D3D12_HEAP_TYPE_GPU_UPLOAD, D3D12_HEAP_TYPE_UPLOAD, ID3D12Device5,
+    D3D12_HEAP_TYPE_GPU_UPLOAD, D3D12_HEAP_TYPE_UPLOAD, D3D12_RANGE, ID3D12Device5,
 };
 
 use compute_probe::*;
