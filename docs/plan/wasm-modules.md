@@ -1,4 +1,4 @@
-# Topic 16 — Game Modules via Wasm FFI
+# Game Modules via Wasm FFI
 
 > **Deferred 2026-08-30, the user's call.** The native wasm module host — a
 > runtime (`wasmtime` or another) in the desktop binary, the FFI ABI, the SDKs
@@ -29,9 +29,13 @@ Modules are (approximately) **stateless logic over engine-owned SoA arrays**:
   arrays (shared linear-memory windows, batch-oriented — one FFI crossing per
   system per tick, not per entity).
 - Because state is engine-side: **hot reload** = swap the module, arrays
-  survive; **saves** (topic 14 snapshots), **replication** (stage 4), and the
-  **determinism hash** all work on module-defined components with zero module
-  cooperation. The module is a pure-ish function; the engine is the database.
+  survive; **saves**
+  ([persistence](../simulation.md#what-the-deleted-persistence-plan-left-behind-2026-09-24)
+  snapshots), **replication**
+  ([ECS, server and client](../simulation.md#what-the-deleted-ecs-server-client-plan-left-behind-2026-09-24)),
+  and the **determinism hash** all work on module-defined components with zero
+  module cooperation. The module is a pure-ish function; the engine is the
+  database.
 - Module-private scratch state is allowed (its linear memory persists between
   ticks) but anything that must survive reload/save/replicate belongs in
   components. `crcbl mod check` warns when a module's memory grows suspiciously
@@ -109,8 +113,11 @@ Host imports (capability-scoped — a module only links what it's granted):
   spawn/despawn queues, entity queries by id.
 - Physics L0: raycast/sweep/overlap batches.
 - Events/net: emit server events, read input commands.
-- Audio: play/emit spatial events (server-event path from topic 13).
-- UI (client modules): block/span builder calls into the stage 7 tree.
+- Audio: play/emit spatial events (server-event path from
+  [audio](../simulation.md#what-the-deleted-audio-plan-left-behind-2026-09-24)).
+- UI (client modules): block/span builder calls into the
+  [UI and debug tools](../tooling.md#what-the-deleted-ui-debug-plan-left-behind-2026-09-24)
+  tree.
 - Log/diagnostics; deterministic RNG handle; fixed-point time. **No clock, no
   filesystem, no sockets** — determinism and sandbox by omission.
 
@@ -127,12 +134,14 @@ them generically.
   Config: NaN canonicalization ON (cross-module float determinism), fuel or
   epoch limits (a buggy mod can't hang the server tick), no WASI.
 - **Browser target symmetry**: in the browser the _browser_ is the wasm runtime
-  — modules are instantiated via the stage 15 JS shim
-  (`WebAssembly.instantiate`) with the same import surface; no wasmtime shipped
-  to wasm builds. Engine-as-wasm hosting game-as-wasm nests cleanly. The browser
-  has no NaN canonicalisation and no fuel, so the bit-identical native and
-  in-browser gate is unguarded against NaN payloads, and a browser-hosted game
-  with mods has no containment (untrusted modules run server-side, natively).
+  — modules are instantiated via the
+  [windowing](../backends.md#what-the-deleted-windowing-plan-left-behind-2026-09-24)
+  JS shim (`WebAssembly.instantiate`) with the same import surface; no wasmtime
+  shipped to wasm builds. Engine-as-wasm hosting game-as-wasm nests cleanly. The
+  browser has no NaN canonicalisation and no fuel, so the bit-identical native
+  and in-browser gate is unguarded against NaN payloads, and a browser-hosted
+  game with mods has no containment (untrusted modules run server-side,
+  natively).
 - Sandbox = modding story: capability-granted imports, memory-isolated,
   server-authoritative user code is safe by construction (a mod cannot reach the
   filesystem, network, or other modules' memory).
@@ -195,7 +204,7 @@ Rules:
   (published per ecosystem: crates.io, header download, LuaRocks-style template
   zip, NuGet — release job grows per SDK).
 - `crcbl new --lang rust|c|lua|csharp` scaffolds from the matching SDK template
-  (topic 11).
+  ([CLI and headless](../tooling.md#what-the-deleted-cli-headless-plan-left-behind-2026-09-25)).
 
 ## Consequences elsewhere (kept honest)
 
@@ -275,8 +284,10 @@ implementations and the doc had silently assumed a third that doesn't exist.
   compares behavior, not mechanism.
 - **Browser**: an imported `WebAssembly.Memory` needs no `SharedArrayBuffer` as
   long as it isn't shared _across threads_ — which the single-threaded wasm
-  build (10) already is. This is why the COOP/COEP limitation on GitHub Pages
-  doesn't block modules.
+  build
+  ([wasm and WebGPU](../browser.md#what-the-deleted-wasm-webgpu-plan-left-behind-2026-09-24))
+  already is. This is why the COOP/COEP limitation on GitHub Pages doesn't block
+  modules.
 - Rejected alternative: copy-in/copy-out per system per tick (the Ambient
   approach) — correct and simpler, but 2× memcpy of every component array every
   tick contradicts the engine's whole data-movement discipline. Recorded so the
@@ -284,10 +295,11 @@ implementations and the doc had silently assumed a third that doesn't exist.
 
 ## Correction: module state and re-simulation (design review)
 
-"Approximately stateless" is fine for hot reload but **not** for rollback (26)
-or `replay verify` (22): both re-simulate from restored engine arrays while
-guest linear memory still holds _current_ values, so any scratch- dependent
-logic diverges while looking deterministic.
+"Approximately stateless" is fine for hot reload but **not** for rollback
+([prediction and lag compensation](prediction.md)) or `replay verify`
+([replay](replay.md)): both re-simulate from restored engine arrays while guest
+linear memory still holds _current_ values, so any scratch- dependent logic
+diverges while looking deterministic.
 
 **Rule:** a system declared `predicted` or participating in verification must be
 **strictly stateless** — all state in components. Enforced, not trusted: the

@@ -1,10 +1,11 @@
-# Sample 04 — hud
+# Sample — hud
 
 Pure UI demo: a game-style HUD plus a widget gallery, built entirely with the
-CSS-subset UI system (stage 7). No gameplay — the UI system _is_ the game here.
-Doubles as the UI system's living fixture: it starts as a skeleton the moment
-the UI core lands (P4) and grows with every widget/property until it completes
-at P10.
+CSS-subset UI system
+([UI and debug tools](../../tooling.md#what-the-deleted-ui-debug-plan-left-behind-2026-09-24)).
+No gameplay — the UI system _is_ the game here. Doubles as the UI system's
+living fixture: it starts as a skeleton the moment the UI core lands (P4) and
+grows with every widget/property until it completes at P10.
 
 This sample also carries the wider claim: **the entire engine's own UI — debug
 overlay, editor chrome, every sample HUD — is built with this same system and
@@ -21,7 +22,8 @@ styled by stylesheets.** hud is where that workflow is proven and demonstrated.
   the pattern games use to skin engine widgets.
 - **Layout engine coverage**: the gallery page exercises every supported
   flex/box property with visible expected-vs-actual fixture panels — the
-  human-eyeball complement to the automated layout property tests (topic 12).
+  human-eyeball complement to the automated layout property tests
+  ([testing](../../process.md#what-the-deleted-testing-plan-left-behind-2026-09-24)).
 - **Widget gallery**: every widget in its states (hover/active/focus/ disabled)
   on one scrollable page — the visual regression surface (golden frames per
   theme) and the widget documentation, simultaneously.

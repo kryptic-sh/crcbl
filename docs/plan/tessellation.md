@@ -1,13 +1,15 @@
-# Topic 59 — Tessellation: displacement baked into clusters, and patterns diced at run time
+# Tessellation: displacement baked into clusters, and patterns diced at run time
 
 Written 2026-09-15, from a survey of the tree and a research brief on how
 shipped engines tessellate now that the hardware stage is on its way out.
 Nothing in this document is built. Its place in the set is the index in
-[the rendering notes](../rendering.md) (_What the deleted 18-render-features
-plan left behind_); the geometry system it extends is topic 25's cluster DAG and
-stage 3's GPU-driven renderer (the rules of both in
-[rendering notes](../rendering.md)); the fixture that proves it is
-[sample/relief.md](sample/relief.md).
+[the rendering notes](../rendering.md) (_What the deleted render-features plan
+left behind_); the geometry system it extends is the
+[LOD](../rendering.md#what-the-deleted-lod-plan-left-behind-2026-09-24) cluster
+DAG and the
+[GPU-driven rendering](../rendering.md#what-the-deleted-gpu-driven-rendering-plan-left-behind-2026-09-24)
+renderer (the rules of both in [rendering notes](../rendering.md)); the fixture
+that proves it is [relief](sample/relief.md).
 
 **Tessellation here is not a shader stage.** WebGPU has no hull, domain,
 geometry or mesh stage, and its vertex stage may bind only uniforms and
@@ -23,13 +25,14 @@ dices patches in compute and never touches the hardware stage.
 
 Absent, and the tree has most of what it needs:
 
-- **The cluster hierarchy is already crack-free.** Topic 25's construction locks
-  each group's outer boundary while simplifying inside it, so any cut through
-  the hierarchy meets itself on identical vertices. `build_cluster_dag`
-  (`crates/crcbl-scene/src/cluster_dag.rs`) and `build_meshlets`
-  (`crates/crcbl-scene/src/meshlet.rs`) build it deterministically, and
-  `crates/crcbl-shaders/tools/cook-clusters.rs` commits a cooked hierarchy with
-  a `--check` mode.
+- **The cluster hierarchy is already crack-free.** The
+  [LOD](../rendering.md#what-the-deleted-lod-plan-left-behind-2026-09-24)
+  construction locks each group's outer boundary while simplifying inside it, so
+  any cut through the hierarchy meets itself on identical vertices.
+  `build_cluster_dag` (`crates/crcbl-scene/src/cluster_dag.rs`) and
+  `build_meshlets` (`crates/crcbl-scene/src/meshlet.rs`) build it
+  deterministically, and `crates/crcbl-shaders/tools/cook-clusters.rs` commits a
+  cooked hierarchy with a `--check` mode.
 - **Quarry is already displacement baked at build time in all but name.**
   `apps/quarry/src/face.rs` bakes a hashed heightfield into a cluster hierarchy,
   and `apps/quarry/src/tile.rs` proves tiles meet across locked borders.
@@ -44,16 +47,19 @@ Absent, and the tree has most of what it needs:
   tables into one binding to stay within eight storage buffers per stage.
 - **Materials have no height slot.** Texture arrays exist for base colour,
   normal, metal/roughness/occlusion and emissive
-  ([material-authoring.md](material-authoring.md)), and every layer of a page
+  ([material authoring](material-authoring.md)), and every layer of a page
   shares one size and format. Trilinear sampling has landed
   (`crates/crcbl-render/src/material_table.rs`).
-- **Parallax occlusion mapping is refused** by topic 44 (recorded in the
-  [rendering notes](../rendering.md)) and by the gap survey's refusals in the
-  same notes; the only planned height march is the decals' T1 tier
-  ([decals.md](decals.md)).
-- **The ~2 px triangle floor** topic 25 specified for the forward renderer is
-  not implemented (`docs/backlog/rendering-lod-unbuilt.md`), and it is the floor
-  tessellation must respect.
+- **Parallax occlusion mapping is refused** by
+  [lighting](../rendering.md#what-the-deleted-lighting-plan-left-behind-2026-09-24)
+  (recorded in the [rendering notes](../rendering.md)) and by the gap survey's
+  refusals in the same notes; the only planned height march is the decals' T1
+  tier ([decals](decals.md)).
+- **The ~2 px triangle floor**
+  [LOD](../rendering.md#what-the-deleted-lod-plan-left-behind-2026-09-24)
+  specified for the forward renderer is not implemented
+  (`docs/backlog/rendering-lod-unbuilt.md`), and it is the floor tessellation
+  must respect.
 
 ## The decisions
 
@@ -115,9 +121,11 @@ those vertices will match". So:
 
 ### 3. One record producer for every geometry path
 
-Stage 3's rule (in the [rendering notes](../rendering.md)) is that the lesser
-path is a constraint on data layout, not a separate renderer, so the patch
-records are produced once:
+The
+[GPU-driven rendering](../rendering.md#what-the-deleted-gpu-driven-rendering-plan-left-behind-2026-09-24)
+rule (in the [rendering notes](../rendering.md)) is that the lesser path is a
+constraint on data layout, not a separate renderer, so the patch records are
+produced once:
 
 - **`IndirectPerBatch`** (the browser): records into a fixed-budget storage
   buffer; one `drawIndirect` per tessellated bucket with its `vertexCount`
@@ -155,9 +163,10 @@ and the overflow count goes on the stats panel.
 
 Phong tessellation is a quadratic blend of three tangent-plane projections; PN
 triangles are a cubic patch; bilinear displacement is arithmetic. None needs a
-platform `sin`, `cos`, `exp` or `pow`, so R1 meets topic 44's shading rule
-([rendering notes](../rendering.md)) as written, and its GPU result is equal
-across backends within the same bound every shading path already meets.
+platform `sin`, `cos`, `exp` or `pow`, so R1 meets the
+[lighting](../rendering.md#what-the-deleted-lighting-plan-left-behind-2026-09-24)
+shading rule ([rendering notes](../rendering.md)) as written, and its GPU result
+is equal across backends within the same bound every shading path already meets.
 
 ### 6. Height enters materials as its own page
 
@@ -171,16 +180,16 @@ and is priced when R0's import lands.
 open proposal since 2017 (KhronosGroup/glTF issue 948) with no merged pull
 request, `EXT_materials_bump` perturbs normals only, and the Khronos Sample
 Viewer, three.js's loader, Babylon's loader and Bevy's loader all ignore height.
-So height arrives through [material-authoring.md](material-authoring.md)'s
-material instances first; reading issue 948's field names as an unofficial
-extension — NVIDIA's sample does — is not decided.
+So height arrives through [material authoring](material-authoring.md)'s material
+instances first; reading issue 948's field names as an unofficial extension —
+NVIDIA's sample does — is not decided.
 
 ## The rungs
 
 Each rung is priced on the desktop adapter, lavapipe and the browser before it
 counts as built, per the pricing rule in the [rendering notes](../rendering.md)
-(_What the deleted 43-render-standards plan left behind_), and runs on the
-WebGPU backend in the fixture's browser demo.
+(_What the deleted render-standards plan left behind_), and runs on the WebGPU
+backend in the fixture's browser demo.
 
 | Rung  | What it buys                                                                                                                                                                          | What it costs                                                            | Needs                                                                |
 | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- |

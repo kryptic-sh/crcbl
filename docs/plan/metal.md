@@ -17,9 +17,9 @@ The owner deferred Metal on 2026-08-21 ([backends notes](../backends.md), _Work
 on both was deferred_): the crate and its CI jobs stay, and new implementation
 stops, above all closing capability rows and writing features no runner can
 execute. The reason was that no runner and no machine here could prove them.
-Some Metal work has landed since, mesh and task stages among it.
-[Plan 60](profiler.md) says the same for the profiler: Metal waits until the
-owner works on a Mac.
+Some Metal work has landed since, mesh and task stages among it. The
+[profiler](profiler.md) plan says the same: Metal waits until the owner works on
+a Mac.
 
 Lifting the deferral is the owner's call (below). In code it means
 `DEFERRED_BACKENDS` in `crates/crcbl-hal/src/capability.rs` stops naming
@@ -177,10 +177,11 @@ changed since.
 
 ### Phase 1: the file splits
 
-[Plan 66](file-splits-native-gpu.md)'s Metal slices: **N7, N8, N11, N13, N15**,
-then **N23**, the Metal files of **N25** and the Metal part of **N26**. The
-owner said on 2026-12-26 to split them now. They need no Mac (CI proves them),
-and they land before new code in those files, so that nothing is written twice.
+The [native GPU splits](file-splits-native-gpu.md)' Metal slices: **N7, N8, N11,
+N13, N15**, then **N23**, the Metal files of **N25** and the Metal part of
+**N26**. The owner said on 2026-12-26 to split them now. They need no Mac (CI
+proves them), and they land before new code in those files, so that nothing is
+written twice.
 
 CI cannot run the mesh paths of N11, N13 and N25, nor the native mesh proof that
 N7 moves. With a Metal 3 Mac, run `run-mtl-mesh-e2e.sh` on each of those (slice
@@ -270,7 +271,8 @@ All are proved by CI unless said otherwise.
 ### Phase 3: mesh shading (Metal 3)
 
 - **G1: run the native mesh proofs and `run-mesh-e2e.sh`** and record the
-  result. Repeat after each plan 66 slice that touches a mesh path.
+  result. Repeat after each [native GPU splits](file-splits-native-gpu.md) slice
+  that touches a mesh path.
 - **G2: the flat task dispatch on Metal.** MSL's object function copies the
   whole payload from every thread, and the design has run on no Metal device
   ([indirect draws](../backlog/rendering-indirect-draw-leftovers.md)). After G1.
@@ -355,13 +357,13 @@ path otherwise follows [the parked rule](../backlog/perf-review-parked.md).
   buffer and resolve exist; nothing samples one (`PassStatisticsWrites` is
   refused) or reads one (`Device::pipeline_statistics` refuses, and
   `query_results` refuses the kind). `DIVERGENCES`' Metal
-  `PipelineStatisticsQuery` row says what retiring it takes. This is
-  [plan 60](profiler.md)'s P1 on Metal.
-- **C4: hardware counters** (Mac, Xcode). `MTLCounterSet` per pass: plan 60's
-  P5, with its capture tracks
+  `PipelineStatisticsQuery` row says what retiring it takes. This is the
+  [profiler](profiler.md)'s P1 on Metal.
+- **C4: hardware counters** (Mac, Xcode). `MTLCounterSet` per pass: the
+  [profiler](profiler.md)'s P5, with its capture tracks
   ([capture gaps](../backlog/tooling-profile-capture-gaps.md)). Metal has no
-  driver query for compiled pipeline statistics, which plan 60's P6 records as a
-  divergence.
+  driver query for compiled pipeline statistics, which the
+  [profiler](profiler.md)'s P6 records as a divergence.
 
 `OcclusionQuery` is parked on every backend, waiting on a begin and end verb on
 the seam, not on Metal work
@@ -397,8 +399,8 @@ backend.
    counter and presentation work can start; or keep it and take only phases 0 to
    3, which prove and harden what exists. Lifting means new features on a
    backend CI mostly cannot run, so each needs a hardware run on record. It also
-   decides whether that contributor's Mac counts as the Mac
-   [plan 60](profiler.md) waits for.
+   decides whether that contributor's Mac counts as the Mac the
+   [profiler](profiler.md) plan waits for.
 2. **`run-metal-stage-link.sh`:** move its `slangc` pin to the shaders' pin and
    run it by hand with the mesh proofs, wire it into a job (none has Metal 3),
    or delete it. The mesh proofs already link and draw; it links freshly

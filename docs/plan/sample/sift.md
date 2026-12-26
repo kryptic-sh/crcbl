@@ -1,13 +1,13 @@
-# Sample 26 — sift
+# Sample — sift
 
 A desktop application, not a game: an image library that opens a folder, lists
 and previews what is in it, and lets the user sort through it. It is built only
 on what `crcbl-ui`, `crcbl-shell`, `crcbl-image` and `crcbl-store` already
 offer. Planned 2026-11-28 at the owner's request. Nothing is built.
 
-**Why it exists.** `hud` (04) is the UI system's gallery and stylesheet fixture,
-and `apps/editor` is a desktop app, but the editor is a tool for the engine's
-own content and not a sample. No sample uses the widget tree the way a desktop
+**Why it exists.** `hud` is the UI system's gallery and stylesheet fixture, and
+`apps/editor` is a desktop app, but the editor is a tool for the engine's own
+content and not a sample. No sample uses the widget tree the way a desktop
 application does: a window the user resizes, panes that keep their size, a list
 of thousands of things, a keyboard path through all of it, and settings that
 survive a restart. Rule 13 says a feature nobody uses is a feature nobody has
@@ -122,10 +122,10 @@ thumbnails necessary rather than decorative.
 ## Rule exemptions, argued
 
 - **Rule 2 (server-authoritative):** taken. sift has no simulation and no
-  authoritative state; its model is a folder on the user's disk. bracket (16)
-  set the precedent of a sample with no transport at all. Running a library
-  index as a server system over `InMemoryTransport` would prove only that the
-  shape can be imposed on something that does not need it.
+  authoritative state; its model is a folder on the user's disk. bracket set the
+  precedent of a sample with no transport at all. Running a library index as a
+  server system over `InMemoryTransport` would prove only that the shape can be
+  imposed on something that does not need it.
 - **Rule 3 (scenes from files):** not applicable; there is no scene.
 - **Rule 7 (web demo):** kept, as a reduced slice. The browser build opens a
   bundled library fetched through `crcbl-store`'s `web::FetchSource`. The web

@@ -1,6 +1,6 @@
-# Sample 23 — mane (S4H, gates P7G)
+# Sample — mane (S4H, gates P7G)
 
-Hair and fur acceptance test, and the fixture that proves [hair.md](../hair.md):
+Hair and fur acceptance test, and the fixture that proves [hair](../hair.md):
 fur, card hair and strands on figures that move, in a wind that gusts, natively
 and in a browser tab.
 
@@ -19,7 +19,7 @@ here.
   with the head.
 - **The solver does not care about the tick rate.** The same motion at two tick
   rates settles to the same shape.
-- **Wind is the same field** [wind.md](../wind.md) serves to grass and bodies: a
+- **Wind is the same field** [wind](../wind.md) serves to grass and bodies: a
   gust from a fan the player places streams the hair and lifts the fur in the
   order the positions predict.
 - **Collision holds**: no strand passes through the shoulders or the head.
@@ -54,8 +54,9 @@ visual and the figures are scripted.
 
 ## Milestones
 
-1. **Fur.** 58's H1 with 57's shells: the creature, the parent spring, the wind
-   field's W1, the sample skeleton, the web demo and the CI golden step.
+1. **Fur.** [hair](../hair.md)'s H1 with [grass](../grass.md)'s shells: the
+   creature, the parent spring, the wind field's W1, the sample skeleton, the
+   web demo and the CI golden step.
 2. **Wind-mesh cards.** H2: the Kajiya-Kay pass and a sway spring.
 3. **Chains.** H3: the secondary motion stage, XPBD chains, inertia scale, the
    motion scripts and the tick-invariance check.
@@ -68,7 +69,7 @@ visual and the figures are scripted.
 - Parent coupling: a measured trail distance under the sprint script that falls
   monotonically as the inertia scale rises, and is zero at zero inertia.
 - Tick invariance: the settled shape at two tick rates within the tolerance
-  [hair.md](../hair.md) states.
+  [hair](../hair.md) states.
 - A golden per rung, plus one mid-gust.
 - Per-pass and per-tick cost in the debug panel and the headless summary.
 - Web demo deployed, running on the WebGPU backend.

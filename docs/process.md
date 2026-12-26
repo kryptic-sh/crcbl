@@ -90,7 +90,7 @@ meant. New text does not use them: it names the topic, the plan or the sample.
 A backlog item's P1 to P3 priority, and the profiler's rungs
 ([plan 60](plan/profiler.md)), are other numberings.
 
-## What the deleted 12-testing plan left behind (2026-09-24)
+## What the deleted testing plan left behind (2026-09-24)
 
 Record, and a standing rule set: topic 12 was the test-infrastructure plan, and
 most of it was convention read off the tree rather than invented for it. **Every

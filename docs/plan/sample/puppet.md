@@ -1,27 +1,38 @@
-# Sample 09 — puppet (post-MVP wave 1)
+# Sample — puppet (post-MVP wave 1)
 
 Third-person character playground: one animated character on a small shadowed
 map — walk/run/jump with blended locomotion, orbit-follow camera, and live
-input-device swapping. The forcing function and acceptance test for skeletal
-animation (topic 17), and the joint showcase for shadows/post (topic 18) and the
-action input system (topic 19).
+input-device swapping. The forcing function and acceptance test for
+[skeletal animation](../../simulation.md#what-the-deleted-animation-plan-left-behind-2026-09-24),
+and the joint showcase for shadows/post
+([render features](../../rendering.md#what-the-deleted-render-features-plan-left-behind-2026-12-24))
+and the
+[action input system](../../simulation.md#what-the-deleted-input-plan-left-behind-2026-09-24).
 
 ## Proves
 
-- **Skeletal animation end-to-end** (topic 17): glTF character imported +
-  cooked; server-side state machine (idle/walk/run/jump/fall) driven by action
-  params; client blend tree (1D locomotion by speed, crossfades); GPU-skinned;
-  animation events (footsteps → spatial audio through the cue grammar — topics
-  13+17 composing).
+- **[Skeletal animation end-to-end](../../simulation.md#what-the-deleted-animation-plan-left-behind-2026-09-24)**:
+  glTF character imported + cooked; server-side state machine
+  (idle/walk/run/jump/fall) driven by action params; client blend tree (1D
+  locomotion by speed, crossfades); GPU-skinned; animation events (footsteps →
+  spatial audio through the cue grammar —
+  [audio](../../simulation.md#what-the-deleted-audio-plan-left-behind-2026-09-24)
+  and
+  [animation](../../simulation.md#what-the-deleted-animation-plan-left-behind-2026-09-24)
+  composing).
 - **Root motion → character controller**: animation-driven movement feeding the
-  phys L0 capsule controller (the topic 17 desync-avoidance design,
-  demonstrated).
-- **Shadows + post stack** (topic 18): sun CSM over the character and props —
-  the "does it read as grounded" eyeball test; tonemap/FXAA/bloom on. Cascade
-  debug overlay featured in the demo's help.
-- **Input agnosticism** (topic 19): keyboard/mouse ↔ gamepad ↔ on-screen touch
-  pad swapped live mid-play; UI glyph hints follow last-active device; rebind
-  screen included. One character, three device worlds, zero game-code branches.
+  phys L0 capsule controller (the
+  [animation](../../simulation.md#what-the-deleted-animation-plan-left-behind-2026-09-24)
+  desync-avoidance design, demonstrated).
+- **Shadows + post stack**
+  ([render features](../../rendering.md#what-the-deleted-render-features-plan-left-behind-2026-12-24)):
+  sun CSM over the character and props — the "does it read as grounded" eyeball
+  test; tonemap/FXAA/bloom on. Cascade debug overlay featured in the demo's
+  help.
+- **[Input agnosticism](../../simulation.md#what-the-deleted-input-plan-left-behind-2026-09-24)**:
+  keyboard/mouse ↔ gamepad ↔ on-screen touch pad swapped live mid-play; UI glyph
+  hints follow last-active device; rebind screen included. One character, three
+  device worlds, zero game-code branches.
 - Sockets: a held prop attached to the hand joint (attachment proof).
 
 ## Scope
@@ -53,7 +64,9 @@ says why in its own doc. Rules 4 and 12 apply as everywhere else.
 2. Clips playing, state machine + blends, GPU skinning.
 3. Root motion + events (footstep audio) + socket prop.
 4. Device-swap showcase + rebind UI + glyph hints.
-5. Pages demo + golden frames (posed characters per theme of topic 18 passes).
+5. Pages demo + golden frames (posed characters per theme of
+   [render features](../../rendering.md#what-the-deleted-render-features-plan-left-behind-2026-12-24)
+   passes).
 
 ## Where this stands
 
@@ -135,7 +148,9 @@ front end, `web/demos/puppet/` is its page and `puppet` is a row in
 - Locomotion feels correct (blend weights vs speed continuous, no pops at
   transitions — golden-pose tests + eyeball).
 - Footstep events land on the tick the foot lands (server-timed, framerate-
-  independent — the topic 17 event test, live).
+  independent — the
+  [animation](../../simulation.md#what-the-deleted-animation-plan-left-behind-2026-09-24)
+  event test, live).
 - Full play-through possible on each device class alone (kb/m, pad, touch),
   swapping any time.
 - Runs shadowed + tonemapped in a browser at its recorded budget.

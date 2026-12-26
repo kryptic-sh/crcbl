@@ -1,9 +1,9 @@
-# Sample 22 — meadow (S4G, gates P7D and P7F)
+# Sample — meadow (S4G, gates P7D and P7F)
 
 Grass and vegetation-wind acceptance test, and the fixture that proves
-[grass.md](../grass.md) and the field half of [wind.md](../wind.md): one
-hillside drawn three ways — card grass, mesh blades and stylised shells — under
-one wind, natively and in a browser tab.
+[grass](../grass.md) and the field half of [wind](../wind.md): one hillside
+drawn three ways — card grass, mesh blades and stylised shells — under one wind,
+natively and in a browser tab.
 
 **This is the sample that shows the three looks are one system.** Switching the
 field from cards to blades to shells changes the blade description and nothing
@@ -53,8 +53,8 @@ wind or its own placement to look right is this sample's failure.
 ## Non-goals (hard cap)
 
 A game. Terrain authoring. Flowers, bushes and props beyond the grove. Seasons
-and snow. Hair and fur — [mane.md](mane.md) owns those, and shares only the
-shell technique.
+and snow. Hair and fur — [mane](mane.md) owns those, and shares only the shell
+technique.
 
 **Exempt from sample rule 11**, on lantern's ground. **Not exempt from rule 2**:
 the wind-pushed bodies are server state.
@@ -63,17 +63,18 @@ the wind-pushed bodies are server state.
 
 ## Milestones
 
-1. **Cards in the wind.** 56's W1 and W2, 57's G1: the field, the hillside, card
-   grass with cooked coverage mips, travelling gusts, the layer debug views. The
-   sample skeleton, the web demo and the CI golden step.
+1. **Cards in the wind.** [wind](../wind.md)'s W1 and W2, [grass](../grass.md)'s
+   G1: the field, the hillside, card grass with cooked coverage mips, travelling
+   gusts, the layer debug views. The sample skeleton, the web demo and the CI
+   golden step.
 2. **Blades.** G2 and G6: mesh blades, LODs, clumps, rings, the far-field
    texture, the shadow impostor; the cards-versus-blades seam.
 3. **Shells.** G3: shell lawn and moss with fins; stylised presets across all
    three looks; the three-way selector.
 4. **Trees.** T1 and T2 on the grove; the `_WIND_*` import.
 5. **Wind in physics.** W3 and W4: motors and wind drag on the crates and the
-   tumbleweed, with the per-body medium properties [water.md](../water.md) names
-   as a prerequisite.
+   tumbleweed, with the per-body medium properties [water](../water.md) names as
+   a prerequisite.
 6. **Interaction.** G4, then G5: the walker's trail, then per-blade simulation.
 7. **The hero tree.** T3: bone wind on compute skinning.
 

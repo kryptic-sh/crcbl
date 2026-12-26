@@ -1,11 +1,14 @@
-# Topic 26 — Client Prediction + Lag Compensation
+# Client Prediction + Lag Compensation
 
 The netcode endgame: client-side prediction with rollback/reconciliation, and
 server-side lag-compensated hit registration. Everything before this was staged
-for it deliberately — tick sync (21), input tick rings (21), snapshot rings
-(23), determinism hashing (12), module equivalence (16). This topic spends what
-those saved. Wave 2, arena = driver; a competitive-shooter project pulls it to
-front-of-line.
+for it deliberately — tick sync ([jobs and threading](jobs.md)), input tick
+rings ([jobs and threading](jobs.md)), snapshot rings
+([netcode](../simulation.md#what-the-deleted-netcode-plan-left-behind-2026-09-24)),
+determinism hashing
+([testing](../process.md#what-the-deleted-testing-plan-left-behind-2026-09-24)),
+[module equivalence](wasm-modules.md). This topic spends what those saved. Wave
+2, arena = driver; a competitive-shooter project pulls it to front-of-line.
 
 **Nothing in this document is built, and two of the five things it says were
 staged for it are not built either.** Present: the snapshot ring
@@ -30,9 +33,10 @@ groundwork, not with rollback
   (the MVP path, unchanged).
 - **Same sim code runs client-side**: predicted systems execute the identical
   module/system code (static or wasm — the P6A equivalence gate is why this is
-  trustworthy) on the client at tick `N = server_tick + lead` (topic 21).
-  Prediction is not a parallel implementation — it's the real simulation, scoped
-  to a predicted subset. No game-code changes beyond the schema flag.
+  trustworthy) on the client at tick `N = server_tick + lead`
+  ([jobs and threading](jobs.md)). Prediction is not a parallel implementation —
+  it's the real simulation, scoped to a predicted subset. No game-code changes
+  beyond the schema flag.
 - **Split timeline, standard model**: own entity rendered at predicted _now_;
   remote entities rendered at interpolated _past_ (~100 ms buffer). The engine
   owns the bookkeeping; games see one world.
@@ -40,7 +44,8 @@ groundwork, not with rollback
 ### Rollback + reconciliation
 
 1. Client stores per-tick: predicted state of the predicted subset (ring, last
-   ~1 s) + `InputTickState`s (the topic 21 input ring — built for exactly this).
+   ~1 s) + `InputTickState`s (the [jobs and threading](jobs.md) input ring —
+   built for exactly this).
 2. Authoritative snapshot for tick M arrives → compare against stored prediction
    at M (per-component epsilon from the schema; exact for integers/flags).
 3. Match → discard history ≤ M, done (the overwhelmingly common case).
@@ -71,12 +76,15 @@ validates shots **in that past**:
 
 - **Hitbox history ring**: per tick, the server stores combat-relevant hitbox
   transforms (compact: entity id + posed hitbox set), last ~250–500 ms. This is
-  the third use of the per-tick ring machinery (snapshots 23, replay 22, now
-  hitboxes) — same pattern, tiny payload.
+  the third use of the per-tick ring machinery (snapshots in
+  [netcode](../simulation.md#what-the-deleted-netcode-plan-left-behind-2026-09-24),
+  [replay](replay.md), now hitboxes) — same pattern, tiny payload.
 - **Animation-posed hitboxes without server skinning**: clips cook **per-clip
-  hitbox transform tracks** (topic 17 bake grows this) — the server samples
-  hitbox poses from its anim _state_ (which it already ticks) with zero pose
-  math. Tarkov-grade limb accuracy at server cost of a table lookup.
+  hitbox transform tracks** (the
+  [animation](../simulation.md#what-the-deleted-animation-plan-left-behind-2026-09-24)
+  bake grows this) — the server samples hitbox poses from its anim _state_
+  (which it already ticks) with zero pose math. Tarkov-grade limb accuracy at
+  server cost of a table lookup.
 - Shot commands carry the client's view time (interpolated tick T + fraction,
   which the client knows exactly). Server: clamp T to the max rewind window →
   interpolate stored hitboxes to T → run the full ballistic query (CCD segment +
@@ -94,19 +102,21 @@ validates shots **in that past**:
 
 ## Debug + measurement (the feature is unfinishable without these)
 
-- **Netcode HUD** (extends the topic 23 netgraph): corrections/sec, rollback
-  depth histogram, prediction error magnitude (pre-smoothing), smoothing
-  residual, rewind window usage per shot.
+- **Netcode HUD** (extends the
+  [netcode](../simulation.md#what-the-deleted-netcode-plan-left-behind-2026-09-24)
+  netgraph): corrections/sec, rollback depth histogram, prediction error
+  magnitude (pre-smoothing), smoothing residual, rewind window usage per shot.
 - **Rewind visualizer**: server debug-draws the rewound hitboxes it tested
   against (and records them into the replay — disputed kills are _reviewable_ in
-  the topic 22 scrub debugger with both timelines shown).
-- Condition-simulator presets (topic 23) drive A/B: prediction on/off at 100 ms
-  RTT is arena's recorded before/after.
+  the [replay](replay.md) scrub debugger with both timelines shown).
+- Condition-simulator presets
+  ([netcode](../simulation.md#what-the-deleted-netcode-plan-left-behind-2026-09-24))
+  drive A/B: prediction on/off at 100 ms RTT is arena's recorded before/after.
 - **Fairness harness**: scripted bot duels at asymmetric RTTs (arena's bots +
   navigation) → hit% vs ping curves; flat-within-tolerance is the acceptance
   metric, not vibes.
 
-## Testing (topic 12)
+## [Testing](../process.md#what-the-deleted-testing-plan-left-behind-2026-09-24)
 
 - Rollback idempotence property: rollback + replay with identical inputs ≡ never
   having rolled back (state hash).
@@ -119,8 +129,9 @@ validates shots **in that past**:
 - Lag-comp golden cases: scripted shooter/target/RTT scenarios with known
   expected hits (including edge: target just-behind-cover at each policy
   setting).
-- Cross-binding: predicted systems pass the wasm/static equivalence gate (16) —
-  prediction works identically for module games.
+- Cross-binding: predicted systems pass the
+  [wasm/static equivalence gate](wasm-modules.md) — prediction works identically
+  for module games.
 
 ## Delivery (wave 2 — arena; front-of-line for a competitive-FPS project)
 
@@ -154,8 +165,9 @@ validates shots **in that past**:
   comparing a f64 prediction against a decoded authoritative value produces
   constant "mismatches". The client **quantizes its predicted state through the
   same wire codec** before storing and comparing — both sides live in encoded
-  space (the Overwatch/Rocket League practice). With 23's identity codec at P2
-  this costs nothing now and prevents a P13 rewrite.
+  space (the Overwatch/Rocket League practice). With
+  [netcode](../simulation.md#what-the-deleted-netcode-plan-left-behind-2026-09-24)'s
+  identity codec at P2 this costs nothing now and prevents a P13 rewrite.
 - **Lag-comp rewind must not trust client-reported view time** — clamping only
   to `max_rewind_ms` _is_ the CS:GO-style backtrack cheat (always claim the
   oldest legal T). The server **independently estimates** each client's view

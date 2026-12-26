@@ -4,7 +4,7 @@ Records kept so they are not re-derived: decisions and their reasons,
 measurements, and ideas considered and declined. Open work lives in
 [the backlog](backlog/README.md).
 
-## What the deleted 08-editor plan left behind (2026-12-24)
+## What the deleted editor plan left behind (2026-12-24)
 
 Topic 8 was `apps/editor`, a client of the engine that opens a scene, moves
 things, edits properties, saves and plays. It is built. The document it edits is

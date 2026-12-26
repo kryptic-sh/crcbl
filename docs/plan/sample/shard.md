@@ -1,4 +1,4 @@
-# Sample 15 — shard (MMO-style flagship, web slice then native world)
+# Sample — shard (MMO-style flagship, web slice then native world)
 
 Persistent-world action-RPG: a shared world of streamed sectors, many
 simultaneous clients, characters that persist between sessions. Built in two
@@ -22,7 +22,8 @@ every browser visitor and every Apple machine runs, and a fallback proven after
 the fact is a fallback nobody proved. Building the web slice first means the
 raster twin and both geometry fallbacks work on real content before a single
 ray-traced or meshlet feature is layered over them — and the layering is then a
-capability upgrade rather than a rewrite, which is the whole claim topic 39
+capability upgrade rather than a rewrite, which is the whole claim
+[capabilities](../../backends.md#what-the-deleted-capabilities-plan-left-behind-2026-09-24)
 makes (see the [backends notes](../../backends.md)).
 
 This also gives the Pages site a 3D flagship. Every browser figure recorded so
@@ -32,9 +33,10 @@ far comes from a 2D sample.
 
 - **The rasterised lighting twin under real load.** A torch-lit interior zone:
   point and spot shadows, screen-space AO and reflections, irradiance probes —
-  every raster effect topic 18 owes, in lighting conditions that make errors
-  obvious. A dark interior is the honest test; daylight hides exactly the
-  mistakes this path is prone to.
+  every raster effect
+  [render features](../../rendering.md#what-the-deleted-render-features-plan-left-behind-2026-12-24)
+  owes, in lighting conditions that make errors obvious. A dark interior is the
+  honest test; daylight hides exactly the mistakes this path is prone to.
 - **Both geometry fallbacks on content built to be played**, not content built
   to be tested. lantern and quarry are the acceptance fixtures; this is the
   load.
@@ -44,15 +46,17 @@ far comes from a 2D sample.
   `InMemoryTransport` in one wasm module, per sample rule 2, on the platform
   where "just simulate on the client" is most tempting.
 - **Persistence that is a structure rather than a score**: character, inventory
-  and stash through topic 14, natively in the platform data dir and in the
-  browser through OPFS.
-- **The grid-inventory kit gets a consumer.** Topic 34 was written for breach,
-  and this doc used to say shard should be its _second_ consumer — a kit with
-  one consumer is that consumer's shape wearing a kit's name. That was settled
-  the other way on 2026-09-06, because breach's inventory sits in milestones
-  that are native-only by that sample's own reasoning and nothing was forcing
-  the kit at all: shard builds it, breach adopts it, and **breach's adoption is
-  what the original sentence was really asking for**.
+  and stash through
+  [persistence](../../simulation.md#what-the-deleted-persistence-plan-left-behind-2026-09-24),
+  natively in the platform data dir and in the browser through OPFS.
+- **The grid-inventory kit gets a consumer.** The [inventory](../inventory.md)
+  plan was written for breach, and this doc used to say shard should be its
+  _second_ consumer — a kit with one consumer is that consumer's shape wearing a
+  kit's name. That was settled the other way on 2026-09-06, because breach's
+  inventory sits in milestones that are native-only by that sample's own
+  reasoning and nothing was forcing the kit at all: shard builds it, breach
+  adopts it, and **breach's adoption is what the original sentence was really
+  asking for**.
 - **A real browser budget for real 3D content**, including how close the build
   comes to the wasm32 address-space ceiling — the first sample whose content
   could plausibly approach it. Measured on 2026-09-07, and it does not: the
@@ -61,21 +65,23 @@ far comes from a 2D sample.
 
 ## Milestone 2 proves — the native world
 
-- **Sector-scoped interest management at scale.** Topic 23's sector-scoped
-  envelopes and ack-baseline deltas exist; nothing has driven them with players
-  spread across a world. towers is four players in one map, breach is ten in one
-  arena. This is the sample where a client is sent a fraction of the world and
-  the fraction changes as it moves.
+- **Sector-scoped interest management at scale.** The
+  [netcode](../../simulation.md#what-the-deleted-netcode-plan-left-behind-2026-09-24)
+  sector-scoped envelopes and ack-baseline deltas exist; nothing has driven them
+  with players spread across a world. towers is four players in one map, breach
+  is ten in one arena. This is the sample where a client is sent a fraction of
+  the world and the fraction changes as it moves.
 - **Sector streaming against the galaxy-scale position model** — `WorldPos`,
   rebasing, load/unload with hysteresis, and a seam a player can walk across
   without seeing it.
 - **A dedicated headless server with real uptime**, hosted on the local network:
-  many concurrent clients, a long soak, world state saved server-side per topic
-  14, and a bandwidth budget the priority encoder actually has to respect.
+  many concurrent clients, a long soak, world state saved server-side per
+  [persistence](../../simulation.md#what-the-deleted-persistence-plan-left-behind-2026-09-24),
+  and a bandwidth budget the priority encoder actually has to respect.
 - **Characters belong to the host's world.** Identity is per server rather than
-  per service (topic 27, PSK-shaped): you join a friend's shard and your
-  character lives there. No accounts service, no cross-server transfer — the
-  interesting problem is world persistence, not identity federation.
+  per service ([auth](../auth.md), PSK-shaped): you join a friend's shard and
+  your character lives there. No accounts service, no cross-server transfer —
+  the interesting problem is world persistence, not identity federation.
 - **The native rendering path layered on the web slice**: ray-traced lighting,
   meshlet geometry with per-cluster LOD, and the recorded three-way budget —
   native ray-traced, native rasterised, browser rasterised.
@@ -94,8 +100,9 @@ far comes from a 2D sample.
   cross-server anything. A persistent world on a machine in the same room is
   still a persistent world, and it exercises streaming, interest management and
   server-side saves exactly the same way.
-- Modular tiling pieces are deliberate: they exercise border locking in topic
-  25's simplifier, where a wall segment whose LOD chain breaks its own edges is
+- Modular tiling pieces are deliberate: they exercise border locking in the
+  [LOD](../../rendering.md#what-the-deleted-lod-plan-left-behind-2026-09-24)
+  simplifier, where a wall segment whose LOD chain breaks its own edges is
   visible the moment the next segment no longer meets it.
 
 ## Non-goals (hard cap)
@@ -158,7 +165,8 @@ slab per open tile, a solid block per wall tile, pillars, a dais, braziers, and
 doorways with holes through them. The meshes and the colliders walk the _same_
 grid, so what looks solid is solid. There is no roof, because the camera is
 above one. This is the modular kit this doc asks for deliberately — the pieces
-topic 25's border locking has to hold together — at its first size.
+the [LOD](../../rendering.md#what-the-deleted-lod-plan-left-behind-2026-09-24)
+border locking has to hold together — at its first size.
 
 **All six of milestone 1's verbs are here: explore, fight, loot, level, save,
 resume.** A felled foe leaves a stack where it falls, `F` takes it into a `4×4`
@@ -315,11 +323,11 @@ locking the modular pieces were built for.
   [the loading candidates](../../backlog/perf-candidates-loading.md).
 
 - ✅ The inventory kit used without a single engine change made on its behalf;
-  anything it needed filed as a topic 34 finding instead. Met 2026-09-07: the
-  kit is consumed through `crcbl::inventory`, the drag was built inside the
-  sample out of `UiState`'s press capture, and the findings — a typed drag-drop
-  capability, a `PointerUpdate::pixels` to match `TouchUpdate`'s, a
-  `Grid::relink` for a loaded grid — went to
+  anything it needed filed as an [inventory](../inventory.md) finding instead.
+  Met 2026-09-07: the kit is consumed through `crcbl::inventory`, the drag was
+  built inside the sample out of `UiState`'s press capture, and the findings — a
+  typed drag-drop capability, a `PointerUpdate::pixels` to match
+  `TouchUpdate`'s, a `Grid::relink` for a loaded grid — went to
   [the kit's gaps](../../backlog/inventory-kit-gaps.md). The typed drag has
   since shipped as `crcbl_ui::grid_drag` and shard uses it.
 

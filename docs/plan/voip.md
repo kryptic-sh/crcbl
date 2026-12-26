@@ -1,4 +1,4 @@
-# Topic 32 — Voice (VOIP)
+# Voice (VOIP)
 
 In-game voice: low latency, speech-quality audio, two broadcast modes —
 **team/direct** (roster-routed radio) and **world** (proximity voice through the
@@ -27,8 +27,8 @@ FPS-era, with breach; the capture seam is useful earlier.
 >   `[engine.audio]` key; but a bus is a gain and nothing more — no ducking and
 >   no limiter.
 > - **The `competitive_integrity` gate does not exist** either, so every "under
->   the gate" behaviour below has no flag to hang on. Topic 31 is where that
->   lands.
+>   the gate" behaviour below has no flag to hang on. The
+>   [visibility culling](visibility-culling.md) plan is where that lands.
 > - **breach shipped, and it is single player.** `apps/breach` is one hitscan
 >   pistol on two maps, running in-process; the forcing sample this document
 >   names therefore has no session for voice to ride, and will not have one
@@ -41,21 +41,22 @@ FPS-era, with breach; the capture seam is useful earlier.
 
 ## Modes
 
-| Mode                  | Routing                                                               | Presentation                                                                                | Leak profile                                                                                         |
-| --------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| **Team / direct**     | Roster membership (team id, party, friend list) — server-resolved     | Non-positional "radio": full volume, unprocessed, optional radio-filter flavor              | None — a roster route carries no world data                                                          |
-| **World / proximity** | Server-side audibility (range + occlusion) — same test as any emitter | Spatialized through the cue grammar (13): ITD/ILD, rear/elevation pitch, material occlusion | Gate off: positional like other events. **Gate on: server-computed ear-params only, no coordinates** |
+| Mode                  | Routing                                                               | Presentation                                                                                                                                                  | Leak profile                                                                                         |
+| --------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| **Team / direct**     | Roster membership (team id, party, friend list) — server-resolved     | Non-positional "radio": full volume, unprocessed, optional radio-filter flavor                                                                                | None — a roster route carries no world data                                                          |
+| **World / proximity** | Server-side audibility (range + occlusion) — same test as any emitter | Spatialized through the [cue grammar](../simulation.md#what-the-deleted-audio-plan-left-behind-2026-09-24): ITD/ILD, rear/elevation pitch, material occlusion | Gate off: positional like other events. **Gate on: server-computed ear-params only, no coordinates** |
 
 - Both modes can be active simultaneously (talk to team while a nearby enemy
   hears your world voice — the tension that makes proximity voice fun).
 - **Gate-on bonus**: the server already decides who can hear you, so it only
   relays to those listeners. World voice under the gate is both _safer_ and
   _cheaper_ on bandwidth than the naive broadcast.
-- Mode selection is input, not config: separate actions (topic 19) `voice_team`
-  and `voice_world`, push-to-talk by default, open-mic (VAD) as a setting.
-  Hold-pattern semantics come free from the action layer.
+- Mode selection is input, not config: separate actions
+  ([input](../simulation.md#what-the-deleted-input-plan-left-behind-2026-09-24))
+  `voice_team` and `voice_world`, push-to-talk by default, open-mic (VAD) as a
+  setting. Hold-pattern semantics come free from the action layer.
 
-## Capture (the seam topic 13 doesn't have yet)
+## Capture (the seam [audio](../simulation.md#what-the-deleted-audio-plan-left-behind-2026-09-24) doesn't have yet)
 
 - **`AudioCapture` seam** beside the output seam — which is `AudioStream`, not
   the `AudioDevice` the audio plan used to name: enumerate inputs, select
@@ -67,12 +68,14 @@ FPS-era, with breach; the capture seam is useful earlier.
   capability reporting so UI degrades honestly).
 - Pre-encode chain: DC block → noise gate → VAD (hangover-smoothed) → optional
   AGC. Kept deliberately minimal.
-- Settings UI (topic 14, P10 screen): device pick, input level meter, mic test
-  with **loopback self-monitor**, PTT/VAD toggle, VAD threshold. The settings
-  _store_ under it is built — `crcbl-store`'s `settings.rs` is a dotted-key TOML
-  stack in which `engine.audio.*` is a namespace like any other, and the six bus
-  gains already live there — but **no voice-capture key is defined and the
-  screen is not built**.
+- Settings UI
+  ([persistence](../simulation.md#what-the-deleted-persistence-plan-left-behind-2026-09-24),
+  P10 screen): device pick, input level meter, mic test with **loopback
+  self-monitor**, PTT/VAD toggle, VAD threshold. The settings _store_ under it
+  is built — `crcbl-store`'s `settings.rs` is a dotted-key TOML stack in which
+  `engine.audio.*` is a namespace like any other, and the six bus gains already
+  live there — but **no voice-capture key is defined and the screen is not
+  built**.
 
 ## Codec + quality
 
@@ -100,8 +103,10 @@ FPS-era, with breach; the capture seam is useful earlier.
 
 - **Adaptive jitter buffer**: depth tracks measured jitter, shrinks in calm
   conditions; PLC covers gaps; late frames drop rather than stall.
-- Voice rides the **unreliable-sequenced channel** (23) — never reliable, never
-  retransmitted (a resent voice frame is always too late).
+- Voice rides the **unreliable-sequenced channel**
+  ([netcode](../simulation.md#what-the-deleted-netcode-plan-left-behind-2026-09-24))
+  — never reliable, never retransmitted (a resent voice frame is always too
+  late).
 
 ## Server relay (never P2P)
 
@@ -109,44 +114,48 @@ FPS-era, with breach; the capture seam is useful earlier.
   and would bypass every routing/moderation guarantee — rejected.
 - Server enforces routing: team packets reach only that roster; world packets
   reach only audibly-plausible listeners (range + occlusion test, sharing the
-  vis/occlusion ray budget from 31). The occlusion half exists:
-  `crcbl::occlusion::occlusion_between` walks every collider between two points
-  through any filtered ray query, so the server casts it through its own
-  `PhysicsWorld` with the same material table and combining rule the client's
-  audio uses.
+  vis/occlusion ray budget from [visibility culling](visibility-culling.md)).
+  The occlusion half exists: `crcbl::occlusion::occlusion_between` walks every
+  collider between two points through any filtered ray query, so the server
+  casts it through its own `PhysicsWorld` with the same material table and
+  combining rule the client's audio uses.
 - **Bandwidth honesty**: relay cost is O(speakers × listeners). Mitigated by
   audibility culling, per-speaker rate caps, and a hard cap on concurrent
   relayed speakers (excess = queued/dropped with a UI indicator).
 - Voice packets are hostile input: size caps, per-client rate limits, decode
-  hardening + fuzzing (23) apply unchanged.
+  hardening + fuzzing
+  ([netcode](../simulation.md#what-the-deleted-netcode-plan-left-behind-2026-09-24))
+  apply unchanged.
 
 ## Moderation, privacy, casting (stated positions)
 
-- **Mute/volume per player**, keyed on PlayerId (27): client-side mute for
-  preference; **server-enforced mute/block** for reports and bans (a blocked
-  speaker's packets are never relayed — the only mute a modified client can't
-  undo).
-- **Privacy default: voice is NOT recorded into replays** (22). Opt-in per
-  server for tournament/casting use, with the consent implication stated in the
-  config docs — an engine that silently archives voice would be hostile.
+- **Mute/volume per player**, keyed on PlayerId ([auth](auth.md)): client-side
+  mute for preference; **server-enforced mute/block** for reports and bans (a
+  blocked speaker's packets are never relayed — the only mute a modified client
+  can't undo).
+- **Privacy default: voice is NOT recorded into [replays](replay.md)**. Opt-in
+  per server for tournament/casting use, with the consent implication stated in
+  the config docs — an engine that silently archives voice would be hostile.
 - **Casters/observers** may subscribe to team channels only when the server
-  grants the observer role (27 claims) — a tournament setting, never a default.
+  grants the observer role ([auth](auth.md) claims) — a tournament setting,
+  never a default.
 
-## Under the competitive gate (31)
+## Under the competitive gate ([visibility culling](visibility-culling.md))
 
 - World voice becomes **server-spatialized**: the wire carries
   `{speaker_id, frame, quantized ear-params}` — no coordinates, ear parameters
   quantized to the same JND floors as footsteps. The leak is capped at the
   perceptual cone; a cheat learns what ears learn.
 - Team voice is unaffected (it never carried position).
-- The audio-path schema assert from 31 covers voice packets automatically —
-  voice is part of the all-channel leak property, not an exception to it.
+- The audio-path schema assert from [visibility culling](visibility-culling.md)
+  covers voice packets automatically — voice is part of the all-channel leak
+  property, not an exception to it.
 - The leak checklist gains: don't render a "who's talking" indicator
   positionally for world voice under the gate (a floating name over a wall is a
   wallhack with extra steps) — speaker UI is a nameplate only when the speaker
   is already visible.
 
-## Testing (topic 12)
+## [Testing](../process.md#what-the-deleted-testing-plan-left-behind-2026-09-24)
 
 - **Latency harness**: timestamped loopback through the full chain asserts the
   budget table; regressions fail CI (headless — no devices needed via the
@@ -162,15 +171,15 @@ FPS-era, with breach; the capture seam is useful earlier.
 
 ## Delivery
 
-| Slice                                                            | Phase                                           |
-| ---------------------------------------------------------------- | ----------------------------------------------- |
-| `AudioCapture` seam + device settings + loopback self-monitor    | can land any time after P10 (useful standalone) |
-| Codec seam + Opus + jitter buffer + PLC/FEC + latency harness    | FPS-era                                         |
-| Team/direct routing + PTT/VAD actions + mixer voice bus/ducking  | FPS-era                                         |
-| World proximity voice through the cue grammar                    | FPS-era                                         |
-| Gate integration (server-spatialized params, audibility culling) | FPS-era (with 31)                               |
-| Moderation (mute/block/volume), casting permissions              | FPS-era                                         |
-| Replay opt-in recording                                          | post-breach                                     |
+| Slice                                                            | Phase                                                      |
+| ---------------------------------------------------------------- | ---------------------------------------------------------- |
+| `AudioCapture` seam + device settings + loopback self-monitor    | can land any time after P10 (useful standalone)            |
+| Codec seam + Opus + jitter buffer + PLC/FEC + latency harness    | FPS-era                                                    |
+| Team/direct routing + PTT/VAD actions + mixer voice bus/ducking  | FPS-era                                                    |
+| World proximity voice through the cue grammar                    | FPS-era                                                    |
+| Gate integration (server-spatialized params, audibility culling) | FPS-era (with [visibility culling](visibility-culling.md)) |
+| Moderation (mute/block/volume), casting permissions              | FPS-era                                                    |
+| Replay opt-in recording                                          | post-breach                                                |
 
 ## Risks
 

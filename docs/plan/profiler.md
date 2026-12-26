@@ -1,4 +1,4 @@
-# Topic 60 — The profiler: what the CPU, the GPU and the driver can tell, read by crcbl itself
+# The profiler: what the CPU, the GPU and the driver can tell, read by crcbl itself
 
 Written 2026-10-28, at the owner's request, after a day spent finding out why
 the mesh-shader path is slower than IndirectCount on an RX 7900 XTX with nothing
@@ -14,7 +14,7 @@ trace export (see _Where this is_).
 
 Built, and the profiler is built on it rather than beside it (the rules each
 piece was built under are in [tooling notes](../tooling.md), _What the deleted
-40-profiling plan left behind_ and _Profiling and benchmarking: decisions taken
+profiling plan left behind_ and _Profiling and benchmarking: decisions taken
 2026-08-13_):
 
 - **CPU spans**: `crcbl_core::trace`, runtime-gated by `CRCBL_TRACE`, with
@@ -57,8 +57,10 @@ What was missing on 2026-10-28, less what has been built since:
 4. **A/B by hand.** Every comparison today is a scratch shell script running
    mirrored pairs and a Python fold of the logs. The method is settled (mirrored
    order, per-run p50s, ranges, "within spread" as a verdict); the tool is not.
-5. **No memory accounting** (topic 40's piece 5): how much of the GPU's memory
-   each category holds, against the budget the driver reports.
+5. **No memory accounting**
+   ([profiling](../tooling.md#what-the-deleted-profiling-plan-left-behind-2026-09-24)'s
+   piece 5): how much of the GPU's memory each category holds, against the
+   budget the driver reports.
 
 ### What the drivers here expose, measured 2026-10-28
 

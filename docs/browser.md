@@ -600,7 +600,7 @@ last green lantern were **cancelled by my own pushes**, so there are no
 observations in between and "it first failed here" is not evidence it started
 here.
 
-## What the deleted 10-wasm-webgpu plan left behind (2026-09-24)
+## What the deleted wasm-webgpu plan left behind (2026-09-24)
 
 Record; the built part of the plan is `crcbl-webgpu`, the `wasm32` build with no
 `wasm-bindgen`, the WGSL artifacts, `crcbl::web`, the audio worklet feed, OPFS
@@ -725,7 +725,7 @@ backlog still uses:
   browser with the same flags, and refuses to interpret the render checks unless
   the control reads back.
 
-## What the deleted 41-webgpu-stream plan left behind (2026-09-24)
+## What the deleted webgpu-stream plan left behind (2026-09-24)
 
 Record; the plan was fully built, and the coverage it left is in
 [the cleanup list](backlog/cleanup-review-low-findings.md) and in

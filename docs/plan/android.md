@@ -1,17 +1,17 @@
-# Topic 54 — Android: the shell backend the platform is missing
+# Android: the shell backend the platform is missing
 
 Written 2026-09-07, from a survey of what an Android build would actually hit.
 Its place in the set is the windowing backend table in the
-[backends notes](../backends.md) (_What the deleted 15-windowing plan left
+[backends notes](../backends.md) (_What the deleted windowing plan left
 behind_), which this adds a row to and nothing else; the precedent for how a
 platform port is shaped here is the wasm track, whose record in the
-[browser notes](../browser.md) (_What the deleted 10-wasm-webgpu plan left
-behind_) is the honest account of what such a track costs. The decision that
-this is a windowing topic at all is `docs/backends.md`'s, under "Considered and
-declined: an OpenGL / GLES backend": _"The Android gap is a `crcbl-shell`
-surface backend, not a HAL backend — `crcbl-vk` already exists and is the
-best-tested path in the workspace."_ The same note ranks it "the largest
-coverage win available", below finishing Metal.
+[browser notes](../browser.md) (_What the deleted wasm-webgpu plan left behind_)
+is the honest account of what such a track costs. The decision that this is a
+windowing topic at all is `docs/backends.md`'s, under "Considered and declined:
+an OpenGL / GLES backend": _"The Android gap is a `crcbl-shell` surface backend,
+not a HAL backend — `crcbl-vk` already exists and is the best-tested path in the
+workspace."_ The same note ranks it "the largest coverage win available", below
+finishing Metal.
 
 That framing is the whole reason this document is short where a new backend
 would be long. The [platform matrix](../backends.md) already puts Vulkan on
@@ -66,11 +66,12 @@ Nothing else is Android-shaped and broken. Read from the tree on 2026-09-07:
   `#[cfg(test)]` helpers. The production path is
   `crcbl::engine::GpuContextDesc`'s `Default`, whose `required_features` is
   `Features::empty()` and whose comment says why: "demanding `GPU_DRIVEN` would
-  refuse to run on the lesser devices topic 39 requires the engine to degrade
-  onto". A device without `drawIndirectCount` selects
-  `GeometryPath::IndirectPerBatch` — the variant documented as "the floor, and
-  what WebGPU gets" — and `crates/crcbl-vk/src/adapter.rs`'s own tests assert
-  exactly that degradation.
+  refuse to run on the lesser devices the
+  [capabilities](../backends.md#what-the-deleted-capabilities-plan-left-behind-2026-09-24)
+  plan requires the engine to degrade onto". A device without
+  `drawIndirectCount` selects `GeometryPath::IndirectPerBatch` — the variant
+  documented as "the floor, and what WebGPU gets" — and
+  `crates/crcbl-vk/src/adapter.rs`'s own tests assert exactly that degradation.
 - **Touch is already the seam's vocabulary.** `ShellEvent::Touch` carries a
   `ContactId`, a `TouchPhase` and a position; `ShellCaps::TOUCH` gates it;
   `Pending::observe` folds it into `TouchContact`; `crcbl_ui::touch` has the

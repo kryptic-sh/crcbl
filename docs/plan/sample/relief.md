@@ -1,9 +1,9 @@
-# Sample 25 — relief (S4J, gates P7H)
+# Sample — relief (S4J, gates P7H)
 
 Tessellation acceptance test, and the fixture that proves
-[tessellation.md](../tessellation.md): smooth silhouettes and real displacement
-on every geometry path, natively and in a browser tab, with the density the
-engine chose drawn where you can see it.
+[tessellation](../tessellation.md): smooth silhouettes and real displacement on
+every geometry path, natively and in a browser tab, with the density the engine
+chose drawn where you can see it.
 
 **This is the sample that shows tessellation adds geometry only where it earns
 it, and never opens a crack.** A tessellation demo that looks good at one
@@ -49,10 +49,12 @@ here is built to make one of them visible.
 ## Non-goals (hard cap)
 
 Terrain authoring. Concurrent binary trees. Parallax occlusion mapping — it is
-refused by topic 44 (recorded in the [rendering notes](../../rendering.md)), so
-there is no parallax column in the comparison unless that refusal is lifted.
-Hardware tessellation stages. Assets under anything but CC0 without a recorded
-decision: Khronos's `terrain_heightmap_r16.ktx` is Apache-2.0 and is not used.
+refused by
+[lighting](../../rendering.md#what-the-deleted-lighting-plan-left-behind-2026-09-24)
+(recorded in the [rendering notes](../../rendering.md)), so there is no parallax
+column in the comparison unless that refusal is lifted. Hardware tessellation
+stages. Assets under anything but CC0 without a recorded decision: Khronos's
+`terrain_heightmap_r16.ktx` is Apache-2.0 and is not used.
 
 **Exempt from sample rule 11**, on lantern's ground. **Exempt from rules 2 and
 10**, on sundial's: no game state.

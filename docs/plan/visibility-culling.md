@@ -1,16 +1,18 @@
-# Topic 31 — Visibility Culling (Anti-Wallhack)
+# Visibility Culling (Anti-Wallhack)
 
 Server-side visibility-based replication filtering: a client **never receives**
 the position stream of an enemy it cannot possibly see — wallhacks render
-nothing because the data isn't there. Like the player kit (30): **optional,
-first-class** — every competitive FPS/3PS registers it; towers, co-op PvE, and
-anything without hidden-information stakes never does. FPS-era; the design lands
-on the sector pub/sub (23) as a finer filter.
+nothing because the data isn't there. Like the [player kit](player-kit.md):
+**optional, first-class** — every competitive FPS/3PS registers it; towers,
+co-op PvE, and anything without hidden-information stakes never does. FPS-era;
+the design lands on the sector pub/sub
+([netcode](../simulation.md#what-the-deleted-netcode-plan-left-behind-2026-09-24))
+as a finer filter.
 
 ## Position in the stack
 
 ```
-sector subscription (23)  →  coarse: which sectors a client gets at all
+sector subscription (netcode)  →  coarse: which sectors a client gets at all
 visibility filter (this)  →  fine: which combat-tagged entities inside those
                              sectors get a transform stream right now
 priority/budget encoder   →  how often the visible ones update
@@ -18,12 +20,12 @@ priority/budget encoder   →  how often the visible ones update
 
 - **Wire-relevance only, sim untouched**: like LOD's graphics-only rule, culling
   decides per-client _encoding_, never simulation — no determinism interaction,
-  no tick-hash impact, spectators/replays (22) keep the full stream (their
-  anti-ghost protection is _delay_, already designed). `SystemTrait::replicate`
-  takes no client id, only a byte sink, so the filter changes every replicating
-  system's signature. **Decide before P13:** whether per-client visibility is
-  wanted at all, given that sector scoping may be enough for the samples on the
-  ladder.
+  no tick-hash impact, spectators/replays ([replay](replay.md)) keep the full
+  stream (their anti-ghost protection is _delay_, already designed).
+  `SystemTrait::replicate` takes no client id, only a byte sink, so the filter
+  changes every replicating system's signature. **Decide before P13:** whether
+  per-client visibility is wanted at all, given that sector scoping may be
+  enough for the samples on the ladder.
 - **Opt-in per entity** via a `vis_culled` tag: enemy players/AI = tagged;
   teammates, projectiles-in-flight, world objects = untagged (always replicate).
   Team relationships come from game data (the filter asks "does client C get
@@ -35,9 +37,9 @@ priority/budget encoder   →  how often the visible ones update
 1. **PVS pre-filter (optional bake)**: map bake computes
    potentially-visible-sets between cells from static occluders (`crcbl bake`
    grows `--pvs`; needs closed static occluder geometry — same content rule as
-   penetrable meshes, 28). Different PVS cells that can't see each other → done,
-   zero rays. Maps without a PVS bake skip to stage 2 (raycast-only mode works
-   everywhere, just spends more rays).
+   penetrable meshes, [ballistics](ballistics.md)). Different PVS cells that
+   can't see each other → done, zero rays. Maps without a PVS bake skip to stage
+   2 (raycast-only mode works everywhere, just spends more rays).
 2. **Raycast confirmation**: server casts rays (phys L0 batch, jobs pool) from
    the client's **eye envelope** to the target's **extremity points** (expanded
    hitbox corners + velocity-extruded). Any clear ray → visible. Budgeted per
@@ -52,15 +54,16 @@ A naive point-to-point test pops enemies in mid-peek. The test uses **motion
 envelopes** on both ends:
 
 - Client eye envelope = predicted eye positions over the next
-  `lead + jitter + margin` ticks (the 21/26 machinery knows the client's tick
-  horizon) — where the client _could_ be looking from by the time this snapshot
-  arrives.
+  `lead + jitter + margin` ticks (the
+  [jobs and threading](jobs.md)/[prediction and lag compensation](prediction.md)
+  machinery knows the client's tick horizon) — where the client _could_ be
+  looking from by the time this snapshot arrives.
 - Target envelope = velocity-extruded extremities — where the target _could_ be
   by then.
-- **Optic-aware FOV** (the 29 requirement, inherited): the envelope uses the
-  client's maximum potential view (equipped magnified optic extends
-  range/narrows-but-lengthens the relevant frustum) — scoped players never see
-  pop-in.
+- **Optic-aware FOV** (the [first-person rendering](first-person-rendering.md)
+  requirement, inherited): the envelope uses the client's maximum potential view
+  (equipped magnified optic extends range/narrows-but-lengthens the relevant
+  frustum) — scoped players never see pop-in.
 - **Reveal-early, hide-late hysteresis**: transition to visible is immediate on
   any clear ray; transition to hidden waits a grace period (~250–500 ms) —
   smooths re-peeks and duel jitter. Grace = the deliberate, measured info leak.
@@ -75,9 +78,10 @@ coordinates pinpoints enemies through walls more precisely than any ear could.
 The companion mode (paired with this filter; same optionality) removes positions
 from the audio wire entirely:
 
-- **Server spatializes, client renders**: the cue grammar (13) is a small
-  deterministic parameter set, so the server computes it per listener per event
-  and sends only
+- **Server spatializes, client renders**: the
+  [cue grammar](../simulation.md#what-the-deleted-audio-plan-left-behind-2026-09-24)
+  is a small deterministic parameter set, so the server computes it per listener
+  per event and sends only
   `{sound_id, seed, ITD, per-ear gains, pitch cents, occlusion params, rolloff}`
   — **no world position in any audio message**. The client DSP applies
   parameters directly; the pure-f32 core doesn't care where the numbers came
@@ -99,8 +103,10 @@ from the audio wire entirely:
 - **Occlusion raycasts run server-side** in this mode (server has both
   positions) and **share the budget/cache with the visibility rays above** — one
   ray pool answers both "can you see them" and "how muffled are they."
-- Own sounds stay client-local (13, unchanged); spectators/replays keep full
-  positional streams (delay-protected, 22).
+- Own sounds stay client-local
+  ([audio](../simulation.md#what-the-deleted-audio-plan-left-behind-2026-09-24),
+  unchanged); spectators/replays keep full positional streams (delay-protected,
+  [replay](replay.md)).
 - **The server-cost price, stated plainly**: this mode moves per-listener
   spatialization math + occlusion rays from N clients onto the one server —
   O(listeners × audible tagged sources) per tick. It's small math (the grammar
@@ -144,7 +150,8 @@ cheat wants to locate.
 What the server asks you to load reveals where people are (the classic
 preload-pattern leak):
 
-- **Sector subscription is driven by your own bubble only** (already the 23
+- **Sector subscription is driven by your own bubble only** (already the
+  [netcode](../simulation.md#what-the-deleted-netcode-plan-left-behind-2026-09-24)
   design — restated as a security invariant): never demand-driven by another
   entity's presence.
 - **Entity-driven asset loads are eager and batched, never on-demand**: loadout
@@ -172,11 +179,12 @@ against shipped shooters:
   carrying an initial position for a culled entity leaks exactly what the
   transform filter withholds. Entity creation for tagged entities is deferred
   until first visibility (the ack-baseline machinery handles late creation
-  natively — 23).
-- **Roster discipline**: PlayerIds (27) are fine; live per-player state in a
-  scoreboard/roster broadcast is not. The engine ships identity, games must not
-  broadcast health/position/status of enemies as "UI data" — the leak checklist
-  covers it.
+  natively —
+  [netcode](../simulation.md#what-the-deleted-netcode-plan-left-behind-2026-09-24)).
+- **Roster discipline**: PlayerIds ([auth](auth.md)) are fine; live per-player
+  state in a scoreboard/roster broadcast is not. The engine ships identity,
+  games must not broadcast health/position/status of enemies as "UI data" — the
+  leak checklist covers it.
 
 ### The leak checklist (game responsibility)
 
@@ -208,14 +216,17 @@ sense of protection is worse than none.
 
 - **Server vis view**: debug overlay rendering what client X currently receives
   (the wallhack's-eye view — the honest way to verify the filter); per-client
-  culled-entity counts in the netgraph (23).
+  culled-entity counts in the netgraph
+  ([netcode](../simulation.md#what-the-deleted-netcode-plan-left-behind-2026-09-24)).
 - **Leak auditor**: records per tick `(sent, was-actually-on-screen)` for tagged
   entities → leak ratio + wasted-send ratio per map/mode — the number that tunes
-  margins and graces. Runs headless over bot matches (24) in CI.
+  margins and graces. Runs headless over bot matches
+  ([navigation](navigation.md)) in CI.
 - `crcbl vis check <map>` — PVS bake stats, occluder-geometry lint (open meshes
-  that break the bake get named, same loudness rule as 28).
+  that break the bake get named, same loudness rule as
+  [ballistics](ballistics.md)).
 
-## Testing (topic 12)
+## [Testing](../process.md#what-the-deleted-testing-plan-left-behind-2026-09-24)
 
 - Golden scenarios: wall-between → withheld; corner-peek at RTT presets →
   revealed ≥ N ms before first visible pixel (the pop-in bound, asserted per
@@ -243,10 +254,11 @@ sense of protection is worse than none.
   direction error within the quantized cone (asserted).
 - Budget property: ray spend per tick ≤ cap under bot-match load; starved budget
   degrades toward visible, never toward pop-in.
-- Soak: bot matches (24) with the condition simulator (23) sweeping RTT — leak
-  auditor numbers recorded per run.
+- Soak: bot matches ([navigation](navigation.md)) with the condition simulator
+  ([netcode](../simulation.md#what-the-deleted-netcode-plan-left-behind-2026-09-24))
+  sweeping RTT — leak auditor numbers recorded per run.
 
-## Delivery (FPS-era, after 26 lands — envelopes need the tick-horizon machinery)
+## Delivery (FPS-era, after [prediction and lag compensation](prediction.md) lands — envelopes need the tick-horizon machinery)
 
 0. **Schema position-tagging** (mark every position-bearing field across all
    message types) — the prerequisite that makes the all-channel leak property
@@ -287,9 +299,10 @@ sense of protection is worse than none.
   the **leak auditor measures an optimal estimator's position error over a bot
   match**, not per-message quantization, and repeated emitters get update-rate
   limiting plus dithered quantization.
-- **The timing gate overrides adaptive snapshot rate.** 23's congestion response
-  (drop to 30/20 Hz) is itself a content-correlated timing signal — precisely
-  what the gate's fixed cadence removes. With `competitive_integrity` on:
-  **fixed cadence + padded buckets always**, and congestion is handled by
-  priority starvation only. The resulting bandwidth floor is stated as part of
-  the gate's cost.
+- **The timing gate overrides adaptive snapshot rate.**
+  [netcode](../simulation.md#what-the-deleted-netcode-plan-left-behind-2026-09-24)'s
+  congestion response (drop to 30/20 Hz) is itself a content-correlated timing
+  signal — precisely what the gate's fixed cadence removes. With
+  `competitive_integrity` on: **fixed cadence + padded buckets always**, and
+  congestion is handled by priority starvation only. The resulting bandwidth
+  floor is stated as part of the gate's cost.

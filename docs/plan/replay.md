@@ -1,4 +1,4 @@
-# Topic 22 — State Recording: Replays, Debugging, Spectating
+# State Recording: Replays, Debugging, Spectating
 
 One recording system, three consumers: **debugging** (time-scrub, black-box
 crash captures, determinism verification), **gameplay replays** (save, share,
@@ -27,10 +27,12 @@ spectator relay are all unbuilt
 ## Core insight: record the wire
 
 The server already emits, every tick: snapshot deltas + events, tick-id stamped
-(stage 4 + topic 21 tick sync). A recording is that stream written to disk:
+([ECS, server and client](../simulation.md#what-the-deleted-ecs-server-client-plan-left-behind-2026-09-24) +
+[jobs and threading](jobs.md) tick sync). A recording is that stream written to
+disk:
 
 ```
-.crpl container (versioned like topic-14 saves; same snapshot encoding)
+.crpl container (versioned like persistence saves; same snapshot encoding)
   header: engine/format versions, scene ref+hash, tick rate, start tick
   index:  seekable table of keyframe offsets
   body:   [keyframe (full snapshot) every N ticks] + [per-tick deltas + events]
@@ -59,8 +61,10 @@ input section used. The rest of this section's container — the index, the mark
 and POV tracks — is still the plan and nothing reads or writes it. Seeking, POV
 tracks and everything built on them therefore describe work not yet started.
 
-- **Keyframes** = full snapshots (the topic-14 save container, reused) every N
-  ticks (~5 s): seeking = nearest keyframe + roll deltas forward.
+- **Keyframes** = full snapshots (the
+  [persistence](../simulation.md#what-the-deleted-persistence-plan-left-behind-2026-09-24)
+  save container, reused) every N ticks (~5 s): seeking = nearest keyframe +
+  roll deltas forward.
 - **Playback is just a client**: a replay viewer connects the normal client
   stack to a `FileTransport` instead of a socket — interpolation, rendering,
   audio, UI all behave identically. Zero special-cased presentation code.
@@ -238,7 +242,7 @@ sets and hashes in memory (they must be on disk to be recovered).
 | Live spectator relay + broadcast delay (rides dedicated server)      | P13 (towers marquee demo gains a spectator)                     |
 | Esports observer polish (POV tracks, caster timeline), relay fan-out | post-MVP (arena era)                                            |
 
-## Testing (topic 12)
+## [Testing](../process.md#what-the-deleted-testing-plan-left-behind-2026-09-24)
 
 - Roundtrip: record N ticks → play → per-tick state hash equals live run.
 - Seek correctness: random seeks == linear playback state at same tick.
@@ -253,9 +257,10 @@ sets and hashes in memory (they must be on disk to be recovered).
 
 ## Risks
 
-- **Schema evolution vs old replays**: same policy as saves (topic 14) —
-  per-system versions, serde defaults, migration seam; replays one major version
-  back are best-effort, older = politely refused.
+- **Schema evolution vs old replays**: same policy as saves
+  ([persistence](../simulation.md#what-the-deleted-persistence-plan-left-behind-2026-09-24))
+  — per-system versions, serde defaults, migration seam; replays one major
+  version back are best-effort, older = politely refused.
 - **Marker/POV track creep**: it's metadata, not logic — games write markers via
   one event API; the engine never interprets them beyond jump-to.
 - **Relay infra scope**: MVP spectating = same-server connections; relay nodes

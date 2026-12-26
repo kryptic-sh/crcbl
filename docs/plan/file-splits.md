@@ -1,23 +1,24 @@
-# 62 — Files into modules
+# Files into modules
 
-**Status:** planned 2026-12-23, on the owner's request. In progress: areas 63 to
-65 are done, and slices N1 to N3 of 66. The rules are in `AGENTS.md`: "File
-size", "Finding a seam", "Splitting is a move", "Naming" and "Rust".
+**Status:** planned 2026-12-23, on the owner's request. In progress: the WebGPU,
+render and engine splits are done, and slices N1 to N3 of the
+[native GPU splits](file-splits-native-gpu.md). The rules are in `AGENTS.md`:
+"File size", "Finding a seam", "Splitting is a move", "Naming" and "Rust".
 
 The work is too large for one writer, so it is planned area by area. This file
 is the frame: what is measured, how the areas are ordered, and what holds for
 all of them. Each area has its own file.
 
-| Area       | Holds                                                           | Plan                                                   |
-| ---------- | --------------------------------------------------------------- | ------------------------------------------------------ |
-| WebGPU     | `crcbl-webgpu`, its JavaScript half and that half's Node checks | 63 (done)                                              |
-| Render     | `crcbl-render`, `-frame`, `-shaders`, the render test suites    | 64 (done)                                              |
-| Engine     | `crcbl`, `crcbl-app`, `-cli`, `-server`, `-client`              | 65 (done)                                              |
-| Native GPU | `crcbl-hal`, `-vk`, `-mtl`, `-dx12`, `-dcomp`, the seam suite   | [file-splits-native-gpu.md](file-splits-native-gpu.md) |
-| Shell      | `crcbl-shell`, `-x11`, `-wayland` and their probes and scanner  | [file-splits-shell.md](file-splits-shell.md)           |
-| Libraries  | the other crates: ui, scene, phys, input, image, sprite, and on | [file-splits-libraries.md](file-splits-libraries.md)   |
-| Apps       | `apps/`                                                         | [file-splits-apps.md](file-splits-apps.md)             |
-| Web and CI | the rest of `web/`, `.github/`, the rest of `tools/`            | [file-splits-web-and-ci.md](file-splits-web-and-ci.md) |
+| Area       | Holds                                                           | Plan                                           |
+| ---------- | --------------------------------------------------------------- | ---------------------------------------------- |
+| WebGPU     | `crcbl-webgpu`, its JavaScript half and that half's Node checks | done                                           |
+| Render     | `crcbl-render`, `-frame`, `-shaders`, the render test suites    | done                                           |
+| Engine     | `crcbl`, `crcbl-app`, `-cli`, `-server`, `-client`              | done                                           |
+| Native GPU | `crcbl-hal`, `-vk`, `-mtl`, `-dx12`, `-dcomp`, the seam suite   | [native GPU splits](file-splits-native-gpu.md) |
+| Shell      | `crcbl-shell`, `-x11`, `-wayland` and their probes and scanner  | [shell splits](file-splits-shell.md)           |
+| Libraries  | the other crates: ui, scene, phys, input, image, sprite, and on | [library splits](file-splits-libraries.md)     |
+| Apps       | `apps/`                                                         | [apps splits](file-splits-apps.md)             |
+| Web and CI | the rest of `web/`, `.github/`, the rest of `tools/`            | [web and CI splits](file-splits-web-and-ci.md) |
 
 Libraries is not one thing to understand: each crate there is its own part, read
 and planned on its own, in the one file.
@@ -239,9 +240,13 @@ One area at a time, one writer in the repository at a time.
 1. **WebGPU.** The largest file, with a regular shape, and no commit touched its
    large files in the month before this plan.
 2. **Render.** `forward.rs` is the next largest, and the most planned features
-   land there: plans 29, 33, 53, 55, 57, 58 and 59 add to these files.
-3. **Engine.** `engine.rs` and `screenshot.rs`; plans 22, 26, 54 and 60 add to
-   these crates.
+   land there: the [first-person rendering](first-person-rendering.md),
+   [decals](decals.md), [transparency](transparency.md), [water](water.md),
+   [grass](grass.md), [hair](hair.md) and [tessellation](tessellation.md) plans
+   add to these files.
+3. **Engine.** `engine.rs` and `screenshot.rs`; the [replay](replay.md),
+   [prediction and lag compensation](prediction.md), [android](android.md) and
+   [profiler](profiler.md) plans add to these crates.
 4. **Native GPU.** The backends are apart from each other. D3D12 has resumed for
    defects and Metal stays deferred ([backends notes](../backends.md)), so
    D3D12's split goes before its next defect fix. Metal's files are split now
@@ -258,14 +263,16 @@ One area at a time, one writer in the repository at a time.
 
 Against the other plans: a split of an area goes before new feature work in that
 area (`AGENTS.md`, "Splitting is a move"). No plan names a file of the WebGPU
-area. A plan that adds a stream command (a render feature, or plan 60's
-counters) edits `writer.rs`, `reader.rs` and `gpu-replay.js`, so it waits for
-WebGPU's move slices or goes before them whole.
+area. A plan that adds a stream command (a render feature, or the
+[profiler](profiler.md)'s counters) edits `writer.rs`, `reader.rs` and
+`gpu-replay.js`, so it waits for WebGPU's move slices or goes before them whole.
 
-Backlog notes each writer folds in: Native GPU's notes are in plan 66, and the
-DX3 one is deleted from the backlog; Shell's `ffi.rs` note is folded into plan
-67 and deleted from the backlog; Engine's note is folded into plan 65; Web and
-CI's note that `browser-e2e.mjs` had outgrown one file is folded into plan 70
+Backlog notes each writer folds in: Native GPU's notes are in
+[native GPU splits](file-splits-native-gpu.md), and the DX3 one is deleted from
+the backlog; Shell's `ffi.rs` note is folded into
+[shell splits](file-splits-shell.md) and deleted from the backlog; Engine's note
+is folded into the engine splits; Web and CI's note that `browser-e2e.mjs` had
+outgrown one file is folded into [web and CI splits](file-splits-web-and-ci.md)
 and deleted from the backlog; Render's `mesh.slang` note is answered in
 [the rendering record](../rendering.md): each build follows its conditionals, so
 the shader stays whole.
@@ -299,7 +306,7 @@ other tools set: the scripts stop reading them and do not refuse them. The two
 
 The expected-failure lists are already read under prefixed names. The `HYPR_*`
 and `SWAY_*` variables of the compositor scripts pass between sourced files and
-none is exported (plan 67), so none is renamed.
+none is exported ([shell splits](file-splits-shell.md)), so none is renamed.
 
 ### CLI flags
 
@@ -308,13 +315,13 @@ flag and every sample's, with the unit in the name (Engine area). The names
 behind it follow: `DEFAULT_SIM_TICK_RATE`, `SimArgs::tick_rate`, `MAX_TICK_RATE`
 (in `crcbl-cli`, and the public one in `crcbl::args`) and the `tick-rate` lookup
 in `docgen.rs`. An old flag is refused as unknown, so the flag is not silent.
-The `tick_rate` key of `sim --json` and `replay --json` is renamed with it (plan
-65); a script that reads the old key gets nothing and no error.
+The `tick_rate` key of `sim --json` and `replay --json` is renamed with it (the
+engine splits); a script that reads the old key gets nothing and no error.
 
 ### Config keys
 
 Settings keys are dotted TOML, which the project section of `AGENTS.md` keeps.
-Plan 65 audited the catalogue and renames `engine.video.fov`.
+The engine splits audited the catalogue and renames `engine.video.fov`.
 
 ## Rust idiom across the repository
 

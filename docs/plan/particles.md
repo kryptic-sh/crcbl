@@ -1,4 +1,4 @@
-# Topic 20 — Particles / VFX (`crcbl-vfx`)
+# Particles / VFX (`crcbl-vfx`)
 
 GPU-resident particle system: simulated in compute, rendered indirect, never
 read back — the engine's GPU-bound principle applied to eye candy at scale.
@@ -16,9 +16,14 @@ consumer.
   particles — they're entities in `crcbl-phys`/ECS like everything else. The VFX
   system may _decorate_ them (trail on a rocket), never _be_ them.
 - Effects are triggered by replicated server events (`Explosion at pos`),
-  animation events (topic 17 footstep → dust), scene-placed emitters (stage 6/8:
-  an emitter is ordinary system data), or UI (screen-space effects).
-  Client-side, an effect instance is fire-and-forget.
+  animation events
+  ([animation](../simulation.md#what-the-deleted-animation-plan-left-behind-2026-09-24)
+  footstep → dust), scene-placed emitters
+  ([assets and scenes](../tooling.md#what-the-deleted-assets-scenes-plan-left-behind-2026-09-25)
+  and the
+  [editor](../editor.md#what-the-deleted-editor-plan-left-behind-2026-12-24): an
+  emitter is ordinary system data), or UI (screen-space effects). Client-side,
+  an effect instance is fire-and-forget.
 
 ## Simulation (GPU compute, identical on every path)
 
@@ -51,15 +56,19 @@ consumer.
   or unlit/additive.
 - **Ribbons/trails**: compute-generated strips from particle history (rocket
   trails, blade sweeps).
-- **Mesh particles**: alive particles inject transforms into the stage 3
+- **Mesh particles**: alive particles inject transforms into the
+  [GPU-driven rendering](../rendering.md#what-the-deleted-gpu-driven-rendering-plan-left-behind-2026-09-24)
   instance path — rocks/debris ride the normal GPU-driven pipeline (culling and
   all) for free.
 - Sorting: additive effects skip it; alpha-blended sorted per-system by coarse
   depth-bin key in compute (correct-enough; exact OIT is a non-goal).
 - Draw: one indirect draw per blend-mode bucket, not per effect — effect count
-  doesn't touch CPU cost (the stage 3 discipline).
+  doesn't touch CPU cost (the
+  [GPU-driven rendering](../rendering.md#what-the-deleted-gpu-driven-rendering-plan-left-behind-2026-09-24)
+  discipline).
 - Post interaction: particles render pre-tonemap in HDR (emissive values >1 feed
-  topic 18 bloom naturally — glowing embers for free).
+  [render features](../rendering.md#what-the-deleted-render-features-plan-left-behind-2026-12-24)
+  bloom naturally — glowing embers for free).
 
 ## Effect assets (authoring format)
 
@@ -90,23 +99,29 @@ RON (engine-data rule), hot-reloadable, schema'd like everything else:
 
 ## Tooling
 
-- **sparks workbench** (sample 10): live effect gallery + param tweaking — the
-  authoring loop is "edit RON / drag sliders, watch it, save". Hot reload makes
-  the text file the source of truth; the workbench is sugar over it.
-- **Editor** (stage 8 growth): effect assets in the asset browser,
-  drag-into-scene emitter placement, an inspector panel that reuses the
-  workbench's param UI. Curve/gradient editing needs two new UI widgets (curve
-  editor, gradient bar) — added to topic 7's demand-driven widget list when this
-  lands.
-- **Debug** (topic 7): VFX panel — live effects, particle counts vs budgets,
-  pool occupancy, per-bucket GPU time (graph pass timestamps already exist);
-  freeze/step-time controls for inspecting a frame of simulation.
-- **CLI** (topic 11): `crcbl vfx render <effect> --time T -o frame.png`
-  (offscreen, fixed seed) — golden frames for effects; `crcbl vfx lint`
-  (budget/asset checks).
-- **Testing** (topic 12): seeded determinism makes golden frames work; curve-LUT
-  bake unit tests; pool allocator property tests (churn, clamp, freelist
-  integrity); budget-overflow behavior test (clamps, never corrupts).
+- **[sparks workbench](sample/sparks.md)**: live effect gallery + param tweaking
+  — the authoring loop is "edit RON / drag sliders, watch it, save". Hot reload
+  makes the text file the source of truth; the workbench is sugar over it.
+- **Editor**
+  ([editor](../editor.md#what-the-deleted-editor-plan-left-behind-2026-12-24)
+  growth): effect assets in the asset browser, drag-into-scene emitter
+  placement, an inspector panel that reuses the workbench's param UI.
+  Curve/gradient editing needs two new UI widgets (curve editor, gradient bar) —
+  added to the
+  [UI and debug tools](../tooling.md#what-the-deleted-ui-debug-plan-left-behind-2026-09-24)
+  plan's demand-driven widget list when this lands.
+- **Debug**
+  ([UI and debug tools](../tooling.md#what-the-deleted-ui-debug-plan-left-behind-2026-09-24)):
+  VFX panel — live effects, particle counts vs budgets, pool occupancy,
+  per-bucket GPU time (graph pass timestamps already exist); freeze/step-time
+  controls for inspecting a frame of simulation.
+- **[CLI](../tooling.md#what-the-deleted-cli-headless-plan-left-behind-2026-09-25)**:
+  `crcbl vfx render <effect> --time T -o frame.png` (offscreen, fixed seed) —
+  golden frames for effects; `crcbl vfx lint` (budget/asset checks).
+- **[Testing](../process.md#what-the-deleted-testing-plan-left-behind-2026-09-24)**:
+  seeded determinism makes golden frames work; curve-LUT bake unit tests; pool
+  allocator property tests (churn, clamp, freelist integrity); budget-overflow
+  behavior test (clamps, never corrupts).
 
 ## Delivery (post-MVP wave 1)
 
@@ -135,7 +150,7 @@ against.
 
 1. Pool + spawn/update compute + billboards + curves/gradients + RON assets
    - hot reload.
-2. sparks workbench (sample 10) — drives the param surface.
+2. [sparks workbench](sample/sparks.md) — drives the param surface.
 3. Flipbooks, soft particles, ribbons, mesh particles, depth collision.
 4. Editor placement + inspector panel + curve/gradient widgets.
 5. towers/horde/orbit retrofit pass (impacts, deaths, thruster) — the "engine

@@ -1,15 +1,16 @@
-# Topic 28 — Ballistics + Kinetic Impact
+# Ballistics + Kinetic Impact
 
-The kinetic-harm layer of physics (topic 5): penetrating projectile sweeps **and
-generalized impact transfer** — one model where **anything with mass and
-velocity can hurt anything it hits**. A bullet, a hammer dropped five stories, a
-vehicle, your own body meeting the ground: all of them resolve through the same
-physics (kinetic energy in, energy deposited on contact) and report through one
-event shape. The engine owns the **kinetic transport** (paths, penetration,
-deposited energy/impulse); the game owns the **damage model** (health, armor
-semantics, energy→damage curves) on top. FPS-project era for the ballistic half;
-contact impacts ride L2; designed now so the collider property block, round
-model, and event schema grow the right shape.
+The kinetic-harm layer of
+[physics](../simulation.md#what-the-deleted-physics-plan-left-behind-2026-09-24):
+penetrating projectile sweeps **and generalized impact transfer** — one model
+where **anything with mass and velocity can hurt anything it hits**. A bullet, a
+hammer dropped five stories, a vehicle, your own body meeting the ground: all of
+them resolve through the same physics (kinetic energy in, energy deposited on
+contact) and report through one event shape. The engine owns the **kinetic
+transport** (paths, penetration, deposited energy/impulse); the game owns the
+**damage model** (health, armor semantics, energy→damage curves) on top.
+FPS-project era for the ballistic half; contact impacts ride L2; designed now so
+the collider property block, round model, and event schema grow the right shape.
 
 ## Where it stands (2026-09-24, updated 2026-12-24)
 
@@ -51,12 +52,13 @@ Round(
 
 ## Material model (the collider property block grows again)
 
-Colliders are **planned** to carry surface properties (acoustic — 13; nav flags
-— 24). Today they carry one small block:
+Colliders are **planned** to carry surface properties (acoustic —
+[audio](../simulation.md#what-the-deleted-audio-plan-left-behind-2026-09-24);
+nav flags — [navigation](navigation.md)). Today they carry one small block:
 `crcbl_phys::material::SurfaceMaterial`, set per body or collider through
 `PhysicsSystem::set_material`, holding friction and restitution and nothing else
 — the contact solver is its one consumer.
-[material-authoring.md](material-authoring.md) is where the full block is
+[material authoring](material-authoring.md) is where the full block is
 specified. Ballistic fields join it, preset-based like acoustic materials:
 
 ```ron
@@ -76,8 +78,9 @@ players learn what walls do.
 
 ## The query: penetrating sweep
 
-Extends the CCD segment/sweep (topic 5) from first-hit to **ordered entry/exit
-traversal**:
+Extends the CCD segment/sweep
+([physics](../simulation.md#what-the-deleted-physics-plan-left-behind-2026-09-24))
+from first-hit to **ordered entry/exit traversal**:
 
 1. Collect hits along the segment in `t` order. **Convex colliders give entry
    _and_ exit from one intersection test** (slab thickness ≈ free); penetrable
@@ -97,12 +100,13 @@ traversal**:
    `max_surfaces` (default ~4) + max total path length.
 
 - **All randomness** (ricochet, scatter, deflection) draws from the
-  deterministic RNG (topic 16 host import) seeded by
+  deterministic RNG ([wasm game modules](wasm-modules.md) host import) seeded by
   `(tick, shooter, shot_index)` — replay/verify-safe, lockstep with the hash
   pillar, and identical under lag-comp re-query.
 - **Drag media**: water/foliage/gel volumes aren't surfaces — path segments
   _inside_ them decay velocity continuously (per-medium drag coefficient, the
-  topic 5 L1 drag model applied along the ray). High-drag media (water) stop
+  [physics](../simulation.md#what-the-deleted-physics-plan-left-behind-2026-09-24)
+  plan's L1 drag model applied along the ray). High-drag media (water) stop
   rifle rounds in ~a meter, correctly, from the same physics.
 - **Batch API** like every phys query: N shots in, N hit-chains out;
   `par_for`-friendly (MG fire, shotgun pellets = one batch).
@@ -117,9 +121,9 @@ traversal**:
 - **Slow projectiles** (grenades, rockets): same entities, same per-tick step;
   penetration usually irrelevant (they bounce/detonate — material `resistance`
   just stops them).
-- **Lag-comp integration** (topic 26): the hit-validation query runs the
-  identical penetrating sweep against rewound hitboxes + present statics.
-  Wallbangs are lag-compensated by construction.
+- **Lag-comp integration** ([prediction and lag compensation](prediction.md)):
+  the hit-validation query runs the identical penetrating sweep against rewound
+  hitboxes + present statics. Wallbangs are lag-compensated by construction.
 
 ## Energy deposition: penetration and blunt are one accounting
 
@@ -174,13 +178,13 @@ KineticContact(
   always know _what part_ was struck (hitbox→body-part mapping is a game table
   keyed on the tag). No damage system ever guesses from geometry.
 - **Nested hitbox colliders are supported**: hitbox sets may contain child
-  colliders (organ boxes) attached to the same skeleton transforms (the topic 26
-  cooked hitbox tracks pose them together, lag-comp rewinds them together). The
-  penetrating sweep traverses them in order like any other surfaces — flesh →
-  organ → flesh, each with its own deposition. **A Tarkov-grade organ-damage
-  model is therefore pure game data**: organ colliders + per-organ components +
-  an energy→trauma table; the engine contribution is that a liver shot is
-  _geometry_, not a dice table.
+  colliders (organ boxes) attached to the same skeleton transforms (the
+  [prediction and lag compensation](prediction.md) cooked hitbox tracks pose
+  them together, lag-comp rewinds them together). The penetrating sweep
+  traverses them in order like any other surfaces — flesh → organ → flesh, each
+  with its own deposition. **A Tarkov-grade organ-damage model is therefore pure
+  game data**: organ colliders + per-organ components + an energy→trauma table;
+  the engine contribution is that a liver shot is _geometry_, not a dice table.
 - Character hitboxes are colliders with the `flesh` material — limbs cost
   energy, through-and-through exits happen naturally, multi-limb paths report
   each hit with its entry energy **and deposition**.
@@ -196,16 +200,16 @@ KineticContact(
 ## Debug + tooling
 
 - **Shot-trace visualizer** (debug draw + recorded into replays, pairing with
-  the topic 26 rewind viz): full path with entry/exit markers, energy graph
-  along the path, ricochet branches, media segments — a disputed wallbang is
-  fully reviewable in the scrub debugger.
+  the [prediction and lag compensation](prediction.md) rewind viz): full path
+  with entry/exit markers, energy graph along the path, ricochet branches, media
+  segments — a disputed wallbang is fully reviewable in the scrub debugger.
 - `crcbl phys shoot --from --dir --round <preset>` CLI: fire test shots
   headless, dump the hit chain as RON; `crcbl phys penmatrix` — table of round
   presets × material presets → exit energies (the balance-tuning artifact,
   regenerated in CI so material edits show their blast radius).
 - Round presets (velocity, energy, E_min) are game data (RON), engine consumes.
 
-## Testing (topic 12)
+## [Testing](../process.md#what-the-deleted-testing-plan-left-behind-2026-09-24)
 
 - Golden slabs: material × thickness × angle grid → exit energy/deviation within
   tolerance bands (the penmatrix, asserted).
@@ -222,7 +226,7 @@ KineticContact(
 - Fuzz: degenerate geometry (coplanar exits, zero-thickness, grazing hits) never
   NaN/hang — chain terminates cleanly.
 
-## Delivery (FPS-project era; API shape reserved in topic 5 now)
+## Delivery (FPS-project era; API shape reserved in [physics](../simulation.md#what-the-deleted-physics-plan-left-behind-2026-09-24) now)
 
 1. Multi-hit ordered traversal + material resistance + embed + per-hit
    deposition (the core, energy-conserving from day one).
@@ -249,11 +253,12 @@ KineticContact(
 ## Corrections (design review, 2026-07-27)
 
 - **RNG consumption order is ABI-stable.** The client predicts a shot's exact
-  spread _and_ its ricochet/deflection rolls from the same seed (38); if the
-  predicted and authoritative queries draw from the stream in a different order
-  or count, tracers diverge permanently. The per-shot draw sequence is therefore
-  part of the ballistics contract, versioned with the ABI, and covered by a
-  property test comparing predicted vs authoritative chains.
+  spread _and_ its ricochet/deflection rolls from the same seed
+  ([weapon kit](weapon-kit.md)); if the predicted and authoritative queries draw
+  from the stream in a different order or count, tracers diverge permanently.
+  The per-shot draw sequence is therefore part of the ballistics contract,
+  versioned with the ABI, and covered by a property test comparing predicted vs
+  authoritative chains.
 - **Multi-tick projectile lag compensation is decided**: a round in flight
   rewinds **per segment with a sliding window** — segment _k_ tests against
   hitboxes at `shot_view_time + elapsed_flight_time`, i.e. the world as it was

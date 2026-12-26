@@ -2,7 +2,7 @@
 
 **Status:** planned 2026-12-23, on the owner's request. N1 to N3 are done; the
 later slices are not. The frame, the sizes and the checks every area shares are
-in [file-splits.md](file-splits.md).
+in [file splits](file-splits.md).
 
 The area is `crcbl-hal`, `crcbl-vk`, `crcbl-mtl`, `crcbl-dx12`, `crcbl-dcomp`
 and the seam suite, `crates/crcbl/tests/hal_seam_e2e.rs`.
@@ -228,8 +228,9 @@ path changes.
 
 ### The seam suite
 
-The root file stays, and mounts its children with `#[path]`, as plan 64 does for
-test roots: `harness`, `refusals`, `compute`, `raster`, `copies`,
+The root file stays, and mounts its children with `#[path]`, as the
+[render splits](../rendering.md#what-the-deleted-file-splits-render-plan-left-behind-2026-12-26)
+do for test roots: `harness`, `refusals`, `compute`, `raster`, `copies`,
 `push_constants`, `bindings`, `semaphores` and `queries`.
 
 `every_declared_capability_behaves_the_way_it_was_declared`,
@@ -323,8 +324,8 @@ defect fix, ahead of the Vulkan ones if a fix is waiting.
 15. **N15: mtl `swapchain.rs`:** its surfaces.
 16. **N16: vk `instance.rs`:** its surfaces.
 17. **N17: dx12 `instance.rs`:** its surfaces.
-18. **N18: hal `pipeline.rs`,** after plan 63's W1. The new files join the lists
-    `js_mirror.rs` reads, with W1's directory test for them.
+18. **N18: hal `pipeline.rs`,** after the WebGPU splits' W1. The new files join
+    the lists `js_mirror.rs` reads, with W1's directory test for them.
 19. **N19: hal `capability.rs`.**
 20. **N20: `hal_seam_e2e.rs`.**
 
@@ -405,11 +406,12 @@ What no CI job runs:
 
 - **Comments and notes that name where a function lives.** Source comments in
   all four backends, `docs/backends.md` and the comments of
-  `crates/crcbl-mtl/Cargo.toml` name functions and files of this area.
-  [Plan 54](android.md) cites vk `device.rs` for a feature request that moves to
-  `device/open`, and [plan 57](grass.md) cites hal `pipeline.rs` for fields that
-  move to `pipeline/state`. The files stay, so `tools/check-doc-citations.sh`
-  still passes. Each slice greps the names it moves.
+  `crates/crcbl-mtl/Cargo.toml` name functions and files of this area. The
+  [android](android.md) plan cites vk `device.rs` for a feature request that
+  moves to `device/open`, and the [grass](grass.md) plan cites hal `pipeline.rs`
+  for fields that move to `pipeline/state`. The files stay, so
+  `tools/check-doc-citations.sh` still passes. Each slice greps the names it
+  moves.
 - **Log targets** gain a segment. No script was found that filters on one of the
   moved targets; the harness scripts match message text.
   `tools/vk-validation-log-test.sh` has sample lines that keep the old target.
@@ -423,7 +425,7 @@ paths.
 
 ## Order against other work
 
-- [Plan 54](android.md) edits `crcbl-vk`: split first.
+- The [android](android.md) plan edits `crcbl-vk`: split first.
 - The `windows` 0.101 bump is [held back](../backlog/dependencies-held-back.md);
   whether `crcbl-dx12` needs code for it is unknown. If it does, it lands before
   the D3D12 slices or after them.
@@ -435,5 +437,5 @@ code.
 
 1. **Split the Metal files now, while Metal is deferred?** Answered 2026-12-26:
    the owner said split them now. N7, N8, N11, N13, N15, N23, N25's mtl files
-   and N26's Metal part go ahead with the rest of this plan; [plan 71](metal.md)
-   holds the other Metal work.
+   and N26's Metal part go ahead with the rest of this plan; the
+   [Metal plan](metal.md) holds the other Metal work.

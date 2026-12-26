@@ -1,12 +1,14 @@
-# Topic 37 — Material Authoring
+# Material Authoring
 
-Stage 3 gave materials a runtime shape (a table row plus a texture reference —
-see the correction under "Templates and instances" for what that reference
-turned out to be) and stage 6 fills it from glTF. What's missing is the
-**authoring layer**: how a material is defined, tuned, validated, and
-hot-reloaded as an asset — and how a _render_ material would relate to the
-_surface_ properties the rest of the engine is planned to read, of which the
-tree carries only friction and restitution so far.
+[GPU-driven rendering](../rendering.md#what-the-deleted-gpu-driven-rendering-plan-left-behind-2026-09-24)
+gave materials a runtime shape (a table row plus a texture reference — see the
+correction under "Templates and instances" for what that reference turned out to
+be) and
+[assets and scenes](../tooling.md#what-the-deleted-assets-scenes-plan-left-behind-2026-09-25)
+fills it from glTF. What's missing is the **authoring layer**: how a material is
+defined, tuned, validated, and hot-reloaded as an asset — and how a _render_
+material would relate to the _surface_ properties the rest of the engine is
+planned to read, of which the tree carries only friction and restitution so far.
 
 ## Two materials, one link (the mess this prevents)
 
@@ -15,15 +17,18 @@ exists today and the other only in its first sliver**: the render material is
 `crcbl_shaders::mesh::GpuMaterial` and `crcbl_render::material_table`, while the
 surface material is `crcbl_phys::material::SurfaceMaterial` — friction,
 restitution and how each combines, set per body or collider through
-`PhysicsSystem::set_material`, and read by the contact solver (36) alone. It is
-a code value, not an asset, and nothing links it to a render material. So the
-row below is still mostly a forward reference, exactly as topics 13, 24, 28 and
-33 treat it, and none of those consumers reads one yet.
+`PhysicsSystem::set_material`, and read by the
+[contact solver](../simulation.md#what-the-deleted-contact-solver-plan-left-behind-2026-09-24)
+alone. It is a code value, not an asset, and nothing links it to a render
+material. So the row below is still mostly a forward reference, exactly as the
+[audio](../simulation.md#what-the-deleted-audio-plan-left-behind-2026-09-24),
+[navigation](navigation.md), [ballistics](ballistics.md) and [decals](decals.md)
+plans treat it, and none of those consumers reads one yet.
 
-| Kind                 | Lives on | Consumers                                                                                                            |
-| -------------------- | -------- | -------------------------------------------------------------------------------------------------------------------- |
-| **Render material**  | mesh     | shading, textures, transparency, decal receipt (33)                                                                  |
-| **Surface material** | collider | audio occlusion + footsteps (13), nav flags (24), ballistics (28), friction/restitution (36), decal/impact sets (33) |
+| Kind                 | Lives on | Consumers                                                                                                                                                                                                                                                                                                                                        |
+| -------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Render material**  | mesh     | shading, textures, transparency, decal receipt ([decals](decals.md))                                                                                                                                                                                                                                                                             |
+| **Surface material** | collider | audio occlusion + footsteps ([audio](../simulation.md#what-the-deleted-audio-plan-left-behind-2026-09-24)), nav flags ([navigation](navigation.md)), [ballistics](ballistics.md), friction/restitution ([contact solver](../simulation.md#what-the-deleted-contact-solver-plan-left-behind-2026-09-24)), decal/impact sets ([decals](decals.md)) |
 
 They would be genuinely different (visual vs physical) but almost always
 correspond — a concrete wall should _look_ like concrete and _sound, stop
@@ -43,15 +48,18 @@ bullets, and skid_ like concrete. So:
 
 The Unreal material/material-instance split, minus the graph:
 
-- **Material template** = a Slang shader program (2) + a declared parameter
-  block (scalars, colors, texture slots, feature flags). Authored by
-  programmers, versioned in the repo, compiled through the existing shader
-  pipeline. Examples: `standard_pbr`, `foliage_alpha`, `glass`, `emissive`,
-  `terrain_blend`, `decal`.
+- **Material template** = a Slang shader program
+  ([Vulkan backend](../backends.md#what-the-deleted-vulkan-backend-plan-left-behind-2026-09-24)) +
+  a declared parameter block (scalars, colors, texture slots, feature flags).
+  Authored by programmers, versioned in the repo, compiled through the existing
+  shader pipeline. Examples: `standard_pbr`, `foliage_alpha`, `glass`,
+  `emissive`, `terrain_blend`, `decal`.
 - **Material instance** = a **RON asset**: pick a template, set parameter values
   and texture references, optionally inherit from another instance (one level of
   parenting — child overrides a subset). This is what artists and designers
-  author, and it **hot-reloads** through the stage 6 watcher.
+  author, and it **hot-reloads** through the
+  [assets and scenes](../tooling.md#what-the-deleted-assets-scenes-plan-left-behind-2026-09-25)
+  watcher.
 - Runtime: an instance resolves to one **material table row** (parameters
   packed) plus its texture references. Authoring changes; the GPU path does not.
 
@@ -73,11 +81,13 @@ The Unreal material/material-instance split, minus the graph:
   already shaded: `crcbl_shaders::mesh::GpuMaterial` carries `base_color`,
   `metallic` and `roughness`, and `mesh.slang` runs one GGX lobe on them — see
   the BRDF decision in the [rendering notes](../rendering.md) (_What the deleted
-  44-lighting plan left behind_). This topic owns how a parameter block is
+  lighting plan left behind_). This topic owns how a parameter block is
   _declared and authored_, not which parameters the row holds; a template that
   adds one is what makes the row grow.
-- glTF import (6) emits instances of `standard_pbr` — imported content and
-  hand-authored content are the same kind of asset from that moment on.
+- glTF import
+  ([assets and scenes](../tooling.md#what-the-deleted-assets-scenes-plan-left-behind-2026-09-25))
+  emits instances of `standard_pbr` — imported content and hand-authored content
+  are the same kind of asset from that moment on.
 
 **No node graph.** It's the biggest single feature in a material system and the
 one most easily deferred: templates cover the shader variety a game actually
@@ -87,9 +97,11 @@ someday-feature here.
 
 ## Permutations, honestly
 
-Feature flags (alpha-test, two-sided, skinned — 17, carveable — 33,
-vertex-color, detail-layer) multiply into shader permutations, and combinatorial
-explosion is the classic way material systems become unbuildable:
+Feature flags (alpha-test, two-sided, skinned —
+[animation](../simulation.md#what-the-deleted-animation-plan-left-behind-2026-09-24),
+carveable — [decals](decals.md), vertex-color, detail-layer) multiply into
+shader permutations, and combinatorial explosion is the classic way material
+systems become unbuildable:
 
 - Permutations are **declared, not inferred**: a template lists which flags it
   supports; the build enumerates only reachable combinations from what instances
@@ -97,7 +109,9 @@ explosion is the classic way material systems become unbuildable:
 - Permutation count is a reported build statistic with a budget — growth is
   visible in CI, not discovered when a build takes an hour.
 - Runtime pipeline lookup by (template, permutation) hits the pipeline cache
-  from stage 2.
+  from the
+  [Vulkan backend](../backends.md#what-the-deleted-vulkan-backend-plan-left-behind-2026-09-24)
+  stage.
 
 ## Blending and layering (small, deliberate)
 
@@ -110,18 +124,22 @@ explosion is the classic way material systems become unbuildable:
 
 ## Tooling
 
-- **Editor material panel** (stage 8 growth): template picker, parameter widgets
-  generated from the declared block (sliders/colors/texture pickers — the same
-  reflection the entity inspector uses), live preview sphere/plane,
-  surface-material link picker, instance parenting UI.
+- **Editor material panel**
+  ([editor](../editor.md#what-the-deleted-editor-plan-left-behind-2026-12-24)
+  growth): template picker, parameter widgets generated from the declared block
+  (sliders/colors/texture pickers — the same reflection the entity inspector
+  uses), live preview sphere/plane, surface-material link picker, instance
+  parenting UI.
 - **Hot reload**: edit a `.mat.ron`, see it in the running app — the same loop
-  the CSS stylesheets have (7), which is the standard this engine holds itself
-  to.
-- **CLI** (11): `crcbl mat list|check|preview` — preview renders an instance
-  offscreen on standard test geometry at fixed lighting (the golden-frame source
-  and the "what does this actually look like" answer for agents).
+  the CSS stylesheets have
+  ([UI and debug tools](../tooling.md#what-the-deleted-ui-debug-plan-left-behind-2026-09-24)),
+  which is the standard this engine holds itself to.
+- **[CLI](../tooling.md#what-the-deleted-cli-headless-plan-left-behind-2026-09-25)**:
+  `crcbl mat list|check|preview` — preview renders an instance offscreen on
+  standard test geometry at fixed lighting (the golden-frame source and the
+  "what does this actually look like" answer for agents).
 
-## Testing (12)
+## [Testing](../process.md#what-the-deleted-testing-plan-left-behind-2026-09-24)
 
 - Golden frames per template × representative instances × lighting presets.
 - Parameter roundtrip: instance → packed table row → shader read, values intact

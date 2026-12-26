@@ -1,12 +1,13 @@
-# Topic 34 — Grid Inventory + Drag-Drop
+# Grid Inventory + Drag-Drop
 
 Two things in one topic because they're useless apart: a **general drag-drop
 capability** in the UI system (engine, everyone gets it) and an **optional
 grid-container kit** (`crcbl-inventory`) implementing Tarkov-style spatial
 inventories — looting corpses and containers, moving guns/ammo/gear between
-grids, equipment slots, weapon attachments. Kit rules follow the player kit
-(30): first-class, optional, zero engine privileges. Drag-drop lands wave 1 (the
-editor asset browser wants it); the kit is FPS-era with breach.
+grids, equipment slots, weapon attachments. Kit rules follow the
+[player kit](player-kit.md): first-class, optional, zero engine privileges.
+Drag-drop lands wave 1 (the editor asset browser wants it); the kit is FPS-era
+with breach.
 
 > **Status, 2026-09-07, re-checked 2026-09-25, updated 2026-10-06.** Part 2 is
 > built and has two consumers; part 1's grid drag is built for all four devices,
@@ -46,11 +47,12 @@ editor asset browser wants it); the kit is FPS-era with breach.
 >
 > **The styling half is not how the feedback arrives.** This section hangs
 > feedback on `:drop-ok` / `:drop-bad` pseudo-classes "like everything else
-> (topic 7)". `crcbl-ui` does now have a stylesheet system — `crcbl_ui::style`
-> parses CSS with selectors and pseudo-classes — but it has no `:drop-ok` or
-> `:drop-bad`, and the decision of 2026-09-06 stands: the capability is built
-> against widget state, egui's and imgui's shape, and the panel decides what an
-> accepting or refusing cell looks like.
+> ([UI and debug tools](../tooling.md#what-the-deleted-ui-debug-plan-left-behind-2026-09-24))".
+> `crcbl-ui` does now have a stylesheet system — `crcbl_ui::style` parses CSS
+> with selectors and pseudo-classes — but it has no `:drop-ok` or `:drop-bad`,
+> and the decision of 2026-09-06 stands: the capability is built against widget
+> state, egui's and imgui's shape, and the panel decides what an accepting or
+> refusing cell looks like.
 >
 > The first consumer named below is not one: `apps/editor`'s asset browser
 > (2026-10-01) drags with its own code.
@@ -94,7 +96,7 @@ editor asset browser wants it); the kit is FPS-era with breach.
 > `bench`, `sim` and `settings`; neither `icon` nor `bake` parses, so the "part
 > of `crcbl bake`" mitigation under Risks has nothing to be part of yet.
 
-## Part 1 — Drag-drop as a UI capability (topic 7 extension)
+## Part 1 — Drag-drop as a UI capability ([UI and debug tools](../tooling.md#what-the-deleted-ui-debug-plan-left-behind-2026-09-24) extension)
 
 - **Drag sources / drop targets** are node properties; the payload is typed data
   (an item handle, an asset id, an entity id) — the UI never knows what it
@@ -102,12 +104,14 @@ editor asset browser wants it); the kit is FPS-era with breach.
 - **Ghost + feedback**: the drag ghost is an ordinary UI subtree following the
   pointer/focus; targets query `can_accept(payload)` and style themselves
   through `:drop-ok` / `:drop-bad` pseudo-classes — feedback is
-  stylesheet-driven like everything else (topic 7).
+  stylesheet-driven like everything else
+  ([UI and debug tools](../tooling.md#what-the-deleted-ui-debug-plan-left-behind-2026-09-24)).
 - **Pointer, pad, keyboard, touch — all first class**, and the pad path falls
-  out of the focused-vs-engaged rule (7): **engage on a slot = pick up**,
-  `ui_move` navigates while carrying, `ui_accept` drops, `ui_back` cancels back
-  to origin. Touch: long-press to lift, drag, release. One interaction model,
-  four devices, no special cases.
+  out of the focused-vs-engaged rule
+  ([UI and debug tools](../tooling.md#what-the-deleted-ui-debug-plan-left-behind-2026-09-24)):
+  **engage on a slot = pick up**, `ui_move` navigates while carrying,
+  `ui_accept` drops, `ui_back` cancels back to origin. Touch: long-press to
+  lift, drag, release. One interaction model, four devices, no special cases.
 - Cross-panel and cross-window drags; auto-scroll when hovering a scrolling
   container's edge; multi-select drag (shift/ctrl or pad modifier) with the
   whole selection as one payload.
@@ -147,7 +151,7 @@ algorithm, one persistence format — filters are data.
   moves.
 - **Aggregates propagate**: weight and volume roll up through nesting so a
   loaded backpack weighs what it contains (feeding the player kit's encumbrance
-  preset knobs, 30).
+  preset knobs, [player kit](player-kit.md)).
 - Auto-placement (`take all`, quick-move) is deterministic first-fit **trying
   both rotations**; explicit drags carry an exact cell + rotation.
 
@@ -208,12 +212,13 @@ already covers that).
 
 **Two bridges out of coverage** (one data model, three consumers):
 
-- **Protection** (28): coverage regions map to hitbox groups, so the damage
-  model knows which plate the chain hit and what it protects — no parallel
-  "armor zones" table.
-- **Visuals** (29): coverage drives render layering and body-part hiding (helmet
-  hides hair, carrier renders over rig) inside the cosmetic loadout component —
-  again, no second data model.
+- **Protection** ([ballistics](ballistics.md)): coverage regions map to hitbox
+  groups, so the damage model knows which plate the chain hit and what it
+  protects — no parallel "armor zones" table.
+- **Visuals** ([first-person rendering](first-person-rendering.md)): coverage
+  drives render layering and body-part hiding (helmet hides hair, carrier
+  renders over rig) inside the cosmetic loadout component — again, no second
+  data model.
 
 **Conflict UX**: an equip that conflicts is refused with the offending item
 named ("remove plate carrier"); games may enable auto-unequip-and-place as a kit
@@ -223,8 +228,11 @@ knob rather than reimplementing it.
 
 - Every item instance is an entity with stable identity; its state (durability,
   ammo count, attached mods, container membership) is ordinary replicated
-  components (4/16) — so saves (14), replays (22), and the inspector work on
-  inventories for free.
+  components
+  ([ECS, server and client](../simulation.md#what-the-deleted-ecs-server-client-plan-left-behind-2026-09-24)/[wasm game modules](wasm-modules.md))
+  — so saves
+  ([persistence](../simulation.md#what-the-deleted-persistence-plan-left-behind-2026-09-24)),
+  [replays](replay.md), and the inspector work on inventories for free.
 - **Duplication is structurally impossible**: a move is an atomic server-side
   transaction over container membership — never "remove, then add" (the two-step
   that becomes a dupe when step two fails). Item count is an asserted invariant
@@ -239,13 +247,14 @@ knob rather than reimplementing it.
 - **Contents replicate only while access is granted**: opening a corpse or crate
   = a server-granted subscription to that container's contents; revoked on
   close, out-of-range, or death. Knowing what's in an unopened box is an
-  information leak — the same principle as the visibility filter (31), applied
-  to loot.
+  information leak — the same principle as the
+  [visibility filter](visibility-culling.md), applied to loot.
 - **Concurrency**: two players looting one corpse serialize on the container;
   the loser's move fails with a reason code and the client rolls back its
   optimistic view. Contested-loot policy (locks, timers) is game data, not
   engine behavior.
-- Inventory commands are rate-limited and hardened like all input (23).
+- Inventory commands are rate-limited and hardened like all input
+  ([netcode](../simulation.md#what-the-deleted-netcode-plan-left-behind-2026-09-24)).
 
 ### Persistence (three lifetimes, one format)
 
@@ -253,22 +262,25 @@ Because a container is always "grid + occupancy + placements", inventory
 serializes as plain component data — but _where_ it persists differs by kind,
 and the kit is explicit about all three:
 
-| Kind                        | Lives in                                                       | Survives                                          |
-| --------------------------- | -------------------------------------------------------------- | ------------------------------------------------- |
-| **World containers**        | scene chunks (6) for authored ones; world snapshot for spawned | scene save / world save (14)                      |
-| **Carried inventory**       | player entity's components                                     | world save; wiped or kept per game rules on death |
-| **Persistent player stash** | **server-side store keyed by PlayerId** (27)                   | across matches and sessions                       |
+| Kind                        | Lives in                                                                                                                                                   | Survives                                                                                                           |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| **World containers**        | scene chunks ([assets and scenes](../tooling.md#what-the-deleted-assets-scenes-plan-left-behind-2026-09-25)) for authored ones; world snapshot for spawned | scene save / world save ([persistence](../simulation.md#what-the-deleted-persistence-plan-left-behind-2026-09-24)) |
+| **Carried inventory**       | player entity's components                                                                                                                                 | world save; wiped or kept per game rules on death                                                                  |
+| **Persistent player stash** | **server-side store keyed by PlayerId** ([auth](auth.md))                                                                                                  | across matches and sessions                                                                                        |
 
-- The stash is deliberately **server-side, not in the client profile** (14's
+- The stash is deliberately **server-side, not in the client profile**
+  ([persistence](../simulation.md#what-the-deleted-persistence-plan-left-behind-2026-09-24)'s
   profiles are local preferences — binds, high scores). A client-stored stash
   would be a client-authoritative item source, i.e. free duplication. Same async
   `StorageSource` seam, server data dir.
 - **Stable item ids across save/load**: item entity ids are persisted, never
-  regenerated — the same discipline the scene writer uses (6). Regenerating ids
-  on load would break attachment references, stack identity, and any audit
-  trail.
+  regenerated — the same discipline the scene writer uses
+  ([assets and scenes](../tooling.md#what-the-deleted-assets-scenes-plan-left-behind-2026-09-25)).
+  Regenerating ids on load would break attachment references, stack identity,
+  and any audit trail.
 - **Versioned item schemas**: rides the per-system version + migration seam from
-  14 — adding a field to an item type doesn't invalidate a stash.
+  [persistence](../simulation.md#what-the-deleted-persistence-plan-left-behind-2026-09-24)
+  — adding a field to an item type doesn't invalidate a stash.
 - **Dropped world items**: persistence is game policy (despawn timer vs
   permanent); the kit exposes the lifetime knob and the events.
 - **Atomicity across the boundary too**: moving an item from stash into a match
@@ -280,21 +292,26 @@ and the kit is explicit about all three:
 
 Moves apply locally on drop for responsiveness and show as **pending** (dimmed)
 until confirmed; denial snaps back with the reason surfaced. This is the
-prediction philosophy (26) in its simplest form — the sim truth always wins, the
-UI just doesn't wait to look responsive.
+prediction philosophy ([prediction and lag compensation](prediction.md)) in its
+simplest form — the sim truth always wins, the UI just doesn't wait to look
+responsive.
 
 ### Presentation
 
 - **Item icons are baked**: item meshes rendered offscreen into an icon atlas at
   bake time via the existing screenshot machinery (`crcbl icon bake` — same
-  offscreen path as topic 11). No hand-drawn icon pipeline, and icons stay in
-  sync with models by construction.
-- Grid + slots are ordinary CSS-styled UI (7): cells, item cards, weight bars,
-  context menus. Games reskin with a stylesheet.
+  offscreen path as
+  [CLI and headless](../tooling.md#what-the-deleted-cli-headless-plan-left-behind-2026-09-25)).
+  No hand-drawn icon pipeline, and icons stay in sync with models by
+  construction.
+- Grid + slots are ordinary CSS-styled UI
+  ([UI and debug tools](../tooling.md#what-the-deleted-ui-debug-plan-left-behind-2026-09-24)):
+  cells, item cards, weight bars, context menus. Games reskin with a stylesheet.
 - **3D inspect view** (rotate a gun in a panel) reuses the render-to-texture
-  camera path from PiP optics (29).
+  camera path from PiP optics
+  ([first-person rendering](first-person-rendering.md)).
 
-## Testing (topic 12)
+## [Testing](../process.md#what-the-deleted-testing-plan-left-behind-2026-09-24)
 
 **Built, in `crates/crcbl-inventory` and `apps/shard`:**
 
@@ -416,8 +433,9 @@ no room for a game's own numbers, and a tag question costs a slot scan.
 
 **Stash scope boundary, stated before someone hits it in breach.** The
 server-side PlayerId store works for a single long-lived community server. A
-_fleet_ of match servers (tier-3 ranked, 27) sharing one stash needs a shared
-backend datastore — which 23/27 deliberately keep outside engine scope. The
-line: **engine stash = per-server-instance store**; cross-fleet stash =
-backend-project territory, reached through the same `StorageSource` seam so the
-engine side never changes.
+_fleet_ of match servers (tier-3 ranked, [auth](auth.md)) sharing one stash
+needs a shared backend datastore — which
+[netcode](../simulation.md#what-the-deleted-netcode-plan-left-behind-2026-09-24)/[auth](auth.md)
+deliberately keep outside engine scope. The line: **engine stash =
+per-server-instance store**; cross-fleet stash = backend-project territory,
+reached through the same `StorageSource` seam so the engine side never changes.

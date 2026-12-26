@@ -1,4 +1,4 @@
-# Topic 24 — Navigation: Navmesh + Pathfinding (`crcbl-nav`)
+# Navigation: Navmesh + Pathfinding (`crcbl-nav`)
 
 From-scratch navigation: Recast-lineage navmesh generation from physics
 colliders, tiled and sector-aware from day one, A\* + funnel pathfinding, and a
@@ -25,10 +25,12 @@ The generation algorithm is well-published (Recast is the de-facto industry
 standard — Unreal/Unity/Godot all descend from it); we implement the pipeline
 ourselves against our own data:
 
-1. **Source = physics colliders** (topic 5 L0): the static collision world _is_
-   the walkable world — no separate nav geometry authored, no mesh-vs-collision
-   drift. Per-collider nav flags (walkable / not / area type) live on the
-   acoustic-material-style property block.
+1. **Source = physics colliders**
+   ([physics](../simulation.md#what-the-deleted-physics-plan-left-behind-2026-09-24)
+   L0): the static collision world _is_ the walkable world — no separate nav
+   geometry authored, no mesh-vs-collision drift. Per-collider nav flags
+   (walkable / not / area type) live on the acoustic-material-style property
+   block.
 2. **Voxelize** collider geometry into a heightfield (agent-radius/height/
    climb/slope parameters), **erode** by agent radius.
 3. **Region-partition → contours → convex poly mesh** + detail mesh (surface
@@ -44,9 +46,12 @@ radius math — Recast's own conclusion; class count is a content decision.
 ## Tiled + sector-aware (galaxy discipline applied)
 
 - Navmesh is **tiled**; tiles nest inside sectors (a sector holds an integral
-  grid of nav tiles). Tiles load/unload with sector streaming (stage 6) — nav
-  data is simply part of a sector's cooked payload; the ownership/migration
-  model (topic 23) applies unchanged to agents.
+  grid of nav tiles). Tiles load/unload with sector streaming
+  ([assets and scenes](../tooling.md#what-the-deleted-assets-scenes-plan-left-behind-2026-09-25))
+  — nav data is simply part of a sector's cooked payload; the
+  ownership/migration model
+  ([netcode](../simulation.md#what-the-deleted-netcode-plan-left-behind-2026-09-24))
+  applies unchanged to agents.
 - **Cross-tile/cross-sector stitching**: boundary edges match by construction
   (tile bake clamps to tile bounds); portals between tiles are precomputed at
   bake, portals across sector seams resolved at sector-load (same handshake
@@ -64,7 +69,7 @@ radius math — Recast's own conclusion; class count is a content decision.
   — `find_path(from, to, class, area_mask)`, plus `nearest_poly`, `raycast_nav`
   (walkability ray), `random_point_in(area)`. Batched per tick on the jobs pool
   (deterministic mode); exposed to modules via the ABI as a capability group
-  (topic 16).
+  ([wasm game modules](wasm-modules.md)).
 - **Corridor following**: agents hold a path corridor (poly refs + funnel
   waypoints); replan is _local by default_ — corridor repair around a changed
   tile, full replan only when repair fails (the expensive path is the
@@ -79,7 +84,8 @@ radius math — Recast's own conclusion; class count is a content decision.
 - **Area costs/flags**: per-poly area id → per-agent-query cost multipliers
   - mask (avoid water, prefer roads, forbid danger) — data, not code.
 - **Off-mesh links**: authored jump/drop/door connections (editor-placed, scene
-  data); traversal emits an event the game/animation reacts to (topic 17 anim
+  data); traversal emits an event the game/animation reacts to
+  ([animation](../simulation.md#what-the-deleted-animation-plan-left-behind-2026-09-24)
   events pair naturally: link traversal → jump state).
 
 ## Steering / crowd (deliberately thin)
@@ -90,24 +96,33 @@ radius math — Recast's own conclusion; class count is a content decision.
   repair covers the samples; full reciprocal avoidance lands only when a sample
   visibly needs it (the classic over-engineering trap in nav).
 - Steering output = desired velocity → fed to the phys character controller or
-  kinematic body (topic 5) — nav never moves anything directly; physics owns
-  motion (same rule as root motion, topic 17).
+  kinematic body
+  ([physics](../simulation.md#what-the-deleted-physics-plan-left-behind-2026-09-24))
+  — nav never moves anything directly; physics owns motion (same rule as root
+  motion,
+  [animation](../simulation.md#what-the-deleted-animation-plan-left-behind-2026-09-24)).
 
 ## Debug + tooling
 
-- Overlay (topic 7): navmesh polys by area color, tile bounds, corridors, funnel
-  waypoints, off-mesh links, per-agent state (corridor health, replan count);
-  heatmap of replan hotspots.
-- Editor (stage 8 growth): nav settings panel (agent classes, per-scene), bake
-  button + progress, obstacle preview, off-mesh link placement via gizmos; area
-  painting post-MVP.
-- CLI (topic 11): `crcbl nav bake|query|dump|stats` — bake headless, query paths
-  from scripts (CI + agents), dump tiles as RON.
-- Testing (topic 12): golden paths on fixture maps (known lengths ±ε); property
-  tests — returned paths lie on the mesh, are connected, respect masks; bake
-  determinism (same input hash → identical tiles); crowd soak = determinism
-  harness (`--threads 1/N` identical, as ever); replan-storm stress (tile churn
-  while 1k agents walk).
+- Overlay
+  ([UI and debug tools](../tooling.md#what-the-deleted-ui-debug-plan-left-behind-2026-09-24)):
+  navmesh polys by area color, tile bounds, corridors, funnel waypoints,
+  off-mesh links, per-agent state (corridor health, replan count); heatmap of
+  replan hotspots.
+- Editor
+  ([editor](../editor.md#what-the-deleted-editor-plan-left-behind-2026-12-24)
+  growth): nav settings panel (agent classes, per-scene), bake button +
+  progress, obstacle preview, off-mesh link placement via gizmos; area painting
+  post-MVP.
+- [CLI](../tooling.md#what-the-deleted-cli-headless-plan-left-behind-2026-09-25):
+  `crcbl nav bake|query|dump|stats` — bake headless, query paths from scripts
+  (CI + agents), dump tiles as RON.
+- [Testing](../process.md#what-the-deleted-testing-plan-left-behind-2026-09-24):
+  golden paths on fixture maps (known lengths ±ε); property tests — returned
+  paths lie on the mesh, are connected, respect masks; bake determinism (same
+  input hash → identical tiles); crowd soak = determinism harness
+  (`--threads 1/N` identical, as ever); replan-storm stress (tile churn while 1k
+  agents walk).
 
 ## Delivery (post-MVP wave 2 — arena era)
 

@@ -1,4 +1,4 @@
-# Topic 21 — Job System + Threading Model (`crcbl-jobs`)
+# Job System + Threading Model (`crcbl-jobs`)
 
 Performance-first threading: **every subsystem that can run independently gets
 its own thread and never waits on a slower one; the main thread's only job is
@@ -32,13 +32,13 @@ data-parallel bursts inside them.
 ```
 [OS main]  shell pump (OS requires it: AppKit/Win32 message pump, canvas)
     │           └─ raw events → input ring; resize/surface state
-[input]    action-resolution thread (topic 19): consumes raw ring continuously,
+[input]    action-resolution thread (input layer): consumes raw ring continuously,
     │      maintains held state + accumulates edges; **stacked tick states**
     │      published for pollers (see below)
 [converge] frame assembly + render graph submit (may == OS main; target: wait≈0)
 [sim]      server fixed-tick loop: ECS schedule (parallel via pool), physics
-    │           └─ publishes: snapshots (the stage-4 replication buffer IS the mailbox)
-[audio]    DSP callback thread (exists — topic 13; SPSC command ring)
+    │           └─ publishes: snapshots (the replication buffer IS the mailbox)
+[audio]    DSP callback thread (exists — audio; SPSC command ring)
 [net]      transport IO (socket read/write, WebTransport later)
 [io × N]   asset loading/decode workers (AssetSource is async already)
 [pool × M] work-stealing job workers, M = cores − pinned threads
@@ -61,9 +61,10 @@ data-parallel bursts inside them.
 
 ### Input: its own thread, stacked states, poll-only consumers
 
-The input thread runs the topic 19 action layer continuously (timestamps
-preserved, patterns evaluated between ticks — a 3 ms tap is never lost to a 16
-ms tick):
+The input thread runs the
+[input](../simulation.md#what-the-deleted-input-plan-left-behind-2026-09-24)
+action layer continuously (timestamps preserved, patterns evaluated between
+ticks — a 3 ms tap is never lost to a 16 ms tick):
 
 - **Stacked tick state**: edges (pressed/released this window) accumulate into
   the _pending_ buffer; at each sim tick boundary the sim thread swaps it and
@@ -83,7 +84,9 @@ Server and client physics/sim ticks are **the same fixed Hz and the same tick
 numbering** — synchronized, not merely similar:
 
 - The server owns tick N and the tick rate; every snapshot and event carries its
-  tick id (already in the stage 4 protocol).
+  tick id (already in the
+  [ECS, server and client](../simulation.md#what-the-deleted-ecs-server-client-plan-left-behind-2026-09-24)
+  protocol).
 - The client estimates server time (EWMA over snapshot arrival + RTT/2 from the
   transport's ping) and runs its local tick counter at `server_tick + lead`,
   where lead ≈ ½RTT + jitter margin — just enough that a client input for tick N
@@ -93,8 +96,9 @@ numbering** — synchronized, not merely similar:
   simulation time, no dropped or doubled ticks under normal jitter. In-memory
   transport degenerates to lead = 0, same code.
 - The server keeps a per-client input jitter buffer keyed by target tick; late
-  inputs get the stage-4 policy (apply-next MVP; prediction era makes this the
-  rollback trigger).
+  inputs get the
+  [ECS, server and client](../simulation.md#what-the-deleted-ecs-server-client-plan-left-behind-2026-09-24)
+  policy (apply-next MVP; prediction era makes this the rollback trigger).
 - This alignment is the **precondition for client prediction** (arena):
   predicted tick N compares against authoritative tick N — same number, same dt,
   same input. Landing it here, before prediction exists, is deliberate:
@@ -156,7 +160,7 @@ is named `Shared` resources rather than "own arrays = write, cross-system
 queries = read", because a tick is handed no route to another system's arrays at
 all.
 
-## Degradation (wasm + low-core, mandated by stage 10)
+## Degradation (wasm + low-core, mandated by [wasm and WebGPU](../browser.md#what-the-deleted-wasm-webgpu-plan-left-behind-2026-09-24))
 
 The whole model collapses cleanly: pipeline stages become sequential calls in
 the `tick(dt)` driver, mailboxes become plain double-buffers, `par_for` runs
@@ -168,14 +172,16 @@ by the determinism rule.
 
 ## Memory
 
-- Per-thread bump allocators (stage 1 frame allocator, per-stage instance, reset
-  at each stage's own cadence boundary).
+- Per-thread bump allocators
+  ([foundations](../backends.md#what-the-deleted-foundations-plan-left-behind-2026-09-24)
+  frame allocator, per-stage instance, reset at each stage's own cadence
+  boundary).
 - Mailbox states are owned buffers swapped by pointer — publish = pointer swap +
   release fence, never a copy of the payload.
 - Job payloads allocate from the spawning stage's bump arena; pool workers never
   allocate (violations assert in debug).
 
-## Debug + profiling (topic 7)
+## Debug + profiling ([UI and debug tools](../tooling.md#what-the-deleted-ui-debug-plan-left-behind-2026-09-24))
 
 - **Thread timeline** in the profiler HUD: spans per thread, job pool lanes,
   mailbox publish/consume markers — the "who waited on whom" view.
@@ -188,7 +194,7 @@ by the determinism rule.
   its hash must not move with N. `crcbl bench --scenario jobs|ecs --workers <N>`
   time the pool alone and a pooled schedule.
 
-## Testing (topic 12)
+## [Testing](../process.md#what-the-deleted-testing-plan-left-behind-2026-09-24)
 
 - **The killer test**: determinism harness runs the same input script at
   `--threads 1`, `2`, `N` → identical state hash per tick. Runs in CI on every
@@ -366,9 +372,11 @@ platform:
    because rAF is a `Window` API. Presenting from a worker is timer- or
    message-driven, which is not the same clock native gets.
 3. **`SharedArrayBuffer` still needs COOP/COEP**, which GitHub Pages cannot set
-   — see topic 10's 2026-07-27 correction. The `coi-serviceworker` shim is the
-   only route, and it costs a reload on first load plus CORP on every
-   cross-origin subresource.
+   — see the
+   [wasm and WebGPU](../browser.md#what-the-deleted-wasm-webgpu-plan-left-behind-2026-09-24)
+   plan's 2026-07-27 correction. The `coi-serviceworker` shim is the only route,
+   and it costs a reload on first load plus CORP on every cross-origin
+   subresource.
 
 **So "parity" is precise rather than total**: the _thread topology_ — sim,
 audio, io, net and a work-stealing pool, each publishing through latest-wins
@@ -392,7 +400,7 @@ available as a later choice and gates nothing.
 
 What is left is one rung:
 
-1. Subsystem threads, in the order topic 21 already lists. **Only the pool's
+1. Subsystem threads, in the order this plan already lists. **Only the pool's
    workers actually start through the seam.** The one bare `std::thread::spawn`
    in `crates/crcbl-audio/src/lib.rs` is `open_null`'s polling thread — the
    headless stream for tests and CI, not the DSP thread, which cpal creates

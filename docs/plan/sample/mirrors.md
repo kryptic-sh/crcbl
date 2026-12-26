@@ -1,7 +1,9 @@
-# Sample 17 — mirrors (S4D, gates P7B–P7C)
+# Sample — mirrors (S4D, gates P7B–P7C)
 
 Reflection acceptance test, and the fixture that makes the reflection ladder —
-topic 47's, whose rules are in the [rendering notes](../../rendering.md) —
+the
+[reflections](../../rendering.md#what-the-deleted-reflections-plan-left-behind-2026-09-24)
+plan's, whose rules are in the [rendering notes](../../rendering.md) —
 comparable rather than merely implemented. One scene, one camera, several
 reflection techniques drawn from the same frame — and a human has looked at them
 next to each other.
@@ -57,11 +59,12 @@ compared.
 
 ## Non-goals (hard cap)
 
-Gameplay. A second scene. Authoring tools. Any reflection technique topic 18 has
-not decided on — this sample compares what the engine ships and is not a place
-to smuggle in a technique by building its demo first. No denoiser research, and
-no physically-measured validation against a reference renderer; the claim here
-is comparative, not absolute.
+Gameplay. A second scene. Authoring tools. Any reflection technique the
+[render features](../../rendering.md#what-the-deleted-render-features-plan-left-behind-2026-12-24)
+plan has not decided on — this sample compares what the engine ships and is not
+a place to smuggle in a technique by building its demo first. No denoiser
+research, and no physically-measured validation against a reference renderer;
+the claim here is comparative, not absolute.
 
 **Exempt from sample rule 11** (`.crpix` art through the sprite pass), on
 lantern's ground: the subject is a 3D lighting term and pixel art in front of it
@@ -80,8 +83,10 @@ which replaced the fixed stride rather than joining it as a second selectable
 technique — and a comparison demo with one technique in it is `apps/lantern`
 with extra steps.
 
-**The ladder is topic 47's.** Topic 47 was deleted on 2026-09-24 with the Hi-Z
-march built: its rules are in [rendering notes](../../rendering.md) and
+**The ladder is the
+[reflections](../../rendering.md#what-the-deleted-reflections-plan-left-behind-2026-09-24)
+plan's.** That plan was deleted on 2026-09-24 with the Hi-Z march built: its
+rules are in [rendering notes](../../rendering.md) and
 [the unbuilt rungs](../../backlog/rendering-reflection-rungs.md) are in the
 backlog. **The second rung this sample waits on is planar reflections**, which
 is the industry answer for a mirror and for water — Unreal's planar reflection

@@ -1,13 +1,13 @@
-# Topic 57 — Grass and vegetation wind: cards, blades, shells, and trees that sway
+# Grass and vegetation wind: cards, blades, shells, and trees that sway
 
 Written 2026-09-15, from a survey of the tree and a research brief on how
 shipped games and Acerola's grass and fur series draw vegetation. **Rungs G1
 (2026-09-16), G2 and G3 (2026-09-17) are built; nothing else in this document
 is.** Its place in the set is the index in
-[the rendering notes](../rendering.md) (_What the deleted 18-render-features
-plan left behind_); the wind every rung reads is [wind.md](wind.md)'s; the shell
-technique it shares with fur is [hair.md](hair.md)'s; the fixture that proves it
-is [sample/meadow.md](sample/meadow.md).
+[the rendering notes](../rendering.md) (_What the deleted render-features plan
+left behind_); the wind every rung reads is [wind](wind.md)'s; the shell
+technique it shares with fur is [hair](hair.md)'s; the fixture that proves it is
+[meadow](sample/meadow.md).
 
 **One grass system with three looks, not three grass systems.** Card grass, mesh
 blades and stylised shells differ in the geometry a blade is drawn with; they
@@ -22,8 +22,8 @@ system builds on and the constraints that decide its shape:
 
 - **Alpha-mask materials exist** (`GpuMaterial::ALPHA_MODE_MASK`,
   `crates/crcbl-shaders/src/mesh.rs`), landed for foliage in
-  [transparency.md](transparency.md)'s first step. Blended grass does not exist
-  and is not wanted.
+  [transparency](transparency.md)'s first step. Blended grass does not exist and
+  is not wanted.
 - **MSAA is in the seam and off by default.** `MultisampleState` in
   `crates/crcbl-hal/src/pipeline.rs` carries `samples` and `alpha_to_coverage`;
   the antialiasing ladder ([rendering notes](../rendering.md)) prices MSAA and
@@ -72,7 +72,7 @@ individually animating … about two and a half milliseconds end to end"
   equal-depth pass: "zero percent overdraw").
 - **Fixed indirect slots, one per tile and LOD**, with compute writing each
   slot's instance count and zero for an empty one —
-  [transparency.md](transparency.md)'s decision 2 shape, and the one that works
+  [transparency](transparency.md)'s decision 2 shape, and the one that works
   without an indirect-count draw. WebGPU requires `firstInstance` to be zero
   unless `indirect-first-instance` is enabled, so each slot binds its own buffer
   offset, and its 128 MiB default storage binding size means one instance buffer
@@ -103,11 +103,11 @@ individually animating … about two and a half milliseconds end to end"
 
 ### 3. Three looks, one blade description
 
-| Look   | Geometry                                                                                                                            | Precedent                                                                         | Where it wins                                                        |
-| ------ | ----------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| Cards  | cross-quads or camera-facing billboards per clump, alpha cutout                                                                     | Acerola's billboard field; Horizon's grass assets                                 | cheapest; distant fill; the software and browser tiers               |
-| Blades | a cubic Bézier per blade built in the vertex stage from `vertex_index`, 15 vertices near and 7 far                                  | Ghost of Tsushima; Acerola's "Modern Foliage Rendering"; Outerra's 7-vertex strip | the realistic near field                                             |
-| Shells | instanced layers over a surface, each discarding outside a hashed per-cell strand that tapers with height, plus fins at silhouettes | Acerola's shell texturing, first as a grass field and then as fur                 | stylised lawns, moss and short grass; shared with [hair.md](hair.md) |
+| Look   | Geometry                                                                                                                            | Precedent                                                                         | Where it wins                                                     |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Cards  | cross-quads or camera-facing billboards per clump, alpha cutout                                                                     | Acerola's billboard field; Horizon's grass assets                                 | cheapest; distant fill; the software and browser tiers            |
+| Blades | a cubic Bézier per blade built in the vertex stage from `vertex_index`, 15 vertices near and 7 far                                  | Ghost of Tsushima; Acerola's "Modern Foliage Rendering"; Outerra's 7-vertex strip | the realistic near field                                          |
+| Shells | instanced layers over a surface, each discarding outside a hashed per-cell strand that tapers with height, plus fins at silhouettes | Acerola's shell texturing, first as a grass field and then as fur                 | stylised lawns, moss and short grass; shared with [hair](hair.md) |
 
 **Cards**: Castaño's coverage-preserving alpha mipmaps are cooked at build time
 so a distant card keeps its density: the reference alpha of each mip is found by
@@ -146,10 +146,10 @@ the levers above are the ones the sources that exist agree on.
 
 ### 5. Wind bends grass without trigonometry
 
-Every blade reads [wind.md](wind.md)'s field at its root. Compute bends the
-facing by the wind (Ghost of Tsushima); the vertex stage adds a bob whose phase
-comes from the blade hash and its position along the blade — which Ghost of
-Tsushima wrote as "a simple sine wave" and which is written here as one, through
+Every blade reads [wind](wind.md)'s field at its root. Compute bends the facing
+by the wind (Ghost of Tsushima); the vertex stage adds a bob whose phase comes
+from the blade hash and its position along the blade — which Ghost of Tsushima
+wrote as "a simple sine wave" and which is written here as one, through
 `crcbl_shaders::trig`. Cards lean at the top vertices by the sample; shells
 displace along the wind in proportion to the shell's height constant.
 
@@ -207,7 +207,7 @@ decides where each rung's data lives.
   support for global wind direction", "no collision with players or objects" —
   which this field does not share.
 - **Per-instance sway** is a damped spring on the CPU tick per tree, written to
-  a sampled per-instance texture: 56's decision 7.
+  a sampled per-instance texture: [wind](wind.md)'s decision 7.
 - **Import**: glTF allows custom attributes whose semantic starts with an
   underscore and whose component type is not unsigned; `crcbl-scene`'s importer
   reads `_WIND_*` attributes into the lanes above, falling back to a vertex
@@ -222,26 +222,27 @@ decides where each rung's data lives.
 
 Each rung is priced on the desktop adapter, lavapipe and the browser before it
 counts as built, per the pricing rule in the [rendering notes](../rendering.md)
-(_What the deleted 43-render-standards plan left behind_), and runs on the
-WebGPU backend in the fixture's browser demo.
+(_What the deleted render-standards plan left behind_), and runs on the WebGPU
+backend in the fixture's browser demo.
 
-| Rung | What it buys                                                                                                                                                                                                                                                                                                                                                                                                            | What it costs                                     | Needs                    |
-| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- | ------------------------ |
-| G1   | The field description, tiles, deterministic placement, compute generation into fixed slots, the grass pass lit through a guarded copy of the light walk; card grass with cooked coverage mips; wind lean — **built 2026-09-16**, with the chain's level chosen per instance rather than by the hardware, because a cutout turns an implementation's freedom about a grazing quad's LOD into a binary per-pixel decision | one compute dispatch per tile; one draw per slot  | W1 of [wind.md](wind.md) |
-| G2   | Mesh blades: Bézier from `vertex_index`, two LODs with morph, clumps, rounding, view-space widening — **built 2026-09-17**: the far level keeps one cell of every two-by-two block of the same tiles until G6's rings arrive, the morph's visible half is the normal's blend toward the clump, and blades are floored at a pixel for the reason cards pick a level per instance                                         | 15 or 7 vertices per blade                        | G1                       |
-| G3   | Shells with fins, instanced; stylised shading levers for every look — **built 2026-09-17**: one instanced draw per tile over a `cells` buffer the generation pass writes at each cell's own index, fins pre-built and folded away in the vertex stage, levers on `BladeStyle`, strands floored at one pixel for the same reason G1's cards pick a level per instance                                                    | overdraw proportional to shell count              | G1                       |
-| G4   | The trail texture: interaction on the tick                                                                                                                                                                                                                                                                                                                                                                              | one small render target and a step per tick       | G1                       |
-| G5   | Per-blade simulation with collision and crush                                                                                                                                                                                                                                                                                                                                                                           | a compute step per tick over the streaming window | G2, G4                   |
-| G6   | Rings, far-field texture, the shadow-caster impostor                                                                                                                                                                                                                                                                                                                                                                    | as its parts                                      | G2                       |
-| T1   | Crysis bending on wind-flagged meshes, inflated bounds                                                                                                                                                                                                                                                                                                                                                                  | vertex-stage arithmetic                           | W1                       |
-| T2   | Hierarchical pivots through a pivot texture; `_WIND_*` import                                                                                                                                                                                                                                                                                                                                                           | a texture per tree mesh                           | T1                       |
-| T3   | Bone wind for hero trees on compute skinning                                                                                                                                                                                                                                                                                                                                                                            | a palette per tree                                | T2                       |
+| Rung | What it buys                                                                                                                                                                                                                                                                                                                                                                                                            | What it costs                                     | Needs                 |
+| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- | --------------------- |
+| G1   | The field description, tiles, deterministic placement, compute generation into fixed slots, the grass pass lit through a guarded copy of the light walk; card grass with cooked coverage mips; wind lean — **built 2026-09-16**, with the chain's level chosen per instance rather than by the hardware, because a cutout turns an implementation's freedom about a grazing quad's LOD into a binary per-pixel decision | one compute dispatch per tile; one draw per slot  | W1 of [wind](wind.md) |
+| G2   | Mesh blades: Bézier from `vertex_index`, two LODs with morph, clumps, rounding, view-space widening — **built 2026-09-17**: the far level keeps one cell of every two-by-two block of the same tiles until G6's rings arrive, the morph's visible half is the normal's blend toward the clump, and blades are floored at a pixel for the reason cards pick a level per instance                                         | 15 or 7 vertices per blade                        | G1                    |
+| G3   | Shells with fins, instanced; stylised shading levers for every look — **built 2026-09-17**: one instanced draw per tile over a `cells` buffer the generation pass writes at each cell's own index, fins pre-built and folded away in the vertex stage, levers on `BladeStyle`, strands floored at one pixel for the same reason G1's cards pick a level per instance                                                    | overdraw proportional to shell count              | G1                    |
+| G4   | The trail texture: interaction on the tick                                                                                                                                                                                                                                                                                                                                                                              | one small render target and a step per tick       | G1                    |
+| G5   | Per-blade simulation with collision and crush                                                                                                                                                                                                                                                                                                                                                                           | a compute step per tick over the streaming window | G2, G4                |
+| G6   | Rings, far-field texture, the shadow-caster impostor                                                                                                                                                                                                                                                                                                                                                                    | as its parts                                      | G2                    |
+| T1   | Crysis bending on wind-flagged meshes, inflated bounds                                                                                                                                                                                                                                                                                                                                                                  | vertex-stage arithmetic                           | W1                    |
+| T2   | Hierarchical pivots through a pivot texture; `_WIND_*` import                                                                                                                                                                                                                                                                                                                                                           | a texture per tree mesh                           | T1                    |
+| T3   | Bone wind for hero trees on compute skinning                                                                                                                                                                                                                                                                                                                                                                            | a palette per tree                                | T2                    |
 
 **Refused, with the reason**: blended grass (sorting a field is the wrong
 problem; cutout plus coverage is what shipped games use); stochastic dithered
 alpha (needs a temporal resolve this engine refuses); per-object gust scroll
-offsets (56's decision 3); geometry and tessellation shaders (absent on WebGPU —
-fins and LODs are built on the CPU or from `vertex_index` instead).
+offsets ([wind](wind.md)'s decision 3); geometry and tessellation shaders
+(absent on WebGPU — fins and LODs are built on the CPU or from `vertex_index`
+instead).
 
 ## What each rung is checked by
 

@@ -1,4 +1,4 @@
-# Sample 08 — arena (post-MVP)
+# Sample — arena (post-MVP)
 
 Multiplayer twin-stick arena shooter, 2–8 players. Deliberately the sample the
 MVP netcode _cannot_ serve well — it exists to force the post-MVP netcode work
@@ -9,11 +9,14 @@ MVP netcode _cannot_ serve well — it exists to force the post-MVP netcode work
 
 - **Client-side prediction + reconciliation**: twitch movement feels bad at
   interpolation-only latency; arena is the forcing function for the prediction
-  hooks stage 4 left open. Acceptance = blind A/B (prediction on/off) is
-  night-and-day at 100 ms simulated RTT.
+  hooks the
+  [ECS, server and client](../../simulation.md#what-the-deleted-ecs-server-client-plan-left-behind-2026-09-24)
+  plan left open. Acceptance = blind A/B (prediction on/off) is night-and-day at
+  100 ms simulated RTT.
 - **Lag compensation** (server-side rewind for hit checks): hitscan weapons need
-  it; the stage 4 tick-determinism/state-hash foundation becomes the rewind
-  buffer.
+  it; the
+  [ECS, server and client](../../simulation.md#what-the-deleted-ecs-server-client-plan-left-behind-2026-09-24)
+  tick-determinism/state-hash foundation becomes the rewind buffer.
 - **Interest management / delta compression**: 8 players + projectile spam
   produces the bandwidth numbers horde only simulated.
 - ~~**Network condition tooling**: simulated latency/jitter/loss as a
@@ -41,9 +44,10 @@ MVP netcode _cannot_ serve well — it exists to force the post-MVP netcode work
   as headless load-test client harness (engine tool fallout).
 - **Debug panel on, network module included** (sample rule 4). This sample is
   the prediction/lag-comp driver, so the netgraph is not a status readout here —
-  it is the instrument: corrections/sec and rollback depth (topic 26's extension
-  of it) beside RTT, jitter and loss, on eight clients at once. A fairness
-  finding that cannot be read off the panel is a finding about the panel.
+  it is the instrument: corrections/sec and rollback depth (the
+  [prediction and lag compensation](../prediction.md) extension of it) beside
+  RTT, jitter and loss, on eight clients at once. A fairness finding that cannot
+  be read off the panel is a finding about the panel.
 - **`.crpix` art for the 2D layer** (sample rule 11): scoreboard, hit markers,
   damage numbers, respawn timer. The arena and the players are 3D.
 
@@ -64,9 +68,10 @@ voice/chat beyond a minimal text line, ranked anything.
    numbers recorded here.
 
 **All latency in this sample is injected**, by the condition simulator
-(topic 23) — a LAN has almost none, and nothing in this project ever crosses the
-internet. That is better for regression testing, because it is reproducible and
-runs in CI; it also means **no number produced here describes real internet
+([netcode](../../simulation.md#what-the-deleted-netcode-plan-left-behind-2026-09-24))
+— a LAN has almost none, and nothing in this project ever crosses the internet.
+That is better for regression testing, because it is reproducible and runs in
+CI; it also means **no number produced here describes real internet
 conditions**, and none should be quoted as if it did.
 
 ## Where this stands

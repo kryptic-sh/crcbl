@@ -1,10 +1,15 @@
-# Sample 11 — breach (FPS-era flagship, web slice then native competitive)
+# Sample — breach (FPS-era flagship, web slice then native competitive)
 
 5v5 round-based competitive shooter: CS2-style structure (rounds, buy phase,
 bomb plant/defuse) with Tarkov-flavored gunplay (real ballistics, penetration,
 armor, limb/organ damage). Four modes on shared systems. This is the sample that
 consumes the entire competitive stack — the FPS-era equivalent of what towers is
-to the MVP era, and the reason topics 26–31 exist.
+to the MVP era, and the reason the
+[prediction and lag compensation](../prediction.md), [auth](../auth.md),
+[ballistics](../ballistics.md),
+[first-person rendering](../first-person-rendering.md),
+[player kit](../player-kit.md) and
+[visibility culling](../visibility-culling.md) plans exist.
 
 ## Two milestones, and the competitive build is native only
 
@@ -12,7 +17,7 @@ to the MVP era, and the reason topics 26–31 exist.
 practice map — that builds for `wasm32` and ships on the Pages site. Rasterised
 lighting, `IndirectPerBatch` geometry, `ArrayPages` materials: every fallback
 path, on first-person content, before any native-only feature is layered over
-it. Same reasoning as `shard` ([shard.md](shard.md)) — the constrained target is
+it. Same reasoning as `shard` ([shard](shard.md)) — the constrained target is
 built first so the fallbacks are proven rather than assumed.
 
 **Milestone 2 onward — the native competitive game**, and it does not ship a
@@ -21,10 +26,11 @@ merely worse but _wrong_, and they are not degradations the capability model can
 absorb:
 
 - **Anti-cheat is structurally impossible.** A wasm client is dumpable and its
-  memory readable, with no attestation of any kind. Topic 31's server-side
-  visibility filtering survives and is the good half — the server never sends
-  what a client should not see — but topic 27's tier 3 and any client integrity
-  claim mean nothing in a browser.
+  memory readable, with no attestation of any kind. The
+  [visibility culling](../visibility-culling.md) plan's server-side visibility
+  filtering survives and is the good half — the server never sends what a client
+  should not see — but the [auth](../auth.md) plan's tier 3 and any client
+  integrity claim mean nothing in a browser.
 - **No raw mouse input.** Pointer Lock reports accelerated, browser-smoothed
   deltas. `RAW_POINTER_MOTION` is the capability this genre is built on, and the
   web shell cannot honestly report it.
@@ -49,15 +55,16 @@ This is a scope decision, not a limitation to apologise for, and it buys a lot:
 the netcode is proven against real packet behaviour without anyone running
 infrastructure; a LAN's low and stable RTT is where prediction and lag
 compensation can be _validated_ before they are stressed; and the fairness
-harness (topic 26) can inject latency deliberately rather than depending on
-whoever happens to connect.
+harness ([prediction and lag compensation](../prediction.md)) can inject latency
+deliberately rather than depending on whoever happens to connect.
 
-What it removes from this sample: ranked-shaped auth (topic 27 tier 3), a
-matchmaking service, and the server-signed result chain — all of which move to
-`bracket` (`apps/bracket`, its rules in [the samples notes](../../samples.md)),
-where they can be tested against a synthetic population instead of needing a
-real playerbase. The **integrity gate (31) stays** — it is a property of what
-the server sends, not of who is allowed to connect, and it is the more
+What it removes from this sample: ranked-shaped auth ([auth](../auth.md) tier
+3), a matchmaking service, and the server-signed result chain — all of which
+move to `bracket` (`apps/bracket`, its rules in
+[the samples notes](../../samples.md)), where they can be tested against a
+synthetic population instead of needing a real playerbase. The **integrity gate
+([visibility culling](../visibility-culling.md)) stays** — it is a property of
+what the server sends, not of who is allowed to connect, and it is the more
 interesting half.
 
 What it adds as engine work: **LAN host discovery** — hosts announce on the
@@ -67,25 +74,29 @@ local network, clients enumerate them. It is built (`crcbl_net::udp::discovery`,
 
 ## Proves (the whole competitive spine, as one game)
 
-- **Prediction + lag comp** (26): 5v5 duels at real RTTs; fairness harness
-  numbers (hit% vs ping) are gates, not vibes.
-- **Ballistics + kinetic impact** (28): penetration through map materials, armor
-  with behind-armor blunt trauma, limb/organ hit chains, falling and
-  vehicle-less kinetic cases (drops, thrown grenades).
-- **First-person rendering** (29): viewmodel pass, ADS, PiP magnified optics,
-  full-sync feet/cosmetics/audio across 1P/3P/spectator.
-- **Player kit** (30): movement adopted from the kit (milsim preset), proving
-  the kit is production-grade, not a toy.
-- **`competitive_integrity` gate** (31): the full leak surface closed —
-  transforms, VFX, audio, streaming, timing — with the leak auditor reporting
+- **[Prediction + lag comp](../prediction.md)**: 5v5 duels at real RTTs;
+  fairness harness numbers (hit% vs ping) are gates, not vibes.
+- **[Ballistics + kinetic impact](../ballistics.md)**: penetration through map
+  materials, armor with behind-armor blunt trauma, limb/organ hit chains,
+  falling and vehicle-less kinetic cases (drops, thrown grenades).
+- **[First-person rendering](../first-person-rendering.md)**: viewmodel pass,
+  ADS, PiP magnified optics, full-sync feet/cosmetics/audio across
+  1P/3P/spectator.
+- **[Player kit](../player-kit.md)**: movement adopted from the kit (milsim
+  preset), proving the kit is production-grade, not a toy.
+- **`competitive_integrity` gate**
+  ([visibility culling](../visibility-culling.md)): the full leak surface closed
+  — transforms, VFX, audio, streaming, timing — with the leak auditor reporting
   per map/mode.
-- **Session trust on a local network** (27): the host is the authority and the
-  trust tier is PSK-shaped rather than ranked — see "Multiplayer is LAN" above.
-- **Replays/spectating/casting** (22): every match recorded; observer mode with
-  POV switching and the rewind visualizer for disputed kills.
-- **Audio cue grammar under maximum pressure** (13): the esports legibility
-  claim tested by people trying to win.
-- **Navigation** (24): bots for warmup, backfill, and CI soak matches.
+- **Session trust on a local network** ([auth](../auth.md)): the host is the
+  authority and the trust tier is PSK-shaped rather than ranked — see
+  "Multiplayer is LAN" above.
+- **[Replays/spectating/casting](../replay.md)**: every match recorded; observer
+  mode with POV switching and the rewind visualizer for disputed kills.
+- **[Audio cue grammar under maximum pressure](../../simulation.md#what-the-deleted-audio-plan-left-behind-2026-09-24)**:
+  the esports legibility claim tested by people trying to win.
+- **[Navigation](../navigation.md)**: bots for warmup, backfill, and CI soak
+  matches.
 
 ## Modes (shared systems, thin rule modules)
 
@@ -96,26 +107,29 @@ local network, clients enumerate them. It is built (`crcbl_net::udp::discovery`,
 | **Deathmatch**       | FFA, instant respawn, no economy                            | Warmup + the netcode stress mode (constant churn) |
 | **TDM**              | Team score to limit, respawn waves                          | Team play without round overhead                  |
 
-Each mode is a **rule module** (topic 16) over one shared combat/movement/
-economy core — the sample doubles as the demonstration that modes are data + a
-small module, not forks of the game.
+Each mode is a **[rule module](../wasm-modules.md)** over one shared
+combat/movement/ economy core — the sample doubles as the demonstration that
+modes are data + a small module, not forks of the game.
 
 ## Gunplay (Tarkov-flavored, engine-honest)
 
 - Real projectiles: mass/velocity/drop/drag; penetration chains through walls
   and bodies; ricochet; deposition-driven blunt damage behind armor.
 - Armor: plates with class/durability, degradation from deposited energy — game
-  data over the engine's hit chains (28's truncation contract).
+  data over the engine's hit chains ([ballistics](../ballistics.md)'s truncation
+  contract).
 - Health: limb + organ model (nested hitboxes), bleeding, tourniquets, meds —
   pure game-layer components, the sim-health proof.
 - Weapon handling: ADS with per-optic sockets, recoil patterns (learnable,
   deterministic — the same philosophy as the audio grammar), weapon
   inspect/reload/malfunction states via the anim state machine.
 - Inventory: grid inventory with drag-drop (the UI capability this sample drives
-  into topic 7). **The container half of this is built at milestone 0** — see
-  "Where this stands" — and what is still ahead of it is the gunplay it holds:
-  magazines that empty, attachments on 1x1 filtered grids, armour with mounts
-  and coverage, and the buy menu that fills a rig between rounds.
+  into
+  [UI and debug tools](../../tooling.md#what-the-deleted-ui-debug-plan-left-behind-2026-09-24)).
+  **The container half of this is built at milestone 0** — see "Where this
+  stands" — and what is still ahead of it is the gunplay it holds: magazines
+  that empty, attachments on 1x1 filtered grids, armour with mounts and
+  coverage, and the buy menu that fills a rig between rounds.
 
 ## Scope (hard caps — it's a sample, not a product)
 
@@ -132,10 +146,10 @@ small module, not forks of the game.
   the scoreboard are where the panel has to coexist with a dense game UI rather
   than float over an empty frame.
 - **`.crpix` art for the 2D layer** (sample rule 11): the grid-inventory kit's
-  item icons above all — topic 34's grid is item _shapes_, so every item is a
-  hand-drawn sheet with known texel dimensions, which is exactly what the format
-  is for — plus the buy menu, the killfeed and the scoreboard. The maps, weapons
-  and players are 3D.
+  item icons above all — the [inventory](../inventory.md) grid is item _shapes_,
+  so every item is a hand-drawn sheet with known texel dimensions, which is
+  exactly what the format is for — plus the buy menu, the killfeed and the
+  scoreboard. The maps, weapons and players are 3D.
 
 ## Non-goals
 
@@ -146,9 +160,10 @@ monetization anything.
 ## Milestones
 
 0. **Web slice**: firing range + bot practice map, single player, rasterised
-   lighting and both geometry fallbacks, shipped on the Pages site. First-person
-   rendering (29) and the weapon kit (38) on the constrained target, with a
-   recorded browser budget.
+   lighting and both geometry fallbacks, shipped on the Pages site.
+   [First-person rendering](../first-person-rendering.md) and the
+   [weapon kit](../weapon-kit.md) on the constrained target, with a recorded
+   browser budget.
 1. **Duel test**: 1v1 on a test map — kit movement, ADS, ballistics, prediction,
    lag comp; fairness harness green at 3 RTT tiers.
 2. **Defuse core**: rounds, buy, plant/defuse, 5v5 with bots, HUD.
@@ -207,28 +222,29 @@ whose own text names `arena`'s bots as its forcing function rather than
 breach's, so borrowing it here would be starting a subsystem out of order.
 
 **Milestone 0 is two maps and nothing else.** The bullets in that milestone
-naming first-person rendering (29) and the weapon kit (38) are **not** met:
-there is one hitscan pistol and no ballistics, penetration, armour, ADS, recoil,
-reload or viewmodel — so there is no viewmodel pass, no magnified optic and no
-1P/3P sync to speak of. No rounds, no economy, and no networking past the
-in-memory loopback every sample has. The recorded browser budget and the golden
-frames per `GeometryPath` that milestone 0's exit criteria ask for are not taken
-either. Milestones 1 onward are all of that. What the built milestone lacks
-beyond those is [in the backlog](../../backlog/breach-milestone-0-gaps.md).
+naming [first-person rendering](../first-person-rendering.md) and the
+[weapon kit](../weapon-kit.md) are **not** met: there is one hitscan pistol and
+no ballistics, penetration, armour, ADS, recoil, reload or viewmodel — so there
+is no viewmodel pass, no magnified optic and no 1P/3P sync to speak of. No
+rounds, no economy, and no networking past the in-memory loopback every sample
+has. The recorded browser budget and the golden frames per `GeometryPath` that
+milestone 0's exit criteria ask for are not taken either. Milestones 1 onward
+are all of that. What the built milestone lacks beyond those is
+[in the backlog](../../backlog/breach-milestone-0-gaps.md).
 
-**The inventory is the exception, and it is why this sample is topic 34's second
-consumer.** What the player carries is a `crcbl-inventory` grid:
-`apps/breach/src/loadout.rs` is the content — the item table in
-`apps/breach/data/items.ron`, the size of the rig, what a player spawns holding
-— and `apps/breach/src/panel.rs` is the `I` panel it is dragged around in, which
-frees the pointer while it is open because a locked one reports no position to
-hit-test a cell with. **The grid is the loadout rather than a picture of one**:
-the trigger is gated on the rig holding something tagged as a weapon, so a rig
-with nothing in it fires nothing. Nothing else moved — the round loop, the bots
-and the wire behave exactly as they did, which is what says this adoption
-changed the container and not the game — and no line of the engine changed on
-its behalf, which is what `apps/shard` claimed of its own adoption and what a
-second consumer is for. What the kit is still missing is in
+**The inventory is the exception, and it is why this sample is the
+[inventory](../inventory.md) plan's second consumer.** What the player carries
+is a `crcbl-inventory` grid: `apps/breach/src/loadout.rs` is the content — the
+item table in `apps/breach/data/items.ron`, the size of the rig, what a player
+spawns holding — and `apps/breach/src/panel.rs` is the `I` panel it is dragged
+around in, which frees the pointer while it is open because a locked one reports
+no position to hit-test a cell with. **The grid is the loadout rather than a
+picture of one**: the trigger is gated on the rig holding something tagged as a
+weapon, so a rig with nothing in it fires nothing. Nothing else moved — the
+round loop, the bots and the wire behave exactly as they did, which is what says
+this adoption changed the container and not the game — and no line of the engine
+changed on its behalf, which is what `apps/shard` claimed of its own adoption
+and what a second consumer is for. What the kit is still missing is in
 [its gaps](../../backlog/inventory-kit-gaps.md); what breach itself still owes
 it is a reload that empties a magazine, filtered grids for attachments and
 armour, and a drop verb, none of which milestone 0 has a weapon model to hang

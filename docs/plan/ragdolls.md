@@ -1,4 +1,4 @@
-# Topic 35 — Ragdolls
+# Ragdolls
 
 Articulated rigid-body death and impact physics: skeleton bones become
 constrained bodies, the killing impulse throws them, and the result feeds back
@@ -6,8 +6,10 @@ into the render pose. First-class for modern shooters — a corpse that falls
 wrong reads as broken, and in a looting game the corpse is also a container that
 must land in the _same place_ for everyone.
 
-**Depends on** the contact solver (36, L2) for bodies-vs-world and L3 joints for
-the articulation — ragdolls are the flagship consumer of both.
+**Depends on** the
+[contact solver](../simulation.md#what-the-deleted-contact-solver-plan-left-behind-2026-09-24)
+(L2) for bodies-vs-world and L3 joints for the articulation — ragdolls are the
+flagship consumer of both.
 
 **Built in `crcbl-ragdoll` (`crcbl::ragdoll`), with the editor preview in
 `apps/editor`.** The authored rig (`RagdollDesc`) and its fitted fallback
@@ -41,18 +43,23 @@ server-authoritative detail simulation is expensive and mostly invisible. So:
   pull), so the two never disagree by more than a body width even before
   settling.
 - Determinism: the _server_ ragdoll is sim state and rides the tick hash (fixed
-  iteration/ordering from 36). The client's detail pass is presentation and free
-  to vary — same rule as pose evaluation (17).
+  iteration/ordering from the
+  [contact solver](../simulation.md#what-the-deleted-contact-solver-plan-left-behind-2026-09-24)).
+  The client's detail pass is presentation and free to vary — same rule as pose
+  evaluation
+  ([animation](../simulation.md#what-the-deleted-animation-plan-left-behind-2026-09-24)).
 
 ## Death handoff (anim → ragdoll)
 
 - Bodies initialize at the **last animated pose** with velocities derived from
   the pose delta (a running character's corpse keeps running for a step), plus
-  the **killing impulse straight from `KineticContact`** (28) — direction,
-  magnitude, and _hit location_ come from the damage event, so a headshot snaps
-  the head and a leg hit buckles the leg. No separate "death force" system.
-- Hit reactions while alive are **additive animation**, not ragdoll (17) —
-  cheaper, more art-directable, and doesn't fight the character controller.
+  the **killing impulse straight from `KineticContact`**
+  ([ballistics](ballistics.md)) — direction, magnitude, and _hit location_ come
+  from the damage event, so a headshot snaps the head and a leg hit buckles the
+  leg. No separate "death force" system.
+- Hit reactions while alive are **additive animation**, not ragdoll
+  ([animation](../simulation.md#what-the-deleted-animation-plan-left-behind-2026-09-24))
+  — cheaper, more art-directable, and doesn't fight the character controller.
   Powered/partial ragdoll (blend a live character's upper body into physics) is
   a later slice, explicitly not MVP-of-feature.
 - Ragdoll → get-up (stumble and recover) needs pose matching back into the state
@@ -60,7 +67,8 @@ server-authoritative detail simulation is expensive and mostly invisible. So:
 
 ## Setup: authored first, auto fallback
 
-Same philosophy as LOD (25):
+Same philosophy as LOD
+([LOD](../rendering.md#what-the-deleted-lod-plan-left-behind-2026-09-24)):
 
 1. **Authored ragdoll asset** per skeleton: bone→body mapping, capsule/box
    shapes, joint types and limits, collision groups, mass distribution.
@@ -237,15 +245,20 @@ ragdoll still sleeps (the creep fix's tests).
 ## Corpses are gameplay objects
 
 - **Shootable**: once ragdolled, hitboxes follow the ragdoll bodies. The
-  server's simplified bodies are what the hitbox history ring (26) records, so
+  server's simplified bodies are what the hitbox history ring
+  ([prediction and lag compensation](prediction.md)) records, so
   **lag-compensated hits on corpses work** with no special path.
-- **Lootable**: the corpse entity carries the dead player's containers (34); its
-  settled position is server truth, so the loot is where everyone sees it.
+- **Lootable**: the corpse entity carries the dead player's containers
+  ([inventory](inventory.md)); its settled position is server truth, so the loot
+  is where everyone sees it.
 - **Blocks and occludes**: corpses are ordinary colliders — they stop bullets by
-  their material (28), get carved by decals (33), and count for audio occlusion.
-  Whether they block movement is a game knob.
-- **Persistence**: corpses sleep (36's island sleeping) so a match with 40
-  bodies on the ground costs nothing; lifetime/despawn is game policy.
+  their material ([ballistics](ballistics.md)), get carved by
+  [decals](decals.md), and count for audio occlusion. Whether they block
+  movement is a game knob.
+- **Persistence**: corpses sleep
+  ([contact solver](../simulation.md#what-the-deleted-contact-solver-plan-left-behind-2026-09-24)'s
+  island sleeping) so a match with 40 bodies on the ground costs nothing;
+  lifetime/despawn is game policy.
 
 ## Budgets
 
@@ -263,7 +276,8 @@ ragdoll still sleeps (the creep fix's tests).
 - Properties: **no energy gain** (total kinetic energy never increases without
   an applied impulse — the anti-explosion invariant); joint limits never
   exceeded beyond tolerance; settle time bounded; server ragdoll determinism
-  hash stable across thread counts (21's killer test).
+  hash stable across thread counts ([jobs and threading](jobs.md)'s killer
+  test).
 - Golden frames for settled poses from scripted deaths (fixed impulses).
 - e2e: scripted kill → settled corpse position identical on two clients and in
   the replay.
@@ -274,14 +288,16 @@ ragdoll still sleeps (the creep fix's tests).
 2. Server simplified ragdoll + settle-pose replication + hitbox handoff.
 3. Client detail ragdoll, seeded impulse, soft convergence, blend on settle.
 4. Self-collision, budgets, distance LOD, force-settle guard.
-5. Corpse-as-container/collider integration (34/28/33).
+5. Corpse-as-container/collider integration
+   ([inventory](inventory.md)/[ballistics](ballistics.md)/[decals](decals.md)).
 6. Powered ragdoll + get-up (later, if a sample demands it).
 
 ## Risks
 
-- **The classic ragdoll explosion**: mitigated by the solver's design (36 — warm
-  starting, substepping, velocity clamps) and caught by the no-energy-gain
-  property rather than by watching bodies fly.
+- **The classic ragdoll explosion**: mitigated by the solver's design
+  ([contact solver](../simulation.md#what-the-deleted-contact-solver-plan-left-behind-2026-09-24)
+  — warm starting, substepping, velocity clamps) and caught by the
+  no-energy-gain property rather than by watching bodies fly.
 - **Two ragdolls, one truth**: divergence between server-simplified and
   client-detail is the design's main tension; bounded by soft convergence and
   made visible by the overlay view — measured, not hoped.

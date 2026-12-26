@@ -1,4 +1,4 @@
-# Topic 61 — `crcbl-image` with no external crates
+# `crcbl-image` with no external crates
 
 Written 2026-11-28, the feasibility write-up the owner asked for on 2026-11-26:
 can `crcbl-image` be entirely this project's own code? Workspace crates

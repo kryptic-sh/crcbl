@@ -1,15 +1,16 @@
-# 69 — Files into modules: Apps
+# Files into modules: Apps
 
 **Status:** planned 2026-12-23, on the owner's request. Nothing is done. The
 frame, the sizes and the checks every area shares are in
-[file-splits.md](file-splits.md).
+[file splits](file-splits.md).
 
 The area is `apps/`: the demos, the sandbox, the editor, the viewer and the
 crates beside them. Outside the area only `crcbl-cli` depends on an app: on
 `editor`, for its scene vocabulary and `Document`. `editor` depends on
-`breakout`, `puppet` and `towers`. Plan 62's order puts only Web and CI after
-it. [Plan 68](file-splits-libraries.md)'s L43 and L44 wait for its moves, and A9
-goes before [plan 70](file-splits-web-and-ci.md)'s C3. A slice that touches
+`breakout`, `puppet` and `towers`. The [frame](file-splits.md)'s order puts only
+Web and CI after it. [The library splits](file-splits-libraries.md)' L43 and L44
+wait for its moves, and A9 goes before
+[the web and CI splits](file-splits-web-and-ci.md)' C3. A slice that touches
 those three apps or `editor` also runs the tests of `editor`
 (`tests/vocabularies.rs`, `app/tests/towers_field.rs`) and of `crcbl-cli`.
 
@@ -331,9 +332,10 @@ Every function over 100 lines of code.
 ## Names
 
 The rule is `AGENTS.md`'s: a bare number that holds a duration names its unit,
-with `_secs` as the example. Plans 63 to 68 rename no name that already carries
-`_S` or `_SECONDS`, so those stay. A name that gains a unit takes `_secs`, or
-`_TICKS` for a count of ticks. Before 1.0 no old name keeps an alias.
+with `_secs` as the example. The area splits before this one rename no name that
+already carries `_S` or `_SECONDS`, so those stay. A name that gains a unit
+takes `_secs`, or `_TICKS` for a count of ticks. Before 1.0 no old name keeps an
+alias.
 
 | Old                         | New                         | Kind                  | Who sees it                      |
 | --------------------------- | --------------------------- | --------------------- | -------------------------------- |
@@ -503,17 +505,21 @@ The frame's checks. In this area as well:
 
 ## Order against other work
 
-- The frame puts this area before Web and CI. Plan 65 splits `engine.rs`, whose
-  macros compile only in the apps, and renames `MAX_TICK_RATE` to `MAX_TICK_HZ`,
-  which `sandbox`'s `args.rs` uses: both go first.
+- The frame puts this area before Web and CI.
+  [The engine splits](file-splits.md) split `engine.rs`, whose macros compile
+  only in the apps, and renames `MAX_TICK_RATE` to `MAX_TICK_HZ`, which
+  `sandbox`'s `args.rs` uses: both go first.
 - The shared-copy slices edit other areas' crates: A35 `crcbl-greybox` and A37's
-  `PhysicsSystem` ([plan 68](file-splits-libraries.md)), A37's `EffectRequest`
-  (Plan 64), and A36's `session.rs` and A37's `lan/lobby.rs` in `crcbl` (Plan
-  65). Each goes after that area's move of the file it edits.
-- [Plan 68](file-splits-libraries.md)'s L43 and L44 edit app callers, so they
-  wait for this plan's moves. L44's `UiState::interact` has no direct caller in
-  an app, but `shard`'s panel reaches it through the drag grid: L44 goes after
-  A28, so A28's draw lists are compared over one `crcbl-ui`.
+  `PhysicsSystem` ([library splits](file-splits-libraries.md)), A37's
+  `EffectRequest` (the
+  [render splits](../rendering.md#what-the-deleted-file-splits-render-plan-left-behind-2026-12-26)),
+  and A36's `session.rs` and A37's `lan/lobby.rs` in `crcbl`
+  ([the engine splits](file-splits.md)). Each goes after that area's move of the
+  file it edits.
+- [The library splits](file-splits-libraries.md)' L43 and L44 edit app callers,
+  so they wait for this plan's moves. L44's `UiState::interact` has no direct
+  caller in an app, but `shard`'s panel reaches it through the drag grid: L44
+  goes after A28, so A28's draw lists are compared over one `crcbl-ui`.
 - Open editor work in [the backlog](../backlog/README.md) adds to `app.rs` and
   `panel.rs`: A4 and A5 go first, or wait for a slice in flight.
 - A feature from `docs/plan/sample/` or a topic plan that edits a file here goes
@@ -532,7 +538,7 @@ that consumes them.
    `from_drag`** for their inventory panels. Move them to `crcbl`, behind the
    `inventory` feature, with the item catalogue (`loadout::catalog`,
    `loot::catalog`) and the refusal colour as arguments? Recommended: yes, after
-   [plan 68](file-splits-libraries.md) splits the drag grid.
+   the [library splits](file-splits-libraries.md) split the drag grid.
 2. **The GPU bundles repeat their shell.** Identical bodies, comments aside:
    `resize` in 17 apps; `destroy`, `set_debug_view` and `apply_video` in 10
    each. A bundle type in `crcbl` holding the context, renderer, UI, pool and

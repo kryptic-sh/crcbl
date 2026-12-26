@@ -4,7 +4,7 @@ Records kept so they are not re-derived: measurements, investigations, ideas
 considered and declined, and lessons. Open work lives in
 [the backlog](backlog/README.md).
 
-## What the deleted 15-windowing plan left behind (2026-09-24)
+## What the deleted windowing plan left behind (2026-09-24)
 
 Record; topic 15 designed `crcbl-shell`, the from-scratch windowing that
 replaced winit: its own event loop, windows, monitors, input and surface handles
@@ -218,7 +218,7 @@ The rules, each with its _why_:
 | Windows  | hand-written Win32 FFI (`extern "system"` decls for the surface we use)                                  | P5C    |
 | macOS    | hand-written Objective-C runtime FFI (`objc_msgSend`) to AppKit                                          | P5C    |
 
-## What the deleted 39-capabilities plan left behind (2026-09-24)
+## What the deleted capabilities plan left behind (2026-09-24)
 
 Record; the built part is the capability seam in `crcbl-hal` (`Features`,
 `Limits`, `DeviceCaps`, `Features::GPU_DRIVEN`, the three path selectors,
@@ -426,7 +426,7 @@ camera's effects that players most reliably want off).
   hand-edited.
 - **An `ultra` tier:** the table has four columns.
 
-## What the deleted 02-vulkan-backend plan left behind (2026-09-24)
+## What the deleted vulkan-backend plan left behind (2026-09-24)
 
 Record; the built part of the plan is `crcbl-vk` and the render graph in
 `crcbl-render`, and what it left open is in the backlog
@@ -532,7 +532,7 @@ Those numbers resolve here:
   when** a Metal shader disagrees with its Vulkan twin a second time, or the
   differential gate proves too coarse to localise one.
 
-## What the deleted 42-steam plan left behind (2026-09-24)
+## What the deleted steam plan left behind (2026-09-24)
 
 Record; the plan designed `crates/crcbl-steam` — Steamworks over the SDK's flat
 C API, hand-written FFI loaded at runtime, an event queue drained once a frame,
@@ -837,7 +837,7 @@ owner (now `AlreadyInLobby`); `EndReason::from_code` overflowed near `i32::MIN`;
 messages. What it recorded and did not fix is in
 [the Steam review findings](backlog/steam-review-findings.md).
 
-## What the deleted 01-foundations plan left behind (2026-09-24)
+## What the deleted foundations plan left behind (2026-09-24)
 
 Record; the plan was fully built, so it left nothing open in the backlog.
 
@@ -904,7 +904,7 @@ Record; the plan was fully built, so it left nothing open in the backlog.
 - **Neither seam froze at stage 1.** The HAL was provisional at stage-2 exit and
   frozen at P5 exit; the shell seam was not frozen there either.
 
-## What the deleted 09-backends-metal-dx12 plan left behind (2026-12-24)
+## What the deleted backends-metal-dx12 plan left behind (2026-12-24)
 
 Topic 9 was the frozen HAL implemented on Metal (`crcbl-mtl`, through `objc2`)
 and Direct3D 12 (`crcbl-dx12`, through `windows-rs`). Both are built, and CI

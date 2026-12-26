@@ -1,13 +1,13 @@
-# 70 — Files into modules: Web and CI
+# Files into modules: Web and CI
 
 **Status:** planned 2026-12-23, on the owner's request. Nothing is done; it is
-queued in plan 62's order. The frame, the sizes and the checks every area shares
-are in [file-splits.md](file-splits.md).
+queued in the frame's order. The frame, the sizes and the checks every area
+shares are in [file splits](file-splits.md).
 
 The area is the rest of `web/`, `.github/` and the rest of `tools/`. The WebGPU
-files under `web/` are plan 63's. It is small. One test driver needs splitting,
-one workflow has a split the owner chose earlier (decision 2 asks again), and
-the longest workflow is better made shorter than split.
+files under `web/` belong to the WebGPU splits. It is small. One test driver
+needs splitting, one workflow has a split the owner chose earlier (decision 2
+asks again), and the longest workflow is better made shorter than split.
 
 ## What was read
 
@@ -141,10 +141,10 @@ The local composite actions get Dependabot updates through the
 
 ## Long functions
 
-Over 100 code lines. Plan 63 holds the WebGPU ones. No shell or PowerShell
-function, and no `run:` block, is that long. The body of the driver's `try`
-block is not a function but is the longest thing here; C9 to C13 cut it at its
-groups. A "leave" on a file that was only outlined is provisional.
+Over 100 code lines. The WebGPU splits hold the WebGPU ones. No shell or
+PowerShell function, and no `run:` block, is that long. The body of the driver's
+`try` block is not a function but is the longest thing here; C9 to C13 cut it at
+its groups. A "leave" on a file that was only outlined is provisional.
 
 | Function                                    | Lines | Cut at, or why not                                                                   |
 | ------------------------------------------- | ----: | ------------------------------------------------------------------------------------ |
@@ -161,7 +161,7 @@ groups. A "leave" on a file that was only outlined is provisional.
 
 ## Names
 
-The seven environment variables of [plan 62](file-splits.md) are the only
+The seven environment variables of the [frame](file-splits.md) are the only
 renames (C17). Its table gives the old and new names.
 
 What a developer changes, and what happens to the old name:
@@ -236,7 +236,8 @@ This area has no Rust. In JavaScript and shell:
 - `worker-gate.mjs` defines `pause` again, though `browser-launch.mjs` exports
   it (C16). `web/jobs/main.js` cannot import it.
 - `harness/main.js` has its own `readUtf8` beside `web/engine/wasm.js`'s. The
-  harness site copies engine files by name, so this follows 63's W15 (C16).
+  harness site copies engine files by name, so this follows the WebGPU splits'
+  W15 (C16).
 - `check` and `group` are copies in `browser-e2e.mjs` and `probe-e2e.mjs`.
   `docs/browser.md` records that as deliberate. Left.
 
@@ -270,8 +271,9 @@ land alone, ahead of the rest of the plan.
      them is disabled, in place of "run by both browser-gate jobs".
    - Text that places these jobs in `pages.yml` moves with them: grep
      `docs/browser.md`, `backends.md` and `rendering.md`, `web/README.md`, the
-     backlog, plan 69, `run-probe-e2e.sh`, `run-render-harness-e2e.sh`,
-     `probe-e2e.mjs`, the guard's header and the `shell` job's comment.
+     backlog, [apps splits](file-splits-apps.md), `run-probe-e2e.sh`,
+     `run-render-harness-e2e.sh`, `probe-e2e.mjs`, the guard's header and the
+     `shell` job's comment.
 
    Proof: the job bodies compare equal by script; the pull request shows
    `probe-windows` and `render-harness` passing under the new workflow;
@@ -371,10 +373,11 @@ land alone, ahead of the rest of the plan.
 17. **C17: the environment renames,** one commit for the site and target
     variables with their refusals (the driver's is in `options.mjs`; after C2
     the two workflow uses of `SITE_DIR`, in `probe-windows` and
-    `render-harness`, are in `verify.yml`, not `pages.yml` as 62's table has it
-    today), one for `PROFILE` and `PORT`, one for the `CI_USER_*` pair.
-    `Breaking` in the changelog for the developer-facing names. Proof: setting
-    each refused name fails the script; the gates pass with the new ones.
+    `render-harness`, are in `verify.yml`, not `pages.yml` as the
+    [frame](file-splits.md)'s table has it today), one for `PROFILE` and `PORT`,
+    one for the `CI_USER_*` pair. `Breaking` in the changelog for the
+    developer-facing names. Proof: setting each refused name fails the script;
+    the gates pass with the new ones.
 
 ## What breaks silently
 
@@ -388,8 +391,8 @@ land alone, ahead of the rest of the plan.
 - **Comments that name `EXPECTATIONS` or a function "in `browser-e2e.mjs`".**
   The path stays, so the citation check passes. C3 to C13 grep the apps, the
   crates, `web/` and `docs/`.
-- **The `node --check` step** checks almost nothing until 63's W13, and its
-  globs do not reach a subdirectory.
+- **The `node --check` step** checks almost nothing until the WebGPU splits'
+  W13, and its globs do not reach a subdirectory.
 - **A renamed variable left in a developer's shell** (see Names).
 - **A job moved out of `ci.yml`** loses its dispatch selection, and a job left
   out of `ci-result`'s `needs` is not in the verdict.
@@ -426,16 +429,18 @@ the pull request does.
 
 ## Order against other work
 
-- The areas' order in 62 puts this one last. C1 goes before 67's wayland moves
-  and 68's L4, whose tests the miri filters select.
-- Plan 63: W13 edits `pages.yml`'s build job, which C2 does not move. W15 and
-  C17 both edit `run-render-harness-e2e.sh`, and W25 and C14 both edit
-  `run-probe-e2e.sh`: 63 goes first.
-- [Plan 67](file-splits-shell.md) changes the test filters of the Linux suite
-  scripts and checks the `input_method` filter; this plan does not. C17 edits
-  `hyprland-ci.sh`.
-- [Plan 69](file-splits-apps.md): A9 edits a comment in `browser-e2e.mjs`, so it
-  goes before C3.
+- The areas' order in the [frame](file-splits.md) puts this one last. C1 goes
+  before the [shell splits](file-splits-shell.md)' wayland moves and the
+  [library splits](file-splits-libraries.md)' L4, whose tests the miri filters
+  select.
+- WebGPU splits: W13 edits `pages.yml`'s build job, which C2 does not move. W15
+  and C17 both edit `run-render-harness-e2e.sh`, and W25 and C14 both edit
+  `run-probe-e2e.sh`: the WebGPU splits go first.
+- [The shell splits](file-splits-shell.md) change the test filters of the Linux
+  suite scripts and checks the `input_method` filter; this plan does not. C17
+  edits `hyprland-ci.sh`.
+- [Apps splits](file-splits-apps.md): A9 edits a comment in `browser-e2e.mjs`,
+  so it goes before C3.
 
 ## Left alone, and decisions for the owner
 

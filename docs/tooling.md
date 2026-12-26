@@ -4,7 +4,7 @@ Records kept so they are not re-derived: measurements, investigations, ideas
 considered and declined, and lessons. Open work lives in
 [the backlog](backlog/README.md).
 
-## What the deleted 06-assets-scenes plan left behind (2026-09-25)
+## What the deleted assets-scenes plan left behind (2026-09-25)
 
 Record; stage 6 designed how content gets into the engine: open source formats
 in, engine-owned cooked formats out, stable asset ids, and a scene format the
@@ -198,7 +198,7 @@ The rules, each with its _why_:
   thousands of files needs one — the owner's decision. What it left is in
   [hot reload](backlog/assets-hot-reload-gaps.md).
 
-## What the deleted 11-cli-headless plan left behind (2026-09-25)
+## What the deleted cli-headless plan left behind (2026-09-25)
 
 Record; topic 11 made the `crcbl` binary a first-class pillar: everything the
 engine and the editor can do is reachable without a window, from a terminal, a
@@ -271,7 +271,7 @@ The rules, each with its _why_:
   worse than none), and the scaffold creates a `scenes/` directory so a game's
   paths are stable from the first commit.
 
-## What the deleted 07-ui-debug plan left behind (2026-09-24)
+## What the deleted ui-debug plan left behind (2026-09-24)
 
 Record; stage 7 designed `crcbl-ui`, the engine's one GUI — an immediate-mode
 builder over a DOM-like tree of blocks and spans, laid out by a flexbox subset
@@ -589,7 +589,7 @@ The rules, each with its _why_:
 - **A dependency arrives with the rung that reads it**, through `cargo add`,
   never ahead of the code.
 
-## What the deleted 40-profiling plan left behind (2026-09-24)
+## What the deleted profiling plan left behind (2026-09-24)
 
 Record; the built part is `crcbl_core::trace` (spans and counters, gated at
 runtime by `CRCBL_TRACE`), `crcbl::perf`'s span vocabulary for the loop's
@@ -675,7 +675,7 @@ The rules, each with its _why_:
   span data if ever wanted, on demonstrated need and a dependency decision —
   never a second instrumentation pass.
 
-## What the deleted 52-debug-console plan left behind (2026-09-24)
+## What the deleted debug-console plan left behind (2026-09-24)
 
 Record; the plan was built. It specified a Source-engine-style console
 (`ConVar`, `ConCommand`, `help`, `find`, tab completion) in every game and every

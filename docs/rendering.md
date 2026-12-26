@@ -32,7 +32,7 @@ considered to make two compilers agree about a multiply-add. Slang accepts it
 and emits no `NoContraction` in SPIR-V, and WGSL has no equivalent, so it
 cannot.
 
-## What the deleted 03-gpu-driven-rendering plan left behind (2026-09-24)
+## What the deleted gpu-driven-rendering plan left behind (2026-09-24)
 
 Record; the built part of the plan is `crcbl_render`'s `mesh_pool`,
 `instance_pool`, `material_table`, `cull`, `draw_gen`, `cluster_pool`,
@@ -167,7 +167,7 @@ correction". Those numbers resolve here:
   renderer" decision protected still holds: one pass in the same graph with the
   same computed barriers.
 
-## What the deleted 25-lod plan left behind (2026-09-24)
+## What the deleted lod plan left behind (2026-09-24)
 
 Record; the built part of the plan is the QEM simplifier
 (`crcbl_scene::simplify`), the cluster DAG builder
@@ -365,7 +365,7 @@ and both histories starting empty, the shadow cut is a subset of the camera's.
   eye pushed along the sun per cascade, asking two cascades two different
   questions about one caster.
 
-## What the deleted 43-render-standards plan left behind (2026-09-24)
+## What the deleted render-standards plan left behind (2026-09-24)
 
 Record; topic 43 was the gap survey — what a current engine ships and where this
 one stands — written 2026-08-27 with every "where this one is" row read out of
@@ -637,7 +637,7 @@ maps — _What the deleted 45-shadows plan left behind_; HBAO and HBAO+ and
 float-hash or interleaved-gradient rotations — _What the deleted
 46-ambient-occlusion plan left behind_.
 
-## What the deleted 44-lighting plan left behind (2026-09-24)
+## What the deleted lighting plan left behind (2026-09-24)
 
 Record; the built part of the plan is clustered forward (`light_cluster.slang`,
 `crcbl_render::light_grid`, `crcbl_render::light`), the GGX lobe in
@@ -898,7 +898,7 @@ integrate as silhouette quads); only the rectangle is built.
 - **Tiled Forward+, deferred shading and a visibility buffer** — see the
   clustered-forward rule above.
 
-## What the deleted 45-shadows plan left behind (2026-09-24)
+## What the deleted shadows plan left behind (2026-09-24)
 
 Record; the built part of the plan is `crcbl_render::shadow` — sphere-fitted,
 texel-snapped cascades, spot and point maps as atlas tiles, `AtlasAllocator` in
@@ -1168,7 +1168,7 @@ and contact shadows. Static caching is the rung above the cadence.
 - **Per-face cadence inside a point light's cube** — declined below under its
   own heading.
 
-## What the deleted 46-ambient-occlusion plan left behind (2026-09-24)
+## What the deleted ambient-occlusion plan left behind (2026-09-24)
 
 Record; the plan was built, and what it left open is in
 [the AO tests](backlog/rendering-ao-test-gaps.md) and
@@ -1311,7 +1311,7 @@ their reasons, which live nowhere else.
   frame-sized transient cleared to 1.0** (`ssao-none`), which shipped first and
   was correct but strictly dearer than the placeholder.
 
-## What the deleted 47-reflections plan left behind (2026-09-24)
+## What the deleted reflections plan left behind (2026-09-24)
 
 Record; the screen-space row was built — the Hi-Z march in `ssr.slang` over
 `crcbl_render::hiz`'s pyramid, the blur that is also the composite in
@@ -1424,7 +1424,7 @@ what follows is the rules and their reasons.
     default stays full.
   - **No `LightingPath` gate**, which still has no consumer.
 
-## What the deleted 48-post-processing plan left behind (2026-09-24)
+## What the deleted post-processing plan left behind (2026-09-24)
 
 Record; most of the stack is built — the `Rgba16Float` scene, the tonemap
 (`tonemap.slang`, `crcbl_shaders::tonemap`), auto-exposure with adaptation
@@ -1496,7 +1496,7 @@ follows is the rules and their reasons.
   `ShellCaps::HW_UPSCALE` "free half" is not a path to build towards — what is
   left is `docs/backlog/rendering-upscale-pass.md`.
 
-## What the deleted 49-antialiasing plan left behind (2026-09-24)
+## What the deleted antialiasing plan left behind (2026-09-24)
 
 Record; the first two rungs and the settings row are built — FXAA 3.11
 (`fxaa.slang`, `crcbl_render::fxaa`, `RenderEffects::ANTIALIASING`), CMAA2
@@ -1610,7 +1610,7 @@ The rules and their reasons:
   on 2026-09-06, the user's call); and a wider FXAA preset (CMAA2 is the answer
   to text and thin geometry).
 
-## What the deleted 50-irradiance-probes plan left behind (2026-09-24)
+## What the deleted irradiance-probes plan left behind (2026-09-24)
 
 Record; the raster half is built — the L1 grid in `crcbl_render::probe` and
 `crcbl_shaders::probe`, read by `probe_irradiance` in `mesh.slang` and as the
@@ -1807,7 +1807,7 @@ withdrawn — leaking is the defect the decision is about.
   looks at lantern's panel and objects: they are what puts a recognisable room
   in a mirror, and need cube arrays, mip chains and a computed LOD.
 
-## What the deleted 51-volumetrics plan left behind (2026-09-24)
+## What the deleted volumetrics plan left behind (2026-09-24)
 
 Record; rungs 1a to 2 are built — `crcbl_render::volumetric`'s
 `volumetric-scatter`, `volumetric-integrate` and `volumetric-composite` passes
@@ -1907,7 +1907,7 @@ The rules:
   checks are in `crates/crcbl/tests/mesh_e2e/hdr.rs` and
   `crates/crcbl/tests/mesh_e2e/froxels.rs`.
 
-## What the deleted 18-render-features plan left behind (2026-12-24)
+## What the deleted render-features plan left behind (2026-12-24)
 
 Topic 18 was lighting, shadows and post-processing. Its techniques were split
 into topics 44 to 51 on 2026-08-27, so "topic 18's fourth decision" and its
@@ -5339,7 +5339,7 @@ drops geometry that faces the camera, so it has to be inflated by a stated
 margin. The solve is per instance, so it belongs in `draw_gen` rather than once
 per cluster.
 
-## What the deleted 64-file-splits-render plan left behind (2026-12-26)
+## What the deleted file-splits-render plan left behind (2026-12-26)
 
 `mesh.slang` stays whole: each build follows its four non-nested `#if` blocks,
 there is no `__target_switch`, and none wraps an entry point or changes shading

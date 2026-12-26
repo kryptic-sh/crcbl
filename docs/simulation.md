@@ -489,7 +489,7 @@ touch-and-leave, braking-fixture, analytic and coarse/fine tests; leaving the
 apex out of the broadphase bounds fails the bounds test and the apex ceiling
 test.
 
-## What the deleted 13-audio plan left behind (2026-09-24)
+## What the deleted audio plan left behind (2026-09-24)
 
 Record; topic 13 designed `crcbl-audio`, the first-party audio engine, around
 one idea: directional audio is a gameplay pillar, so the spatialiser is a
@@ -660,7 +660,7 @@ The rules, each with its _why_:
   and Vorbis/Opus (behind the decoder seam when it comes). Assets are WAV and
   QOA, SFX fully resident.
 
-## What the deleted 14-persistence plan left behind (2026-09-24)
+## What the deleted persistence plan left behind (2026-09-24)
 
 Record; topic 14 designed `crcbl-store`'s persistence: save games as snapshots,
 layered TOML settings, per-player profiles, all through an async storage seam so
@@ -812,7 +812,7 @@ The rules, each with its _why_:
   `docs/backends.md` (_What the deleted 15-windowing plan left behind_) and
   which, if ever wanted, are a profile mechanism, not a second key axis.
 
-## What the deleted 04-ecs-server-client plan left behind (2026-09-24)
+## What the deleted ecs-server-client plan left behind (2026-09-24)
 
 Record; stage 4 designed the simulation half of the engine: the ECS, the
 fixed-tick authoritative server, the transport seam and replication to a
@@ -960,7 +960,7 @@ Other documents cite the plan as "stage 4". Those resolve here:
 | The stage 4 exit criterion: no render dep | `crcbl-server` names no renderer; `tools/check-no-renderer-deps.sh` enforces it |
 | The stage 4 hooks (prediction, interest)  | Prediction hooks on the interpolation buffer; sector-keyed interest             |
 
-## What the deleted 05-physics plan left behind (2026-09-24)
+## What the deleted physics plan left behind (2026-09-24)
 
 Record; stage 5 designed `crcbl-phys`, the from-scratch physics pillar, for
 galaxy-scale worlds, simulator-grade dynamics and continuous collision. Built
@@ -1105,7 +1105,7 @@ here:
 | Stage 5's exit criteria               | Orbit's full mission, bullet-through-paper, the controller on towers' map, scrubbed replay, debug draw |
 | Physics slices P3, P6, P8, P11        | The slice table above                                                                                  |
 
-## What the deleted 23-netcode plan left behind (2026-09-24)
+## What the deleted netcode plan left behind (2026-09-24)
 
 Record; topic 23 designed the network stack under the stage-4 `Transport` seam:
 which transports exist, an own UDP reliability layer, and the protocol
@@ -1257,7 +1257,7 @@ backlog.
 | The token layer, "lobby-lite"              | Connection tokens as the key-material carrier; LAN announce and enumerate (backlog)                 |
 | The condition simulator                    | `ConditionSimulator`: latency, jitter, loss, duplication, reorder over any transport                |
 
-## What the deleted 36-contact-solver plan left behind (2026-09-24)
+## What the deleted contact-solver plan left behind (2026-09-24)
 
 Record; the built part of the plan is rungs 0 to 5 of its ladder in
 `crcbl-phys`: rotation and materials (`mass.rs`, `material.rs`,
@@ -1507,7 +1507,7 @@ the ones that change what a reader would assume.
 - **A whole-system `ContactSettings::TALL_STACK`** — removed before it shipped
   in favour of per-group substeps.
 
-## What the deleted 17-animation plan left behind (2026-09-24)
+## What the deleted animation plan left behind (2026-09-24)
 
 Record; topic 17 designed skeletal animation as an engine system — skeletons and
 clips from glTF, cooked to engine curves, played through blend trees and a
@@ -1650,7 +1650,7 @@ harness; events firing on the exact tick whatever the frame rate.
 - **Morph targets in `crcbl-anim`.** The plan never specified them; the crate
   poses skeletons, and glTF's `weights` channel path has no `Channel` variant.
 
-## What the deleted 19-input plan left behind (2026-09-24)
+## What the deleted input plan left behind (2026-09-24)
 
 Record; topic 19 designed engine-wide action mapping: gameplay and UI code
 consume **actions**, never devices, and keyboard, mouse, gamepad and on-screen

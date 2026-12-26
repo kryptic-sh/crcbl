@@ -1,12 +1,13 @@
-# Topic 27 — Auth: Identity, Tokens, Trust Roots
+# Auth: Identity, Tokens, Trust Roots
 
-The authenticated root that upgrades topic 23's encryption from "private against
-snooping" to "you know who you're talking to" — plus player identity, session
-tokens, and the ranked-integrity chain. Engine owns the **mechanisms and the
-token interface**; account systems stay backend territory (the consciously-out
-line holds — but the interface is specified here, and a reference mint is
-specified as a dev tool, though it is not built; see that section and the LAN
-correction).
+The authenticated root that upgrades
+[netcode](../simulation.md#what-the-deleted-netcode-plan-left-behind-2026-09-24)'s
+encryption from "private against snooping" to "you know who you're talking to" —
+plus player identity, session tokens, and the ranked-integrity chain. Engine
+owns the **mechanisms and the token interface**; account systems stay backend
+territory (the consciously-out line holds — but the interface is specified here,
+and a reference mint is specified as a dev tool, though it is not built; see
+that section and the LAN correction).
 
 ## Trust tiers (a server runs exactly one)
 
@@ -19,7 +20,8 @@ correction).
 The tier is server config; clients discover it in the hello. Engine code above
 the transport never branches on tier — it sees "authenticated: yes/no, plus
 PlayerId claims" and games gate features on that (ranked requires tier 3; the
-topic 23 "no competitive claims" caveat resolves here).
+[netcode](../simulation.md#what-the-deleted-netcode-plan-left-behind-2026-09-24)
+"no competitive claims" caveat resolves here).
 
 > **None of the three tiers exists** (2026-08-27; re-read 2026-12-24).
 > `crcbl_net::handshake::Hello` carries a protocol version, an engine build id,
@@ -40,10 +42,12 @@ The flow that keeps game servers backend-independent at connect time:
      expiry, client IP binding (optional knob);
    - _public section_ for the client: server address list, session keys
      (delivered over the HTTPS channel), expiry.
-3. Client connects (topic 23 handshake) presenting the private section; the
-   server validates **locally** — no backend round-trip on the connect path, no
-   backend dependency during the match. Session AEAD keys come from the token
-   (replacing raw ECDH in tier 3 — the keys are now _authenticated_ material).
+3. Client connects
+   ([netcode](../simulation.md#what-the-deleted-netcode-plan-left-behind-2026-09-24)
+   handshake) presenting the private section; the server validates **locally** —
+   no backend round-trip on the connect path, no backend dependency during the
+   match. Session AEAD keys come from the token (replacing raw ECDH in tier 3 —
+   the keys are now _authenticated_ material).
 4. Anti-replay: token nonce cache on the server (TTL-bounded); single-use
    enforced.
 
@@ -51,8 +55,10 @@ The flow that keeps game servers backend-independent at connect time:
   public keys (registration = ops action). Backend root key signs nothing
   long-lived — compromise recovery = rotate + re-register, documented as a
   runbook from day one.
-- **Reconnect** (topic 23 session resume) rides a session-scoped resume token
-  derived from the session keys — no backend touch for a net blip.
+- **Reconnect**
+  ([netcode](../simulation.md#what-the-deleted-netcode-plan-left-behind-2026-09-24)
+  session resume) rides a session-scoped resume token derived from the session
+  keys — no backend touch for a net blip.
 - ~~Browsers: TLS already authenticates the server (WebTransport/wss certs).~~
   **Moot as of 2026-08-09**: browsers have no network transport, so there is no
   browser handshake to carry a token through. See this file's LAN correction.
@@ -61,8 +67,8 @@ The flow that keeps game servers backend-independent at connect time:
 
 - `PlayerId` = stable 64-bit id, minted by the backend (tier 3) or derived
   per-server (tier 2) or ephemeral (tier 1). Engine APIs (bans, stats hooks,
-  replication client identity, replay/spectator attribution — topic 22 POV
-  tracks) key on PlayerId; games never parse tokens.
+  replication client identity, replay/spectator attribution —
+  [replay](replay.md) POV tracks) key on PlayerId; games never parse tokens.
 - Display claims (name, cosmetic entitlements) arrive as signed token claims —
   the server trusts them without a lookup; richer profile data is a game/backend
   concern.
@@ -82,11 +88,12 @@ The flow that keeps game servers backend-independent at connect time:
 ## Ranked-integrity chain (what tier 3 buys)
 
 Authenticated identity → server-authoritative results **signed by the server
-key** → reported to the backend → replays (topic 22) archived as evidence,
-reviewable in the scrub debugger with rewind visualization (26). The engine's
-anti-cheat stance stays honest: server authority + actions-only input + full
-auditability; client-integrity software is explicitly out of engine scope (a
-game may add third-party AC alongside — nothing here conflicts).
+key** → reported to the backend → [replays](replay.md) archived as evidence,
+reviewable in the scrub debugger with rewind visualization
+([prediction and lag compensation](prediction.md)). The engine's anti-cheat
+stance stays honest: server authority + actions-only input + full auditability;
+client-integrity software is explicitly out of engine scope (a game may add
+third-party AC alongside — nothing here conflicts).
 
 ## Crypto inventory (all under the sanctioned-exception policy)
 
@@ -136,7 +143,7 @@ for small communities, and it _is_ the executable spec of the backend interface
 (a real backend reimplements its two endpoints). Explicitly not: accounts UI,
 OAuth, scaling — that's the backend project.
 
-## Testing (topic 12)
+## [Testing](../process.md#what-the-deleted-testing-plan-left-behind-2026-09-24)
 
 - Token properties: forged/expired/replayed/wrong-server tokens all refuse
   cleanly (fuzz + property suites); clock-skew tolerance windows.
@@ -158,7 +165,8 @@ OAuth, scaling — that's the backend project.
 
 ## Risks
 
-- **Protocol-design errors beat primitive strength** (same as topic 23):
+- **Protocol-design errors beat primitive strength** (same as
+  [netcode](../simulation.md#what-the-deleted-netcode-plan-left-behind-2026-09-24)):
   token/handshake constructions follow the published netcode.io model closely
   rather than inventing; property tests + the MITM harness are the gate.
 - **Backend-scope creep**: `crcbl-mint` is frozen at two endpoints + file
@@ -198,7 +206,9 @@ what changes is which parts have a consumer.
 
 - **Tier 0/1 (open and pre-shared key) are the game tiers.** A LAN host is the
   authority, a password is a PSK, and the handshake, schema-hash gate and
-  per-packet AEAD from topic 23 do everything they already did.
+  per-packet AEAD from
+  [netcode](../simulation.md#what-the-deleted-netcode-plan-left-behind-2026-09-24)
+  do everything they already did.
 
   ~~breach and shard both run here.~~ **Both shipped, and neither runs here**
   (2026-08-27). `apps/breach` is single player — one hitscan pistol, a firing
@@ -242,8 +252,9 @@ what changes is which parts have a consumer.
 service.** breach was their only consumer and breach is LAN, so per sample rule
 13 — a topic that can name no adopting sample is not ready to be built — they
 are not scheduled. The design is kept because it is the expensive half to get
-right and cheap to keep on paper, and because the token layer in topic 23 is
-already the seam it would arrive through.
+right and cheap to keep on paper, and because the token layer in
+[netcode](../simulation.md#what-the-deleted-netcode-plan-left-behind-2026-09-24)
+is already the seam it would arrive through.
 
 **What would change it:** a decision to host anything. That decision was taken
 deliberately in the other direction — see the LAN rule in

@@ -1,8 +1,8 @@
-# 68 — Files into modules: the libraries
+# Files into modules: the libraries
 
 **Status:** planned 2026-12-23, on the owner's request. Nothing is done; it is
-queued in plan 62's order. The frame is [file-splits](file-splits.md). The rules
-are in `AGENTS.md`.
+queued in the frame's order. The frame is [file splits](file-splits.md). The
+rules are in `AGENTS.md`.
 
 The area is every crate under `crates/` that no other area holds: anim, assets,
 audio, console, core, ecs, error, font, golden, greybox, image, input,
@@ -403,8 +403,8 @@ Each crate is independent: its slices can go alone, after L0. Within a file the
 order is move, then cuts, then names. L43 and L44 edit callers in other areas
 (`forward.rs`, `shadow.rs`, `ssao.rs`, `engine.rs` and apps), so they go after
 the Render, Engine and Apps moves. No plan in `docs/plan/` names a file split
-here. Plan 61 changes `crcbl-image`'s dependencies; do not run it beside L7 or
-L38. The `windows` 0.101 bump is
+here. [Image without crates](image-without-crates.md) changes `crcbl-image`'s
+dependencies; do not run it beside L7 or L38. The `windows` 0.101 bump is
 [held back](../backlog/dependencies-held-back.md) and may need code in
 `crcbl-mixer` and `crcbl-notify`, which depend on that crate.
 

@@ -1,8 +1,8 @@
-# 67 — Files into modules: Shell
+# Files into modules: Shell
 
 **Status:** planned 2026-12-23 at `549ba329`, on the owner's request. Nothing is
 done. The frame, the sizes and the checks every area shares are in
-[file-splits.md](file-splits.md).
+[file splits](file-splits.md).
 
 The area is `crcbl-shell`, `crcbl-x11`, `crcbl-wayland`, `crcbl-wl-scanner`,
 `crcbl-wayland-probe` and `crcbl-x11-probe`. It is mostly moves. No public path
@@ -155,9 +155,9 @@ What the move has to get right:
 
 The crate root of an integration test cannot hold `mod x;` for a directory of
 its own: keep each root file where it is, so that its citations and `--test`
-names still resolve, and declare the children with `#[path]`. As in plan 66, the
-shared harness goes to a module of its own, `harness`, and its items become
-`pub(super)`.
+names still resolve, and declare the children with `#[path]`. As in the
+[native GPU splits](file-splits-native-gpu.md), the shared harness goes to a
+module of its own, `harness`, and its items become `pub(super)`.
 
 | Test file              | Root keeps                 | Children                                                                                                                                          |
 | ---------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -284,7 +284,8 @@ scripts export is a `CRCBL_` name or one another program reads.
   and make it `#[expect]` where the lint fires in every build of the file.
 - **`#[expect]` of pedantic lints,** which the workspace does not enable: 19
   attributes naming `cast_possible_truncation`, `cast_possible_wrap` or
-  `too_many_lines`, most in the Wayland backend. Delete them, as plan 65 does.
+  `too_many_lines`, most in the Wayland backend. Delete them, as the engine
+  splits do.
 - **`mod.rs`:** six, under `appkit`, `linux`, `wayland`, `web`, `win32` and
   `x11`.
 - **One home:**
@@ -428,11 +429,11 @@ The frame's checks. In this area as well:
 ## Order against other work
 
 - The frame puts this area after Engine and Native GPU, and asks to start once
-  the recent work on its large files settles. Plans 63 to 66 edit none of these
-  six crates.
-- Split first: plan 54 adds an Android backend and touches the web backend it
-  cites. The `crcbl-x11` backlog item that moves `x11::monitors` onto
-  `Connection` goes after S5.
+  the recent work on its large files settles. The area splits before it edit
+  none of these six crates.
+- Split first: the [android](android.md) plan adds an Android backend and
+  touches the web backend it cites. The `crcbl-x11` backlog item that moves
+  `x11::monitors` onto `Connection` goes after S5.
 - The `windows` 0.101 bump is [held back](../backlog/dependencies-held-back.md),
   and `win32/ffi/sdk_layout.rs` checks `ffi.rs` against that crate: the bump
   must not land during S11.

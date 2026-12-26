@@ -1,9 +1,9 @@
-# Sample 21 — tide (S4F, gates P7E)
+# Sample — tide (S4F, gates P7E)
 
-Water acceptance test, and the fixture that proves [water.md](../water.md):
-every body kind the engine ships, drawn and floated from the same data, natively
-and in a browser tab. One gallery of four scenes you switch between with a key
-or a page button.
+Water acceptance test, and the fixture that proves [water](../water.md): every
+body kind the engine ships, drawn and floated from the same data, natively and
+in a browser tab. One gallery of four scenes you switch between with a key or a
+page button.
 
 **This is the sample that shows water is a system and not a shader.** A water
 demo that is only a pretty surface proves nothing the engine can reuse. Tide's
@@ -57,7 +57,7 @@ the surface it sits on is this sample's failure, however good the surface looks.
   drawn over the rendered surface so disagreement is something you can look at.
 - **Per-pass cost** for the water passes in the debug panel and the headless
   summary, per the pricing rule in the [rendering notes](../../rendering.md)
-  (_What the deleted 43-render-standards plan left behind_).
+  (_What the deleted render-standards plan left behind_).
 - **Pages web demo** at `/demos/tide/`, with the scene, the sea state, the wind,
   the medium preset and the camera as page controls rather than keys, on
   alcove's pattern (`apps/alcove/src/web.rs`).
@@ -68,8 +68,8 @@ the surface it sits on is this sample's failure, however good the surface looks.
 
 A game. Swimming characters. Terrain authoring or carving tools. A volumetric
 fluid solver of any kind. Mist, spray and splash particles until blended
-particles exist ([transparency.md](../transparency.md)). Wet sand and rain until
-a material wetness hook exists. Weather beyond the wind knob.
+particles exist ([transparency](../transparency.md)). Wet sand and rain until a
+material wetness hook exists. Weather beyond the wind knob.
 
 **Exempt from sample rule 11**, on lantern's ground. **Not exempt from rule 2**:
 the floating bodies are why this sample has a server.
@@ -86,7 +86,7 @@ mean copying it), and there is no server yet — milestone 1 has no game state, 
 the server loop arrives with milestone 2's floating crates, which is when rule 2
 starts to bind.
 
-Milestones follow [water.md](../water.md)'s rungs, so a milestone cannot close
+Milestones follow [water](../water.md)'s rungs, so a milestone cannot close
 before its rung has landed in the engine.
 
 ## Milestones
@@ -121,7 +121,7 @@ before its rung has landed in the engine.
 - A scripted run of every scene is a determinism check: the same wave heights
   and floating poses on two runs, compared bit for bit on the CPU.
 - The CPU query agrees with the rendered surface within the tolerance
-  [water.md](../water.md) states, on every scene with a floating body.
+  [water](../water.md) states, on every scene with a floating body.
 - A box of known density floats at the waterline its density predicts.
 - A golden per scene, plus one underwater, one at a grazing sun for glints, and
   one of the whitecap coverage view.

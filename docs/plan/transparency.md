@@ -1,11 +1,11 @@
-# Topic 53 — Blended transparency: the sorted pass and its keys
+# Blended transparency: the sorted pass and its keys
 
 Written 2026-09-06, when the five decisions this rung was held on were taken.
 Its place in the set is the index in [the rendering notes](../rendering.md)
-(_What the deleted 18-render-features plan left behind_); what a current engine
+(_What the deleted render-features plan left behind_); what a current engine
 ships and where this one stands against it was the gap survey's §3, whose rule
-is in the [rendering notes](../rendering.md) (_What the deleted
-43-render-standards plan left behind_).
+is in the [rendering notes](../rendering.md) (_What the deleted render-standards
+plan left behind_).
 
 It is the last rung of the raster ladder, and the first that touches the
 **structure** of the frame rather than what a pass computes: every other rung so
@@ -187,7 +187,7 @@ Every symbol named here exists today unless the line says it is new.
 The second is what makes decision 4's SSR half enforceable rather than a
 convention. `MeshModules::COLOR_TARGETS` is three targets — the shaded colour,
 the reflectivity channel ([rendering notes](../rendering.md), _What the deleted
-47-reflections plan left behind_), and the gap survey's §9 motion vector — and a
+reflections plan left behind_), and the gap survey's §9 motion vector — and a
 pipeline must declare all three because the attachments are all three. The
 blended pipeline declares the same three and writes only the first: reflectivity
 stays the opaque surface's `F0` behind the glass, and the motion vector stays
@@ -243,9 +243,10 @@ does not change.
 - **`mesh.slang`** — the fragment stage gains the fog application of decision 4
   and writes only `SV_Target0` on the blended path. Nothing in the shading
   itself changes: a blended fragment shades through the same froxel grid and the
-  same BRDF as an opaque one, which is exactly the argument topic 44 gave for
-  clustered forward (recorded in the [rendering notes](../rendering.md)) over
-  deferred in the first place.
+  same BRDF as an opaque one, which is exactly the argument
+  [lighting](../rendering.md#what-the-deleted-lighting-plan-left-behind-2026-09-24)
+  gave for clustered forward (recorded in the
+  [rendering notes](../rendering.md)) over deferred in the first place.
 - **`draw_gen.slang`** — `instance_material_mode` reads the widened field.
 
 ## The fixture
@@ -290,8 +291,8 @@ Four things wait on a blended pass:
 - **Glass and water surfaces** at all — there is no other way to draw one.
 - **Foliage that is not a cutout.** MASK covers the leaf card; a soft edge does
   not.
-- **[particles.md](particles.md)'s blended particle buckets**, which need the
-  same sorted-slot machinery and can take it rather than grow a second one.
+- **[particles](particles.md)'s blended particle buckets**, which need the same
+  sorted-slot machinery and can take it rather than grow a second one.
 - **The mirrors sample's water**, once the reflection ladder's planar rung lands
   ([planar reflections](../backlog/rendering-reflection-rungs.md)): a planar
   reflection on an opaque plane is a floor, and on a blended one it is water.
@@ -305,9 +306,9 @@ Four things wait on a blended pass:
 
 The first row is the gap survey's entry for this topic, and it is **priced
 before it is called built** on the survey's rule (the
-[rendering notes](../rendering.md) (_What the deleted 43-render-standards plan
-left behind_)): the sort and the blended pass each write their millisecond cost
-on the desktop adapter, on lavapipe and in the browser into this document, read
-off `crcbl_render::PassStats`. The browser figure is the one that decides
-whether `Capacities::blended`'s default is the right size, since the fixed-slot
-shape of decision 2 pays for its slots whether or not they draw.
+[rendering notes](../rendering.md) (_What the deleted render-standards plan left
+behind_)): the sort and the blended pass each write their millisecond cost on
+the desktop adapter, on lavapipe and in the browser into this document, read off
+`crcbl_render::PassStats`. The browser figure is the one that decides whether
+`Capacities::blended`'s default is the right size, since the fixed-slot shape of
+decision 2 pays for its slots whether or not they draw.
