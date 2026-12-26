@@ -22,8 +22,8 @@ prints the world's state hash. Same input, same hash, and the tick loop is
 provably deterministic; a hash that moves between two runs of one build is the
 harness reporting exactly what it exists to catch.
 
-The world comes from --seed and from nothing else. `docs/backlog.md`
-sketches `crcbl sim <scene> --input script.ron`, and neither half is built:
+The world comes from --seed and from nothing else.
+`docs/backlog/phys-world-plan-gaps.md` sketches `crcbl sim <scene> --input script.ron`, and neither half is built:
 `sim` loads no scene document and there is no input-script format, so there is
 nothing for a scene argument to load and no script to replay. Both are refused
 rather than ignored.

@@ -19,8 +19,8 @@ halve or stall.
 `gen` builds one mesh primitive's cluster DAG headlessly and writes it as a
 cooked .dag artifact, the format `crates/crcbl-shaders/clusters/*.dag` is in.
 
-`preview` — offscreen renders per level, owed in `docs/backlog.md` — is not
-implemented. It is recognized so that asking for it fails saying so rather than
+`preview` — offscreen renders per level, owed in
+`docs/backlog/rendering-lod-unbuilt.md` — is not implemented. It is recognized so that asking for it fails saying so rather than
 looking like a typo.
 
 FILE is a .gltf or .glb, and its file name has to be a legal asset key: ASCII
@@ -67,8 +67,8 @@ WHAT WAS SKIPPED:
     exception is an extension the file lists as required and the importer does
     not implement: the verb fails and names it.
 
-    This verb does not write a scene. `docs/backlog.md` sketches
-    `--out <DIR>`, and it is not built — the importer produces an in-memory
+    This verb does not write a scene. `docs/backlog/assets-bake-and-cooked-mesh.md`
+    sketches `--out <DIR>`, and it is not built — the importer produces an in-memory
     scene and nothing writes it out as a `.scn/` document yet — so `--out` is
     refused by name rather than ignored.
 

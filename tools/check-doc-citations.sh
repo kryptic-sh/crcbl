@@ -48,7 +48,7 @@ allowed() {
     'docs/backlog.md')
       case "$2" in
         AGENTS.md | docs/backlog/stale-source-comments.md) return 0 ;;
-        crates/crcbl-cli/src/args.rs | crates/crcbl-cli/src/save_args.rs) return 0 ;;
+        crates/crcbl-cli/src/save_args.rs) return 0 ;;
         crates/crcbl-shaders/shaders/cmaa2_edges.slang) return 0 ;;
         crates/crcbl-shaders/shaders/cmaa2_shapes.slang) return 0 ;;
         crates/crcbl-shaders/shaders/grass.slang) return 0 ;;

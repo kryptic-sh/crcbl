@@ -48,12 +48,6 @@ Comments that no longer hold:
 - Not a comment: lantern's `unbuilt` panel row `bounce wall` (`gpu.rs`) says
   "the sun's first bounce, no GI solve", and the volume gathers the shadowed
   lamp's and downlight's too.
-- The `crcbl import`, `crcbl sim` and `crcbl lod` help text
-  (`crcbl-cli/src/args.rs`) names `docs/backlog.md` for `--out`, a scene
-  argument and `preview`; they are in
-  [the bake](assets-bake-and-cooked-mesh.md),
-  [physics against its plan](phys-world-plan-gaps.md) and
-  [LOD](rendering-lod-unbuilt.md) now.
 - `crcbl save restore`'s refusal (`crcbl-cli/src/save_args.rs`) names
   `docs/backlog.md`; the reason is in [saves](save-format-and-verbs-gaps.md)
   now.
