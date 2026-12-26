@@ -226,7 +226,7 @@ export async function runQueries(ctx) {
   // not asserted here although the native suite asserts one, because a browser
   // is free to quantise its timestamp-query results for privacy and an empty
   // pass can then legitimately open and close inside one quantum and report the
-  // same tick twice. The native suite times a pass that clears a megabyte on
+  // same tick twice. The native suite times a draw and a dispatch on
   // hardware that does not quantise, and asserts the strict form there.
   //
   // WHAT WAS ACTUALLY MEASURED HERE, AND WHAT WAS NOT. Group AL's sweep on

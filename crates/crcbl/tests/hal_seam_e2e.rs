@@ -7790,10 +7790,11 @@ fn exercise_depth_clamp(headless: &Headless) -> Exercise {
 /// either.
 const QUERY_POISON: u64 = 0x5A5A_5A5A_5A5A_5A5A;
 
-/// Queries the timestamp exercise writes: a pair bracketing a **render** pass,
-/// then a pair bracketing a **compute** one.
+/// Queries the timestamp exercise writes: a pair bracketing a **render** pass
+/// that draws, a pair bracketing a **compute** pass that dispatches, then one
+/// around each kind of pass with nothing to run.
 ///
-/// **Two passes rather than one, because the capability covers two paths.**
+/// **Both kinds of pass, because the capability covers two paths.**
 /// Since timestamps moved into the pass descriptor they live on
 /// [`RenderPassDesc`](crcbl::hal::RenderPassDesc) *and*
 /// [`ComputePassDesc`](crcbl::hal::ComputePassDesc), and on `crcbl-webgpu` those
@@ -7802,33 +7803,36 @@ const QUERY_POISON: u64 = 0x5A5A_5A5A_5A5A_5A5A;
 /// that second encoding untested. `crcbl-vk` and `crcbl-dx12` funnel both kinds
 /// through one `open_pass_timestamps`, so for them this is the same path twice —
 /// which is a fine thing for a test to prove rather than assume.
-const TIMESTAMP_QUERIES: u32 = 4;
+const TIMESTAMP_QUERIES: u32 = 8;
 
 /// Where the compute pass's pair sits in the set, after the render pass's.
 const TIMESTAMP_COMPUTE_FIRST: u32 = 2;
+
+/// Where the empty compute pass's pair sits in the set.
+const TIMESTAMP_EMPTY_FIRST: u32 = 4;
+
+/// Where the clear-only render pass's pair sits in the set.
+const TIMESTAMP_CLEAR_FIRST: u32 = 6;
 
 /// Bytes one resolved query occupies, and so the stride
 /// [`resolve_query_set`](crcbl::hal::CommandEncoder::resolve_query_set) writes
 /// into its destination.
 const QUERY_RESULT_BYTES: u64 = size_of::<u64>() as u64;
 
-/// Side of the square attachment the timed render pass clears.
+/// Side of the square attachment a timed render pass covers.
 ///
-/// The seam times a **pass** and nothing else, so the work between the two
-/// timestamps has to be work a pass can do. A clear is the one such workload
-/// that needs no pipeline, no shader and no vertex data, which is what makes it
-/// the same workload on every backend — and at this size it writes
-/// [`TIMED_CLEAR_BYTES`], far more than a device's counter granularity, so a
-/// second timestamp above the first is a fact about the hardware rather than a
-/// race with the clock. Nothing ever reads these texels: the clear is here for
-/// the time it takes.
-const TIMED_CLEAR_EXTENT: u32 = 1024;
+/// Large so that each of the [`TIMED_DRAW_INSTANCES`] triangles of the timed
+/// draw shades a great many fragments.
+const TIMED_TARGET_EXTENT: u32 = 1024;
 
-/// Bytes [`TIMED_CLEAR_EXTENT`] of [`Format::Rgba8Unorm`] covers.
-const TIMED_CLEAR_BYTES: u64 =
-    TIMED_CLEAR_EXTENT as u64 * TIMED_CLEAR_EXTENT as u64 * size_of::<u32>() as u64;
+/// Times the triangle is drawn over itself in the timed render pass of
+/// [`exercise_timestamp_query`].
+///
+/// The amount of work between that pass's two timestamps, so the number to raise
+/// if a device reports them as one tick.
+const TIMED_DRAW_INSTANCES: u32 = 1;
 
-/// Longest a clear of [`TIMED_CLEAR_BYTES`] may be reported to have taken.
+/// Longest a timed pass of this suite may be reported to have taken.
 ///
 /// One second, which is not a performance bound — the software rasterisers this
 /// suite runs on in CI are entitled to be slow, and a loaded machine slower
@@ -7836,7 +7840,7 @@ const TIMED_CLEAR_BYTES: u64 =
 /// it exists to catch are off by six orders of magnitude or more (a period
 /// applied as a frequency, a microsecond count reported as nanoseconds), so a
 /// number a real device could reach cannot also be one of them.
-const TIMED_CLEAR_CEILING_NANOS: u64 = 1_000_000_000;
+const TIMED_PASS_CEILING_NANOS: u64 = 1_000_000_000;
 
 /// How many queries the creation-only exercise asks a set to hold.
 ///
@@ -7844,63 +7848,6 @@ const TIMED_CLEAR_CEILING_NANOS: u64 = 1_000_000_000;
 /// it to be compared against.
 const CREATED_QUERIES: u32 = 2;
 
-/// Drives a [`QueryKind::Timestamp`] set through both of the seam's read paths
-/// and reports whether what came back could have come from a clock.
-///
-/// # What is asserted, and why a backend that does nothing cannot pass it
-///
-/// A render pass clears a [`TIMED_CLEAR_EXTENT`]-square attachment with a
-/// [`PassTimestampWrites`] naming both of its boundaries, and the closing
-/// timestamp must be **strictly greater** than the opening one. That is the one
-/// relationship every API's timestamps obey without knowing the device:
-/// Vulkan's `vkCmdWriteTimestamp2` and D3D12's `EndQuery` both record a raw
-/// tick whose scale is `VkPhysicalDeviceLimits::timestampPeriod` or
-/// `ID3D12CommandQueue::GetTimestampFrequency`, Metal's
-/// `MTLCounterSampleBuffer` records an `MTLTimestamp`, and WebGPU's
-/// `timestampWrites` records nanoseconds outright — four units, one shared
-/// property, and [`Device::query_results`] reports all four in the same unit —
-/// **nanoseconds** — because each backend converts. A magic number would be a
-/// different assertion on every device; this is the same assertion on all of
-/// them.
-///
-/// Three failures it cannot be green through. Timestamp writes accepted and
-/// dropped — which the seam explicitly permits on a device *without*
-/// [`Features::TIMESTAMP_QUERY`], and which is therefore exactly what a wrong
-/// `Support::Yes` looks like — read back two zeros. A counter that is not
-/// running reads back the same value twice. A resolve that writes nothing
-/// leaves [`QUERY_POISON`] in the destination. None of the three satisfies
-/// `end > start` against a written destination.
-///
-/// **The clear is what makes the strict inequality safe.** An empty pass is two
-/// adjacent writes, which a device with a coarse counter is entitled to report
-/// as the same tick; a pass that writes [`TIMED_CLEAR_BYTES`] is not.
-///
-/// **The magnitude is checked too, because the unit is half the claim**, and
-/// only in one direction — which is worth saying plainly. The seam reports
-/// nanoseconds, so [`TIMED_CLEAR_CEILING_NANOS`] catches a conversion that went
-/// the wrong way: `crcbl-dx12` multiplying by `GetTimestampFrequency` instead of
-/// dividing puts a 4 MiB clear at eighteen orders of magnitude too long, and
-/// nothing about "the clock moved" would notice.
-///
-/// There is **no cross-backend floor**, and there cannot be one here. A backend
-/// that forgot to convert and handed the seam its raw ticks under-reports by
-/// exactly its period — ten on the radv Navi 31 this workspace tests against,
-/// and *one* on a device whose tick already is a nanosecond, where the two are
-/// the same number. So no bound this exercise can state distinguishes them on
-/// every device. What does is a suite that knows the device:
-/// `crcbl-vk`'s `per_pass_gpu_timers_report_real_numbers` holds a real frame to
-/// a floor, and `crcbl-dx12`'s
-/// `d3d12_timestamps_advance_and_both_read_paths_report_the_same_ticks` converts
-/// the resolve's ticks itself and demands the read match.
-///
-/// # Why the results are read before they are resolved
-///
-/// [`Device::query_results`] runs first and the resolve into a buffer only
-/// afterwards, because a resolve *waits* for availability — `crcbl-vk` issues
-/// `vkCmdCopyQueryPoolResults` with `VK_QUERY_RESULT_WAIT_BIT` — and a query
-/// that was reset and never written never becomes available. Reading the
-/// non-blocking path first means a backend whose pass timestamps are a silent
-/// no-op fails this exercise rather than hanging the suite inside it.
 /// **The GPU's clock, read from the CPU, brackets a pass the GPU timed.**
 ///
 /// The claim is the timebase, not merely a clock: a read before a timed clear
@@ -7926,7 +7873,7 @@ fn exercise_gpu_clock(headless: &Headless) -> Exercise {
         .create_image(&ImageDesc {
             label: Some("clock-bracketed clear target"),
             image_type: ImageType::D2,
-            extent: Extent3d::d2(TIMED_CLEAR_EXTENT, TIMED_CLEAR_EXTENT),
+            extent: Extent3d::d2(TIMED_TARGET_EXTENT, TIMED_TARGET_EXTENT),
             format: RASTER_FORMAT,
             mip_levels: 1,
             samples: 1,
@@ -7966,7 +7913,7 @@ fn exercise_gpu_clock(headless: &Headless) -> Exercise {
             clear: ClearValue::color([0.25, 0.5, 0.75, 1.0]),
         }],
         depth_stencil_attachment: None,
-        render_area: Rect2d::from_size(TIMED_CLEAR_EXTENT, TIMED_CLEAR_EXTENT),
+        render_area: Rect2d::from_size(TIMED_TARGET_EXTENT, TIMED_TARGET_EXTENT),
         timestamp_writes: Some(crcbl::hal::PassTimestampWrites {
             set,
             beginning_of_pass: 0,
@@ -8010,6 +7957,73 @@ fn exercise_gpu_clock(headless: &Headless) -> Exercise {
     Exercise::Worked
 }
 
+/// Drives a [`QueryKind::Timestamp`] set through both of the seam's read paths
+/// and reports whether what came back could have come from a clock.
+///
+/// # What is asserted, and why a backend that does nothing cannot pass it
+///
+/// A render pass draws a triangle over a [`TIMED_TARGET_EXTENT`]-square
+/// attachment and a compute pass dispatches [`ComputeProbe`], each with a
+/// [`PassTimestampWrites`] naming both of its boundaries, and each closing
+/// timestamp must be **strictly greater** than its opening one. That is the one
+/// relationship every API's timestamps obey without knowing the device:
+/// Vulkan's `vkCmdWriteTimestamp2` and D3D12's `EndQuery` both record a raw
+/// tick whose scale is `VkPhysicalDeviceLimits::timestampPeriod` or
+/// `ID3D12CommandQueue::GetTimestampFrequency`, Metal's
+/// `MTLCounterSampleBuffer` records an `MTLTimestamp`, and WebGPU's
+/// `timestampWrites` records nanoseconds outright — four units, one shared
+/// property, and [`Device::query_results`] reports all four in the same unit —
+/// **nanoseconds** — because each backend converts. A magic number would be a
+/// different assertion on every device; this is the same assertion on all of
+/// them.
+///
+/// Three failures it cannot be green through. Timestamp writes accepted and
+/// dropped — which the seam explicitly permits on a device *without*
+/// [`Features::TIMESTAMP_QUERY`], and which is therefore exactly what a wrong
+/// `Support::Yes` looks like — read back two zeros. A counter that is not
+/// running reads back the same value twice. A query nothing wrote leaves
+/// [`QUERY_POISON`] in the destination. None of the three satisfies
+/// `end > start` against a written destination.
+///
+/// **The work is what makes the strict inequality safe.** An empty pass is two
+/// adjacent writes, and a pass that only clears may be no more than a metadata
+/// write to the hardware, so either can be reported as one tick by a device
+/// with a coarse counter. A draw and a dispatch both have to run shaders.
+///
+/// **A pass with nothing to run is timed too**, an empty compute pass and a
+/// render pass that only clears, and each is held to having both queries
+/// written and not closing before it opened. Metal is why: it drops the samples
+/// of a compute encoder that runs no dispatch, which `crcbl-mtl` answers with a
+/// dispatch of its own, and it runs no fragment stage for a clear-only pass.
+/// Only the empty compute pair notices if the first stops being handled, and
+/// the clear-only pair checks the second through the seam.
+///
+/// **The magnitude is checked too, because the unit is half the claim**, and
+/// only in one direction — which is worth saying plainly. The seam reports
+/// nanoseconds, so [`TIMED_PASS_CEILING_NANOS`] catches a conversion that went
+/// the wrong way: `crcbl-dx12` multiplying by `GetTimestampFrequency` instead of
+/// dividing inflates a duration by the square of the frequency, and nothing
+/// about "the clock moved" would notice.
+///
+/// There is **no cross-backend floor**, and there cannot be one here. A backend
+/// that forgot to convert and handed the seam its raw ticks under-reports by
+/// exactly its period — ten on the radv Navi 31 this workspace tests against,
+/// and *one* on a device whose tick already is a nanosecond, where the two are
+/// the same number. So no bound this exercise can state distinguishes them on
+/// every device. What does is a suite that knows the device:
+/// `crcbl-vk`'s `per_pass_gpu_timers_report_real_numbers` holds a real frame to
+/// a floor, and `crcbl-dx12`'s
+/// `d3d12_timestamps_advance_and_both_read_paths_report_the_same_ticks` converts
+/// the resolve's ticks itself and demands the read match.
+///
+/// # Why the results are read before they are resolved
+///
+/// [`Device::query_results`] runs first and the resolve into a buffer only
+/// afterwards, because a resolve *waits* for availability — `crcbl-vk` issues
+/// `vkCmdCopyQueryPoolResults` with `VK_QUERY_RESULT_WAIT_BIT` — and a query
+/// that was reset and never written never becomes available. Reading the
+/// non-blocking path first means a backend whose pass timestamps are a silent
+/// no-op fails this exercise rather than hanging the suite inside it.
 fn exercise_timestamp_query(headless: &Headless) -> Exercise {
     let device = headless.device.as_ref();
     let set = match device.create_query_set(&QuerySetDesc {
@@ -8021,11 +8035,16 @@ fn exercise_timestamp_query(headless: &Headless) -> Exercise {
         Err(error) => return Exercise::Refused(error),
     };
 
+    let raster = Raster::open(headless);
+    let pipeline = raster
+        .pipeline(device, "timed draw", PrimitiveState::default(), None)
+        .expect("a plain raster pipeline");
+    let probe = ComputeProbe::new(headless);
     let target = device
         .create_image(&ImageDesc {
-            label: Some("timed clear target"),
+            label: Some("timed draw target"),
             image_type: ImageType::D2,
-            extent: Extent3d::d2(TIMED_CLEAR_EXTENT, TIMED_CLEAR_EXTENT),
+            extent: Extent3d::d2(TIMED_TARGET_EXTENT, TIMED_TARGET_EXTENT),
             format: RASTER_FORMAT,
             mip_levels: 1,
             samples: 1,
@@ -8034,7 +8053,7 @@ fn exercise_timestamp_query(headless: &Headless) -> Exercise {
         .expect("a colour attachment");
     let view = device
         .create_image_view(&ImageViewDesc {
-            label: Some("timed clear view"),
+            label: Some("timed draw view"),
             image: target,
             view_type: ImageViewType::D2,
             format: RASTER_FORMAT,
@@ -8058,11 +8077,9 @@ fn exercise_timestamp_query(headless: &Headless) -> Exercise {
     // Always reset before writing: Vulkan requires it and every other backend
     // accepts it, which is why the seam has callers do it unconditionally.
     encoder.reset_query_set(set, 0..TIMESTAMP_QUERIES);
-    // The timed work, and the only shape the seam can time: a pass. Nothing is
-    // drawn — the clear is the workload — so this needs no pipeline and is the
-    // same measurement on a backend that has no shader compiled.
+    // The timed work, and the only shape the seam can time: a pass.
     encoder.begin_render_pass(&crcbl::hal::RenderPassDesc {
-        label: Some("timed clear"),
+        label: Some("timed draw"),
         color_attachments: &[ColorAttachment {
             view,
             resolve: None,
@@ -8071,7 +8088,7 @@ fn exercise_timestamp_query(headless: &Headless) -> Exercise {
             clear: ClearValue::color([0.25, 0.5, 0.75, 1.0]),
         }],
         depth_stencil_attachment: None,
-        render_area: Rect2d::from_size(TIMED_CLEAR_EXTENT, TIMED_CLEAR_EXTENT),
+        render_area: Rect2d::from_size(TIMED_TARGET_EXTENT, TIMED_TARGET_EXTENT),
         timestamp_writes: Some(crcbl::hal::PassTimestampWrites {
             set,
             beginning_of_pass: 0,
@@ -8079,17 +8096,29 @@ fn exercise_timestamp_query(headless: &Headless) -> Exercise {
         }),
         statistics_writes: None,
     });
+    encoder.set_viewport(&crcbl::hal::Viewport::from_size(
+        TIMED_TARGET_EXTENT,
+        TIMED_TARGET_EXTENT,
+    ));
+    encoder.set_scissor(&Rect2d::from_size(TIMED_TARGET_EXTENT, TIMED_TARGET_EXTENT));
+    encoder.bind_graphics_pipeline(pipeline);
+    encoder.bind_group(0, raster.pair_group, &[], raster.pipeline_layout);
+    encoder.draw(0..RASTER_TRIANGLE_VERTICES, 0..TIMED_DRAW_INSTANCES);
     encoder.end_render_pass();
 
-    // **The second path the capability covers.** Empty on purpose: what is
-    // being tested is that the *pass descriptor's* two queries were carried,
-    // encoded and written — not how long a dispatch takes. An empty pass is
-    // also why the assertion below allows the two ticks to be equal where the
-    // render pass's must strictly increase: two writes with nothing between
-    // them can land in one tick of a coarse counter, which is a property of the
-    // clock rather than a lost write, and a zero is what a lost write leaves.
+    // **The second path the capability covers**: the compute pass's two queries
+    // have to be carried, encoded and written as well.
+    encoder.pipeline_barrier(&Barriers {
+        buffers: &[crcbl::hal::BufferBarrier {
+            buffer: probe.destination,
+            from: ResourceState::Undefined,
+            to: ResourceState::ShaderReadWrite,
+            queue_transfer: None,
+        }],
+        ..Barriers::default()
+    });
     encoder.begin_compute_pass(&crcbl::hal::ComputePassDesc {
-        label: Some("timed empty compute pass"),
+        label: Some("timed dispatch"),
         timestamp_writes: Some(crcbl::hal::PassTimestampWrites {
             set,
             beginning_of_pass: TIMESTAMP_COMPUTE_FIRST,
@@ -8097,7 +8126,50 @@ fn exercise_timestamp_query(headless: &Headless) -> Exercise {
         }),
         statistics_writes: None,
     });
+    encoder.bind_compute_pipeline(probe.pipeline);
+    encoder.bind_group(0, probe.bind_group, &[], probe.pipeline_layout);
+    encoder.dispatch(PROBE_GROUPS, 1, 1);
     encoder.end_compute_pass();
+
+    // The two passes with nothing to run, for the reason the doc comment gives.
+    encoder.begin_compute_pass(&crcbl::hal::ComputePassDesc {
+        label: Some("timed empty compute pass"),
+        timestamp_writes: Some(crcbl::hal::PassTimestampWrites {
+            set,
+            beginning_of_pass: TIMESTAMP_EMPTY_FIRST,
+            end_of_pass: TIMESTAMP_EMPTY_FIRST + 1,
+        }),
+        statistics_writes: None,
+    });
+    encoder.end_compute_pass();
+    encoder.pipeline_barrier(&Barriers {
+        images: &[ImageBarrier::new(
+            target,
+            ImageSubresourceRange::all(RASTER_FORMAT),
+            ResourceState::ColorAttachment,
+            ResourceState::ColorAttachment,
+        )],
+        ..Barriers::default()
+    });
+    encoder.begin_render_pass(&crcbl::hal::RenderPassDesc {
+        label: Some("timed clear-only pass"),
+        color_attachments: &[ColorAttachment {
+            view,
+            resolve: None,
+            load: LoadOp::Clear,
+            store: StoreOp::Store,
+            clear: ClearValue::color([0.25, 0.5, 0.75, 1.0]),
+        }],
+        depth_stencil_attachment: None,
+        render_area: Rect2d::from_size(TIMED_TARGET_EXTENT, TIMED_TARGET_EXTENT),
+        timestamp_writes: Some(crcbl::hal::PassTimestampWrites {
+            set,
+            beginning_of_pass: TIMESTAMP_CLEAR_FIRST,
+            end_of_pass: TIMESTAMP_CLEAR_FIRST + 1,
+        }),
+        statistics_writes: None,
+    });
+    encoder.end_render_pass();
 
     let outcome = match encoder.finish() {
         Err(error) => Exercise::Refused(error),
@@ -8117,7 +8189,16 @@ fn exercise_timestamp_query(headless: &Headless) -> Exercise {
             device
                 .query_results(set, 0, &mut nanos)
                 .expect("reading a set this exercise created, over the range it created it with");
-            let [start, end, compute_start, compute_end] = nanos;
+            let [
+                start,
+                end,
+                compute_start,
+                compute_end,
+                empty_start,
+                empty_end,
+                clear_start,
+                clear_end,
+            ] = nanos;
             if start == 0 && end == 0 {
                 // The documented degrade for a device without the feature, and
                 // therefore what a wrong `Support::Yes` produces.
@@ -8125,28 +8206,29 @@ fn exercise_timestamp_query(headless: &Headless) -> Exercise {
             } else {
                 assert!(
                     end > start,
-                    "the timestamps bracketing a pass that cleared {TIMED_CLEAR_BYTES} bytes \
-                     came back as {start} then {end}. A clock that ran cannot report the closing \
+                    "the timestamps bracketing a render pass that drew a triangle came back as \
+                     {start} then {end}. A clock that ran cannot report the closing \
                      write at or before the opening one, so either the writes did not land where \
                      they were asked to or the counter behind them is not moving."
                 );
                 let elapsed = end - start;
                 assert!(
-                    elapsed < TIMED_CLEAR_CEILING_NANOS,
-                    "clearing {TIMED_CLEAR_BYTES} bytes is reported as {elapsed} nanoseconds. \
+                    elapsed < TIMED_PASS_CEILING_NANOS,
+                    "the timed draw of one triangle is reported as {elapsed} nanoseconds. \
                      The seam's unit is nanoseconds and no device is that slow, so this is a \
                      conversion applied the wrong way round rather than a slow machine."
                 );
                 eprintln!(
-                    "crcbl hal seam e2e: the timed clear took {micros:.3} µs",
+                    "crcbl hal seam e2e: the timed draw took {micros:.3} µs",
                     micros = elapsed as f64 / 1_000.0,
                 );
 
                 // The compute pass's pair, held to the same claim as the render
-                // pass's except for the tie: a zero is a query nothing wrote, and
-                // on a backend where the two pass kinds are separate encodings —
-                // `crcbl-webgpu` carries them as different stream commands — this
-                // is the only thing that reads the second one.
+                // pass's: a zero is a query nothing wrote, and on a backend
+                // where the two pass kinds are separate encodings —
+                // `crcbl-webgpu` carries them as different stream commands —
+                // these compute pairs are the only things that read the second
+                // one.
                 // Both sentinels, because which one an unwritten query keeps is
                 // the backend's business: vk zeroes the whole read when any
                 // query in the range is unavailable — measured, it zeroes the
@@ -8167,16 +8249,35 @@ fn exercise_timestamp_query(headless: &Headless) -> Exercise {
                      the other passes."
                 );
                 assert!(
-                    compute_end >= compute_start,
-                    "the compute pass opened at {compute_start} and closed at {compute_end}, \
-                     which is a clock running backwards or two queries read in the wrong order. \
-                     Equal is allowed here and not for the render pass, because this pass is \
-                     empty and two writes with nothing between them may share a tick."
+                    compute_end > compute_start,
+                    "the compute pass that dispatched the probe opened at {compute_start} and \
+                     closed at {compute_end}. A clock that ran cannot report the closing write at \
+                     or before the opening one."
                 );
                 eprintln!(
-                    "crcbl hal seam e2e: the empty compute pass spanned {} ns",
+                    "crcbl hal seam e2e: the timed dispatch spanned {} ns",
                     compute_end - compute_start,
                 );
+                for (pass, opened, closed) in [
+                    ("empty compute", empty_start, empty_end),
+                    ("clear-only render", clear_start, clear_end),
+                ] {
+                    assert!(
+                        ![opened, closed].contains(&0) && ![opened, closed].contains(&QUERY_POISON),
+                        "the {pass} pass left {opened} and {closed}, so at least one of its two \
+                         queries was never written. On Metal that is an encoder whose samples \
+                         were dropped for want of work."
+                    );
+                    assert!(
+                        closed >= opened,
+                        "the {pass} pass opened at {opened} and closed at {closed}, which is a \
+                         clock running backwards or two queries read in the wrong order."
+                    );
+                    eprintln!(
+                        "crcbl hal seam e2e: the {pass} pass spanned {} ns",
+                        closed - opened,
+                    );
+                }
                 // The refusal that keeps the pair meaningful, on a backend that
                 // has just shown it takes the pair at all. A pass writing both
                 // ends into one query measures nothing anywhere — WebGPU
@@ -8199,7 +8300,7 @@ fn exercise_timestamp_query(headless: &Headless) -> Exercise {
                         clear: ClearValue::color([0.25, 0.5, 0.75, 1.0]),
                     }],
                     depth_stencil_attachment: None,
-                    render_area: Rect2d::from_size(TIMED_CLEAR_EXTENT, TIMED_CLEAR_EXTENT),
+                    render_area: Rect2d::from_size(TIMED_TARGET_EXTENT, TIMED_TARGET_EXTENT),
                     timestamp_writes: Some(crcbl::hal::PassTimestampWrites {
                         set,
                         beginning_of_pass: 0,
@@ -8251,10 +8352,13 @@ fn exercise_timestamp_query(headless: &Headless) -> Exercise {
     device.destroy_image_view(view);
     device.destroy_image(target);
     device.destroy_query_set(set);
+    device.destroy_graphics_pipeline(pipeline);
+    probe.destroy(device);
+    raster.destroy(device);
     outcome
 }
 
-/// The second half of [`exercise_timestamp_query`]: the same two queries, read
+/// The second half of [`exercise_timestamp_query`]: the same queries, read
 /// again through [`resolve_query_set`](crcbl::hal::CommandEncoder::resolve_query_set).
 ///
 /// The destination is primed with [`QUERY_POISON`] first, so a resolve that was
@@ -8408,7 +8512,7 @@ fn exercise_timestamp_resolve(
                     let slack = u128::from(words[anchor]) + u128::from(words[index]);
                     assert!(
                         left.abs_diff(right) <= slack,
-                        "resolve_query_set wrote {words:?} for the same four queries \
+                        "resolve_query_set wrote {words:?} for the same queries \
                          Device::query_results had just read as {nanos:?} nanoseconds. Query \
                          {index} does not sit on the same scale as query {anchor}, so one of the \
                          two read paths is reaching a different pool, a different range or a \
