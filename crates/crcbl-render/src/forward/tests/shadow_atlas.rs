@@ -315,13 +315,12 @@ fn shadow_preparation_retains_empty_scratch_after_redraw_and_cached_frames() {
 /// **A frame over a scene nothing moved in does not draw the shadow atlas
 /// again**, and what it saves is the whole of the atlas's work.
 ///
-/// Topic 45's static-caching rung, and the observable it
-/// otherwise has none for: the map a cached frame samples is byte for byte
-/// the map the frame before it sampled, so no golden image and no readback
-/// can tell the two frames apart. The recorded command stream can — and the
-/// dispatch count is the half that says the *culls* went with the pass,
-/// rather than the frame still paying for the draws it decided not to
-/// record.
+/// The static-caching rung (`docs/rendering.md`), and the observable it
+/// otherwise has none for: the map a cached frame samples is byte for byte the
+/// map the frame before it sampled, so no golden image and no readback can tell
+/// the two frames apart. The recorded command stream can — and the dispatch
+/// count is the half that says the *culls* went with the pass, rather than the
+/// frame still paying for the draws it decided not to record.
 #[test]
 fn a_frame_over_a_still_scene_does_not_draw_the_shadow_atlas_again() {
     use crcbl_hal::null::Command;
@@ -366,8 +365,8 @@ fn a_frame_over_a_still_scene_does_not_draw_the_shadow_atlas_again() {
         renderer.shadow_lights().base_of(0).is_some(),
         "the spot must hold a run for the count below to include a light slot's cull"
     );
-    // The camera's own draw generation and topic 18's clustering dispatch,
-    // plus a generation per cascade and one for the spot's slot.
+    // The camera's own draw generation and the light clustering dispatch, plus
+    // a generation per cascade and one for the spot's slot.
     assert_eq!(
         first,
         DrawGen::DISPATCHES as usize * (2 + shadow::CASCADES) + 1 + RESOLVE_DISPATCHES,
@@ -472,9 +471,9 @@ fn tile_clears_in_the_shadow_pass(recorder: &Recorder, from: usize) -> usize {
 /// **The far cascade is redrawn every second frame and the near one every
 /// frame**, on a scene where the eye moves and so every map is out of date.
 ///
-/// Topic 45's cadence rung, and the observable it otherwise
-/// has none for: a held map draws a shadow one frame behind its caster,
-/// which is a plausible picture and one a golden accepts.
+/// The cadence rung, and the observable it otherwise has none for: a held map
+/// draws a shadow one frame behind its caster, which is a plausible picture and
+/// one a golden accepts.
 ///
 /// The eye moves by a fraction of a cascade's own reach, so no frame is a
 /// reset — that is asserted rather than assumed, because a reset would make
@@ -713,12 +712,11 @@ fn the_face_budget_bounds_a_frame_and_starves_no_map() {
 /// **A light that jumps further than its own radius resets the cadence**,
 /// and one that drifts inside it does not.
 ///
-/// Topic 45's "a moving light or camera cut resets it",
-/// made precise: a map whose centre has moved past the map's own reach is
-/// not a frame out of date, it is about somewhere else — so it is redrawn on
-/// the frame that notices rather than when its turn comes round. Both arms,
-/// because a reset that fired on every move would be the cadence switched
-/// off.
+/// The cadence rung's reset on a moving light or a camera cut, made precise: a
+/// map whose centre has moved past the map's own reach is not a frame out of
+/// date, it is about somewhere else — so it is redrawn on the frame that
+/// notices rather than when its turn comes round. Both arms, because a reset
+/// that fired on every move would be the cadence switched off.
 #[test]
 fn a_light_that_jumps_past_its_own_radius_resets_the_cadence() {
     let _blurs = ssao_blur_switch();

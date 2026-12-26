@@ -5,9 +5,9 @@ use super::*;
 /// **The depth-only passes run the depth-only entry point, and the colour
 /// pass does not.**
 ///
-/// Topic 43 §2 split the vertex pool so a pass
-/// that wants a clip position and no more could fetch stream 0 alone, and
-/// [`MeshModules::depth_pipeline`] naming `mesh.slang`'s `depthVertexMain`
+/// The split-stream vertex layout (`docs/rendering.md`) splits the vertex pool
+/// so a pass that wants a clip position and no more can fetch stream 0 alone,
+/// and [`MeshModules::depth_pipeline`] naming `mesh.slang`'s `depthVertexMain`
 /// is the whole of how that split is spent. **Nothing else in the tree sees
 /// it.** `crcbl_shaders::mesh`'s
 /// `the_depth_entry_point_fetches_the_position_stream_alone` reads the

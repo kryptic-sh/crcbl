@@ -120,9 +120,9 @@ fn only_the_instance_that_moved_is_uploaded() {
 /// is where an abandoned slot would still be counted.
 ///
 /// Run over every mesh of [`scene::demo`], because the DAG is the one whose
-/// slot carries topic 25's hysteresis state — the reuse below is
-/// exactly what [`ForwardRenderer::add_instance`] documents as inheriting a
-/// previous occupant's expanded groups.
+/// slot carries the LOD hysteresis state — the reuse below is exactly what
+/// [`ForwardRenderer::add_instance`] documents as inheriting a previous
+/// occupant's expanded groups.
 #[test]
 fn an_object_takes_one_slot_and_a_removal_gives_it_back() {
     for mesh in [DEMO_CUBE, DEMO_PYRAMID, DEMO_OPEN_BOX, DEMO_DUNES] {
@@ -501,7 +501,7 @@ fn a_refused_description_creates_nothing_at_all() {
             },
             "material row 2 samples base-colour page layer 7",
         ),
-        // And the same on the two kinds rung 3 added, because `check_scene`
+        // And the same on the packed and emissive kinds, because `check_scene`
         // reads a different column of the row for each: a check written per
         // kind is only worth what its arms cover, and a column nobody broke
         // here could be read out of the wrong material field for ever.
@@ -1203,8 +1203,8 @@ fn an_all_opaque_scene_keeps_one_bucket_per_mesh_level() {
 /// id — which names a row holding a different colour and a different
 /// roughness.**
 ///
-/// The whole of what §3.2's table buys, stated as the two things that have
-/// to be true at once. Placed at the *same* transform, so "differ only in
+/// The whole of what the material table buys, stated as the two things that
+/// have to be true at once. Placed at the *same* transform, so "differ only in
 /// material" is literal rather than nearly: same mesh id, same matrix, same
 /// flags, and a `GpuInstance` comparison that would fail on any other
 /// field. And the ids they carry name rows the device actually holds —
@@ -1308,10 +1308,10 @@ fn the_two_pyramids_differ_only_in_their_material() {
 /// differ in exactly one field, and the rows it names differ in exactly one
 /// column — the base-colour page layer.**
 ///
-/// [`the_two_pyramids_differ_only_in_their_material`]'s argument for §3.2's
-/// *texture indices* rather than its *factors*. The factors of the two rows
-/// are asserted **equal** here, which is the half that makes the pair
-/// evidence about the texture at all: a textured row that also carried a
+/// [`the_two_pyramids_differ_only_in_their_material`]'s argument for the
+/// material table's *texture indices* rather than its *factors*. The factors of
+/// the two rows are asserted **equal** here, which is the half that makes the
+/// pair evidence about the texture at all: a textured row that also carried a
 /// tint would draw a different picture for a reason the frame could not
 /// distinguish from the tinted pyramid's.
 ///
@@ -1412,10 +1412,10 @@ fn the_textured_pyramid_differs_only_in_its_page_layer() {
 /// **A [`PageKind`] nothing names costs one texel**, not `extent² × 4` bytes
 /// and a third again for its chain.
 ///
-/// This is what row (d) bought, and it is the half of it no picture can
-/// show: the frame a scene with no normal map draws is byte-identical either
-/// way, because `mesh.slang` returns before it fetches. What changes is the
-/// image the renderer created, and the copies into it are where that is
+/// This is what the one-texel page bought, and it is the half of it no picture
+/// can show: the frame a scene with no normal map draws is byte-identical
+/// either way, because `mesh.slang` returns before it fetches. What changes is
+/// the image the renderer created, and the copies into it are where that is
 /// visible. `crcbl/tests/mesh_e2e/normal_map.rs`'s
 /// `no_normal_map_returns_the_surface_normal_exactly_and_the_neutral_texel_does_not`
 /// is the device-side half saying the frame did not move.
@@ -1515,10 +1515,10 @@ fn an_app_page_and_table_reach_the_device_whole() {
     /// rather than read off the page shows up as a copy of the wrong size.
     const APP_EXTENT: u32 = 4;
 
-    /// **Not [`APP_EXTENT`]**, which is the whole of what row (d)'s per-kind
-    /// extent bought: a renderer that still sized the normal page from the
-    /// base-colour page's number would copy this layer at 4² and the copy
-    /// list below would say so.
+    /// **Not [`APP_EXTENT`]**, which is the whole of what a per-kind extent
+    /// bought: a renderer that still sized the normal page from the base-colour
+    /// page's number would copy this layer at 4² and the copy list below would
+    /// say so.
     const APP_NORMAL_EXTENT: u32 = 2;
     let layer_bytes = APP_EXTENT as usize * APP_EXTENT as usize * 4;
 
@@ -1720,14 +1720,14 @@ fn an_app_page_and_table_reach_the_device_whole() {
 /// **The four material pages are created with the format their contents
 /// call for, and it is only a *colour* that is sRGB.**
 ///
-/// Topic 44's rung 2 calls this the classic PBR bug and
-/// says why it survives review: a base-colour texel and an emissive one are
-/// sRGB-encoded *colours*, which is what glTF defines them as, and a normal
+/// The lighting plan's rung 2 (`docs/rendering.md`) calls this the classic PBR
+/// bug and says why it survives review: a base-colour texel and an emissive one
+/// are sRGB-encoded *colours*, which is what glTF defines them as, and a normal
 /// texel and a packed occlusion-roughness-metallic one are *numbers* — so
 /// decoding either of those through the sRGB curve is wrong by a gamma and
-/// looks merely like a surface bumpier or shinier than the author drew.
-/// Nothing in a frame reports it, no golden comparison can name it, and the
-/// four constants sit a few lines apart with the wrong one compiling.
+/// looks merely like a surface bumpier or shinier than the author drew. Nothing
+/// in a frame reports it, no golden comparison can name it, and the four
+/// constants sit a few lines apart with the wrong one compiling.
 ///
 /// So this is the whole guard, and it is three claims rather than one: that
 /// each constant is the one it should be, that

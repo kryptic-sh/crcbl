@@ -545,10 +545,10 @@ fn a_still_point_light_produces_the_same_matrices() {
 /// The one cull a point light gets must keep what is inside its reach and
 /// reject what is outside it.
 ///
-/// The union of the six faces is the light's sphere — topic 18's fourth
-/// decision — so this is the frustum all six draws share, and a box that
-/// rejected a caster inside the light's radius would be a missing shadow on
-/// whichever face it belonged to.
+/// The union of the six faces is the light's sphere — the shadows plan's
+/// (`docs/rendering.md`) fourth decision — so this is the frustum all six draws
+/// share, and a box that rejected a caster inside the light's radius would be a
+/// missing shadow on whichever face it belonged to.
 #[test]
 fn a_point_lights_cull_keeps_what_is_inside_its_radius() {
     let light = point_at(Vec3::new(1.0, 2.0, -3.0), 4.0);
@@ -808,9 +808,9 @@ fn a_fill_light_is_refused_a_tile_where_the_same_light_takes_one() {
 /// The budget's shape, stated as the frame a caller actually gets: the cube
 /// is [`POINT_FACES`] tiles and the region is longer than that, so the spot's
 /// map is a tile left over and both lights occlude. Until [`LIGHT_TILES`]
-/// grew past [`POINT_FACES`] this pair was the plan's documented degradation
-/// — the point took everything and the spot lit without occluding — and an
-/// ordinary lighting rig hit it.
+/// grew past [`POINT_FACES`] this pair was the documented degradation — the
+/// point took everything and the spot lit without occluding — and an ordinary
+/// lighting rig hit it.
 ///
 /// The spot's base is asserted, not just that it has one: it must land
 /// *after* the cube rather than inside it, and "it got a tile" is true
