@@ -7,10 +7,11 @@ frame, the sizes and the checks every area shares are in
 The area is `apps/`: the demos, the sandbox, the editor, the viewer and the
 crates beside them. Outside the area only `crcbl-cli` depends on an app: on
 `editor`, for its scene vocabulary and `Document`. `editor` depends on
-`breakout`, `puppet` and `towers`. No other area waits for this one, so it goes
-last. A slice that touches those three apps or `editor` also runs the tests of
-`editor` (`tests/vocabularies.rs`, `app/tests/towers_field.rs`) and of
-`crcbl-cli`.
+`breakout`, `puppet` and `towers`. Plan 62's order puts only Web and CI after
+it. [Plan 68](68-file-splits-libraries.md)'s L43 and L44 wait for its moves, and
+A9 goes before [plan 70](70-file-splits-web-and-ci.md)'s C3. A slice that
+touches those three apps or `editor` also runs the tests of `editor`
+(`tests/vocabularies.rs`, `app/tests/towers_field.rs`) and of `crcbl-cli`.
 
 The moves and cuts change no command-line flag, config key, file format or
 asset. Two of the renames do (see "Names"). Every path another module or test
@@ -502,9 +503,9 @@ The frame's checks. In this area as well:
 
 ## Order against other work
 
-- The frame puts this area last. Plan 65 splits `engine.rs`, whose macros
-  compile only in the apps, and renames `MAX_TICK_RATE` to `MAX_TICK_HZ`, which
-  `sandbox`'s `args.rs` uses: both go first.
+- The frame puts this area before Web and CI. Plan 65 splits `engine.rs`, whose
+  macros compile only in the apps, and renames `MAX_TICK_RATE` to `MAX_TICK_HZ`,
+  which `sandbox`'s `args.rs` uses: both go first.
 - The shared-copy slices edit other areas' crates: A35 `crcbl-greybox` and A37's
   `PhysicsSystem` ([plan 68](68-file-splits-libraries.md)), A37's
   `EffectRequest` (Plan 64), and A36's `session.rs` and A37's `lan/lobby.rs` in

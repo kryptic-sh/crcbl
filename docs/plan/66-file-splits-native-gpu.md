@@ -426,8 +426,9 @@ paths.
 - **Plan 64, R37** renames byte-size constants this area uses: `PARAMS_SIZE` in
   `crcbl-mtl` and the seam suite, `CONSTANTS_SIZE` in the seam suite,
   `DRAW_ARGS_SIZE` in `crcbl-dx12`, and these names in `vk_e2e`. The frame puts
-  Render first, so R37 lands before this area starts. If this area starts first,
-  R37 waits for the move slices to finish. They never run beside each other.
+  Render before this area, so R37 lands before this area starts. If this area
+  starts first, R37 waits for the move slices to finish. They never run beside
+  each other.
 - **Plan 63's W1** lands before N18.
 - **Plan 65** moves functions that comments in the null backend name. Whichever
   lands second fixes them.
