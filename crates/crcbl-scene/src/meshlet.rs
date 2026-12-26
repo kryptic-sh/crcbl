@@ -1,17 +1,14 @@
 //! Meshlet clustering: a triangle list becomes bounded clusters.
 //!
-//! Topic 03 §3.5 makes mesh shaders the primary
-//! geometry path and names this as its first piece — "a mesh becomes clusters
-//! of a bounded triangle count with per-cluster bounds and a normal cone.
-//! Deterministic — same input hash, same clusters."
+//! The GPU-driven rendering plan (`docs/rendering.md`) makes mesh shaders the
+//! primary geometry path, and this is its first piece: a mesh becomes clusters
+//! of a bounded triangle count with per-cluster bounds and a normal cone,
+//! deterministically.
 //!
 //! # This is the builder and nothing else
 //!
-//! [`build_meshlets`] takes host arrays and returns host arrays. There is no
-//! GPU upload, no amplification or mesh shader, no bake cache, and no
-//! `GeometryPath::MeshShader` emit tail; nothing in the engine calls this yet.
-//! Every one of those is a later slice. Read this module as the input to that
-//! work rather than as a working mesh-shader path.
+//! [`build_meshlets`] takes host arrays and returns host arrays: GPU upload and
+//! the `GeometryPath::MeshShader` pipeline are the renderer's.
 //!
 //! # The record is `crcbl-shaders`', and the builder is this crate's
 //!
@@ -68,20 +65,20 @@
 //! mesh are the interstitial scraps the earlier ones left — two of the dune
 //! fixture's 23, and they still span it. A partitioner that grew every cluster
 //! at once (METIS-class, or Lloyd relaxation over cluster seeds) is what
-//! removes those, and it is not in this slice.
+//! removes those, and it is not built.
 //!
 //! # Determinism
 //!
-//! §3.5 asks for "same input hash, same clusters", so nothing here may depend
-//! on an iteration order the standard library does not pin. The frontier is a
-//! [`BTreeSet`] rather than a hash set, the adjacency is built through a
-//! [`BTreeMap`], and the one float in the decision — the squared distance from
-//! a candidate's centroid to the cluster's seed — is compared with
-//! [`f32::total_cmp`] and broken on the lowest triangle index, so a tie cannot
-//! be settled by whichever candidate the scan happened to reach first. No
-//! trigonometry enters any of it: `sinf`/`cosf` differ in the last place
-//! between libms, and a cluster boundary that moved with the C library would
-//! not be the same bake on two machines.
+//! The same input hash must give the same clusters (`docs/rendering.md`), so
+//! nothing here may depend on an iteration order the standard library does not
+//! pin. The frontier is a [`BTreeSet`] rather than a hash set, the adjacency is
+//! built through a [`BTreeMap`], and the one float in the decision — the
+//! squared distance from a candidate's centroid to the cluster's seed — is
+//! compared with [`f32::total_cmp`] and broken on the lowest triangle index, so
+//! a tie cannot be settled by whichever candidate the scan happened to reach
+//! first. No trigonometry enters any of it: `sinf`/`cosf` differ in the last
+//! place between libms, and a cluster boundary that moved with the C library
+//! would not be the same bake on two machines.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -192,8 +189,8 @@ impl MeshletBuild {
     /// **The whole path from a triangle list to a resident mesh's clusters**, and
     /// the reason it exists is that the renderer cannot call [`build_meshlets`]
     /// itself: `crcbl-render` must not depend on this crate — that would pull
-    /// `gltf` into the renderer — so §3.5 makes the cluster build a bake step and
-    /// this is what a bake hands over. [`crate::cluster_dag::ClusterDag::cook`] is
+    /// `gltf` into the renderer — so the cluster build is a bake step and this
+    /// is what a bake hands over. [`crate::cluster_dag::ClusterDag::cook`] is
     /// the same conversion for a DAG's levels, and it goes through here.
     ///
     /// A rename and nothing else: the three arrays move out unchanged, and
@@ -900,10 +897,10 @@ pub(crate) mod tests {
     ///
     /// `crcbl_shaders::meshlet::cube_clusters` and its pyramid sibling are what
     /// `crcbl-render`'s mesh-shader path uploads, and they are cooked *there*
-    /// because the renderer cannot reach this crate — §3.5 makes the meshlet
-    /// build a bake step for that reason. This is the check that makes that
-    /// arrangement honest: cooked data with the producer beside it, in the one
-    /// crate that can see both.
+    /// because the renderer cannot reach this crate — the meshlet build is a
+    /// bake step for that reason. This is the check that makes that arrangement
+    /// honest: cooked data with the producer beside it, in the one crate that
+    /// can see both.
     ///
     /// It fails if the builder's clustering changes, if a mesh grows past the
     /// cluster count the crate cooked for it, if a bound in the committed

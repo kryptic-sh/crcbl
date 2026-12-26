@@ -45,8 +45,9 @@ rust-version.workspace = true
 # `scene` feature has always made about a shipped game.
 #
 # `lod_resolve` is in the list and is not obvious: `resolve_lod` takes a
-# `&GltfScene`, so the hand-authored precedence topic 25 locked
-# is a glTF reading and cannot compile without the parser.
+# `&GltfScene`, so the hand-authored precedence the LOD plan
+# (`docs/rendering.md`) locked is a glTF reading and cannot compile without the
+# parser.
 default = ["gltf"]
 gltf = ["dep:gltf", "dep:serde_json"]
 
@@ -101,10 +102,10 @@ glam = { workspace = true }
 # features set there. `extensions` is added here because it is this crate's
 # alone to want: it is the gate on `gltf_json::extensions::scene::Node::others`,
 # the raw map every extension without a feature of its own arrives in, and
-# `MSFT_lod` — topic 25's hand-authored precedence — is one of
-# those. It costs nothing but a `cfg`: both `gltf`'s and `gltf-json`'s
-# `extensions` feature list is empty, and the `serde_json` the map is made of is
-# already a non-optional dependency of both.
+# `MSFT_lod` — the hand-authored precedence — is one of those. It costs nothing
+# but a `cfg`: both `gltf`'s and `gltf-json`'s `extensions` feature list is
+# empty, and the `serde_json` the map is made of is already a non-optional
+# dependency of both.
 gltf = { workspace = true, features = ["extensions"], optional = true }
 # No code here names it: `gltf` parses with it, and naming it is what carries
 # the workspace's version floor to a project that depends on this crate.

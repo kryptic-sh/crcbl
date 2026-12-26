@@ -1,20 +1,20 @@
 //! glTF 2.0 import: bytes through [`AssetSource`], geometry, material factors
 //! and encoded images out.
 //!
-//! This is the first half of stage 6's step 3 (`docs/tooling.md`). It
-//! ends at host memory: there is no GPU pool upload, no image *decode* and no
-//! mip generation here, and the types below are what the upload step consumes.
-//! [`crate::gltf_render`] is that step for the forward renderer.
+//! This is the first half of the assets and scenes plan's (`docs/tooling.md`)
+//! glTF import. It ends at host memory: there is no GPU pool upload, no image
+//! *decode* and no mip generation here, and the types below are what the upload
+//! step consumes. [`crate::gltf_render`] is that step for the forward renderer.
 //!
 //! # Everything arrives through the asset seam
 //!
 //! [`import_gltf`] never touches `std::fs`. The document and every external
 //! `.bin` it names are read with [`AssetSource::read`], which is defined not to
-//! block — so a browser source that answers
-//! [`StorageError::Pending`] makes the whole import answer `Pending`, and the
-//! caller retries next frame. That is the plan's "no synchronous IO anywhere in
-//! engine crates" exit criterion, and it is also why the `gltf` crate's own
-//! `import` feature is off: it reads files itself.
+//! block — so a browser source that answers [`StorageError::Pending`] makes the
+//! whole import answer `Pending`, and the caller retries next frame. That is
+//! `docs/tooling.md`'s rule that engine crates do no synchronous IO, and it is
+//! also why the `gltf` crate's own `import` feature is off: it reads files
+//! itself.
 //!
 //! Buffer URIs resolve **relative to the document's own key**, and go through
 //! the source, so the same key rule applies to them as to everything else — a
@@ -526,9 +526,9 @@ pub struct GltfNode {
 impl GltfNode {
     /// The name the document gave this node, if it gave one.
     ///
-    /// The `name_LOD1` half of topic 25's hand-authored precedence
-    /// reads exactly this; [`crate::lod_resolve`] is where the convention is
-    /// spelled out.
+    /// The `name_LOD1` half of the LOD plan's (`docs/rendering.md`)
+    /// hand-authored precedence reads exactly this; [`crate::lod_resolve`] is
+    /// where the convention is spelled out.
     #[inline]
     #[must_use]
     pub fn name(&self) -> Option<&str> {
@@ -1244,17 +1244,16 @@ fn build(
             // the shadow atlas, and the reflective shadow map.
             //
             // **`BLEND` is recorded as `OPAQUE`, and the loss is chosen.**
-            // Topic 43 §3 — "Transparency — absent,
-            // structurally" — is that `crcbl-render`'s forward pass builds no
-            // shaded pipeline with a `BlendState` at all, so there is nothing
-            // a blend bit could select and no reading of it that comes out
-            // right. Of the two wrong pictures available, `MASK` is the louder
-            // one: a surface the author asked to fade smoothly would come back
-            // with a hard-edged hole punched through wherever its alpha fell
-            // under a cutoff nobody wrote, and holes read as damage where a
-            // solid pane reads as a pane. Opaque loses the transparency and
-            // nothing else, and `warn_dropped_features` names the count so the
-            // loss is not silent.
+            // Transparency is absent structurally: `crcbl-render`'s forward
+            // pass builds no shaded pipeline with a `BlendState` at all, so
+            // there is nothing a blend bit could select and no reading of it
+            // that comes out right. Of the two wrong pictures available, `MASK`
+            // is the louder one: a surface the author asked to fade smoothly
+            // would come back with a hard-edged hole punched through wherever
+            // its alpha fell under a cutoff nobody wrote, and holes read as
+            // damage where a solid pane reads as a pane. Opaque loses the
+            // transparency and nothing else, and `warn_dropped_features` names
+            // the count so the loss is not silent.
             let (alpha_cutoff, alpha_flags) = match material.alpha_mode() {
                 AlphaMode::Mask => (
                     // The document's threshold where it wrote one, and

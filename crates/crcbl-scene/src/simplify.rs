@@ -1,9 +1,9 @@
 //! Mesh decimation by quadric error metrics: iterative edge collapse.
 //!
-//! Topic 25's "Auto-LOD: QEM simplification" section (recorded in
-//! `docs/rendering.md`) asks for "iterative edge collapse ordered by
-//! quadric error", a recorded per-level max geometric error, determinism, and
-//! degenerate/flip rejection. This module is that decimator and nothing else.
+//! The LOD plan (`docs/rendering.md`) asks for an iterative edge collapse
+//! ordered by quadric error, a recorded per-level max geometric error,
+//! determinism, and degenerate/flip rejection. This module is that decimator
+//! and nothing else.
 //!
 //! # The algorithm, and where to check it
 //!
@@ -35,24 +35,20 @@
 //!
 //! # This is the decimator and nothing else
 //!
-//! [`simplify`] takes host arrays and returns host arrays. There is no cluster
-//! hierarchy, no runtime LOD selection in the cull or amplification stage, no
-//! screen-space error projection, no hysteresis, no shadow bias, no CLI and no
-//! GPU work; nothing in the engine calls this yet. Every one of those is a
-//! later slice of topic 25. Read this module as the input to that work rather
-//! than as a working LOD system.
+//! [`simplify`] takes host arrays and returns host arrays. The cluster
+//! hierarchy is [`crate::cluster_dag`]'s, and runtime selection is the
+//! renderer's.
 //!
 //! # What is constrained, and what is not
 //!
-//! The plan names three constraints. Only one of them is expressible from the
-//! two arrays this takes:
+//! The LOD plan names three constraints. Only one of them is expressible from
+//! the two arrays this takes:
 //!
 //! - **Position borders are locked, and that is implemented.** An edge used by
 //!   any number of faces other than two is a border (or a non-manifold seam),
 //!   and every vertex on one is refused as either endpoint of a collapse. So an
-//!   open mesh keeps its boundary loop exactly — the plan's "optional border
-//!   locking (modular/tiling meshes keep exact edges)", except that it is not
-//!   optional here. A caller with edges of its own to preserve —
+//!   open mesh keeps its boundary loop exactly, as modular and tiling meshes
+//!   need, and it is not optional. A caller with edges of its own to preserve —
 //!   [`crate::cluster_dag`]'s group boundaries, which are *interior* to the mesh
 //!   and so invisible to that rule — passes them to
 //!   [`simplify_with_locked_edges`].
@@ -61,27 +57,26 @@
 //!   UV seam is split into two coincident position vertices *does* get its seam
 //!   locked, but only as a side effect: the split makes both sides open in the
 //!   index topology. A seam that shares positions is invisible here and will
-//!   drift. This is the artifact topic 25 called out under Risks,
-//!   and it is not addressed.
+//!   drift. This is a known risk of the collapse, and it is not addressed.
 //! - **Material boundaries are NOT constrained**, for the same reason: material
 //!   assignment is per primitive and never reaches this function.
 //!
 //! Two more absences worth naming. Vertices are compared by *index*, not by
 //! position, so a mesh with duplicated coincident vertices is several disjoint
 //! surfaces to this code and every shared edge of it reads as a border. And
-//! skinning weights are not carried through collapses, which
-//! topic 25 made part of the same slice as the attribute work.
+//! skinning weights are not carried through collapses, which belong with the
+//! attribute work, which is unbuilt.
 //!
 //! # Determinism
 //!
-//! The plan requires "same input hash → identical output". Nothing here
-//! iterates a hash map, and the priority order is a *strict* total order rather
-//! than a cost comparison that leaves ties to the heap: candidates are keyed on
-//! `(cost, lower vertex, higher vertex, versions)`, with [`f64::total_cmp`]
-//! doing the cost half, so two edges of equal cost always collapse in ascending
-//! vertex order instead of in whatever order [`BinaryHeap`] happens to sift
-//! them. The surviving vertices are then renumbered in ascending original index
-//! order and the faces emitted in original face order.
+//! The same input must give identical output. Nothing here iterates a hash map,
+//! and the priority order is a *strict* total order rather than a cost
+//! comparison that leaves ties to the heap: candidates are keyed on `(cost,
+//! lower vertex, higher vertex, versions)`, with [`f64::total_cmp`] doing the
+//! cost half, so two edges of equal cost always collapse in ascending vertex
+//! order instead of in whatever order [`BinaryHeap`] happens to sift them. The
+//! surviving vertices are then renumbered in ascending original index order and
+//! the faces emitted in original face order.
 //!
 //! Costs are accumulated in `f64` rather than the `f32` the positions arrive
 //! in. A quadric is a sum of squares of coordinates, so it loses the low half
@@ -213,10 +208,9 @@ impl Simplified {
     ///
     /// `pub(crate)` because [`crate::cluster_dag`] is what needs it: a cluster
     /// covers part of a level and its error is the worst of its own vertices',
-    /// which is the per-cluster number topic 25's per-cluster
-    /// selection asks for. A whole-mesh maximum would give every cluster of a
-    /// level the same error and make the DAG select uniformly, which is the
-    /// chain again.
+    /// which is the per-cluster number per-cluster selection asks for. A
+    /// whole-mesh maximum would give every cluster of a level the same error
+    /// and make the DAG select uniformly, which is the chain again.
     #[inline]
     pub(crate) fn vertex_errors(&self) -> &[f32] {
         &self.vertex_errors
@@ -243,7 +237,7 @@ impl Simplified {
 /// `positions` and `indices` are a triangle list exactly as
 /// `GltfPrimitive` holds them; taking the two arrays
 /// rather than the primitive is what lets this be driven from literals. A
-/// target *count* rather than a ratio is the primitive here — the plan's
+/// target *count* rather than a ratio is the primitive here — the default
 /// ~50/25/12/6% chain is the caller multiplying and rounding.
 ///
 /// The result is deterministic: the same arrays and target produce
@@ -294,11 +288,11 @@ pub fn simplify(
 /// The two faces on a locked edge survive with it: every edge of either face
 /// has a locked endpoint, so no collapse can remove them.
 ///
-/// Topic 25 names this as the interface the cluster DAG needs:
-/// a group's outer boundary is interior to the mesh, so no rule over the two
-/// arrays can find it and it can only come from the caller. Locking edges that
-/// are already borders, that are not edges of the mesh at all, or that repeat
-/// is allowed and does nothing beyond locking the endpoints named.
+/// This is the interface the cluster DAG needs: a group's outer boundary is
+/// interior to the mesh, so no rule over the two arrays can find it and it can
+/// only come from the caller. Locking edges that are already borders, that are
+/// not edges of the mesh at all, or that repeat is allowed and does nothing
+/// beyond locking the endpoints named.
 ///
 /// # Errors
 ///
@@ -673,10 +667,10 @@ impl Decimator {
     ///   means two distinct edges `(a,c)` and `(b,c)` would merge into one,
     ///   which gives that edge four faces — a fold, and a closed mesh that is
     ///   no longer closed by any edge count.
-    /// - No surviving face may invert or become a sliver, which is
-    ///   topic 25's degenerate/flip rejection — measured both
-    ///   against the facing the face has right now and against the one it
-    ///   arrived with. See [`Self::survives`].
+    /// - No surviving face may invert or become a sliver, which is the
+    ///   degenerate and flip rejection — measured both against the facing the
+    ///   face has right now and against the one it arrived with. See
+    ///   [`Self::survives`].
     fn collapse_allowed(&self, a: u32, b: u32, target: DVec3) -> bool {
         let (a, b) = (a as usize, b as usize);
         let shared = self.shared_faces(a, b);
@@ -1131,12 +1125,12 @@ pub(crate) mod tests {
     ///   geometry twice.
     ///
     /// **The surface itself is [`crcbl_shaders::dunes::height`]**, not a copy of
-    /// it. Topic 25's "How a DAG reaches the renderer" made that
-    /// function shipped geometry — the patch whose cluster DAG is committed in
-    /// `crcbl-shaders` — and the crate that ships it is one this crate already
-    /// depends on. So the surface the decimator is *tested* against and the
-    /// surface the engine actually *draws* are one definition, and neither can
-    /// drift from the other without this fixture's pinned counts moving.
+    /// it. The LOD plan (`docs/rendering.md`) made that function shipped
+    /// geometry — the patch whose cluster DAG is committed in `crcbl-shaders` —
+    /// and the crate that ships it is one this crate already depends on. So the
+    /// surface the decimator is *tested* against and the surface the engine
+    /// actually *draws* are one definition, and neither can drift from the
+    /// other without this fixture's pinned counts moving.
     ///
     /// `pub(crate)` because [`crate::cluster_dag`] is what needs a mesh this
     /// dense.
@@ -1813,15 +1807,15 @@ pub(crate) mod tests {
         assert!((distance_to_triangle(v(5.0, 0.0, 0.0), unit) - 4.0).abs() < 1e-15);
     }
 
-    /// Topic 25's testing section: the reported error dominates a
-    /// sampled Hausdorff distance between the level and the mesh it came from.
+    /// The reported error dominates a sampled Hausdorff distance between the
+    /// level and the mesh it came from.
     ///
     /// **This does not certify [`Simplified::max_error`] as a Hausdorff bound**
     /// and the doc comment there still says so. [`sampled_hausdorff`] is a
     /// lower bound on the true distance, so what this rules out is the reported
     /// error understating the deviation by more than the sampling resolves —
     /// which is the failure that would make runtime LOD selection swap in a
-    /// level that visibly pops. It is the check the plan asks for, at the
+    /// level that visibly pops. It is the error-bound property test, at the
     /// strength a sampled measurement can carry.
     ///
     /// All three fixtures are curved, and deliberately: the sampled distance is

@@ -229,9 +229,10 @@ fn a_scene_written_out_reads_back_the_same() {
 
 /// **Editing one entity moves only that entity's own lines.**
 ///
-/// This is the classic Unity/Godot diff-noise bug the plan bans by name: an id
-/// regenerated on save, or an iteration order that is a function of attach
-/// history, moves every row and turns a one-field edit into a whole-file diff.
+/// This is the classic Unity/Godot diff-noise bug the deterministic writer
+/// bans: an id regenerated on save, or an iteration order that is a function of
+/// attach history, moves every row and turns a one-field edit into a whole-file
+/// diff.
 #[test]
 fn editing_one_entity_touches_only_its_lines() {
     let (scene, ids, mut world) = load(&fixture(), "yard.scn");

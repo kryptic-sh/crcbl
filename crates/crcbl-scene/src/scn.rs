@@ -1,11 +1,11 @@
 //! The `.scn/` scene directory: a header, an environment, and one RON file per
 //! system.
 //!
-//! Stage 6's scene rule (`docs/tooling.md`: _A scene is a directory of
-//! chunk files_) is the shape, and it is a directory rather than a document for
-//! two reasons that fight inside any single file: a save rewrites one system's
-//! chunk rather than the whole scene, and two people editing different systems
-//! merge with no conflict.
+//! The assets and scenes plan's scene rule (`docs/tooling.md`: _A scene is a
+//! directory of chunk files_) is the shape, and it is a directory rather than a
+//! document for two reasons that fight inside any single file: a save rewrites
+//! one system's chunk rather than the whole scene, and two people editing
+//! different systems merge with no conflict.
 //!
 //! ```text
 //! scenes/board.scn/
@@ -22,19 +22,19 @@
 //! [`Scene::load`] reads those keys through a [`crcbl_assets::AssetSource`], so
 //! the same loader serves a directory ([`crcbl_assets::DirSource`]) and a
 //! browser build with no filesystem ([`crcbl_assets::MemorySource`] seeded from
-//! `include_str!`). [`Scene::save`] hands back the files it would write; nothing
-//! here touches `std::fs`, which is stage 6's "no synchronous IO anywhere in
-//! engine crates" exit criterion and is also what makes the writer testable
-//! without a directory.
+//! `include_str!`). [`Scene::save`] hands back the files it would write;
+//! nothing here touches `std::fs`, which is `docs/tooling.md`'s rule that
+//! engine crates do no synchronous IO, and is also what makes the writer
+//! testable without a directory.
 //!
 //! # The file's id is not the runtime handle
 //!
 //! [`crcbl_core::Pool`] has no insert-at-index, so a [`crcbl_ecs::Entity`]'s
 //! bits are a function of spawn history and not of the file. Persisting them
-//! would either regenerate ids on save — banned by name in the plan's
-//! deterministic-writer section — or break on a world that already holds
-//! entities. So the file owns a [`SceneEntityId`], and [`IdMap`] is the
-//! correspondence between the two for as long as the scene is loaded.
+//! would either regenerate ids on save — banned by name in the deterministic
+//! writer's rules — or break on a world that already holds entities. So the
+//! file owns a [`SceneEntityId`], and [`IdMap`] is the correspondence between
+//! the two for as long as the scene is loaded.
 //!
 //! # One entity, several systems
 //!
@@ -95,11 +95,11 @@
 //!   [`Scene::save`] rewrites every chunk the manifest names.
 //! - **Hot reload of the assets a scene names** — textures, meshes and
 //!   shaders. A chunk file's own reload is [`reload`]'s.
-//! - **`crcbl bake` and `PackSource`**, the single-blob shipping form — task 6.
+//! - **`crcbl bake` and `PackSource`**, the single-blob shipping form.
 //! - **Sidecar `.meta.ron` GUIDs.** Assets stay referenced by canonical path;
 //!   a GUID arrives through `crcbl_assets::AssetId::from_bits`.
-//! - **The editor's command journal and sector sharding** — P12, and stage 6's
-//!   "Scaling" subsection.
+//! - **The editor's command journal and sector sharding** — both owed
+//!   (`docs/tooling.md`).
 
 use std::any::type_name;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -147,8 +147,9 @@ impl fmt::Display for SceneEntityId {
 /// put an entity back under the id it arrived with.
 #[derive(Debug, Default)]
 pub struct IdMap {
-    /// Sorted, because it is what the writer iterates: the plan's "entities
-    /// sorted by stable ID" is this map's ordering and not a sort at save time.
+    /// Sorted, because it is what the writer iterates: `docs/tooling.md`'s
+    /// "entities sorted by stable id" is this map's ordering and not a sort at
+    /// save time.
     to_entity: BTreeMap<SceneEntityId, Entity>,
     to_id: HashMap<Entity, SceneEntityId>,
     /// One past the highest id ever handed out, so [`IdMap::assign`] never
@@ -331,10 +332,10 @@ const NAMES_KEY: &str = "names.ron";
 
 /// `env.ron`: the camera the scene opens on and the light it sits in.
 ///
-/// Deliberately small. Stage 6's scene layout called this file "camera
-/// defaults, lighting, ambience", and a field nothing reads is a type nothing
-/// fills — the renderer's own descriptions are `crcbl_render::scene`, and a
-/// second copy of them here would be a second thing to keep in step.
+/// Deliberately small. The scene layout called for camera defaults, lighting
+/// and ambience here, and a field nothing reads is a type nothing fills — the
+/// renderer's own descriptions are `crcbl_render::scene`, and a second copy of
+/// them here would be a second thing to keep in step.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename = "Env", deny_unknown_fields)]
 pub struct Env {

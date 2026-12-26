@@ -1,11 +1,11 @@
 //! Scene format and glTF import.
 //!
-//! Stage 6's format rule (`docs/tooling.md`) splits content into *source
-//! formats, which are grounded open standards* and *cooked formats, which are
-//! ours*. This crate holds the two halves that meet: reading glTF 2.0, the
-//! source format for meshes, skins and animations (`import_gltf`, behind the
-//! default `gltf` feature); and [`scn`], the `.scn/` directory of RON chunk
-//! files, which is the one format the engine owns because it owns the
+//! The assets and scenes plan's format rule (`docs/tooling.md`) splits content
+//! into *source formats, which are grounded open standards* and *cooked
+//! formats, which are ours*. This crate holds the two halves that meet: reading
+//! glTF 2.0, the source format for meshes, skins and animations (`import_gltf`,
+//! behind the default `gltf` feature); and [`scn`], the `.scn/` directory of
+//! RON chunk files, which is the one format the engine owns because it owns the
 //! semantics. [`edit`] is that format's edit vocabulary: every change a tool
 //! makes to a scene, as a value, and the log that walks them back.
 //!
@@ -29,9 +29,8 @@
 //! owned the thing being decoded. glTF's owner is this crate: its package
 //! description has said "scene format and glTF import" since the workspace
 //! skeleton, `docs/process.md`'s anchor list assigns the glTF corpus to
-//! it, and the dependency direction the plan states — `crcbl-scene` →
-//! `crcbl-assets` — is the one an importer that reads through the asset seam
-//! actually needs.
+//! it, and the dependency direction `crcbl-scene` → `crcbl-assets` is the one
+//! an importer that reads through the asset seam actually needs.
 //!
 //! A crate of its own was the alternative and would have been a third name for
 //! the same responsibility, next to a crate whose stated purpose it took.
@@ -39,26 +38,25 @@
 //! # Why meshlet clustering and mesh simplification are here too
 //!
 //! [`meshlet`] and [`mod@simplify`] belong beside the other two for the same
-//! reason: topic 03 §3.5's cluster build and
-//! topic 25's QEM decimation are both bake steps over exactly the
-//! host arrays `import_gltf` produces — positions and indices — so they land
-//! in the crate that owns them rather than becoming further names for the same
-//! responsibility. [`mod@lod`] is the two of them composed into
-//! topic 25's chain of levels, and [`mod@cluster_dag`] is the same
-//! two composed into its cluster DAG — the structure per-cluster selection
-//! needs, which a chain cannot provide. `lod_resolve` is where that meets
-//! the importer: the plan's hand-authored precedence, deciding per level
-//! whether the file supplied it or the generator has to. All of them are
-//! host-side builders alone; nothing consumes them yet, and each module's docs
-//! say what is still missing.
+//! reason: the meshlet cluster build and QEM decimation are both bake steps
+//! over exactly the host arrays `import_gltf` produces — positions and indices
+//! — so they land in the crate that owns them rather than becoming further
+//! names for the same responsibility. [`mod@lod`] is the two of them composed
+//! into a chain of levels, and [`mod@cluster_dag`] is the same two composed
+//! into its cluster DAG — the structure per-cluster selection needs, which a
+//! chain cannot provide. `lod_resolve` is where that meets the importer: the
+//! LOD plan's (`docs/rendering.md`) hand-authored precedence, deciding per
+//! level whether the file supplied it or the generator has to. All of them are
+//! host-side builders alone: the renderer and `crcbl lod` consume what they
+//! build, the chain excepted.
 //!
 //! # No GPU work here
 //!
 //! `import_gltf`, [`build_meshlets`], [`simplify`](simplify()),
 //! [`build_lod_chain`] and [`build_cluster_dag`] all end at host memory: vertex
 //! arrays, index arrays, [`crcbl_shaders::mesh::GpuMaterial`] rows, cluster
-//! records and simplified levels. Pool upload, textures and mip generation are
-//! the second half of step 3 and belong to the crate that owns the pools.
+//! records and simplified levels. Pool upload, textures and mip generation
+//! belong to the crate that owns the pools.
 
 pub mod cluster_dag;
 pub mod edit;
@@ -75,8 +73,8 @@ pub mod gltf_import;
 pub mod gltf_render;
 pub mod lod;
 // Behind `gltf` with the importer rather than beside `lod`: `resolve_lod` takes
-// a `&GltfScene`, so the hand-authored half of topic 25's
-// precedence is a reading of the source format and does not exist without it.
+// a `&GltfScene`, so the hand-authored half of the LOD precedence is a reading
+// of the source format and does not exist without it.
 #[cfg(feature = "gltf")]
 pub mod lod_resolve;
 pub mod meshlet;
