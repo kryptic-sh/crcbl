@@ -56,8 +56,8 @@ Nothing else is Android-shaped and broken. Read from the tree on 2026-09-07:
 - **The device floor is Vulkan 1.3 and nothing above it.** `VkInstance::open`
   refuses a loader reporting below 1.3; `crates/crcbl-vk/src/adapter.rs`'s
   `Core13Support` requires `dynamicRendering`, `synchronization2` and
-  `maintenance4`; `crates/crcbl-vk/src/device.rs` asks for `timelineSemaphore`
-  and `shaderDrawParameters` unconditionally; and
+  `maintenance4`; `crates/crcbl-vk/src/device/open.rs` asks for
+  `timelineSemaphore` and `shaderDrawParameters` unconditionally; and
   `crcbl_hal::DeviceDesc::for_adapter` requires `Features::COMPUTE` and
   `Features::TIMELINE_SEMAPHORE`, described there as "the two nothing in the
   engine can work without". **The survey that preceded this document said

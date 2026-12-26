@@ -394,9 +394,9 @@ fn device_type(raw: vk::PhysicalDeviceType) -> DeviceType {
 /// is what declares SPIR-V's `DrawIndex` builtin legal.
 ///
 /// Apart from [`features_of`] because it is the one answer read from the
-/// Vulkan 1.1 struct. `device.rs` enables the feature on every device it opens
-/// — `SV_VertexID` lowers through the same capability — so a device reporting
-/// this has it enabled whether or not the caller asked.
+/// Vulkan 1.1 struct. `device/open.rs` enables the feature on every device it
+/// opens — `SV_VertexID` lowers through the same capability — so a device
+/// reporting this has it enabled whether or not the caller asked.
 #[must_use]
 pub(crate) fn draw_index_of(vulkan_1_1: &vk::PhysicalDeviceVulkan11Features<'_>) -> Features {
     if vulkan_1_1.shader_draw_parameters == vk::TRUE {
@@ -978,8 +978,8 @@ fn describe(
         &ray_pipeline_features,
     );
     // Before anything reads `extensions`, so the features, the limits, the
-    // statistics flag below and the device `device.rs` opens all agree that
-    // this adapter has no mesh shading.
+    // statistics flag below and the device `device/open.rs` opens all agree
+    // that this adapter has no mesh shading.
     if extensions.mesh_shader
         && let Some(family) = crate::quirks::radv_rdna2_family(vulkan_1_2_props.driver_id, &name)
     {

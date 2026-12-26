@@ -4291,9 +4291,9 @@ refused the second call would forbid on all four what three of them offer, and
 it would turn dx12's own e2e job red for a loop that is not doing anything
 wrong. **So the seam should say an acquire is not exclusive**, and `crcbl-vk`'s
 single `entry.acquired` slot — which overwrites, in `acquire_next_frame` in
-`crcbl-vk/src/device.rs` — is the thing that does not model the ring rather than
-the caller being at fault. Verified in the tree; the per-API statements are from
-the specifications and were not re-read for this note.
+`crcbl-vk/src/device/swapchains.rs` — is the thing that does not model the ring
+rather than the caller being at fault. Verified in the tree; the per-API
+statements are from the specifications and were not re-read for this note.
 
 **Two method lessons from the half that closed** — `acquire` → `reconfigure` →
 `present`, now refused by `a_present_without_an_acquire_is_refused` in

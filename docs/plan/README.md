@@ -106,8 +106,7 @@ Samples have [their own list](sample/README.md).
 - Splits: WebGPU: done
 - Splits: render: done
 - Splits: engine: done
-- [Splits: native GPU](file-splits-native-gpu.md): in progress; N1 to N3, N5 and
-  N6 done
+- [Splits: native GPU](file-splits-native-gpu.md): in progress; N1 to N6 done
 - [Splits: shell](file-splits-shell.md): not started; next in the frame's order;
   owner decisions open in the plan
 - [Splits: libraries](file-splits-libraries.md): not started; queued in the

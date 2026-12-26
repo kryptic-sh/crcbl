@@ -661,7 +661,7 @@ impl VkDevice {
         // First, and before any handle is resolved: the caller needs to hear
         // which capability is missing, not which handle was stale. The
         // extension is only *enabled* when the device reported the flag (see
-        // `device.rs`), so this is also what stops a call through an
+        // `device/open.rs`), so this is also what stops a call through an
         // unloaded `vkCmdDrawMeshTasksEXT` later.
         if !caps.features.contains(Features::MESH_SHADER) {
             return Err(HalError::Unsupported {

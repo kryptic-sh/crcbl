@@ -1,8 +1,8 @@
 # File splits: Native GPU
 
-**Status:** planned 2026-12-23, on the owner's request. N1 to N3, N5 and N6 are
-done; the other slices are not. The frame, the sizes and the checks every area
-shares are in [file splits](file-splits.md).
+**Status:** planned 2026-12-23, on the owner's request. N1 to N6 are done; the
+other slices are not. The frame, the sizes and the checks every area shares are
+in [file splits](file-splits.md).
 
 The area is `crcbl-hal`, `crcbl-vk`, `crcbl-mtl`, `crcbl-dx12`, `crcbl-dcomp`
 and the seam suite, `crates/crcbl/tests/hal_seam_e2e.rs`.
@@ -32,7 +32,7 @@ corrected.
 | `crates/crcbl-dx12/src/device.rs`     |      5,220 | 9,961 | pre-split size; modules (N6, N22) |
 | `crates/crcbl/tests/hal_seam_e2e.rs`  |          0 | 9,596 | by subject (N20)                  |
 | `crates/crcbl-hal/src/null/tests.rs`  |          0 | 5,748 | pre-split size; by subject (N2)   |
-| `crates/crcbl-vk/src/device.rs`       |      4,632 |   118 | modules, `handle.rs` (N4, N21)    |
+| `crates/crcbl-vk/src/device.rs`       |      4,632 |   118 | pre-split size; modules (N4, N21) |
 | `crates/crcbl-mtl/src/device.rs`      |      3,400 | 4,453 | tests out, modules (N7, N8, N23)  |
 | `crates/crcbl-mtl/src/command.rs`     |      3,517 |   224 | modules (N11)                     |
 | `crates/crcbl-hal/src/null.rs`        |      3,434 |     0 | pre-split size; modules (N1)      |
@@ -123,26 +123,27 @@ The `impl Device` of each native backend goes to `device/seam`, whole, with the
 trait methods' docs, as `null/device` holds the null backend's. The types and
 their tables are what stays in `device.rs`.
 
-The three share names where they do the same job. The `dx12` column is measured,
-by `wc -l` after N6; the others are estimates from item spans.
+The three share names where they do the same job. The `vk` and `dx12` columns
+are measured, by `wc -l` after N4 and N6; the `mtl` column is estimates from
+item spans.
 
 | Module under `device/` | Holds                                                |    vk | dx12 | mtl |
 | ---------------------- | ---------------------------------------------------- | ----: | ---: | --: |
-| `open`                 | the constructor and its helpers                      |   430 |  292 |  80 |
-| `support`              | `supports`                                           |   140 |  161 | 210 |
-| `resources`            | buffers, images, views, samplers                     |   380 |  513 | 440 |
-| `readback`             | `write_buffer`, the readback trio                    |   170 |  256 | 250 |
-| `queries`              | query sets, results, statistics, `gpu_clock`         |   310 |  327 | 500 |
-| `semaphores`           | semaphore verbs and waits                            |   170 |  192 | 320 |
-| `submit`               | `submit`, `wait_idle`, encoder creation and drop     |   200 |  328 | 310 |
-| `provoke`              | the validation self-test                             |   135 |      |     |
-| `reclaim`              | what waits for the GPU before it is destroyed        |   310 |  181 |     |
-| `swapchains`           | swapchain verbs, rings and backbuffers               | 1,030 |  615 |     |
-| `teardown`             | `Drop for DeviceInner`, whole and in order           |   270 |   72 |  60 |
+| `open`                 | the constructor and its helpers                      |   445 |  292 |  80 |
+| `support`              | `supports`                                           |   147 |  161 | 210 |
+| `resources`            | buffers, images, views, samplers                     |   399 |  513 | 440 |
+| `readback`             | `write_buffer`, the readback trio                    |   164 |  256 | 250 |
+| `queries`              | query sets, results, statistics, `gpu_clock`         |   325 |  327 | 500 |
+| `semaphores`           | semaphore verbs and waits                            |   177 |  192 | 320 |
+| `submit`               | `submit`, `wait_idle`, encoder creation and drop     |   216 |  328 | 310 |
+| `provoke`              | the validation self-test                             |   154 |      |     |
+| `reclaim`              | what waits for the GPU before it is destroyed        |   329 |  181 |     |
+| `swapchains`           | swapchain verbs, rings and backbuffers               | 1,048 |  615 |     |
+| `teardown`             | `Drop for DeviceInner`, whole and in order           |   276 |   72 |  60 |
 | `bindings`             | bind group layouts and groups                        |       |  270 |     |
 | `pipelines`            | shaders, layouts, pipelines, the compile hook        |       |  270 |     |
 | `refs`                 | what the encoder asks the device for while recording |       |  488 |     |
-| `seam`                 | `impl Device`: the trait methods and their docs      |   370 |  914 | 680 |
+| `seam`                 | `impl Device`: the trait methods and their docs      |   394 |  914 | 680 |
 | `tests`                | the test module                                      | stays |  out | out |
 
 Where the three differ, and why:
@@ -164,19 +165,25 @@ Where the three differ, and why:
   them move to `refs`.
 - **`provoke`,** in `crcbl-vk` only: `provoke_validation_once`, both
   `provoke_validation` arms and `provocation_unavailable`.
-- **`handle.rs`.** `crcbl-dx12` has the tag, stamp and lookup functions in its
-  own `handle.rs`. `crcbl-vk` and `crcbl-mtl` gain one, and `device.rs`
+- **`handle.rs`.** `crcbl-dx12` and `crcbl-vk` have the tag, stamp and lookup
+  functions in their own `handle.rs`. `crcbl-mtl` gains one, and `device.rs`
   re-exports from it, so no caller changes.
 
-The rest have these homes. In `crcbl-dx12`: `label_object`, `creation_error`,
-`heap_properties`, `resolve_count` and `ZERO_SOURCE_BYTES` stay in the root,
-`zero_source` and `PCI_VENDOR_AMD` go to `open`, `retained` to `bindings` and
-`open_list` to `submit`. `FIRST_NODE` stays in the root too. Its `reclaim` holds
-the device fence (`signal`, `wait_for`, `wait_fence_until`, `completed` and
-`poll_retire`), while each destroy that parks is with its subject, and its
-`refs` takes `push_constants` and `indirect_signature` with the lookups. In
-`crcbl-mtl` `to_ns`, `MAX_SAMPLER_ANISOTROPY`, `pack_pipeline`,
-`build_pack_pipeline` and `timestamp_noop` stay in the root.
+The rest have these homes. In `crcbl-vk` the `DeviceInner` lookups, `queue_slot`
+and `not_yet` stay in the root; `read_statistics` and `wait_for_query_set` go to
+`queries`, `allocate` and `create_owned_image` to `resources`, `retire_from`,
+`destroy_pipeline_handle`, `trash_raw`, `destroy_trash` and `retire_reading` to
+`reclaim`, and `retire_swapchain`, `drain_pending_acquires`,
+`forget_swapchain_rows` and `present_wait_ns` to `swapchains`. In `crcbl-dx12`:
+`label_object`, `creation_error`, `heap_properties`, `resolve_count` and
+`ZERO_SOURCE_BYTES` stay in the root, `zero_source` and `PCI_VENDOR_AMD` go to
+`open`, `retained` to `bindings` and `open_list` to `submit`. `FIRST_NODE` stays
+in the root too. Its `reclaim` holds the device fence (`signal`, `wait_for`,
+`wait_fence_until`, `completed` and `poll_retire`), while each destroy that
+parks is with its subject, and its `refs` takes `push_constants` and
+`indirect_signature` with the lookups. In `crcbl-mtl` `to_ns`,
+`MAX_SAMPLER_ANISOTROPY`, `pack_pipeline`, `build_pack_pipeline` and
+`timestamp_noop` stay in the root.
 
 Test subjects of `crcbl-dx12`, under `device/tests/`: `harness`,
 `compute_probe`, `raster`, `copies`, `mesh`, `cluster`, `commands`, `resources`,
@@ -421,11 +428,9 @@ What no CI job runs:
 - **Comments and notes that name where a function lives.** Source comments in
   all four backends, `docs/backends.md` and the comments of
   `crates/crcbl-mtl/Cargo.toml` name functions and files of this area. The
-  [android](android.md) plan cites vk `device.rs` for a feature request that
-  moves to `device/open`, and the [grass](grass.md) plan cites hal `pipeline.rs`
-  for fields that move to `pipeline/state`. The files stay, so
-  `tools/check-doc-citations.sh` still passes. Each slice greps the names it
-  moves.
+  [grass](grass.md) plan cites hal `pipeline.rs` for fields that move to
+  `pipeline/state`. The files stay, so `tools/check-doc-citations.sh` still
+  passes. Each slice greps the names it moves.
 - **Log targets** gain a segment. No script was found that filters on one of the
   moved targets; the harness scripts match message text.
   `tools/vk-validation-log-test.sh` has sample lines that keep the old target.

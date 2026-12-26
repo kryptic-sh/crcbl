@@ -117,6 +117,9 @@ comments in `mesh.slang` and `grass.slang` name it.
   [the debug layer](windows-graphics-tools.md). Assertion messages in
   `crcbl-vk`'s `vk_e2e` `mesh.rs` and `mesh_shader.rs` send a driver without
   mesh shaders there too; it belongs in [the backlog](README.md).
+- Two doc comments in `crcbl-vk`'s `device.rs` sit on the wrong method:
+  `set_object_name`'s is on `wait_idle_raw`, and `query_set_raw`'s is on
+  `query_set_pools`, each joined to that method's own.
 - `GpuMaterial` has a column for each page kind, and comments still describe one
   texture: `crcbl-render`'s `material_table.rs` (the "one texture" heading, the
   "a texture index" sentence under it, and "Still absent" naming normal,
