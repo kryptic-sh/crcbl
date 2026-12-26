@@ -34,11 +34,13 @@
 //! boundary this crate's split exists to hold.
 
 use crcbl_input::{ActionDecl, ActionKind, ActionMap, Binding, PadButton, PadButtons, text, ui};
+use crcbl_shell::{DisplayMode, Shell};
 use crcbl_ui::menu::{Menu, MenuItem, MenuSet};
 
 use super::{
-    DEBUG_OVERLAY_ID, FULLSCREEN_ID, MENU_ACTIVATE_KEY, MENU_DOWN_KEY, MENU_LEFT_KEY,
-    MENU_RIGHT_KEY, MENU_UP_KEY, PAUSE_BUTTON, RESUME_ID,
+    DEBUG_OVERLAY_ID, FULLSCREEN_ID, GameGpu, HostedGame, Loop, LoopError, MENU_ACTIVATE_KEY,
+    MENU_DOWN_KEY, MENU_LEFT_KEY, MENU_RIGHT_KEY, MENU_UP_KEY, MenuAction, ModeRequest,
+    PAUSE_BUTTON, RESUME_ID,
 };
 
 /// The panel's heading.
@@ -239,6 +241,99 @@ pub(super) fn release_menu_keys(actions: &mut ActionMap) {
     }
     for key in keys {
         actions.key_event(key, false);
+    }
+}
+
+impl<S: Shell + ?Sized, G: HostedGame> Loop<S, G> {
+    /// What a fired menu button does.
+    ///
+    /// The one place a button becomes an effect. Both input devices arrive
+    /// here: [`MENU_ACTIVATE_KEY`] and a click produce the same [`MenuAction`]
+    /// and this cannot tell them apart, which is what makes "the keyboard still
+    /// works" and "the mouse works too" the same sentence.
+    pub(super) fn apply(
+        &mut self,
+        action: MenuAction<G::MenuAction>,
+    ) -> Result<(), LoopError<G::Error>> {
+        match action {
+            MenuAction::Resume => {
+                if self.paused {
+                    self.paused = false;
+                    log::info!("game resumed");
+                }
+            }
+            MenuAction::Fullscreen => self.toggle_display_mode(),
+            MenuAction::DebugOverlay => self.debug.toggle(),
+            MenuAction::Game(action) => self.game.apply(action),
+        }
+        Ok(())
+    }
+
+    /// The fullscreen key's and the pause menu's `FULLSCREEN`: the opposite of
+    /// the mode the window is in, through the same confirm flow as a settings
+    /// row.
+    ///
+    /// **Through the flow, not instant**, decided 2026-10-05: a toggle can
+    /// blank a screen as surely as a row can, and the mode a toggle landed on
+    /// is only known once the window system has answered — which the player's
+    /// KEEP is the moment of. So the toggle is remembered as `display_mode`
+    /// when kept, and a second press while it waits goes back to where the
+    /// player started and leaves nothing waiting; see
+    /// [`PendingChange::superseded_by`](crate::settings::confirm::PendingChange::superseded_by).
+    /// Read back rather than remembered, for [`ModeRequest::toggle`]'s reason.
+    pub(super) fn toggle_display_mode(&mut self) {
+        let target = if ModeRequest::mode(self.shell.as_ref(), self.window)
+            .is_some_and(DisplayMode::is_borderless)
+        {
+            DisplayMode::Windowed
+        } else {
+            DisplayMode::Borderless { monitor: None }
+        };
+        self.propose(
+            &format!(
+                "{}.{}",
+                crate::settings::VIDEO_NAMESPACE,
+                crate::settings::DISPLAY_MODE_KEY
+            ),
+            &crcbl_console::Value::Enum(crate::settings::display_mode_name(target)),
+        );
+    }
+
+    /// Picks this frame's menu, lays it out, and draws it into the draw list.
+    ///
+    /// The art — the scrim, the window frame and the buttons, in
+    /// [`GameGpu::menu_skin`]'s images — and then the title and the labels, all
+    /// **above** the cut the caller took before calling this, so the menu's art
+    /// covers the game's HUD and the menu's own text covers its art.
+    pub(super) fn draw_menu(&mut self) {
+        let kind = self.game.menu_kind(&mut self.menus, self.paused);
+        // A panel that has been replaced takes the press with it, the same way
+        // [`MenuSet::show`] drops the capture: the button the press landed on is
+        // not on screen any more, and the next panel's button in the same place
+        // is not the one anybody pressed. Cleared here rather than left to
+        // `show`, because the *loop's* half of the ownership is what decides
+        // whether the pointer reaches the panel at all.
+        if kind != self.menus.kind() {
+            self.menu_owns_press = false;
+            // The finger's half of the same rule: the button it was holding is
+            // not on screen any more, so its lift belongs to nothing. `show`
+            // below drops the capture it was latched onto.
+            self.menu_contact = None;
+        }
+        self.menus.show(kind);
+        let layout = self
+            .menus
+            .current()
+            .map(|menu| menu.layout(self.ui_extent(), self.gpu.atlas()));
+        if let Some(layout) = &layout {
+            let menu = self.menus.current().expect("a layout implies a menu");
+            menu.render(&mut self.draw_list, layout, self.gpu.menu_skin());
+        }
+        // The confirm prompt, over the game's panel and in its skin.
+        if let Some(prompt) = self.confirm.menus().current() {
+            let layout = prompt.layout(self.ui_extent(), self.gpu.atlas());
+            prompt.render(&mut self.draw_list, &layout, self.gpu.menu_skin());
+        }
     }
 }
 

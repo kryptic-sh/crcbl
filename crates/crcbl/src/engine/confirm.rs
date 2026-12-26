@@ -20,7 +20,7 @@ use crcbl_shell::{DisplayMode, Shell, WindowId};
 use crcbl_ui::WidgetId;
 use crcbl_ui::menu::{Caption, Menu, MenuItem, MenuSet};
 
-use super::{GameGpu, ModeRequest, Pacing};
+use super::{GameGpu, HostedGame, Loop, ModeRequest, Pacing};
 use crate::settings::confirm::PendingChange;
 use crate::settings::{Landed, Stage, Unsupported};
 
@@ -189,6 +189,120 @@ impl<S: Shell + ?Sized, G: GameGpu> Stage for WindowStage<'_, S, G> {
     /// [`GameGpu::set_pacing`].
     fn set_present_mode(&mut self, pacing: Pacing) -> Result<Landed<Pacing>, Unsupported> {
         self.gpu.set_pacing(pacing)
+    }
+}
+
+impl<S: Shell + ?Sized, G: HostedGame> Loop<S, G> {
+    /// Applies `value` to `key` through
+    /// [`settings::confirm::change`](crate::settings::confirm::change), on
+    /// the window and the swapchain, and holds what comes back for the player.
+    ///
+    /// One change waits at a time. A change to another key while one waits
+    /// reverts the first — the player moved on without keeping it — and a
+    /// change to the same key keeps the first one's starting point.
+    pub(super) fn propose(&mut self, key: &str, value: &crcbl_console::Value) {
+        if let Some(other) = self.confirm.pending().filter(|held| held.key() != key) {
+            log::info!(
+                "settings: `{}` was not kept before `{key}` moved",
+                other.key()
+            );
+            self.resolve_confirm(false);
+        }
+        let outcome = {
+            let mut stage = WindowStage {
+                shell: self.shell.as_mut(),
+                window: self.window,
+                gpu: &mut self.gpu,
+                ui_multiplier: &mut self.ui_multiplier,
+            };
+            let mut stack = self.console.host_mut().stack_mut();
+            crate::settings::confirm::change(&mut stack, key, value, &mut stage)
+        };
+        match outcome {
+            Ok(crate::settings::confirm::Change::Pending(next)) => {
+                let held = match self.confirm.take() {
+                    Some(waiting) => waiting.superseded_by(next),
+                    None => Some(next),
+                };
+                if let Some(held) = held {
+                    self.confirm.hold(held);
+                }
+            }
+            Ok(crate::settings::confirm::Change::Applied(applied)) => {
+                log::info!("settings: `{key}` = {value} ({applied:?})");
+            }
+            Err(fault) => crcbl_core::log::console::print(&fault.to_string()),
+        }
+    }
+
+    /// A press on the confirm prompt: KEEP keeps, REVERT reverts, and any
+    /// other id is not the prompt's.
+    pub(super) fn answer_prompt(&mut self, id: crcbl_ui::WidgetId) {
+        match id {
+            KEEP_ID => self.resolve_confirm(true),
+            REVERT_ID => self.resolve_confirm(false),
+            _ => {}
+        }
+    }
+
+    /// Reads what the waiting change landed on and spends this frame's time
+    /// on its countdown, reverting it when the time is up.
+    pub(super) fn tick_confirm(&mut self) {
+        let frame_time = self.frame_clock.render_dt();
+        let Some(held) = self.confirm.pending_mut() else {
+            return;
+        };
+        let stage = WindowStage {
+            shell: self.shell.as_mut(),
+            window: self.window,
+            gpu: &mut self.gpu,
+            ui_multiplier: &mut self.ui_multiplier,
+        };
+        held.observe(&stage);
+        if held.tick(frame_time) {
+            log::info!(
+                "settings: `{}` was not kept in time, so it reverts",
+                held.key()
+            );
+            self.resolve_confirm(false);
+        } else {
+            self.confirm.sync();
+        }
+    }
+
+    /// Takes the waiting change off the prompt and keeps it — the stack and
+    /// the run's settings file — or reverts it on the window and swapchain.
+    pub(super) fn resolve_confirm(&mut self, keep: bool) {
+        let Some(held) = self.confirm.take() else {
+            return;
+        };
+        let key = held.key().to_owned();
+        if keep {
+            let kept = {
+                let mut stack = self.console.host_mut().stack_mut();
+                held.keep(&mut stack, self.settings_source, G::NAME)
+            };
+            match kept {
+                Ok(true) => log::info!("settings: kept `{key}`, and saved it"),
+                Ok(false) => {
+                    log::info!(
+                        "settings: kept `{key}`; this run has no settings file to save it to"
+                    );
+                }
+                Err(fault) => crcbl_core::log::console::print(&fault.to_string()),
+            }
+            return;
+        }
+        let mut stage = WindowStage {
+            shell: self.shell.as_mut(),
+            window: self.window,
+            gpu: &mut self.gpu,
+            ui_multiplier: &mut self.ui_multiplier,
+        };
+        match held.revert(&mut stage) {
+            Ok(()) => log::info!("settings: `{key}` put back"),
+            Err(error) => log::warn!("settings: `{key}` could not be put back: {error}"),
+        }
     }
 }
 
