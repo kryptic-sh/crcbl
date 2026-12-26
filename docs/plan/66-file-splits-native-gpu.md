@@ -442,8 +442,7 @@ paths.
 Left alone: the files marked "leave", `crcbl-dcomp` and the other crates' shared
 code.
 
-1. **Split the Metal files now, while Metal is deferred?** Recommended: yes.
-   Nothing is in flight in them, and their proof is CI only now or later. The
-   other choice is to leave N7, N8, N11, N13, N15, N23 and N25's mtl files until
-   Metal work resumes ([backends notes](../backends.md), _What the deleted
-   09-backends-metal-dx12 plan left behind_).
+1. **Split the Metal files now, while Metal is deferred?** Answered 2026-12-26:
+   the owner said split them now. N7, N8, N11, N13, N15, N23, N25's mtl files
+   and N26's Metal part go ahead with the rest of this plan;
+   [plan 71](71-metal.md) holds the other Metal work.

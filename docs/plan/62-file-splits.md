@@ -244,9 +244,9 @@ One area at a time, one writer in the repository at a time.
    these crates.
 4. **Native GPU.** The backends are apart from each other. D3D12 has resumed for
    defects and Metal stays deferred ([backends notes](../backends.md)), so
-   D3D12's split goes before its next defect fix, and only Metal's can wait.
-   Moving `crcbl-hal`'s `pipeline.rs` needs the reading tests of slice W1 (see
-   "What breaks silently").
+   D3D12's split goes before its next defect fix. Metal's files are split now
+   too (owner, 2026-12-26). Moving `crcbl-hal`'s `pipeline.rs` needs the reading
+   tests of slice W1 (see "What breaks silently").
 5. **Shell.** Five commits touched its large files in the month before this
    plan. Start when that settles.
 6. **Libraries.** Nine files past a limit, eight of them to split; any can go

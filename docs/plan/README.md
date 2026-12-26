@@ -62,6 +62,8 @@ build order: 53 comes before ray tracing, and 62 orders the splits. Samples have
 - 41 WebGPU command stream: done; record in [browser](../browser.md)
 - 42 Steam: done; record in [backends](../backends.md)
 - [54 Android](54-android.md): unbuilt: no Android shell backend or surface
+- [71 Metal](71-metal.md): the backend is built; verification on a Mac,
+  hardening, presentation, performance and counters open
 
 ## Simulation, physics and animation
 

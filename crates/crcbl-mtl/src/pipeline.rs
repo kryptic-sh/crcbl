@@ -100,10 +100,9 @@
 //! this seam; a backend that "corrected" either would apply it twice.
 
 use crcbl_hal::{
-    BackendKind, ComputePipelineDesc, ComputePipelineHandle, DepthStencilState, Features,
-    GraphicsPipelineDesc, GraphicsPipelineHandle, HalError, MultisampleState, PipelineLayoutDesc,
-    PipelineLayoutHandle, PolygonMode, PrimitiveState, ShaderEntry, ShaderModuleDesc,
-    ShaderModuleHandle, ShaderSources, StencilState,
+    ComputePipelineDesc, ComputePipelineHandle, DepthStencilState, GraphicsPipelineDesc,
+    GraphicsPipelineHandle, HalError, MultisampleState, PipelineLayoutDesc, PipelineLayoutHandle,
+    ShaderEntry, ShaderModuleDesc, ShaderModuleHandle, ShaderSources, StencilState,
 };
 use objc2::rc::Retained;
 use objc2::runtime::ProtocolObject;
@@ -429,7 +428,7 @@ impl MetalDevice {
         // `MTLDepthClipMode::Clamp` anyway has moved the untruth from the
         // adapter to the encoder, where nothing observes it.
         crate::quirk::check_depth_clamp(desc.primitive, self.inner.caps.features)?;
-        check_polygon_mode(desc.primitive, self.inner.caps.features)?;
+        crate::quirk::check_polygon_mode(desc.primitive, self.inner.caps.features)?;
         let samples = raster_sample_count(&desc.multisample);
 
         let descriptor = MTLRenderPipelineDescriptor::new();
@@ -544,13 +543,14 @@ impl MetalDevice {
                 .operatingSystemVersion()
                 .majorVersion as i64,
         )?;
+        crate::quirk::check_mesh_stages(desc.task.is_some(), self.inner.caps.features)?;
         // The half of the workgroup-size check that needs no device. The other
         // half is against the built pipeline's own ceilings, below.
         desc.check_workgroup_sizes()?;
         self.check_pipeline_layout(desc.layout)?;
         self.check_color_targets(desc.fragment.is_some(), desc.color_targets)?;
         crate::quirk::check_depth_clamp(desc.primitive, self.inner.caps.features)?;
-        check_polygon_mode(desc.primitive, self.inner.caps.features)?;
+        crate::quirk::check_polygon_mode(desc.primitive, self.inner.caps.features)?;
         let samples = raster_sample_count(&desc.multisample);
 
         let descriptor = MTLMeshRenderPipelineDescriptor::new();
@@ -1276,26 +1276,6 @@ fn check_threadgroup_ceiling(
              draw rather than reporting it, and a raise aborts the process",
             selector.to_lowercase()
         )));
-    }
-    Ok(())
-}
-
-/// Refuses a wireframe pipeline on a device that was not granted
-/// [`Features::POLYGON_MODE_LINE`]: `setTriangleFillMode:` would draw it on any
-/// Mac, on a device whose caps say it cannot.
-///
-/// # Errors
-///
-/// [`HalError::Unsupported`], the variant a caller matches on to take the
-/// fallback.
-fn check_polygon_mode(primitive: PrimitiveState, features: Features) -> Result<(), HalError> {
-    if primitive.polygon_mode == PolygonMode::Line
-        && !features.contains(Features::POLYGON_MODE_LINE)
-    {
-        return Err(HalError::Unsupported {
-            backend: BackendKind::Metal,
-            what: "PolygonMode::Line on a device without POLYGON_MODE_LINE",
-        });
     }
     Ok(())
 }

@@ -32,6 +32,8 @@ deletes its file and its line.
 ## Next
 
 - [Parked branch: Plan 66 (Native GPU file splits)](parked-plan-66-native-gpu.md)
+- [Plan files lose their numbers](plan-names-without-numbers.md)
+- [D3D12 does not refuse features it was not granted, and CI cannot see it](gpu-d3d12-withheld-features.md)
 - [Speed up CI: Pages sets the push cycle](ci-speed.md)
 - [lyr and pikr: standing requests and what is left](lyr-pikr-open-needs.md)
 
@@ -71,6 +73,7 @@ deletes its file and its line.
 - [Occlusion culling: what is unbuilt or unpriced](rendering-occlusion-cull-gaps.md)
 - [Pass fusion is unbuilt; auto-exposure's gaps](rendering-pass-fusion-and-exposure.md)
 - [Geometry-path LSB budgets are only measurable on CI](rendering-path-lsb-budgets.md)
+- [Positions shared by two shader stages are not held invariant](rendering-position-invariance.md)
 - [Probe volume: the scroll, recapture and visibility gaps](rendering-probe-scroll-and-capture.md)
 - [Probe volume: the traced updater and relocation are unbuilt](rendering-probe-traced-updater.md)
 - [Quality settings: unread keys and tier rows without a knob](rendering-quality-preset-rows.md)
@@ -106,7 +109,6 @@ deletes its file and its line.
 - [D3D12 on hardware: what is unsettled](gpu-d3d12-hardware-gaps.md)
 - [D3D12 is held against a golden only, never a live render](gpu-dx12-golden-only.md)
 - [Lost devices: what is unchecked](gpu-lost-device-gaps.md)
-- [Metal: presented sRGB and untested command replay](gpu-metal-leftovers.md)
 - [Backend parity: the rows `REVIEWED_BLOCKERS` still lists](gpu-parity-blockers.md)
 - [Timestamp reads: what the dx12 and vk fixes left open](gpu-query-readback-gaps.md)
 - [HAL seam: contracts that are unstated or that no test observes](gpu-seam-coverage-gaps.md)
@@ -116,8 +118,6 @@ deletes its file and its line.
 - [The Vulkan suballocator is still owed](gpu-vulkan-suballocator.md)
 - [Vulkan validation: windowed sync hazards and what the gate cannot see](gpu-vulkan-validation-gate-gaps.md)
 - [Windowed present and present feedback: what no run observes](gpu-windowed-present-coverage.md)
-- [Metal frames are CPU-bound on the bind path](metal-bind-path-allocations.md)
-- [Metal presentation pacing cannot be measured offscreen](metal-presentation-pacing.md)
 - [Backend recording and browser glue: unpriced candidates](perf-candidates-backends-browser.md)
 - [Committed DXIL cannot be regenerated or verified on Windows](shader-dxil-windows-verification.md)
 

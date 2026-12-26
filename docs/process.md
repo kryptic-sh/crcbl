@@ -190,8 +190,10 @@ The harness rules:
   scene produced no comparison: a run that silently did less work than it
   claimed cannot pass.
 - **Software GPUs in CI**: lavapipe for Vulkan, headless Chromium's SwiftShader
-  for the browser arm, WARP for D3D12. `mtl e2e` runs per commit on
-  `macos-latest`'s real GPU. There is no GL path.
+  for the browser arm, WARP for D3D12. `mtl e2e` runs per commit on hosted
+  macOS's `Apple Paravirtual device`, which is not a real GPU
+  ([backends notes](backends.md), _Accepted: CI will not have a real Metal
+  GPU_). There is no GL path.
 - **Golden images: "compare with per-pixel tolerance + SSIM-style metric
   (rasterizers differ slightly)"** — `crcbl_golden::ssim`, over non-overlapping
   8x8 luma blocks rather than the original 11x11 Gaussian window. **Blessing is
@@ -360,11 +362,9 @@ assistant attribution, and new commits do not. But 277 commits already on
 scaffold — so stripping them would rewrite all 2190 commits on the branch and
 need a force-push.
 
-That was offered and declined. The cost is every SHA on `main` changing, every
-clone and every link to a SHA breaking, and
-`origin/dependabot/cargo/patch-6105cfa557` — which branches off that history —
-being orphaned. The trailers are noise in old messages and nothing reads them,
-so the history stays as it is.
+That was offered and declined. The cost is that every SHA on `main` changes, and
+every clone and every link to a SHA breaks. The trailers are noise in old
+messages and nothing reads them, so the history stays as it is.
 
 The rule going forward is in the global agent instructions: no attribution
 trailer on any new commit. Anything unpushed that acquires one gets it amended

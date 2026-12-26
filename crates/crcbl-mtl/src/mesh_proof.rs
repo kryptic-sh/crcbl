@@ -16,6 +16,50 @@ fn open_mesh_proof_device() -> (crate::fault::Validated, MetalDevice) {
     (validated, device)
 }
 
+/// A Metal 3 device can build these pipelines whatever it was opened with, so
+/// only the grant stands between a caller that declined a stage and that stage.
+#[test]
+#[ignore = "requires real Metal mesh hardware"]
+fn native_mesh_pipelines_are_refused_where_the_stages_were_not_granted() {
+    let instance = open_instance();
+    let adapter = instance.adapters()[0].id;
+    for (granted, task) in [
+        (Features::empty(), false),
+        (Features::MESH_SHADER, true),
+    ] {
+        let device = instance
+            .open_device(&DeviceDesc {
+                optional_features: granted,
+                ..device_desc(adapter)
+            })
+            .unwrap();
+        let module = device
+            .create_shader_module(&msl_module(MESH_MSL, "ungranted mesh"))
+            .unwrap();
+        let entry = |entry_point| ShaderEntry {
+            module,
+            entry_point,
+        };
+        let refused = device.create_mesh_pipeline(&crcbl_hal::MeshPipelineDesc {
+            label: Some("ungranted mesh"),
+            layout: empty_layout(&device),
+            task: task.then(|| entry("meshMain")),
+            task_workgroup_size: [1, 1, 1],
+            mesh: entry("meshMain"),
+            mesh_workgroup_size: [1, 1, 1],
+            fragment: Some(entry("fragmentMain")),
+            primitive: PrimitiveState::default(),
+            depth_stencil: None,
+            multisample: MultisampleState::default(),
+            color_targets: &[ColorTargetState::opaque(Format::Rgba8Unorm)],
+        });
+        assert!(
+            matches!(refused, Err(HalError::Unsupported { .. })),
+            "granted {granted:?}, task={task}: {refused:?}"
+        );
+    }
+}
+
 const MESH_MSL: &str = r#"
 #include <metal_stdlib>
 using namespace metal;

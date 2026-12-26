@@ -335,14 +335,16 @@ lands one rung lower than asked, so the harness's own
 the first failure. That assertion is the fixture working, not a defect: a green
 run comparing `IndirectPerBatch` against itself under the name `MeshShader` is
 exactly what it exists to stop. **Measured on `CRCBL_GPU=wgpu`, which failed 12
-of quarry's 23 tests** before that crate was deleted on 2026-08-21 — dx12 and
-Metal have no mesh path either, so the same thing awaits them.
+of quarry's 23 tests** before that crate was deleted on 2026-08-21, when neither
+native backend had a mesh path. Both have one now, D3D12 on a device with a mesh
+shader tier and Metal on a Metal 3 device, and an M3 Pro has passed quarry's
+suite ([material sampling](metal-material-sampling.md)). CI's Mac has no Metal
+3, so the same thing still awaits it there; WARP is untried.
 
-**So making quarry travel is a redesign, not a job edit** — the same shape
-`vk_e2e/mesh.rs` needed: split each test's backend-agnostic claim (which levels
-the descent chose, how many clusters survived) from its mesh-path claim. Not
-attempted, and worth weighing against what it buys: the mesh path exists on one
-backend today, so the other arms would be running the indirect half twice.
+**So making quarry travel to a device without a mesh path is a redesign, not a
+job edit** — the same shape `vk_e2e/mesh.rs` needed: split each test's
+backend-agnostic claim (which levels the descent chose, how many clusters
+survived) from its mesh-path claim. Not attempted.
 
 ### An inlined re-export's doc resolves its links in the wrong module
 
