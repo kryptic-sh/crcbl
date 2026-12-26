@@ -1841,7 +1841,7 @@ Verified present in the tree:
   more.
 - **`crcbl::args`** — `Common`, `Consumed`, `Invocation`, `run_front_end`,
   `COMMON_OPTIONS_HELP`, `SCREENSHOT_HELP`, `COMMON_TAIL_HELP`, `positive`,
-  `number`, `size`, `HEADLESS_FRAME_BUDGET`, `MAX_TICK_RATE`.
+  `number`, `size`, `HEADLESS_FRAME_BUDGET`, `MAX_TICK_HZ`.
 - **`crcbl::store::record::Record`** — the platform arms, the encode, the
   corrupt-file case (the residue is finding 14).
 - **`crcbl-golden`** — `Image`, `Golden`, `compare`, `Tolerance`, `srgb`.

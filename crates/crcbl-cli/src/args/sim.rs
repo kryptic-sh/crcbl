@@ -2,12 +2,14 @@
 
 use super::*;
 
+use crcbl::args::MAX_TICK_HZ;
+
 /// `crcbl sim --help`.
 ///
 /// The defaults and the tick-rate range are written here as literals, because
 /// a `const &str` cannot interpolate — `concat!` takes literals. They are
-/// pinned to [`DEFAULT_SIM_TICKS`], [`DEFAULT_SIM_TICK_RATE`],
-/// [`DEFAULT_SIM_SEED`], [`DEFAULT_SIM_THREADS`] and [`MAX_TICK_RATE`] by
+/// pinned to [`DEFAULT_SIM_TICKS`], [`DEFAULT_SIM_TICK_HZ`],
+/// [`DEFAULT_SIM_SEED`], [`DEFAULT_SIM_THREADS`] and [`MAX_TICK_HZ`] by
 /// `the_sim_help_names_the_real_defaults_and_the_tick_rate_cap`, which is the
 /// only thing that can stop the two drifting — the same arrangement
 /// [`BENCH_USAGE`] and [`SCREENSHOT_USAGE`] have.
@@ -32,7 +34,7 @@ There is no --hash flag either — the hash is the output.
 OPTIONS:
         --ticks <N>        Ticks to simulate. Default: 1000. Zero is a legal
                            run of length zero, not an error.
-        --tick-rate <HZ>   Server tick rate, 1..=1000000000. Default: 60. It
+        --tick-hz <HZ>     Server tick rate, 1..=1000000000. Default: 60. It
                            sets the clock's period and never the tick count.
         --seed <SEED>      World-generation seed. Default: 0.
         --threads <N>      Threads the world may tick on, the calling one
@@ -46,22 +48,13 @@ OPTIONS:
 OUTPUT:
     hash:<hex> ticks:<n> final_tick:<n>";
 
-/// The highest tick rate whose period is at least one nanosecond.
-///
-/// `1_000_000_000 / tick_rate` is integer division: above this it truncates to
-/// zero, and `FrameClock::with_period` refuses a zero period. A zero rate used
-/// to parse cleanly and then divide by zero computing the period, aborting with
-/// exit 101 instead of the documented exit 2. Rejecting the whole range here
-/// makes both ends a bad invocation rather than an assert.
-pub const MAX_TICK_RATE: u32 = 1_000_000_000;
-
 /// Ticks `crcbl sim` runs when `--ticks` is not given.
 pub const DEFAULT_SIM_TICKS: u64 = 1_000;
 
-/// The tick rate `crcbl sim` clocks at when `--tick-rate` is not given.
+/// The tick rate `crcbl sim` clocks at when `--tick-hz` is not given.
 ///
 /// The server's own rate, so the default run is the loop a game actually has.
-pub const DEFAULT_SIM_TICK_RATE: u32 = 60;
+pub const DEFAULT_SIM_TICK_HZ: u32 = 60;
 
 /// The world seed `crcbl sim` builds from when `--seed` is not given.
 pub const DEFAULT_SIM_SEED: u64 = 0;
@@ -82,10 +75,10 @@ pub const DEFAULT_SIM_THREADS: usize = 1;
 pub struct SimArgs {
     /// Ticks to run. Zero is a legal run of length zero.
     pub ticks: u64,
-    /// Clock rate in hertz. Always in `1..=`[`MAX_TICK_RATE`]; the parser
+    /// Clock rate in hertz. Always in `1..=`[`MAX_TICK_HZ`]; the parser
     /// refuses everything else, because a zero period is an assert several
     /// layers down rather than a message.
-    pub tick_rate: u32,
+    pub tick_hz: u32,
     /// World-generation seed.
     pub seed: u64,
     /// Threads the world may tick on, the calling thread included. Never zero;
@@ -98,7 +91,7 @@ pub struct SimArgs {
 pub(super) fn parse_sim(mut args: impl Iterator<Item = OsString>) -> Invocation {
     let mut parsed = SimArgs {
         ticks: DEFAULT_SIM_TICKS,
-        tick_rate: DEFAULT_SIM_TICK_RATE,
+        tick_hz: DEFAULT_SIM_TICK_HZ,
         seed: DEFAULT_SIM_SEED,
         threads: DEFAULT_SIM_THREADS,
         json: false,
@@ -113,20 +106,20 @@ pub(super) fn parse_sim(mut args: impl Iterator<Item = OsString>) -> Invocation 
                 Err(message) => return Invocation::BadUsage(message),
             },
             // The range is enforced at parse time, at both ends: zero divides
-            // by zero computing the period and anything above `MAX_TICK_RATE`
+            // by zero computing the period and anything above `MAX_TICK_HZ`
             // truncates the period to zero nanoseconds, and `FrameClock::
             // with_period` asserts on the result. Exit 2 with a message beats
             // exit 101 with a backtrace.
-            Some("--tick-rate") => match whole(&mut args, "--tick-rate") {
+            Some("--tick-hz") => match whole(&mut args, "--tick-hz") {
                 Ok(value) => {
                     let rate = u32::try_from(value)
                         .ok()
-                        .filter(|rate| (1..=MAX_TICK_RATE).contains(rate));
+                        .filter(|rate| (1..=MAX_TICK_HZ).contains(rate));
                     match rate {
-                        Some(rate) => parsed.tick_rate = rate,
+                        Some(rate) => parsed.tick_hz = rate,
                         None => {
                             return Invocation::BadUsage(format!(
-                                "`--tick-rate` expects a rate in 1..={MAX_TICK_RATE}; got `{value}`"
+                                "`--tick-hz` expects a rate in 1..={MAX_TICK_HZ}; got `{value}`"
                             ));
                         }
                     }

@@ -319,7 +319,10 @@ impl OffscreenSetup {
 /// reading them, and [`OffscreenSetup::finish`] waits the device idle and frees
 /// them. That is why the blocking `draw_and_readback` can drop this on a
 /// timeout and leave the leak for `finish`, exactly as it always has.
-#[allow(missing_debug_implementations)]
+#[expect(
+    missing_debug_implementations,
+    reason = "borrows the OffscreenSetup, which has no Debug implementation"
+)]
 pub struct PendingReadback<'a> {
     setup: &'a OffscreenSetup,
     commands: CommandBufferHandle,

@@ -1,5 +1,7 @@
 //! Opening an offscreen [`Scene`] setup: the device, the ring and its teardown.
 
+use std::time::Duration;
+
 use super::*;
 
 mod readback;
@@ -69,7 +71,6 @@ pub(super) fn builtin_scene_build(
 /// The two async steps of an open — [`crate::backend::request_open`] and
 /// [`Instance::request_device`] — with the synchronous surface/adapter/format
 /// work done at the transition between them.
-#[allow(clippy::large_enum_variant)]
 pub(super) enum OpenPhase {
     /// Polling [`crate::backend::PendingInstance`] for the backend.
     Instance {
@@ -105,7 +106,10 @@ pub(super) struct DeviceOpening {
 /// blocks nowhere and builds on `wasm32`, which is the whole reason it exists:
 /// the browser's one thread cannot sit in `OffscreenSetup::open`'s busy loop,
 /// so browser code drives this from `requestAnimationFrame` instead.
-#[allow(missing_debug_implementations)]
+#[expect(
+    missing_debug_implementations,
+    reason = "holds the boxed scene builder closure, which is not Debug"
+)]
 pub struct PendingOffscreen<'b> {
     pub(super) width: u32,
     pub(super) height: u32,
@@ -183,7 +187,10 @@ impl PendingOffscreen<'_> {
 ///
 /// The caller drives one frame via [`Self::begin_readback`] (or the blocking
 /// `draw_and_readback` over it on native), then tears down with [`Self::finish`].
-#[allow(missing_debug_implementations)]
+#[expect(
+    missing_debug_implementations,
+    reason = "holds the private SceneState, which has no Debug implementation"
+)]
 pub struct OffscreenSetup {
     instance: Box<dyn Instance>,
     device: Box<dyn Device>,

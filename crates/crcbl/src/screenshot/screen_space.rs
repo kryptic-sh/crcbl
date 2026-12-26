@@ -590,7 +590,10 @@ pub fn ssr_ceiling_forward(
 /// `floor` and the whole of it — geometry, camera and sun — carried by `turn`:
 /// [`ssr_forward`], [`ssr_rough_floor_forward`] and [`ssr_ceiling_forward`]
 /// differ in nothing else.
-#[allow(clippy::too_many_arguments)]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "the shared body of the three `ssr_*_forward` scene builders"
+)]
 pub(super) fn ssr_forward_on(
     device: &dyn Device,
     queue: QueueHandle,

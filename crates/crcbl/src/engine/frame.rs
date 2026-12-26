@@ -1129,7 +1129,6 @@ impl<S: Shell + ?Sized, G: HostedGame> Loop<S, G> {
         self.debug.panel.add(&counters);
         self.game.debug_sections(&mut self.debug.panel);
         let (width, height) = self.gpu.extent();
-        #[allow(clippy::cast_precision_loss)]
         self.debug.render(
             &mut self.draw_list,
             glam::Vec2::new(width as f32, height as f32) / self.ui_scale,

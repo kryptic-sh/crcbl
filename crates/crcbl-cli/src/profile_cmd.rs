@@ -230,7 +230,6 @@ fn summarise(capture: &Capture, file: &Path, chrome: Option<&Path>) -> Outcome {
 }
 
 /// One line per row: its name, how many frames it appeared in, p50 and p95.
-#[allow(clippy::cast_precision_loss)]
 fn describe(human: &mut String, rows: &[Row]) {
     for row in rows {
         human.push_str(&format!(
@@ -250,7 +249,6 @@ fn write_chrome(capture: &Capture, out: &Path) -> Result<(), Failure> {
 }
 
 /// A Chrome trace time: nanoseconds as the microseconds the format counts in.
-#[allow(clippy::cast_precision_loss)]
 fn micros(nanos: u64) -> Json {
     Json::Double(nanos as f64 / NANOS_PER_MICRO)
 }

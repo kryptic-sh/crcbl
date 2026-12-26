@@ -1067,7 +1067,7 @@ is still live.** Every Critical is fixed or dead — the QOA LMS sign inversion,
 the unsound `unsafe impl Send/Sync for Mixer` (now a `Mutex`, zero `unsafe`),
 the 62-byte save that aborted the process, the BVH pre-sort refit index,
 breakout's restart/per-frame-stepping/invisible-ball trio, the determinism
-harness's `--tick-rate 0` divide-by-zero. Many fixes carry a comment or a
+harness's `--tick-hz 0` divide-by-zero. Many fixes carry a comment or a
 regression test naming the original defect, which is the strongest evidence the
 deletion loses nothing.
 

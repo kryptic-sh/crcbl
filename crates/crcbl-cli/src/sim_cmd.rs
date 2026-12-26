@@ -70,9 +70,9 @@ pub fn run(args: &SimArgs) -> Result<Outcome, Failure> {
     let workers = pool.workers();
     let mut world = build_world(args.seed);
     world.set_pool(Some(pool));
-    // The parser holds `tick_rate` to `1..=MAX_TICK_RATE`, so this division
+    // The parser holds `tick_hz` to `1..=MAX_TICK_HZ`, so this division
     // neither divides by zero nor truncates to a zero period.
-    let period = Duration::from_nanos(1_000_000_000u64 / u64::from(args.tick_rate));
+    let period = Duration::from_nanos(1_000_000_000u64 / u64::from(args.tick_hz));
     let mut time = ManualTime::new();
 
     // Wire up a serverless tick loop using ManualTime.
@@ -137,7 +137,7 @@ pub fn run(args: &SimArgs) -> Result<Outcome, Failure> {
             ("ticks", Json::Number(ran as i64)),
             ("final_tick", Json::Number(final_tick.get() as i64)),
             ("seed", Json::string(args.seed.to_string())),
-            ("tick_rate", Json::Number(i64::from(args.tick_rate))),
+            ("tick_hz", Json::Number(i64::from(args.tick_hz))),
             ("threads", Json::Number(args.threads as i64)),
             // What the spawner gave, which is not the request on a runtime
             // with no threads: the hash above is only evidence about the
@@ -450,13 +450,14 @@ impl SystemTrait for CounterSystem {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::args::{DEFAULT_SIM_THREADS, DEFAULT_SIM_TICK_RATE, MAX_TICK_RATE};
+    use crate::args::{DEFAULT_SIM_THREADS, DEFAULT_SIM_TICK_HZ};
+    use crcbl::args::MAX_TICK_HZ;
     use crcbl::core::TickId;
 
     fn args(ticks: u64, seed: u64) -> SimArgs {
         SimArgs {
             ticks,
-            tick_rate: DEFAULT_SIM_TICK_RATE,
+            tick_hz: DEFAULT_SIM_TICK_HZ,
             seed,
             threads: DEFAULT_SIM_THREADS,
             json: false,
@@ -571,10 +572,10 @@ mod tests {
     #[test]
     fn the_tick_rate_changes_neither_the_tick_count_nor_the_hash() {
         let mut lines = Vec::new();
-        for rate in [1, DEFAULT_SIM_TICK_RATE, 240, MAX_TICK_RATE] {
+        for rate in [1, DEFAULT_SIM_TICK_HZ, 240, MAX_TICK_HZ] {
             let outcome = run(&SimArgs {
                 ticks: 32,
-                tick_rate: rate,
+                tick_hz: rate,
                 seed: 5,
                 threads: DEFAULT_SIM_THREADS,
                 json: false,
@@ -599,7 +600,7 @@ mod tests {
     fn the_json_fields_mirror_the_human_line() {
         let outcome = run(&SimArgs {
             ticks: 4,
-            tick_rate: DEFAULT_SIM_TICK_RATE,
+            tick_hz: DEFAULT_SIM_TICK_HZ,
             seed: u64::MAX,
             threads: DEFAULT_SIM_THREADS,
             json: true,

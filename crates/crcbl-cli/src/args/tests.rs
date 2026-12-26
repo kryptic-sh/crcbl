@@ -2,6 +2,7 @@ use super::*;
 
 use std::path::Path;
 
+use crcbl::args::MAX_TICK_HZ;
 use crcbl_sprite::{NineSlice, SampleMode};
 use crcbl_store::settings::SETTINGS_FILE;
 
@@ -946,7 +947,7 @@ fn sim_defaults_to_a_thousand_ticks_at_the_server_rate() {
         panic!("expected sim");
     };
     assert_eq!(args.ticks, DEFAULT_SIM_TICKS);
-    assert_eq!(args.tick_rate, DEFAULT_SIM_TICK_RATE);
+    assert_eq!(args.tick_hz, DEFAULT_SIM_TICK_HZ);
     assert_eq!(args.seed, DEFAULT_SIM_SEED);
     assert_eq!(args.threads, DEFAULT_SIM_THREADS);
     assert!(!args.json);
@@ -955,7 +956,7 @@ fn sim_defaults_to_a_thousand_ticks_at_the_server_rate() {
         "sim",
         "--ticks",
         "7",
-        "--tick-rate",
+        "--tick-hz",
         "240",
         "--seed",
         "18446744073709551615",
@@ -963,7 +964,7 @@ fn sim_defaults_to_a_thousand_ticks_at_the_server_rate() {
         panic!("expected sim");
     };
     // A seed no `usize` is guaranteed to hold, taken whole — see [`whole`].
-    assert_eq!((args.ticks, args.tick_rate, args.seed), (7, 240, u64::MAX));
+    assert_eq!((args.ticks, args.tick_hz, args.seed), (7, 240, u64::MAX));
 
     let Command::Sim(args) = command(&["sim", "--threads", "8"]) else {
         panic!("expected sim");
@@ -984,7 +985,7 @@ fn sim_defaults_to_a_thousand_ticks_at_the_server_rate() {
 /// Both ends of the tick-rate range, refused at parse time.
 ///
 /// Zero used to divide by zero computing the period and abort with exit 101
-/// rather than the contracted exit 2; one above [`MAX_TICK_RATE`] truncates
+/// rather than the contracted exit 2; one above [`MAX_TICK_HZ`] truncates
 /// the same division to a zero-nanosecond period, which `FrameClock::
 /// with_period` asserts on. Both are bad invocations here.
 #[test]
@@ -992,22 +993,22 @@ fn sim_refuses_a_tick_rate_that_has_no_period() {
     for rate in ["0", "1000000001", "4294967296", "-1", "banana"] {
         assert!(
             matches!(
-                parse_args(&["sim", "--tick-rate", rate]),
+                parse_args(&["sim", "--tick-hz", rate]),
                 Invocation::BadUsage(_)
             ),
-            "`--tick-rate {rate}` should be a bad invocation"
+            "`--tick-hz {rate}` should be a bad invocation"
         );
     }
     for rate in ["1", "1000000000"] {
-        let Command::Sim(args) = command(&["sim", "--tick-rate", rate]) else {
-            panic!("`--tick-rate {rate}` is inside the range");
+        let Command::Sim(args) = command(&["sim", "--tick-hz", rate]) else {
+            panic!("`--tick-hz {rate}` is inside the range");
         };
-        assert_eq!(args.tick_rate.to_string(), rate);
+        assert_eq!(args.tick_hz.to_string(), rate);
     }
     // A flag with nothing after it is exit 2, not a default.
     for argv in [
         vec!["sim", "--ticks"],
-        vec!["sim", "--tick-rate"],
+        vec!["sim", "--tick-hz"],
         vec!["sim", "--seed"],
         vec!["sim", "--ticks", "banana"],
         vec!["sim", "--seed", "banana"],
@@ -1048,10 +1049,10 @@ fn sim_refuses_the_scene_and_the_input_script_it_does_not_have() {
 fn the_sim_help_names_the_real_defaults_and_the_tick_rate_cap() {
     for value in [
         format!("Default: {DEFAULT_SIM_TICKS}."),
-        format!("Default: {DEFAULT_SIM_TICK_RATE}."),
+        format!("Default: {DEFAULT_SIM_TICK_HZ}."),
         format!("Default: {DEFAULT_SIM_SEED}."),
         format!("Default: {DEFAULT_SIM_THREADS}."),
-        format!("1..={MAX_TICK_RATE}"),
+        format!("1..={MAX_TICK_HZ}"),
     ] {
         assert!(
             SIM_USAGE.contains(&value),

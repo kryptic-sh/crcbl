@@ -254,7 +254,6 @@ fn sleep(wait: Duration) {
 }
 
 #[cfg(target_arch = "wasm32")]
-#[allow(clippy::needless_pass_by_value)]
 fn sleep(_wait: Duration) {}
 
 /// Burns CPU until `time` reads `deadline`.

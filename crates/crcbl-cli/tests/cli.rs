@@ -267,11 +267,11 @@ fn a_malformed_invocation_exits_two() {
         // used to divide by zero computing the tick period and abort with exit
         // 101 rather than the contracted exit 2; one above the cap truncates
         // the same division to a zero-nanosecond period.
-        vec!["sim", "--tick-rate", "0"],
-        vec!["sim", "--tick-rate", "1000000001"],
-        vec!["sim", "--tick-rate", "-1"],
-        vec!["sim", "--tick-rate", "banana"],
-        vec!["sim", "--tick-rate"],
+        vec!["sim", "--tick-hz", "0"],
+        vec!["sim", "--tick-hz", "1000000001"],
+        vec!["sim", "--tick-hz", "-1"],
+        vec!["sim", "--tick-hz", "banana"],
+        vec!["sim", "--tick-hz"],
         vec!["sim", "--ticks", "banana"],
         vec!["sim", "--seed", "banana"],
         vec!["sim", "--nonsense"],

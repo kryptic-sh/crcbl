@@ -14,7 +14,7 @@ use super::*;
 // developer actually invoke, and only a separate target can spawn it.
 //
 // The determinism harness had no tests at all before that file was written,
-// which is how `--tick-rate 0` survived: it parsed cleanly and then divided by
+// which is how `--tick-hz 0` survived: it parsed cleanly and then divided by
 // zero computing the tick period, aborting with exit 101 rather than the
 // documented exit 2. `a_malformed_invocation_exits_two` in the parent module is
 // where that case now lives, alongside every other verb's.
@@ -132,11 +132,11 @@ fn sim_tick_rate_does_not_change_the_tick_count() {
     for rate in ["1", "30", "60", "240"] {
         let output = crcbl(
             temporary.path(),
-            &["sim", "--ticks", "100", "--tick-rate", rate],
+            &["sim", "--ticks", "100", "--tick-hz", rate],
         );
-        assert_eq!(code(&output), 0, "--tick-rate {rate}");
+        assert_eq!(code(&output), 0, "--tick-hz {rate}");
         let (_, ticks, final_tick) = sim_parts(&stdout(&output));
-        assert_eq!((ticks, final_tick), (100, 100), "--tick-rate {rate}");
+        assert_eq!((ticks, final_tick), (100, 100), "--tick-hz {rate}");
     }
 }
 
@@ -154,7 +154,7 @@ fn sim_help_documents_the_contract_and_what_it_does_not_take() {
     let text = stdout(&help);
     for needle in [
         "--ticks",
-        "--tick-rate",
+        "--tick-hz",
         "--seed",
         "hash:<hex> ticks:<n> final_tick:<n>",
         "script.ron",
@@ -180,7 +180,7 @@ fn sim_zero_ticks_is_a_run_of_length_zero() {
 #[test]
 fn sim_json_carries_the_same_hash_the_human_line_prints() {
     let temporary = TempDir::new("sim-json");
-    let args = ["sim", "--ticks", "64", "--seed", "9", "--tick-rate", "120"];
+    let args = ["sim", "--ticks", "64", "--seed", "9", "--tick-hz", "120"];
     let human = stdout(&crcbl(temporary.path(), &args));
     let (hash, ticks, final_tick) = sim_parts(&human);
 
@@ -200,5 +200,5 @@ fn sim_json_carries_the_same_hash_the_human_line_prints() {
     // The inputs come back with the answer, so one `--json` line is a complete
     // record of the run rather than something to be read beside its command.
     assert!(has_field(&json, "seed", r#""9""#), "{json}");
-    assert!(has_field(&json, "tick_rate", "120"), "{json}");
+    assert!(has_field(&json, "tick_hz", "120"), "{json}");
 }

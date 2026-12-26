@@ -504,7 +504,8 @@ The frame's checks. In this area as well:
 
 - The frame puts this area last. [Plan 65](65-file-splits-engine.md) splits
   `engine.rs`, whose macros compile only in the apps, and renames
-  `MAX_TICK_RATE`, which `sandbox`'s `args.rs` uses: both go first.
+  `MAX_TICK_RATE` to `MAX_TICK_HZ`, which `sandbox`'s `args.rs` uses: both go
+  first.
 - The shared-copy slices edit other areas' crates: A35 `crcbl-greybox` and A37's
   `PhysicsSystem` ([plan 68](68-file-splits-libraries.md)), A37's
   `EffectRequest` (Plan 64), and A36's `session.rs` and A37's `lan/lobby.rs` in

@@ -143,7 +143,6 @@ pub(super) fn widen(value: Vec3) -> DVec3 {
 /// The lossy direction, and the safe one to be lossy in: this is what a picture
 /// is drawn from, and the engine's `WorldPos` rule (`docs/backends.md`) is
 /// that plain `Vec3` is only ever camera-relative render space.
-#[allow(clippy::cast_possible_truncation)]
 pub(super) fn narrow(value: DVec3) -> Vec3 {
     Vec3::new(value.x as f32, value.y as f32, value.z as f32)
 }

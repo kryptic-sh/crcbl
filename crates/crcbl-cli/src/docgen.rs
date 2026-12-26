@@ -219,7 +219,7 @@ fn bench_command() -> Command {
 fn sim_command() -> Command {
     top("sim", SIM_USAGE)
         .arg(value(SIM_USAGE, "ticks"))
-        .arg(value(SIM_USAGE, "tick-rate"))
+        .arg(value(SIM_USAGE, "tick-hz"))
         .arg(value(SIM_USAGE, "seed"))
         .arg(value(SIM_USAGE, "threads"))
         .arg(flag(SIM_USAGE, "json"))

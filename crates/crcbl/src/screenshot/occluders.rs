@@ -138,7 +138,10 @@ pub fn occluders_walker_desc(frame: usize) -> InstanceDesc {
 }
 
 /// The scene built, with the walker's handle beside it.
-#[allow(missing_debug_implementations)]
+#[expect(
+    missing_debug_implementations,
+    reason = "holds a ForwardScene, which has no Debug implementation"
+)]
 pub struct Occluders {
     /// The renderer, the golden frame's camera and the default sun.
     pub scene: ForwardScene,

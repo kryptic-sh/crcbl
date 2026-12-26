@@ -195,7 +195,7 @@ pub(super) const NAMED_VIDEO_KEYS: [(&str, Kind, &str); 5] = [
     ),
     ("hdr_output", Kind::Bool, NAMED_HELP[3]),
     (
-        "fov",
+        "fov_degrees",
         Kind::Float {
             min: 1.0,
             max: 179.0,

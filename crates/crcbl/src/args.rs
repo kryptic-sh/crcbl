@@ -186,7 +186,7 @@ pub const HEADLESS_FRAME_BUDGET: u64 = 120;
 /// period in nanoseconds, and `hz > 1e9` truncates it to zero, which the
 /// clock asserts against after the GPU is already open. `crcbl sim` guards its
 /// own flag with the same bound.
-pub const MAX_TICK_RATE: u32 = 1_000_000_000;
+pub const MAX_TICK_HZ: u32 = 1_000_000_000;
 
 /// What the command line asked for, wrapped around a game's own options.
 ///
@@ -643,10 +643,10 @@ impl Common {
             },
             "--tick-hz" => match positive(arg, rest, "tick rate") {
                 Ok(hz) => match u32::try_from(hz) {
-                    Ok(hz) if hz <= MAX_TICK_RATE => self.tick_hz = hz,
+                    Ok(hz) if hz <= MAX_TICK_HZ => self.tick_hz = hz,
                     Ok(hz) => {
                         return Consumed::Bad(format!(
-                            "tick rate {hz} is too large (max {MAX_TICK_RATE})"
+                            "tick rate {hz} is too large (max {MAX_TICK_HZ})"
                         ));
                     }
                     Err(_) => return Consumed::Bad(format!("not a positive tick rate: {hz}")),
@@ -1232,7 +1232,7 @@ mod tests {
         // A negative rate fails the `u64` parse, which is the same rejection by
         // a different route.
         assert!(rejected(&["--tick-hz", "-1"]).contains("tick rate"));
-        // Above `MAX_TICK_RATE` the nanosecond period truncates to zero and the
+        // Above `MAX_TICK_HZ` the nanosecond period truncates to zero and the
         // clock asserts — refused here, where the exit code is 2, instead of
         // after the GPU is open.
         assert!(rejected(&["--tick-hz", "1000000001"]).contains("tick rate"));
@@ -1240,7 +1240,7 @@ mod tests {
         assert!(rejected(&["--frames"]).contains("--frames"));
     }
 
-    /// `MAX_TICK_RATE` is the largest rate the clock can express — `1e9 / 1e9`
+    /// `MAX_TICK_HZ` is the largest rate the clock can express — `1e9 / 1e9`
     /// is a 1 ns period — and stays accepted.
     #[test]
     fn the_largest_expressible_tick_rate_is_still_accepted() {

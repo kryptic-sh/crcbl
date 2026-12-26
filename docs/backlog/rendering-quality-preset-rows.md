@@ -11,9 +11,9 @@ The tier table and the key names are in [the backend notes](../backends.md);
   `motion_blur`, `film_grain`, `chromatic_aberration`, `depth_of_field`. A rung
   does not fit `VIDEO_KEYS`, which maps a key to one `RenderEffects` bit.
 - **Display keys with no reader:** `monitor`, `resolution`, `brightness`,
-  `hdr_output`, `fov` (`NAMED_VIDEO_KEYS`). `resolution` also lacks a live seam:
-  no `Shell` call resizes a window after `create_window`; with a `set_size` on
-  every backend the confirm flow would take it.
+  `hdr_output`, `fov_degrees` (`NAMED_VIDEO_KEYS`). `resolution` also lacks a
+  live seam: no `Shell` call resizes a window after `create_window`; with a
+  `set_size` on every backend the confirm flow would take it.
 - **Tier rows with no key:** the shadow atlas and light budget, the probe
   volume's levels, Hi-Z and cone-traced SSR, the froxel sample count and the
   ray-traced rungs. Each needs a key with a reader, then the column, then a

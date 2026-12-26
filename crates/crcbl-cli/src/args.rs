@@ -89,8 +89,8 @@ pub use project::{BUILD_USAGE, BuildArgs, NEW_USAGE, NewArgs, RUN_USAGE, RunArgs
 pub use screenshot::{SCENES, SCREENSHOT_USAGE, ScreenshotArgs, scene_name};
 pub use settings::{SETTINGS_USAGE, SettingsAction, SettingsArgs};
 pub use sim::{
-    DEFAULT_SIM_SEED, DEFAULT_SIM_THREADS, DEFAULT_SIM_TICK_RATE, DEFAULT_SIM_TICKS, MAX_TICK_RATE,
-    SIM_USAGE, SimArgs,
+    DEFAULT_SIM_SEED, DEFAULT_SIM_THREADS, DEFAULT_SIM_TICK_HZ, DEFAULT_SIM_TICKS, SIM_USAGE,
+    SimArgs,
 };
 
 /// Top-level `--help`. Its first line's summary is the package `description`

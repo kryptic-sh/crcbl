@@ -435,7 +435,6 @@ fn recording_cost(recording: Duration, frames: u64) -> (String, String) {
     let value = if frames == 0 {
         "no frames recorded".to_string()
     } else {
-        #[allow(clippy::cast_precision_loss)]
         let micros = recording.as_secs_f64() * 1e6 / frames as f64;
         format!("{micros:.1} us a frame copying into the recorder, over {frames} frames")
     };

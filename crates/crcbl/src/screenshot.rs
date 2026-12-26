@@ -75,8 +75,6 @@
 //! [`OffscreenSetup::adapter`] out of its suite instead, the way `run-vk-e2e.sh`
 //! reads the adapter line out of its own.
 
-use std::time::Duration;
-
 use crate::hal::{
     BufferHandle, CommandBufferHandle, CommandEncoderDesc, Device, DeviceDesc, DeviceRequestState,
     Features, Format, Instance, PendingDevice, PresentInfo, PresentMode, QueueHandle, QueueKind,
@@ -1230,7 +1228,10 @@ fn dunes_camera() -> Camera {
 /// separate only because
 /// [`begin_frame`](crate::render::ForwardRenderer::begin_frame) takes it as an
 /// argument.
-#[allow(missing_debug_implementations)]
+#[expect(
+    missing_debug_implementations,
+    reason = "a rendering fixture moved between calls, never formatted"
+)]
 pub struct ForwardScene {
     /// Where the frame is seen from.
     pub camera: Camera,
@@ -1415,19 +1416,8 @@ impl SceneState {
 /// library may not have gone through the CLI.
 pub const MAX_DIMENSION: u32 = 16_384;
 
-pub use crcbl_app::readback::READBACK_ROW_ALIGNMENT;
+pub use crcbl_app::readback::{READBACK_DEADLINE, READBACK_ROW_ALIGNMENT};
 pub(crate) use crcbl_app::readback::{ReadbackLayout, compact_rows, record_image_readback};
-
-/// How long `OffscreenSetup::draw_and_readback` waits for the copy to land.
-///
-/// A hang detector, not a performance claim: it separates a copy that will
-/// never land from one that is merely slow. Generous because an offscreen ring
-/// on a software rasteriser can take hundreds of milliseconds for a single
-/// frame, and several seconds for a grass frame on a CI runner that is running
-/// other GPU tests beside it — WARP and lavapipe each overran a ten-second
-/// budget on a grass frame on 2026-09-30 and passed on rerun. Public because the two error paths that mention it are public, and a deadline a
-/// caller can be hit by is one it should be able to read.
-pub const READBACK_DEADLINE: Duration = Duration::from_secs(30);
 
 #[cfg(test)]
 mod tests;
