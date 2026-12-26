@@ -33,6 +33,7 @@ use crate::{adapter, conv, query, swapchain};
 use windows::Win32::Graphics::Direct3D12::{
     D3D12_HEAP_TYPE_GPU_UPLOAD, D3D12_HEAP_TYPE_UPLOAD, D3D12_RANGE, ID3D12Device5,
 };
+use windows::core::Interface;
 
 use compute_probe::*;
 use harness::*;
