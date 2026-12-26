@@ -24,7 +24,7 @@ Turned boxes and capsules reach queries; left:
   triangle, a compound of turned parts, and the hull arms.
 - `ClientQueryWorld`, built 2026-10-06 (declined options in its docs): no sample
   feeds it replicas (puppet's statics only), only `SectorId::ZERO`, a shape
-  change is not followed, and [plan 30](../plan/player-kit.md)'s camera-boom
-  extras are not built.
+  change is not followed, and the [player kit](../plan/player-kit.md) plan's
+  camera-boom extras are not built.
 - No overlap query takes an entity: a caller passes a centre and radius and
   leaves itself out with `collider_of` and `QueryFilter::excluding`.

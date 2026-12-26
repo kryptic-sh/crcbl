@@ -122,10 +122,11 @@ thumbnails necessary rather than decorative.
 ## Rule exemptions, argued
 
 - **Rule 2 (server-authoritative):** taken. sift has no simulation and no
-  authoritative state; its model is a folder on the user's disk. bracket set the
-  precedent of a sample with no transport at all. Running a library index as a
-  server system over `InMemoryTransport` would prove only that the shape can be
-  imposed on something that does not need it.
+  authoritative state; its model is a folder on the user's disk.
+  [bracket](../../samples.md#bracket-the-rules-its-plan-set) set the precedent
+  of a sample with no transport at all. Running a library index as a server
+  system over `InMemoryTransport` would prove only that the shape can be imposed
+  on something that does not need it.
 - **Rule 3 (scenes from files):** not applicable; there is no scene.
 - **Rule 7 (web demo):** kept, as a reduced slice. The browser build opens a
   bundled library fetched through `crcbl-store`'s `web::FetchSource`. The web

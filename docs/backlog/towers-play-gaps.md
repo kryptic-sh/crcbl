@@ -2,7 +2,7 @@
 
 2026-10-04
 
-[The samples notes](../samples.md), _What the deleted sample plan 07 left
+[The samples notes](../samples.md), _What the deleted towers sample plan left
 behind_, have the scope and the exit criteria.
 
 - **The three tower kinds' numbers came from a sweep, not a design.** The field

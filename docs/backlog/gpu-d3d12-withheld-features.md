@@ -36,5 +36,6 @@ To do, in one change:
 - Add a guard so that the next step handing a script to PowerShell cannot pass
   silently. This is the only one in any workflow today.
 
-Order: after N5 and N6 of [plan 66](../plan/file-splits-native-gpu.md), which
-split that file and go ahead of the Vulkan slices when a D3D12 fix is waiting.
+Order: after N5 and N6 of the
+[native GPU splits](../plan/file-splits-native-gpu.md) plan, which split that
+file and go ahead of the Vulkan slices when a D3D12 fix is waiting.

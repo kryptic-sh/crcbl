@@ -15,5 +15,5 @@
 - **The controller manifest has no default layouts** (`crcbl_pad.vdf`), so a
   player binds everything first: export one per pad EW targets.
 - **`AuthGate` is not in the handshake** (an `auth_ticket` in `Hello`, a wire
-  change to design with topic 27), and encrypted app tickets have no backend. EW
-  needs neither.
+  change to design with the [auth](../plan/auth.md) plan), and encrypted app
+  tickets have no backend. EW needs neither.

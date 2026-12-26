@@ -2,7 +2,8 @@
 
 2026-09-05
 
-`BLEND` is flattened to opaque until [plan 53](../plan/transparency.md).
+`BLEND` is flattened to opaque until the [transparency](../plan/transparency.md)
+plan.
 
 - **Decided 2026-09-06, not built:** the bucket table is rebuilt in
   `begin_frame` when the set of live `(mesh, mode)` pairs changes; its first

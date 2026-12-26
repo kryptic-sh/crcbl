@@ -6,7 +6,7 @@ measurements, and ideas considered and declined. Open work lives in
 
 ## What the deleted editor plan left behind (2026-12-24)
 
-Topic 8 was `apps/editor`, a client of the engine that opens a scene, moves
+The plan was `apps/editor`, a client of the engine that opens a scene, moves
 things, edits properties, saves and plays. It is built. The document it edits is
 `crcbl::scene_edit`, shared with `crcbl scene`, `crcbl edit` and the edit
 server, and the commands and undo log are `crcbl_scene::edit`; those modules'
@@ -153,8 +153,8 @@ breakout's board, picked, nudged, undid and saved.
 - **Gizmos are drawn in the pane's screen space** (2026-09-30), on top, a
   constant size, and hit tested in the pixels they are drawn in. The debug draw
   layer is lines only, depth tested and exposed with the scene, so it was not
-  used ([rendering notes](rendering.md), _What the deleted 18-render-features
-  plan left behind_).
+  used ([rendering notes](rendering.md), _What the deleted render-features plan
+  left behind_).
 - **Picking is by collider**: only entities with a box pick. Mesh-precise GPU
   picking waits until after the MVP; the box is enough until then.
 - **Unchanged instances are not republished** (`apps/editor/src/app/instances`),

@@ -6,7 +6,7 @@ considered and declined, and lessons. Open work lives in
 
 ## What the deleted windowing plan left behind (2026-09-24)
 
-Record; topic 15 designed `crcbl-shell`, the from-scratch windowing that
+Record; the plan designed `crcbl-shell`, the from-scratch windowing that
 replaced winit: its own event loop, windows, monitors, input and surface handles
 behind one trait, with native backends per platform and all windowing logic
 ours. Built from it: the `Shell` trait with Wayland, X11, Win32, AppKit, web and
@@ -27,24 +27,24 @@ What it left unbuilt is
 `docs/backlog/rendering-upscale-pass.md` (render scale), and the IME and
 pre-edit bullets of `docs/backlog/shell-input-method-gaps.md`.
 
-Code cites the plan as "topic 15" and by section, row and slice. Those resolve
-here:
+Code comments still cite the plan as "topic 15" and by section, row and slice.
+Those resolve here:
 
-| Citation                                                | What it specified                                                                                                                                                     |
-| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The dependency line; "the Linux policy"; the WSI note   | **Bindings, not frameworks** and **The Linux exception is forced by the WSI ABI**                                                                                     |
-| The backend table; "the Windows row", "the macOS row"   | The backend table below                                                                                                                                               |
-| The display-mode table; "two modes"                     | **Two display modes, windowed and borderless**                                                                                                                        |
-| Aspect lock per backend; the letterbox fallback         | **Aspect lock is native where it exists, and letterboxing always works**                                                                                              |
-| The display catalogue; rule 1; rule 2                   | **The display catalogue**; rule 1 is the 39-capabilities section's clamp rule, rule 2 is in `docs/simulation.md` (_What the deleted 14-persistence plan left behind_) |
-| The seam sketch; `ShellEvent`'s variant list            | **No platform type crosses the seam** and **The event set**                                                                                                           |
-| `ShellCaps`; "caps, never platform sniffing"            | **Capabilities, never platform sniffing**                                                                                                                             |
-| The clipboard notes; "one implementation, two triggers" | **The clipboard is mime-typed** and **Drag and drop is files in**                                                                                                     |
-| `HeadlessShell` "is not a stub"                         | **`HeadlessShell` is a first-class backend**                                                                                                                          |
-| The DPI matrix; the event-injection harness             | **Tested against real desktops**; the owed suites are in the backlog                                                                                                  |
-| "Keymap handling (XKB parsing)"; subset discipline      | **Protocol work is ours, and scoped to what we use**                                                                                                                  |
-| Slices P0, P0.5b/c, P0.6, P5, P5C                       | The backend table below                                                                                                                                               |
-| The 2026-08-09 corrections                              | **The engine owns scaling**; **`crcbl-dx12` defends the two-mode rule**; `CF_HDROP`                                                                                   |
+| Citation                                                | What it specified                                                                                                                                               |
+| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The dependency line; "the Linux policy"; the WSI note   | **Bindings, not frameworks** and **The Linux exception is forced by the WSI ABI**                                                                               |
+| The backend table; "the Windows row", "the macOS row"   | The backend table below                                                                                                                                         |
+| The display-mode table; "two modes"                     | **Two display modes, windowed and borderless**                                                                                                                  |
+| Aspect lock per backend; the letterbox fallback         | **Aspect lock is native where it exists, and letterboxing always works**                                                                                        |
+| The display catalogue; rule 1; rule 2                   | **The display catalogue**; rule 1 is the capabilities section's clamp rule, rule 2 is in `docs/simulation.md` (_What the deleted persistence plan left behind_) |
+| The seam sketch; `ShellEvent`'s variant list            | **No platform type crosses the seam** and **The event set**                                                                                                     |
+| `ShellCaps`; "caps, never platform sniffing"            | **Capabilities, never platform sniffing**                                                                                                                       |
+| The clipboard notes; "one implementation, two triggers" | **The clipboard is mime-typed** and **Drag and drop is files in**                                                                                               |
+| `HeadlessShell` "is not a stub"                         | **`HeadlessShell` is a first-class backend**                                                                                                                    |
+| The DPI matrix; the event-injection harness             | **Tested against real desktops**; the owed suites are in the backlog                                                                                            |
+| "Keymap handling (XKB parsing)"; subset discipline      | **Protocol work is ours, and scoped to what we use**                                                                                                            |
+| Slices P0, P0.5b/c, P0.6, P5, P5C                       | The backend table below                                                                                                                                         |
+| The 2026-08-09 corrections                              | **The engine owns scaling**; **`crcbl-dx12` defends the two-mode rule**; `CF_HDROP`                                                                             |
 
 The rules, each with its _why_:
 
@@ -102,8 +102,11 @@ The rules, each with its _why_:
   extent), `brightness` (a scalar in the tonemap pass), `hdr_output` (bool),
   `ui_scale` (a multiplier over the window's scale factor, UI only) and
   `fov_degrees` (vertical). This topic owned rows that are properties of a
-  window, surface or monitor; graphics quality belonged to topic 39 and the file
-  to topic 14.
+  window, surface or monitor; graphics quality belonged to the
+  [capabilities](#what-the-deleted-capabilities-plan-left-behind-2026-09-24)
+  plan and the file to the
+  [persistence](simulation.md#what-the-deleted-persistence-plan-left-behind-2026-09-24)
+  plan.
   - **`resolution` and `render_scale` are two rows.** One sizes the window and
     swapchain, UI included; the other sizes an offscreen target and makes the
     frame cheaper without touching the window. A menu that conflates them
@@ -123,8 +126,9 @@ The rules, each with its _why_:
     refresh is an observation (`MonitorInfo::refresh_millihertz`), in the same
     family as `crcbl_hal::DisplayTiming`; writing one would be exclusive
     fullscreen under another name. There is no `refresh_rate` key.
-  - **HDR output is a swapchain colour-space negotiation, not brightness.**
-    Topic 18's HDR is the internal `Rgba16Float` working space; HDR _output_
+  - **HDR output is a swapchain colour-space negotiation, not brightness.** The
+    [render features](rendering.md#what-the-deleted-render-features-plan-left-behind-2026-12-24)
+    plan's HDR is the internal `Rgba16Float` working space; HDR _output_
     presents in a wide colour space and needs a colour space beside the format
     on `SwapchainDesc` and `SurfaceCaps`, a HAL change.
   - **`monitor` is a name used as a hint, never an index.** An index means a
@@ -231,8 +235,8 @@ What it left open is in
 stack's pass parameters, in
 [colour grading and lens](backlog/rendering-colour-grading-and-lens.md).
 
-Code cites the plan as "topic 39", "topic 39's rule", "topic 39's order" and the
-like. Those resolve here:
+Code comments still cite the plan as "topic 39", "topic 39's rule", "topic 39's
+order" and the like. Those resolve here:
 
 | Citation                                                         | What it specified                                                                                            |
 | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
@@ -432,8 +436,8 @@ Record; the built part of the plan is `crcbl-vk` and the render graph in
 `crcbl-render`, and what it left open is in the backlog
 ([the Vulkan suballocator](backlog/gpu-vulkan-suballocator.md), and
 [D3D12's golden-only check](backlog/gpu-dx12-golden-only.md), its DXIL
-included). The pipeline cache was declined (below). It specified stage 2: the
-HAL implemented on Vulkan 1.3 with `ash`, the render graph above the seam that
+included). The pipeline cache was declined (below). It specified the HAL
+implemented on Vulkan 1.3 with `ash`, the render graph above the seam that
 everything draws through, a frames-in-flight loop, and a milestone ladder ending
 at a lit mesh with GPU timers.
 
@@ -447,20 +451,20 @@ Revisit if a driver without a disk cache turns up or a patched game starts cold;
 it would be a `VkPipelineCache` loaded from a `crcbl-store` file keyed by
 vendor, device and driver version, a refused one read as empty.
 
-Code cites the plan as "stage 2 §2.4", "the ladder's rung 3" or "shader rule 5".
-Those numbers resolve here:
+Code comments still cite the plan as "stage 2 §2.4", "the ladder's rung 3" or
+"shader rule 5". Those numbers resolve here:
 
-| Citation              | What it specified                                                                                                                                                                                                                     |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Baseline requirements | Vulkan 1.3 core plus dynamic rendering, `synchronization2`, timeline semaphores, descriptor indexing, buffer device address, `drawIndirectCount` and `maintenance4`, as hard requirements                                             |
-| §2.1                  | Instance, device and queues: validation layers in debug builds routed into `log`, `vkSetDebugUtilsObjectNameEXT` behind the HAL's debug names, discrete devices preferred, one graphics+compute queue, a `gpu-allocator` suballocator |
-| §2.2                  | Swapchain and frame loop: mailbox preferred with FIFO fallback, two frames in flight on a timeline semaphore, per-frame command pools and descriptor recycling, a deletion queue retiring resources N frames later                    |
-| §2.3                  | Pipelines and shaders: Slang compiled offline (the runtime recompile path is stage 6's hot reload), pipelines built from HAL POD descriptors, a pipeline cache persisted to disk                                                      |
-| §2.4                  | The render graph: passes declare reads and writes, the graph computes every `sync2` barrier and layout transition, transients are aliased, the graph dumps itself as text, and every pass gets a GPU timestamp                        |
-| §2.5, rungs 1–5       | The ladder: (1) a clear colour through the graph, (2) a triangle pulled from a storage buffer with no vertex input state, (3) a depth-tested spinning cube, (4) one directional light, Lambert plus Blinn, (5) an orthographic camera |
-| Exit criteria         | Zero validation errors or warnings, named objects and passes in a RenderDoc capture, a readable graph dump, CI unit tests and a lavapipe smoke test                                                                                   |
-| Risks                 | Sync bugs, the stage's headline risk (sync2 only through the graph, sync validation on); Slang toolchain friction (commit the compiled artifacts); graph over-engineering                                                             |
-| Shader rules 1–5      | The shader-portability rules below                                                                                                                                                                                                    |
+| Citation              | What it specified                                                                                                                                                                                                                                                            |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Baseline requirements | Vulkan 1.3 core plus dynamic rendering, `synchronization2`, timeline semaphores, descriptor indexing, buffer device address, `drawIndirectCount` and `maintenance4`, as hard requirements                                                                                    |
+| §2.1                  | Instance, device and queues: validation layers in debug builds routed into `log`, `vkSetDebugUtilsObjectNameEXT` behind the HAL's debug names, discrete devices preferred, one graphics+compute queue, a `gpu-allocator` suballocator                                        |
+| §2.2                  | Swapchain and frame loop: mailbox preferred with FIFO fallback, two frames in flight on a timeline semaphore, per-frame command pools and descriptor recycling, a deletion queue retiring resources N frames later                                                           |
+| §2.3                  | Pipelines and shaders: Slang compiled offline (the runtime recompile path is the [assets and scenes](tooling.md#what-the-deleted-assets-scenes-plan-left-behind-2026-09-25) plan's hot reload), pipelines built from HAL POD descriptors, a pipeline cache persisted to disk |
+| §2.4                  | The render graph: passes declare reads and writes, the graph computes every `sync2` barrier and layout transition, transients are aliased, the graph dumps itself as text, and every pass gets a GPU timestamp                                                               |
+| §2.5, rungs 1–5       | The ladder: (1) a clear colour through the graph, (2) a triangle pulled from a storage buffer with no vertex input state, (3) a depth-tested spinning cube, (4) one directional light, Lambert plus Blinn, (5) an orthographic camera                                        |
+| Exit criteria         | Zero validation errors or warnings, named objects and passes in a RenderDoc capture, a readable graph dump, CI unit tests and a lavapipe smoke test                                                                                                                          |
+| Risks                 | Sync bugs, the stage's headline risk (sync2 only through the graph, sync validation on); Slang toolchain friction (commit the compiled artifacts); graph over-engineering                                                                                                    |
+| Shader rules 1–5      | The shader-portability rules below                                                                                                                                                                                                                                           |
 
 - **No manual barriers outside the graph, ever.** Passes declare what they read
   and write; the graph orders them as declared and computes every barrier and
@@ -485,9 +489,9 @@ Those numbers resolve here:
   re-bless of the early goldens and their web demos.
 - **No feature fallbacks in the MVP.** A device missing a required feature is
   refused with a clear error; fallbacks were post-MVP scope.
-- **The HAL was provisional at stage-2 exit and froze at P5 exit**, when a
-  second backend (`crcbl-webgpu`) had implemented it. A change after that needs
-  an explicit justification.
+- **The HAL was provisional at the Vulkan plan's exit and froze at P5 exit**,
+  when a second backend (`crcbl-webgpu`) had implemented it. A change after that
+  needs an explicit justification.
 - **The lavapipe golden e2e is a hard gate**, not "if practical": a gate cannot
   be optional.
 - **Slang stays; a home-grown shading language was declined.** The problems are
@@ -767,7 +771,8 @@ thread safety (above); R2 Steam's launch-time conflict dialog pre-empting the
 game; R3 what 480 carries (cloud quota, a Steam Input manifest path, SpaceWar's
 achievements, board and item definitions, rich-presence tokens); R4 the overlay
 over each shell and GPU backend; R5 overlay injection outside a Steam launch; R6
-topic 19's backends adopting the gamepad seam (done for evdev, XInput and
+the [input](simulation.md#what-the-deleted-input-plan-left-behind-2026-09-24)
+plan's backends adopting the gamepad seam (done for evdev, XInput and
 GameController); R7 the Linux shipping glibc floor (`sniper`); R8 macOS signing
 and entitlements for the dylib and overlay; R9 accessor versions moving under a
 real SDK; R10 the by-value returns (above).
@@ -889,8 +894,10 @@ Record; the plan was fully built, so it left nothing open in the backlog.
   (`SECTOR_SIZE_LOG2`), sized to be a usable streaming and broadphase cell
   rather than merely a precision trick, and the index is 64-bit because a cell
   that small needs one to stay galaxy-addressable. A plain `Vec3` is only ever
-  camera-relative render space. It landed in stage 1, long before physics,
-  because retrofitting galaxy-scale coordinates is a rewrite.
+  camera-relative render space. It landed with the
+  [foundations](#what-the-deleted-foundations-plan-left-behind-2026-09-24) plan,
+  long before physics, because retrofitting galaxy-scale coordinates is a
+  rewrite.
 - **The frame loop was split from the start.** `crcbl_core::time::FrameClock`
   runs a fixed-timestep accumulator (the server tick) beside a variable render
   dt, and the loop is a `tick` driven by an outer loop rather than a `loop {}`
@@ -901,12 +908,13 @@ Record; the plan was fully built, so it left nothing open in the backlog.
   sandbox opens a window on Linux/Wayland and X11 and handles resize and close —
   about the binary, not a function inside it; the shell e2e scripts still run it
   against a real compositor for that reason.
-- **Neither seam froze at stage 1.** The HAL was provisional at stage-2 exit and
-  frozen at P5 exit; the shell seam was not frozen there either.
+- **Neither seam froze with the foundations plan.** The HAL was provisional at
+  the Vulkan plan's exit and frozen at P5 exit; the shell seam was not frozen
+  there either.
 
 ## What the deleted backends-metal-dx12 plan left behind (2026-12-24)
 
-Topic 9 was the frozen HAL implemented on Metal (`crcbl-mtl`, through `objc2`)
+The plan was the frozen HAL implemented on Metal (`crcbl-mtl`, through `objc2`)
 and Direct3D 12 (`crcbl-dx12`, through `windows-rs`). Both are built, and CI
 runs `crcbl-mtl` on hosted macOS and `crcbl-dx12` on WARP. What is left open is
 in [parity blockers](backlog/gpu-parity-blockers.md),
@@ -916,7 +924,7 @@ in [parity blockers](backlog/gpu-parity-blockers.md),
 [D3D12's golden-only gate](backlog/gpu-dx12-golden-only.md). Why the two exist,
 their order and what was declined are under _Considered and declined: Vulkan on
 macOS and iOS_ and _Confirmed: DX12 stays_ below, and ray tracing on Apple under
-_What the deleted 39-capabilities plan left behind_ above.
+_What the deleted capabilities plan left behind_ above.
 
 ### Work on both was deferred, and D3D12 defect fixes resumed
 
@@ -1112,7 +1120,7 @@ cross-target clippy pass.
 Half (1) of "Metal's debug layer warns on every bind, and the mesh suite pays
 for it", built 2026-09-06. The other half — the "unused binding" class, which is
 a bind-layout question, is answered by the reflection this section describes;
-what is left is in [plan 71](plan/metal.md).
+what is left is in the [Metal plan](plan/metal.md).
 
 **What is in the tree now.** `crates/crcbl-mtl/src/bind_cache.rs` is a plain
 Rust mirror of one encoder's argument tables: a `Stage` (vertex, fragment,
@@ -1522,8 +1530,8 @@ did not survive the tree's changes and D3D12 began reporting them.
 
 **Deferred 2026-08-21, mid-investigation and one step from the answer**, when
 the owner stopped work on `crcbl-dx12` and `crcbl-mtl` (_What the deleted
-09-backends-metal-dx12 plan left behind_ above). What follows is the state it
-was left in; the paragraph above says how it ended.
+backends-metal-dx12 plan left behind_ above). What follows is the state it was
+left in; the paragraph above says how it ended.
 
 **Where it got to.** Seven probes narrowed the removal from "the renderer's mesh
 path" to one shape: **a mesh pipeline with zero render targets**. The same mesh
@@ -2344,9 +2352,10 @@ here is the measured value a caller receives instead, and that it is the one
 value that silently means the opposite of the truth.
 
 Nothing plans to use it: no document under `docs/plan/` schedules GPU occlusion
-queries or occlusion culling ("occlusion" there is audio, and topic 31's
-vis-culling rays are CPU/server side), and no caller outside the backends' own
-plumbing and tests constructs one.
+queries or occlusion culling ("occlusion" there is audio, and the
+[visibility culling](plan/visibility-culling.md) plan's rays are CPU/server
+side), and no caller outside the backends' own plumbing and tests constructs
+one.
 
 **The options.**
 
@@ -2898,7 +2907,7 @@ bound buffer rather than ahead of it.
 
 ### Slang cannot write a Metal ICB, and what the render-pass deferral left
 
-Record; what the deferral left untested is in [plan 71](plan/metal.md).
+Record; what the deferral left untested is in the [Metal plan](plan/metal.md).
 **`Capability::DrawIndirectCount` on Metal is closed** — `crcbl_mtl::adapter`
 reports `Features::DRAW_INDIRECT_COUNT` unconditionally, `crcbl_mtl::command`
 implements both indirect-count draws, and the `(DrawIndirectCount, Metal)` row
@@ -2944,7 +2953,7 @@ that still hold:**
 
 **Every row is parked, and by one of two different decisions.** The Metal rows
 that are its own wait on the backend deferral (_What the deleted
-09-backends-metal-dx12 plan left behind_ above). The other four are
+backends-metal-dx12 plan left behind_ above). The other four are
 `OcclusionQuery`, one per GPU backend, parked on 2026-09-06 by the decision
 recorded above: the work is a begin/end verb on `crcbl_hal::CommandEncoder` plus
 five implementations, and it waits until something wants the counts. So
@@ -3112,9 +3121,8 @@ Record; what is uncovered is in
   engine by construction, and it is byte-identical to what the other three
   backends name the same format with. Only text uses a system UTI.
 - **Drag and drop _out_ is not implemented on any backend.** The windowing rules
-  (_What the deleted 15-windowing plan left behind_) scope drag-and-drop to
-  "file paths in"; `NSDraggingSource` is absent by plan decision rather than by
-  gap.
+  (_What the deleted windowing plan left behind_) scope drag-and-drop to "file
+  paths in"; `NSDraggingSource` is absent by plan decision rather than by gap.
 - **No menu bar.** An unbundled Regular-policy application gets the system's
   default menu bar — enough to be focusable, not enough to ship (no ⌘Q).
   Building one is `NSMenu`/`NSMenuItem` and a decision about what belongs in it,
@@ -3317,7 +3325,7 @@ coverage win available and needs no new HAL backend at all.
 **Decided 2026-08-05. No console support now; open to it if someone asks for
 it.** Nothing is being built speculatively, and nothing in the engine forecloses
 it. The canonical platform matrix is at the top of this file, under _What the
-deleted 01-foundations plan left behind_.
+deleted foundations plan left behind_.
 
 ### What each console would actually need
 

@@ -14,8 +14,8 @@ This supersedes the 2026-08-30 "no libm on either side" reading recorded below,
 which was about shaders; the decision above splits the two sides.
 
 **DECIDED 2026-08-30 — no `libm`.** The policy is the gap survey's §4 rule
-(`docs/rendering.md`, _What the deleted 43-render-standards plan left behind_):
-a transcendental is cooked into a table on the host or built from multiplies
+(`docs/rendering.md`, _What the deleted render-standards plan left behind_): a
+transcendental is cooked into a table on the host or built from multiplies
 (`fog::exp_neg`), and never reaches a colour in a shader. Closed together with
 the transcendental-policy entry below. **Open, and it is a decision rather than
 a task.** The physics plan's 2026-07-27 correction routes determinism-bearing
@@ -36,14 +36,15 @@ Decision record; **re-decided 2026-09-17**, as above.
 The text below was written while the policy was open; it is kept for the
 argument, not for its verdict.
 
-**DECIDED 2026-08-30 — one policy, the cooked-table rule.** Topic 43 §4's rule
-(now in `docs/rendering.md`) is the workspace policy: tables cooked on the host,
-multiplies in the shader, no libm on either side. The conflict is resolved by
-choosing this side; nothing further to build. **Not built, and it needs a
-decision.** The audio plan required own polynomial approximations plus a CI deny
-on std float transcendentals; the physics plan required the `libm` crate.
-Neither exists: no `libm` in any manifest, no polynomial approximations, and
-`crcbl-audio` calls `powf`, `sin`, `exp` and `cos` today (`spatial.rs`,
+**DECIDED 2026-08-30 — one policy, the cooked-table rule.** The
+[render standards](rendering.md#what-the-deleted-render-standards-plan-left-behind-2026-09-24)
+§4 rule (now in `docs/rendering.md`) is the workspace policy: tables cooked on
+the host, multiplies in the shader, no libm on either side. The conflict is
+resolved by choosing this side; nothing further to build. **Not built, and it
+needs a decision.** The audio plan required own polynomial approximations plus a
+CI deny on std float transcendentals; the physics plan required the `libm`
+crate. Neither exists: no `libm` in any manifest, no polynomial approximations,
+and `crcbl-audio` calls `powf`, `sin`, `exp` and `cos` today (`spatial.rs`,
 `synth.rs`).
 
 **Decision needed:** own polynomials plus a deny, or the `libm` crate (a new
@@ -70,7 +71,8 @@ demonstrates a trust model where the host is adversarial.
 
 ### Nothing in this document is built, and most of its prerequisites are missing too (2026-08-27)
 
-Record; what voice still owes is in [plan 32](plan/voip.md)'s status block.
+Record; what voice still owes is in the [voice](plan/voip.md) plan's status
+block.
 
 **Decisions already taken, kept so they are not re-argued:** acoustic echo
 cancellation is out of scope (research-grade DSP; ship a noise gate and ducking,
@@ -84,16 +86,17 @@ and Safari, so it is a capability check and never a requirement.
 
 Decision record.
 
-**Decided 2026-09-06, built 2026-09-07.** The bind was: topic 34 is written for
-breach, and `sample/shard.md` was explicit that shard is meant to be the kit's
-_second_ consumer ("a kit with one consumer is that consumer's shape wearing a
-kit's name"). Breach's inventory sits in milestones that are native-only by that
-sample's own reasoning, so nothing had forced the kit and shard would force it
-alone — the exact case both plans said to avoid. Shard had already taken the one
-deferral available to it (its fight slice shipped with no item, no currency, no
-equipped weapon), so its next verb was loot, and loot is where the kit was
-forced. Option 1 was taken: build it from shard, breach adopts it as the second
-consumer. The record of what that produced is below.
+**Decided 2026-09-06, built 2026-09-07.** The bind was: the
+[inventory](plan/inventory.md) plan is written for breach, and `sample/shard.md`
+was explicit that shard is meant to be the kit's _second_ consumer ("a kit with
+one consumer is that consumer's shape wearing a kit's name"). Breach's inventory
+sits in milestones that are native-only by that sample's own reasoning, so
+nothing had forced the kit and shard would force it alone — the exact case both
+plans said to avoid. Shard had already taken the one deferral available to it
+(its fight slice shipped with no item, no currency, no equipped weapon), so its
+next verb was loot, and loot is where the kit was forced. Option 1 was taken:
+build it from shard, breach adopts it as the second consumer. The record of what
+that produced is below.
 
 ### The kit's model decisions, as built (2026-09-07)
 
@@ -169,17 +172,18 @@ without stepping onto a corpse first; the first draft used 2.0 and the scripted
 pickup test could not reach the body it had just felled. The reach is a distance
 only: there is no line of sight on the pickup, so a stack behind a doorpost
 within the radius can be taken through the stone — the reach-and-line-of-sight
-validation topic 34 asks a server for is not built anywhere.
+validation the [inventory](plan/inventory.md) plan asks a server for is not
+built anywhere.
 
 **The drag does not cross the wire, and the pickup does.** The pickup is one
 intent bit (`INTENT_PICKUP`, the sixth of eight in a byte that had three spare,
 so `INTENT_BYTES` did not move) applied inside the tick, because what is in
 reach and whether it fits are the stage's answers. The drag reaches the stage
 through its mutex instead: `Intent` is a flag byte and a bearing, and a cell
-pair is neither. Topic 34's `Move` command and its server-side validation are
-the kit's server half and are not built; in a single-process loopback the two
-sides are the same memory, so this is a seam that is _named_ rather than a rule
-that is broken.
+pair is neither. The [inventory](plan/inventory.md) plan's `Move` command and
+its server-side validation are the kit's server half and are not built; in a
+single-process loopback the two sides are the same memory, so this is a seam
+that is _named_ rather than a rule that is broken.
 
 **The drop lands where the body falls, not on the foe's post.** A foe that
 noticed the character walked at them, so its post is where the fight started. A
@@ -265,11 +269,11 @@ fight, loot, level, save, resume — and loot and level are not built.
 
 **Loot is where it stops being a sample question.** `docs/plan/inventory.md` is
 the grid-inventory kit, and `shard.md` is explicit that shard is meant to be its
-**second** consumer: "Topic 34 is written for breach; a kit with one consumer is
-that consumer's shape wearing a kit's name." But breach's inventory sits in its
-milestone 1 and later, which are native-only by that plan's own reasoning, so
-nothing has forced the kit yet and shard would be forcing it alone — the exact
-case where a subsystem takes the shape of its single caller.
+**second** consumer, since the inventory kit was written for breach and a kit
+with one consumer takes that consumer's shape. But breach's inventory sits in
+its milestone 1 and later, which are native-only by that plan's own reasoning,
+so nothing has forced the kit yet and shard would be forcing it alone — the
+exact case where a subsystem takes the shape of its single caller.
 
 The options, with the real trade-off:
 
@@ -491,7 +495,7 @@ test.
 
 ## What the deleted audio plan left behind (2026-09-24)
 
-Record; topic 13 designed `crcbl-audio`, the first-party audio engine, around
+Record; the plan designed `crcbl-audio`, the first-party audio engine, around
 one idea: directional audio is a gameplay pillar, so the spatialiser is a
 learnable, deterministic cue grammar rather than realistic HRTF. Built from it:
 the grammar (`crcbl_audio::spatial`: `Listener`, `CueGrammar`, `compute_cue`)
@@ -514,8 +518,8 @@ What it left unbuilt is in the audio items of `docs/backlog/`:
 [`AudioEvent`](backlog/audio-event-has-no-bus.md) and
 [the constructed maths](backlog/phys-constructed-maths.md).
 
-Code cites the plan as "topic 13" and by rule, section and slice. Those resolve
-here:
+Code comments still cite the plan as "topic 13" and by rule, section and slice.
+Those resolve here:
 
 | Citation                                          | What it specified                                                                               |
 | ------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
@@ -622,9 +626,10 @@ The rules, each with its _why_:
 - **Sound is presentation.** Sounds are server events or client-derived (own
   footsteps, UI), and the server never mixes. By default a replicated event
   carries `WorldPos` and the client places it against its listener. In
-  **competitive mode** (the `competitive_integrity` gate, topic 31) the server
-  computes the grammar per listener and the wire carries only quantised ear
-  parameters, never positions; the DSP core consumes parameters either way.
+  **competitive mode** (the `competitive_integrity` gate, the
+  [visibility culling](plan/visibility-culling.md) plan) the server computes the
+  grammar per listener and the wire carries only quantised ear parameters, never
+  positions; the DSP core consumes parameters either way.
 - **Occlusion rides physics raycasts with versioned material presets.** A
   throttled, cached `crcbl-phys` ray from listener to emitter per voice, hits
   mapped through acoustic-material presets to a lowpass cutoff and gain,
@@ -662,7 +667,7 @@ The rules, each with its _why_:
 
 ## What the deleted persistence plan left behind (2026-09-24)
 
-Record; topic 14 designed `crcbl-store`'s persistence: save games as snapshots,
+Record; the plan designed `crcbl-store`'s persistence: save games as snapshots,
 layered TOML settings, per-player profiles, all through an async storage seam so
 the browser is first-class. Built from it: `StorageSource` with native storage,
 `write_atomic` and `OpfsStorage` in a browser; the save container
@@ -682,7 +687,7 @@ What it left unbuilt is in [saves](backlog/save-format-and-verbs-gaps.md),
 [rebinding](backlog/input-inspector-and-rebind-tools.md) and
 [accessibility settings](backlog/ui-accessibility-settings.md).
 
-Code cites the plan as "topic 14". Those resolve here:
+Code comments still cite the plan as "topic 14". Those resolve here:
 
 | Citation                                 | What it specified                                                                  |
 | ---------------------------------------- | ---------------------------------------------------------------------------------- |
@@ -784,8 +789,8 @@ The rules, each with its _why_:
   and the settings screen's row identity and the file on disk are what churn if
   it is named late. An unread key is exactly an absent key, so naming costs
   nothing. Catalogues are written whole with a status per row. Rule 1, the
-  downward clamp, is in `docs/backends.md` (_What the deleted 39-capabilities
-  plan left behind_).
+  downward clamp, is in `docs/backends.md` (_What the deleted capabilities plan
+  left behind_).
 - **Keys are bare snake_case nouns, never negated, one section per namespace**:
   adopted from `crcbl_store::settings`' own example (`vsync`,
   `resolution = [1920, 1080]`, `master_volume`), not invented. A negated key
@@ -802,19 +807,20 @@ The rules, each with its _why_:
   server takes a configurable data directory. Quota and failure come back as
   results, never panics.
 - **The catalogue's edges are stated, not implied.** Input settings belong to
-  topic 19 (its rules are this file's 19-input section); it names the deadzone
-  but no mouse sensitivity or invert-Y, whose namespace would be
-  `[engine.input]`. Accessibility (subtitles, text size, colourblind filters,
-  reduced motion) has no owner at all.
+  the [input](#what-the-deleted-input-plan-left-behind-2026-09-24) plan (its
+  rules are this file's input section); it names the deadzone but no mouse
+  sensitivity or invert-Y, whose namespace would be `[engine.input]`.
+  Accessibility (subtitles, text size, colourblind filters, reduced motion) has
+  no owner at all.
 - **Declined:** a settings migration format, because a clamp-only layer already
   answers every skew (so renaming a key is a break to avoid, not a migration to
   write); and per-monitor or per-adapter profiles, whose reason is in
-  `docs/backends.md` (_What the deleted 15-windowing plan left behind_) and
-  which, if ever wanted, are a profile mechanism, not a second key axis.
+  `docs/backends.md` (_What the deleted windowing plan left behind_) and which,
+  if ever wanted, are a profile mechanism, not a second key axis.
 
 ## What the deleted ecs-server-client plan left behind (2026-09-24)
 
-Record; stage 4 designed the simulation half of the engine: the ECS, the
+Record; the plan designed the simulation half of the engine: the ECS, the
 fixed-tick authoritative server, the transport seam and replication to a
 rendering client. Built from it: `crcbl-ecs`'s `System<T>` (dense arrays behind
 `attach`, a sparse entity-to-index map), `Schedule`, deferred destruction in
@@ -919,7 +925,9 @@ The `cargo tree` guard is built: `tools/check-no-renderer-deps.sh`, run by
   NetEq's 500 ms resample interval and bucket upper edge, and clamping playback
   to the oldest frame held instead of sizing the buffer (the stall becomes a
   skip).
-- **Stage 4's determinism was same-binary, same-machine**, only as far as the
+- **The
+  [ECS, server and client](#what-the-deleted-ecs-server-client-plan-left-behind-2026-09-24)
+  plan's determinism was same-binary, same-machine**, only as far as the
   1000-tick smoke test needed. The physics plan's cross-target rule, next
   section, supersedes it.
 - **A console variable the simulation reads is a tick input, not a knob**
@@ -950,7 +958,7 @@ The `cargo tree` guard is built: `tools/check-no-renderer-deps.sh`, run by
   reactions to `Host::events` happen outside the module and are not replayed
   ([replay recording's gaps](backlog/net-replay-recording-gaps.md)).
 
-Other documents cite the plan as "stage 4". Those resolve here:
+Code comments still cite the plan as "stage 4". Those resolve here:
 
 | Citation                                  | What it specified                                                               |
 | ----------------------------------------- | ------------------------------------------------------------------------------- |
@@ -962,7 +970,7 @@ Other documents cite the plan as "stage 4". Those resolve here:
 
 ## What the deleted physics plan left behind (2026-09-24)
 
-Record; stage 5 designed `crcbl-phys`, the from-scratch physics pillar, for
+Record; the plan designed `crcbl-phys`, the from-scratch physics pillar, for
 galaxy-scale worlds, simulator-grade dynamics and continuous collision. Built
 from it: L0's queries (`cast_ray`, sweeps, `overlap_sphere` and `QueryFilter`;
 the overlaps answer `OverlapHit`s — depth, normal, point and part — since
@@ -1007,12 +1015,14 @@ _orbit_.
   never _advances_ simulation, but it hosts a read-only query world**
   (2026-07-27): statics from scene load and dynamic colliders rebuilt from
   snapshots, with interpolation-buffer staleness, for the camera boom's sweeps
-  (30) and audio occlusion rays (13). Built 2026-10-06 as
-  `crcbl_client::ClientQueryWorld`: the shape of each replica comes from the
-  game's own archetype knowledge rather than the wire, its colliders are placed
-  by the server's own placement (`PhysicsWorld::add_collider`), and a replica
-  that moved faster than the game's largest step per tick is placed where it
-  landed rather than lerped through the gap (`Client::interpolate_snapping`).
+  (the [player kit](plan/player-kit.md) plan) and audio occlusion rays
+  ([audio](#what-the-deleted-audio-plan-left-behind-2026-09-24)). Built
+  2026-10-06 as `crcbl_client::ClientQueryWorld`: the shape of each replica
+  comes from the game's own archetype knowledge rather than the wire, its
+  colliders are placed by the server's own placement
+  (`PhysicsWorld::add_collider`), and a replica that moved faster than the
+  game's largest step per tick is placed where it landed rather than lerped
+  through the gap (`Client::interpolate_snapping`).
 - **Authoritative physics is CPU; visual-only physics is GPU and never read
   back.** Does gameplay care? CPU. Eye candy? GPU compute, rendered from device
   buffers. A readback would poison the frame loop.
@@ -1102,18 +1112,19 @@ here:
 | The determinism decision (2026-09-17) | Constructed `f64` transcendentals, no FMA, the clippy deny                                             |
 | The substep band                      | 60 Hz tick, 120–240 Hz substeps                                                                        |
 | One structure, three consumers        | Sector as streaming unit, broadphase partition and interest key                                        |
-| Stage 5's exit criteria               | Orbit's full mission, bullet-through-paper, the controller on towers' map, scrubbed replay, debug draw |
+| The plan's exit criteria              | Orbit's full mission, bullet-through-paper, the controller on towers' map, scrubbed replay, debug draw |
 | Physics slices P3, P6, P8, P11        | The slice table above                                                                                  |
 
 ## What the deleted netcode plan left behind (2026-09-24)
 
-Record; topic 23 designed the network stack under the stage-4 `Transport` seam:
-which transports exist, an own UDP reliability layer, and the protocol
-foundations that are cheap before a socket exists and misery to retrofit after.
-Built from it, in `crcbl-net`: the seam itself with `InMemoryTransport` and
-`MessageKind::{Reliable, Unreliable}` (`transport.rs`); the handshake's
-protocol, build and schema-hash gate (`HandshakeGate`, `Hello`, `RejectReason`);
-sessions and reconnect (`SessionManager`, `ResumeToken`); the
+Record; the plan designed the network stack under the
+[ECS, server and client](#what-the-deleted-ecs-server-client-plan-left-behind-2026-09-24)
+`Transport` seam: which transports exist, an own UDP reliability layer, and the
+protocol foundations that are cheap before a socket exists and misery to
+retrofit after. Built from it, in `crcbl-net`: the seam itself with
+`InMemoryTransport` and `MessageKind::{Reliable, Unreliable}` (`transport.rs`);
+the handshake's protocol, build and schema-hash gate (`HandshakeGate`, `Hello`,
+`RejectReason`); sessions and reconnect (`SessionManager`, `ResumeToken`); the
 `ConditionSimulator` wrapper (`condition.rs`); `InboundRateLimiter` and the
 decoder fuzz tree `crates/crcbl-net/fuzz`, which CI's `decoder-fuzz` job runs;
 ack-baseline deltas with removals, keyframe recovery and sector keys
@@ -1123,8 +1134,8 @@ ack-baseline deltas with removals, keyframe recovery and sector keys
 conformance suite (`conformance.rs`). Since then `crcbl-steam`'s
 `SteamTransport` implements `Transport` and runs that suite, and
 `crcbl_server::Host` serves several sessions over `Box<dyn Transport>` peers
-(`docs/backends.md`, _What the deleted 42-steam plan left behind_) — so a
-network transport exists, but it is Valve's relay, not this plan's UDP layer.
+(`docs/backends.md`, _What the deleted steam plan left behind_) — so a network
+transport exists, but it is Valve's relay, not this plan's UDP layer.
 
 What it left unbuilt is in
 [the UDP transport](backlog/net-udp-transport-gaps.md),
@@ -1153,7 +1164,8 @@ What it left unbuilt is in
   handshake encrypts against passive snooping and is MITM-able without an
   authenticated root; a token minted by a trusted source (or an
   operator-configured pre-shared key) upgrades it. No ranked or competitive
-  integrity claim is made before that root exists (topic 27).
+  integrity claim is made before that root exists (the [auth](plan/auth.md)
+  plan).
 - **Every client is a player, and says so itself** (2026-10-05). The hello
   carries a `PlayerId` — 128 random bits the client draws once and keeps in its
   config directory (`crcbl_store::identity`) — kept apart from the per-session
@@ -1208,7 +1220,7 @@ What it left unbuilt is in
   where a component declares one (`crcbl_ecs::quantize`, physics transforms
   since 2026-10-01), the identity codec for anything undeclared. Otherwise the
   encoder is rewritten when quantisation arrives, and prediction's comparison
-  breaks (topic 26).
+  breaks (the [prediction and lag compensation](plan/prediction.md) plan).
 - **Quantisation is a wire concern, not a sim concern.** The determinism hash
   uses unquantised server state.
 - **A steady-state snapshot fits one ~1200-byte datagram.** Only the reliable
@@ -1273,9 +1285,10 @@ left open is in the backlog:
 [the solver's leftovers](backlog/phys-contact-solver-leftovers.md),
 [rung 6 and `phys stack --check`](backlog/phys-contact-rung6.md),
 [the debug suite](backlog/phys-debug-view.md) and
-[buoyancy](backlog/phys-buoyancy-and-wind-drag.md) (rung 7). It specified topic
-5's L2 (contacts) and L3 (constraints), which ragdolls, grenades, dropped loot
-and vehicles need.
+[buoyancy](backlog/phys-buoyancy-and-wind-drag.md) (rung 7). It specified the
+[physics](#what-the-deleted-physics-plan-left-behind-2026-09-24) plan's L2
+(contacts) and L3 (constraints), which ragdolls, grenades, dropped loot and
+vehicles need.
 
 Code cites the plan as "contact-solver rung 3", "contact-solver decision 4" or
 by a section's name. Those resolve here:
@@ -1352,7 +1365,8 @@ bodies.** After the solve, a body that moved more than half its smallest extent
 sweeps against statics (a bullet flag adds dynamic and kinematic bodies), and
 lost time is dropped rather than re-solved: single-pass, as Box2D, Jolt and
 PhysX do. The 10 km/s projectile stays the ballistics topic's segment test. This
-inverted topic 5's "sweep to the time of impact, then solve".
+inverted the [physics](#what-the-deleted-physics-plan-left-behind-2026-09-24)
+plan's "sweep to the time of impact, then solve".
 
 **Decision 6 — impulse joints in the same solver**: revolute, spherical with
 swing and twist limits (the swing a circular or an elliptical cone), distance
@@ -1368,8 +1382,9 @@ deltas and anchors relative to each body; the reason to switch, at rung 6, is
 width — wasm SIMD has two `f64` lanes against four `f32`, and Jolt measured a
 naive all-double build at over 2× slower against 5–10% for its boundary design.
 `f32` is exactly as deterministic as `f64`; only the hash differs, so every
-target uses one precision. This amends topic 5's locked "f64" line. The
-simulation's `sin` and `cos` are built in-engine in `f64` on
+target uses one precision. This amends the
+[physics](#what-the-deleted-physics-plan-left-behind-2026-09-24) plan's locked
+"f64" line. The simulation's `sin` and `cos` are built in-engine in `f64` on
 `crcbl_shaders::trig`'s pattern, which is what rung 0's "pinned trigonometry"
 means.
 
@@ -1499,8 +1514,9 @@ the ones that change what a reader would assume.
   sorted per island** — the plan's original determinism scheme, replaced by
   decision 4's persistent colours.
 - **Waking on a query** — a query touching a sleeper wakes nothing.
-- **Sweep to the time of impact, then solve** (the plan's and topic 5's original
-  continuous-collision scheme) — replaced by decision 5.
+- **Sweep to the time of impact, then solve** (the plan's and the
+  [physics](#what-the-deleted-physics-plan-left-behind-2026-09-24) plan's
+  original continuous-collision scheme) — replaced by decision 5.
 - **One broadphase proxy per compound body**, with the narrow phase walking part
   pairs — it would repeat the broadphase's cull every tick and give a contact
   several normals.
@@ -1509,7 +1525,7 @@ the ones that change what a reader would assume.
 
 ## What the deleted animation plan left behind (2026-09-24)
 
-Record; topic 17 designed skeletal animation as an engine system — skeletons and
+Record; the plan designed skeletal animation as an engine system — skeletons and
 clips from glTF, cooked to engine curves, played through blend trees and a
 data-driven state machine, skinned on the GPU — with `apps/puppet` as its
 forcing function. Built from it: the source stage (`crcbl_scene::gltf_import`'s
@@ -1567,11 +1583,13 @@ does transforms. `crcbl-anim` is `f32` throughout with a slerp through a
 transcendental, claims no determinism, and nothing in it belongs in a tick hash.
 
 **Root motion drives the character controller, never the transform.** The
-extracted velocity goes to topic 5's L0 controller, which resolves it against
-the world like any other move. Decided before any code to avoid the classic
-desync between an animation that moved a body and a server that did not. Built
-as `Machine::root_velocity`, which returns a velocity and touches no transform,
-with `Sampler` stripping the same translation from the drawn pose.
+extracted velocity goes to the
+[physics](#what-the-deleted-physics-plan-left-behind-2026-09-24) L0 controller,
+which resolves it against the world like any other move. Decided before any code
+to avoid the classic desync between an animation that moved a body and a server
+that did not. Built as `Machine::root_velocity`, which returns a velocity and
+touches no transform, with `Sampler` stripping the same translation from the
+drawn pose.
 
 **The state machine is stepped on the tick and is deterministic by
 construction** (built 2026-10-06). `Machine::step` takes a fixed `dt` and uses
@@ -1652,7 +1670,7 @@ harness; events firing on the exact tick whatever the frame rate.
 
 ## What the deleted input plan left behind (2026-09-24)
 
-Record; topic 19 designed engine-wide action mapping: gameplay and UI code
+Record; the plan designed engine-wide action mapping: gameplay and UI code
 consume **actions**, never devices, and keyboard, mouse, gamepad and on-screen
 controls are interchangeable binding sources behind one layer. Built from it, in
 `crcbl-input`: `ActionMap`, `ActionDecl` and the three `ActionKind`s; every
@@ -1759,8 +1777,9 @@ is the widget's own; `TouchStick` floats where the finger lands.
 - **An SDL controller-database import**, or any third-party mapping source — the
   zero-third-party rule, and the quirk zoo above.
 - **A stylesheet for on-screen controls.** There is no stylesheet system for it
-  to be a rule in; per-game reskinning needs topic 7's unbuilt CSS work and is
-  not planned.
+  to be a rule in; per-game reskinning needs the
+  [UI and debug tools](tooling.md#what-the-deleted-ui-debug-plan-left-behind-2026-09-24)
+  plan's unbuilt CSS work and is not planned.
 - **Labelled bindings** (Xbox letters in a binding) — positional wins.
 - **Generating Wayland key repeat in the action layer.** The Wayland shell makes
   repeats and flags them `repeat: true`, and the consumer decides; the case is
@@ -1778,7 +1797,7 @@ is the widget's own; `TouchStick` floats where the finger lands.
 
 Decision record, as the options stood on 2026-08-22; the answers are in the
 table in `docs/backends.md`, and the rules that came of them there under _What
-the deleted 42-steam plan left behind_.
+the deleted steam plan left behind_.
 
 - **The binding route, and whether this MIT repo publishes our own flat-API
   declarations.** (a) hand-write `extern "C"` declarations and `repr(C)` structs
@@ -1798,11 +1817,13 @@ the deleted 42-steam plan left behind_.
   no in-game sync UI is possible. (b) a `SteamCloudStorage` backend over
   `ISteamRemoteStorage` — per-file control, quota, conflict surfacing, and a
   real slice of async work behind the seam. The plan leans (a) first.
-- **Steam Input, or topic 19's own backends alone.** Declined in the plan
-  because `ISteamInput` is a competing action mapper against `ActionMap`. The
-  counterweight is Steam Deck verification, which requires first-class Steam
-  Input. If Deck becomes a target it returns as a slice feeding `ActionMap`
-  through `Binding::Virtual`, origins and glyphs included.
+- **Steam Input, or the
+  [input](#what-the-deleted-input-plan-left-behind-2026-09-24) plan's own
+  backends alone.** Declined in the plan because `ISteamInput` is a competing
+  action mapper against `ActionMap`. The counterweight is Steam Deck
+  verification, which requires first-class Steam Input. If Deck becomes a target
+  it returns as a slice feeding `ActionMap` through `Binding::Virtual`, origins
+  and glyphs included.
 
 ## Owed
 

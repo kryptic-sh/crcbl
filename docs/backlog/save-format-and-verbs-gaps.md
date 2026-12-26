@@ -3,7 +3,7 @@
 2026-10-05
 
 The rules are in [the simulation notes](../simulation.md) (_What the deleted
-14-persistence plan left behind_); `crcbl_store::save`, `crcbl::save` and
+persistence plan left behind_); `crcbl_store::save`, `crcbl::save` and
 `crcbl save`'s modules hold the decisions.
 
 - **Header:** no thumbnail (deferred by the owner, 2026-10-05: it needs a GPU

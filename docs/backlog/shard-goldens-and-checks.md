@@ -2,7 +2,8 @@
 
 2026-08-26
 
-Milestone 1 is built; [plan 15](../plan/sample/shard.md) carries what is not.
+Milestone 1 is built; the [shard](../plan/sample/shard.md) sample plan carries
+what is not.
 
 - **Goldens withhold `SAMPLER_ANISOTROPY`** (`tests/golden.rs`'s `BASE`): radv
   and llvmpipe filter the tiled floor differently past the tolerance, so the
@@ -20,7 +21,9 @@ Milestone 1 is built; [plan 15](../plan/sample/shard.md) carries what is not.
   foes and the character stop each other.
 - **Saves:** no test drives the loop's autosave from a windowed run, since a
   headless one has no vault (`app::save_tests` hands it a scratch one); a
-  `--save-dir` flag, which topic 14 asks for on servers, would close that.
-  Nothing asserts the save on close from a page (the gate's reload fires it, and
-  an autosave satisfies the same check), and it was never run from a real
-  window. The store itself is in [web persistence](web-persistence-gaps.md).
+  `--save-dir` flag, which
+  [persistence](../simulation.md#what-the-deleted-persistence-plan-left-behind-2026-09-24)
+  asks for on servers, would close that. Nothing asserts the save on close from
+  a page (the gate's reload fires it, and an autosave satisfies the same check),
+  and it was never run from a real window. The store itself is in
+  [web persistence](web-persistence-gaps.md).

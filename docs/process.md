@@ -51,8 +51,22 @@ The build order that was deleted on 2026-12-24 named its phases and sample
 slots, and code, notes and backlog items still cite the names. This is what each
 meant. New text does not use them: it names the topic, the plan or the sample.
 
-- **MVP**: stages 1 to 8 with slices of topics 11 to 14, the first complete
-  engine; "post-MVP" work came after it, in waves, then the "FPS era".
+- **MVP**: the
+  [foundations](backends.md#what-the-deleted-foundations-plan-left-behind-2026-09-24),
+  [Vulkan backend](backends.md#what-the-deleted-vulkan-backend-plan-left-behind-2026-09-24),
+  [GPU-driven rendering](rendering.md#what-the-deleted-gpu-driven-rendering-plan-left-behind-2026-09-24),
+  [ECS, server and client](simulation.md#what-the-deleted-ecs-server-client-plan-left-behind-2026-09-24),
+  [physics](simulation.md#what-the-deleted-physics-plan-left-behind-2026-09-24),
+  [assets and scenes](tooling.md#what-the-deleted-assets-scenes-plan-left-behind-2026-09-25),
+  [UI and debug tools](tooling.md#what-the-deleted-ui-debug-plan-left-behind-2026-09-24)
+  and [editor](editor.md#what-the-deleted-editor-plan-left-behind-2026-12-24)
+  plans, with slices of the
+  [CLI and headless](tooling.md#what-the-deleted-cli-headless-plan-left-behind-2026-09-25),
+  [testing](#what-the-deleted-testing-plan-left-behind-2026-09-24),
+  [audio](simulation.md#what-the-deleted-audio-plan-left-behind-2026-09-24) and
+  [persistence](simulation.md#what-the-deleted-persistence-plan-left-behind-2026-09-24)
+  plans, the first complete engine; "post-MVP" work came after it, in waves,
+  then the "FPS era".
 - **P0**: workspace, CI, test infrastructure, CLI scaffold, `crcbl-core`, the
   HAL seam and the shell.
 - **P1**: the Vulkan backend, the render graph and golden screenshots.
@@ -87,14 +101,14 @@ meant. New text does not use them: it names the topic, the plan or the sample.
 - **S6**: towers; **S6B** shard, **S6+** towers co-op.
 - **S7**: bracket.
 
-A backlog item's P1 to P3 priority, and the profiler's rungs
-([plan 60](plan/profiler.md)), are other numberings.
+A backlog item's P1 to P3 priority, and the profiler's rungs (the
+[profiler](plan/profiler.md) plan), are other numberings.
 
 ## What the deleted testing plan left behind (2026-09-24)
 
-Record, and a standing rule set: topic 12 was the test-infrastructure plan, and
-most of it was convention read off the tree rather than invented for it. **Every
-test and harness written from here on follows this section.** Built from it:
+Record, and a standing rule set: this was the test-infrastructure plan, and most
+of it was convention read off the tree rather than invented for it. **Every test
+and harness written from here on follows this section.** Built from it:
 `cargo nextest` workspace-wide with per-crate e2e features; the
 `run-<suite>-e2e.sh` and `.ps1` harnesses over `tools/nextest-summary.sh` and
 `tools/nextest-summary.ps1`, held to their shapes by
@@ -109,8 +123,8 @@ property suites; and `crcbl-ui`'s draw-list snapshot hashes and hit-test grid.
 
 What it left unbuilt is in the backlog:
 [per-crate coverage floors](backlog/ci-per-crate-coverage-floors.md); _What the
-deleted 12-testing plan left unbuilt_ (the churn soak's replication half); the
-undo property test in
+deleted testing plan left unbuilt_ (the churn soak's replication half); the undo
+property test in
 [the inspector and command gaps](backlog/editor-inspector-command-gaps.md); the
 determinism input script in
 [physics against its plan](backlog/phys-world-plan-gaps.md); _Coverage the
@@ -119,7 +133,7 @@ in tests the assert-nothing slice did not own_ (nothing enforces the frame-poll
 rule); and _Test-file names: what the rename slice left, and one rename
 declined_ (the terse-name crates).
 
-Other documents cite the plan as "topic 12", and code cites these rules by the
+Code comments still cite the plan as "topic 12", and cite these rules by the
 phrases they are stated in here — "a silently-skipped e2e job is a known trap",
 the frame-poll rule, the placement rule, the anchor list, "diffs uploaded as CI
 artifacts on failure".
@@ -383,15 +397,21 @@ instruction says.
 
 ## What the plan audit of 2026-09-03 did not reach
 
-Plans 43, 51 and 52 were audited against the tree and eleven false claims were
-corrected in `2ee32c1`. What that pass could not check, stated as a gap rather
-than as a reason:
+The
+[render standards](rendering.md#what-the-deleted-render-standards-plan-left-behind-2026-09-24),
+[volumetrics](rendering.md#what-the-deleted-volumetrics-plan-left-behind-2026-09-24)
+and
+[debug console](tooling.md#what-the-deleted-debug-console-plan-left-behind-2026-09-24)
+plans were audited against the tree and eleven false claims were corrected in
+`2ee32c1`. What that pass could not check, stated as a gap rather than as a
+reason:
 
-- **Every measured figure in all three docs was taken on trust.** The gap
-  survey's (topic 43's) normal-map cost, its row (a) and row (e) timings and the
-  LTC speed-ups; the volumetrics plan's transmittance comparison, its froxel
-  counts and its sample fractions (the plan is deleted; those figures live on in
-  the doc comments of `crates/crcbl/tests/mesh_e2e/hdr.rs` and
+- **Every measured figure in all three docs was taken on trust.** The
+  [gap survey](rendering.md#what-the-deleted-render-standards-plan-left-behind-2026-09-24)'s
+  normal-map cost, its row (a) and row (e) timings and the LTC speed-ups; the
+  volumetrics plan's transmittance comparison, its froxel counts and its sample
+  fractions (the plan is deleted; those figures live on in the doc comments of
+  `crates/crcbl/tests/mesh_e2e/hdr.rs` and
   `crates/crcbl/tests/mesh_e2e/froxels.rs`); the debug console plan's
   decision-10 cost claims (now in `docs/tooling.md`, and still unmeasured).
   Re-checking any of them means running the GPU harnesses, which the audit was
@@ -497,8 +517,8 @@ sample's error type is in fact a type alias for
 - Whether the depth prepass took the `GreaterOrEqual` overdraw win or kept the
   zero-risk clearing fallback was not checked against the shipped
   `crcbl_render::forward`; `docs/rendering.md` (_What the deleted
-  46-ambient-occlusion plan left behind_) describes both and says the fallback
-  is taken by saying so in the code.
+  ambient-occlusion plan left behind_) describes both and says the fallback is
+  taken by saying so in the code.
 - `apps/breach` and `web/demos/breach/` were untracked working-tree additions
   during this audit and were not read, so nothing here accounts for them.
 
@@ -507,17 +527,22 @@ sample's error type is in fact a type alias for
 Stated plainly. "Not reviewed" is the honest line.
 
 - **I did not read the other plan documents.** Claims these seven make about the
-  physics plan (since folded into `docs/simulation.md`), the UI plan (topic 7,
-  since folded into `docs/tooling.md`), the CLI plan (topic 11, likewise), the
-  testing plan (topic 12, since folded into this file), `wasm-modules.md`, the
-  animation plan (topic 17), `prediction.md`, `visibility-culling.md` and
-  `ROADMAP.md` were checked against the **tree**, never against those documents.
-  Where I say "topic 5 requires `libm`" I am quoting the audio plan's own
-  correction, not the physics plan. Several of those files are being edited
-  concurrently by the parent and by sibling agents, so they may say something
-  different by the time this is read.
+  physics plan (since folded into `docs/simulation.md`), the
+  [UI and debug tools](tooling.md#what-the-deleted-ui-debug-plan-left-behind-2026-09-24)
+  plan (since folded into `docs/tooling.md`), the
+  [CLI and headless](tooling.md#what-the-deleted-cli-headless-plan-left-behind-2026-09-25)
+  plan (likewise), the
+  [testing](#what-the-deleted-testing-plan-left-behind-2026-09-24) plan (since
+  folded into this file), `wasm-modules.md`, the
+  [animation](simulation.md#what-the-deleted-animation-plan-left-behind-2026-09-24)
+  plan, `prediction.md`, `visibility-culling.md` and `ROADMAP.md` were checked
+  against the **tree**, never against those documents. Where I say the physics
+  plan requires `libm` I am quoting the audio plan's own correction, not the
+  physics plan. Several of those files are being edited concurrently by the
+  parent and by sibling agents, so they may say something different by the time
+  this is read.
 - **I did not read `docs/plan/sample/*.md`.** Sibling agents own them. The
-  sample list in `00-overview.md` I rebuilt from `git ls-files apps/` and from
+  sample list in the overview plan I rebuilt from `git ls-files apps/` and from
   the _filenames_ in `docs/plan/sample/`, not from those documents' contents.
   The one exception is `sample/shard.md`'s "second consumer" framing, which I
   took from the backlog's quotation of it (then one file) and from
@@ -540,13 +565,13 @@ Stated plainly. "Not reviewed" is the honest line.
   seven (clean). **Gates not run:** everything else the harness-guard job does,
   and the whole Rust gate — I edited no Rust.
 - **Relative Markdown links and crate-relative backtick paths** are the citation
-  gate's two blind spots. I checked by hand the ones I introduced:
-  `[41-webgpu-stream]` (since folded into `docs/browser.md`), `[42-steam]` (from
-  `00-overview.md`; since folded into `docs/backends.md`), `[13-audio]` (from
-  `voip.md`; since folded into `docs/simulation.md`), `[auth.md]` (from the
-  netcode plan, since folded into `docs/simulation.md`) — all resolve relative
-  to `docs/plan/`. I did **not** re-check the pre-existing relative links in
-  these files.
+  gate's two blind spots. I checked by hand the ones I introduced: the links to
+  the WebGPU command stream plan (since folded into `docs/browser.md`), to the
+  Steam plan (from the overview plan; since folded into `docs/backends.md`), to
+  the audio plan (from the voice plan; since folded into `docs/simulation.md`)
+  and to the auth plan (from the netcode plan, since folded into
+  `docs/simulation.md`) — all resolve relative to `docs/plan/`. I did **not**
+  re-check the pre-existing relative links in these files.
 - **Carried forward on trust, not re-checked:** the audio plan's claim that the
   physics plan's correction requires the `libm` crate; the netcode plan's
   assertion that WebRTC's costs are recorded in the backlog (I saw the RON and
@@ -575,16 +600,16 @@ Stated plainly. "Not reviewed" is the honest line.
 - **Numbers I did not verify and therefore removed rather than corrected.**
   Horde's sample plan carried "161 tests"; I did not run `cargo test -p horde`
   to check it, so the sentence lost the count rather than gaining a new one.
-  Every measured table in that plan (now in `docs/samples.md`, _horde (03): the
-  scale push, measured_) — the render series, the batching claim, the fill
-  margin, the simulation series, the `--workers` re-measurement, and the
-  superseded 18a table — is **carried forward on trust**. I read them for
-  internal consistency and left them untouched; none was re-measured.
-- **Quarry's Measured section (now in `docs/samples.md`, _quarry (14):
-  measured_) is likewise carried forward.** The 233-pixel figure, the cluster
-  counts, the cone-rejection result: all read, none re-run.
+  Every measured table in that plan (now in `docs/samples.md`, _horde: the scale
+  push, measured_) — the render series, the batching claim, the fill margin, the
+  simulation series, the `--workers` re-measurement, and the superseded 18a
+  table — is **carried forward on trust**. I read them for internal consistency
+  and left them untouched; none was re-measured.
+- **Quarry's Measured section (now in `docs/samples.md`, _quarry: measured_) is
+  likewise carried forward.** The 233-pixel figure, the cluster counts, the
+  cone-rejection result: all read, none re-run.
 - **I did not read** `ROADMAP.md` (deleted since), any of `docs/plan/*.md`
-  outside the sample directory beyond spot checks (`08-editor.md` existence,
+  outside the sample directory beyond spot checks (the editor plan's existence,
   since folded into `docs/editor.md`; the LOD plan named by `simplify.rs`,
   `prediction.md`, `navigation.md`, `particles.md`), or the backlog (then one
   file) in full — it is very large and I read only the passages my greps landed
@@ -622,13 +647,13 @@ Stated plainly, as gaps:
   `crates/crcbl-store/src/replay.rs` (format constants, `FileTransport`),
   `crash_ring.rs` and `crates/crcbl-cli/src/replay_cmd.rs`, and all held. I
   found nothing prunable that was not already marked.
-- **The Steam plan's technical content (42-steam, since folded into
-  `docs/backends.md`) was not verified against a real Steamworks SDK.** Every C
-  signature, accessor version, packing rule and licence quote in it came from
-  the doc's own 2026-08-22 research against a third-party header mirror. I
-  checked only that nothing in the tree implements any of it. The doc's own
-  provenance rule (re-read from a real SDK before trusting a declaration) still
-  stands and I did not test it.
+- **The [Steam](backends.md#what-the-deleted-steam-plan-left-behind-2026-09-24)
+  plan's technical content (since folded into `docs/backends.md`) was not
+  verified against a real Steamworks SDK.** Every C signature, accessor version,
+  packing rule and licence quote in it came from the doc's own 2026-08-22
+  research against a third-party header mirror. I checked only that nothing in
+  the tree implements any of it. The doc's own provenance rule (re-read from a
+  real SDK before trusting a declaration) still stands and I did not test it.
 - **I did not verify the UI plan's CSS/flex design against any browser or
   spec.** I established only that none of it was implemented then.
 - **I did not run `cargo test`, `cargo clippy` or any GPU harness.** This pass
@@ -663,10 +688,12 @@ Stated plainly, so the next session does not mistake silence for coverage.
   milestones (`orbit.md` 1–2, `puppet.md` 2, `breach.md` 0) come from the
   **apps'** own module headers, not from re-reading the sample plans. If a
   sample plan disagrees with an app header, that disagreement is unreviewed.
-- **`crcbl-net` was read only where `04` and `21` touch it** — `SectorId`,
-  `BaselineStore`, `ClientInputs` handling, and the absence of RTT/EWMA. The
-  delta codec, handshake, auth, session and condition-simulator internals were
-  not reviewed against `23-*.md`, which is outside this slice.
+- **`crcbl-net` was read only where the
+  [ECS, server and client](simulation.md#what-the-deleted-ecs-server-client-plan-left-behind-2026-09-24)
+  and [jobs](plan/jobs.md) plans touch it** — `SectorId`, `BaselineStore`,
+  `ClientInputs` handling, and the absence of RTT/EWMA. The delta codec,
+  handshake, auth, session and condition-simulator internals were not reviewed
+  against the netcode plan, which is outside this slice.
 - **`crcbl-vfx` was checked for exactly one thing**: whether it depends on
   `crcbl-jobs`. It does not. Nothing else about it was read.
 - **`material-authoring.md` was not opened.** It is in the sibling agent's
@@ -684,29 +711,42 @@ Stated plainly, so the next session does not mistake silence for coverage.
 - **Test coverage was sampled, not enumerated.** `crcbl-phys/tests/`,
   `crcbl-anim/tests/`, `crcbl-ecs/tests/` and `crcbl-server/tests/` were listed
   and their headers read; individual test bodies mostly were not.
-- **No claim here rests on `git log`.** Where a doc's history mattered (`05`'s
-  slice-2 paragraph, `21`'s corrections) the current tree was read instead, on
-  the grounds that the tree is what binds future work.
+- **No claim here rests on `git log`.** Where a doc's history mattered (the
+  [physics](simulation.md#what-the-deleted-physics-plan-left-behind-2026-09-24)
+  plan's slice-2 paragraph, the [jobs](plan/jobs.md) plan's corrections) the
+  current tree was read instead, on the grounds that the tree is what binds
+  future work.
 
 ## Coverage gaps in this audit
 
-- **Only seven docs were read against the tree**: `01-foundations` (since folded
-  into `docs/backends.md`), `02-vulkan-backend` (since folded into
-  `docs/backends.md`), `09-backends-metal-dx12.md` (since folded into
-  `docs/backends.md`), `10-wasm-webgpu` (since folded into `docs/browser.md`),
-  `15-windowing` (since folded into `docs/backends.md`), `39-capabilities`
-  (since folded into `docs/backends.md`), `41-webgpu-stream` (since folded into
-  `docs/browser.md`). Everything else in `docs/plan/` was untouched and
-  unverified.
-- **`41-webgpu-stream` was verified only at its two stale points** (the reply
-  set, the offscreen surface command). Its wire conventions, handle rules and
-  "cases easy to get wrong" were read but not checked call-by-call against
-  `crcbl-webgpu`'s `writer`, `reply` and `tag` modules — a spec that large would
-  be its own task.
-- **`39-capabilities`' feature matrix was not re-verified cell by cell.** The
-  blockquote above it already said it was a design record and pointed at
-  `crcbl_hal::Capability`, `DIVERGENCES` and `REVIEWED_BLOCKERS` as the live
-  answer, so the cells were left alone.
+- **Only seven docs were read against the tree**:
+  [foundations](backends.md#what-the-deleted-foundations-plan-left-behind-2026-09-24)
+  (since folded into `docs/backends.md`),
+  [Vulkan backend](backends.md#what-the-deleted-vulkan-backend-plan-left-behind-2026-09-24)
+  (since folded into `docs/backends.md`),
+  [Metal and DX12](backends.md#what-the-deleted-backends-metal-dx12-plan-left-behind-2026-12-24)
+  (since folded into `docs/backends.md`),
+  [wasm and WebGPU](browser.md#what-the-deleted-wasm-webgpu-plan-left-behind-2026-09-24)
+  (since folded into `docs/browser.md`),
+  [windowing](backends.md#what-the-deleted-windowing-plan-left-behind-2026-09-24)
+  (since folded into `docs/backends.md`),
+  [capabilities](backends.md#what-the-deleted-capabilities-plan-left-behind-2026-09-24)
+  (since folded into `docs/backends.md`),
+  [WebGPU command stream](browser.md#what-the-deleted-webgpu-stream-plan-left-behind-2026-09-24)
+  (since folded into `docs/browser.md`). Everything else in `docs/plan/` was
+  untouched and unverified.
+- **The
+  [WebGPU command stream](browser.md#what-the-deleted-webgpu-stream-plan-left-behind-2026-09-24)
+  plan was verified only at its two stale points** (the reply set, the offscreen
+  surface command). Its wire conventions, handle rules and "cases easy to get
+  wrong" were read but not checked call-by-call against `crcbl-webgpu`'s
+  `writer`, `reply` and `tag` modules — a spec that large would be its own task.
+- **The
+  [capabilities](backends.md#what-the-deleted-capabilities-plan-left-behind-2026-09-24)
+  plan's feature matrix was not re-verified cell by cell.** The blockquote above
+  it already said it was a design record and pointed at `crcbl_hal::Capability`,
+  `DIVERGENCES` and `REVIEWED_BLOCKERS` as the live answer, so the cells were
+  left alone.
 - **No Rust was compiled and no test was run** in this pass — the only gates run
   were `prettier --check`, `tools/check-doc-citations.sh` and
   `tools/check-wrapped-strings.sh`, all green.
@@ -735,7 +775,7 @@ portable when the geometry is built through trig. Assert the bracket, and cover
 the exact boundary with a construction that avoids the transcendental entirely.
 The physics plan's libm policy for determinism was unresolved then and this was
 one more input to it; it was decided for constructions on 2026-09-17
-(`docs/simulation.md`, _What the deleted 05-physics plan left behind_).
+(`docs/simulation.md`, _What the deleted physics plan left behind_).
 
 ### The sweep for a runner nobody invokes
 
@@ -1023,16 +1063,19 @@ confirmed; the rest of this file assumes them.
   divergence structurally impossible, but costs two vendored C/C++ translators
   and cannot serve the WGSL leg anyway (naga's SPIR-V frontend rejects
   `DrawParameters`). Recorded as reopenable in `docs/backends.md` (_What the
-  deleted 02-vulkan-backend plan left behind_) with a named trigger. **To
+  deleted vulkan-backend plan left behind_) with a named trigger. **To
   override:** adopt SPIRV-Cross and spirv-to-dxil for the native targets.
-- **The editor is native-only.** Stage 10 called editor-in-browser a stretch
-  that "should mostly work by construction"; the asset browser, OS drag-drop and
-  the file watcher are all native-shaped and nobody examined it. **To
-  override:** scope what a browser editor would actually do about those three.
+- **The editor is native-only.** The
+  [wasm and WebGPU](browser.md#what-the-deleted-wasm-webgpu-plan-left-behind-2026-09-24)
+  plan called editor-in-browser a stretch that "should mostly work by
+  construction"; the asset browser, OS drag-drop and the file watcher are all
+  native-shaped and nobody examined it. **To override:** scope what a browser
+  editor would actually do about those three.
 - **`crcbl_ui::hud` gets deleted, not extended.** It has no consumer, and the
-  obvious fix (a `color` on `Label`) builds on the model topic 7's CSS rewrite
-  replaces. **To override:** add the field and have the samples adopt it,
-  knowing it is throwaway.
+  obvious fix (a `color` on `Label`) builds on the model the
+  [UI and debug tools](tooling.md#what-the-deleted-ui-debug-plan-left-behind-2026-09-24)
+  plan's CSS rewrite replaces. **To override:** add the field and have the
+  samples adopt it, knowing it is throwaway.
 - **towers co-op and arena are native LAN**, and arena's prediction work is
   therefore validated against injected latency only. towers loses its
   mixed-native/browser marquee session. **To override:** host something.
@@ -1114,30 +1157,33 @@ are the ones flagged as most likely to yield:
 highest rate of any pass. The rule that finished work leaves the plans had not
 been holding: `ROADMAP.md`'s phase table carried no marker for a sample that
 shipped and is gated on every push, and named a blocker that had shipped a week
-earlier; the gap survey's (topic 43's) delivery table still put contact shadows
-at the head of a queue they left on 2026-09-01. A delivery table is the worst
-place in the repository to be wrong, because it is read as the index of what
-exists.
+earlier; the
+[gap survey](rendering.md#what-the-deleted-render-standards-plan-left-behind-2026-09-24)'s
+delivery table still put contact shadows at the head of a queue they left on
+2026-09-01. A delivery table is the worst place in the repository to be wrong,
+because it is read as the index of what exists.
 
 A second pass on 2026-09-02 took options' sample plan, horde's sample plan (both
 since deleted), the irradiance-probe plan (since folded into
-`docs/rendering.md`) and `18-render-features.md` (since folded into
-`docs/rendering.md`), and found seventeen more. **The plan for a shipped sample
-was the worst document audited anywhere** — options' plan still carried the
-heading "the audio half is built, the video half is not" over a screen that has
-laid out the whole video catalogue since 2026-08-28, and two self-corrections
-whose referents no longer existed: one correcting a paragraph that had itself
-been corrected, and one warning about a claim below it that appears nowhere in
-the file. A plan written to describe work that does not exist yet is the
-highest-risk document there is, because every sentence in it is a candidate the
-day the work lands.
+`docs/rendering.md`) and the
+[render features](rendering.md#what-the-deleted-render-features-plan-left-behind-2026-12-24)
+plan (since folded into `docs/rendering.md`), and found seventeen more. **The
+plan for a shipped sample was the worst document audited anywhere** — options'
+plan still carried the heading "the audio half is built, the video half is not"
+over a screen that has laid out the whole video catalogue since 2026-08-28, and
+two self-corrections whose referents no longer existed: one correcting a
+paragraph that had itself been corrected, and one warning about a claim below it
+that appears nowhere in the file. A plan written to describe work that does not
+exist yet is the highest-risk document there is, because every sentence in it is
+a candidate the day the work lands.
 
-Still unaudited among the plans: `00`-`17`, `20`, `22`-`49`, `51`, `52`, and the
-seventeen remaining `docs/plan/sample/` files — over 18,000 lines. The input
-plan (topic 19) and `jobs.md` were audited on 2026-09-02 and yielded eight, six
-of them wrong on the day they were written. Nothing has re-derived horde's four
-measurement tables, now in `docs/samples.md`; those figures are carried on
-trust.
+Still unaudited: every numbered plan of that date, the overview included, but
+the render features, input, jobs and irradiance probes plans, and the seventeen
+remaining `docs/plan/sample/` files — over 18,000 lines. The
+[input](simulation.md#what-the-deleted-input-plan-left-behind-2026-09-24) plan
+and `jobs.md` were audited on 2026-09-02 and yielded eight, six of them wrong on
+the day they were written. Nothing has re-derived horde's four measurement
+tables, now in `docs/samples.md`; those figures are carried on trust.
 
 **And this file itself was swept on 2026-09-02** for entries whose subject had
 shipped — one deleted, two clauses cut, five reworded. What that sweep did
@@ -1472,12 +1518,13 @@ uncertainty.
   instanced RGBA pass with alpha blending, and a skinned button is nine sprites.
   _The cost paid_: the caller owned the ordering, because `RenderGraph` runs
   passes in declaration order and the sprite pass carrying a skin had to precede
-  the UI pass carrying its label. **Superseded 2026-09-15** by topic 7's rung 1
-  (`docs/tooling.md`): the UI pass grew the RGBA image atlas and the textured
-  quad this decision declined, because the plan's styled widgets need colour art
-  interleaved with text — the _changes it_ this entry named. A button skin is
-  now `crcbl_ui::ButtonSkin`, drawn into the same draw list as its label, and
-  the menu's sprite pass is gone.
+  the UI pass carrying its label. **Superseded 2026-09-15** by the
+  [UI and debug tools](tooling.md#what-the-deleted-ui-debug-plan-left-behind-2026-09-24)
+  plan's rung 1 (`docs/tooling.md`): the UI pass grew the RGBA image atlas and
+  the textured quad this decision declined, because the plan's styled widgets
+  need colour art interleaved with text — the _changes it_ this entry named. A
+  button skin is now `crcbl_ui::ButtonSkin`, drawn into the same draw list as
+  its label, and the menu's sprite pass is gone.
 
 - **A fixed backdrop for breakout, or a parallax band?** Taken: **fixed.**
   _(Moved here from Considered and declined — it is a judgement about this
@@ -1959,8 +2006,8 @@ GAPS — reported honestly:
 Record; what is left unclaimed is in
 [test hygiene](backlog/tooling-test-hygiene.md). The naming slice took the
 testing plan's "filenames name the subject, never the taxonomy tier" (now _What
-the deleted 12-testing plan left behind_, above) and applied it to nine files.
-What it could not close, and one thing it deliberately did not do:
+the deleted testing plan left behind_, above) and applied it to nine files. What
+it could not close, and one thing it deliberately did not do:
 
 **`crates/crcbl-shell/tests/appkit_session.rs` is not renamed to `appkit_e2e.rs`
 — considered and declined.** By subject it is the macOS member of the family
@@ -1993,14 +2040,13 @@ nothing but a reader was ever misled.
 
 ### What the non-backend test-name rename left behind
 
-The prose-sentence rule (_What the deleted 12-testing plan left behind_, above)
-was applied to every test name of three words or fewer outside the backend
-crates. Measured with a `#[test]`/`#[tokio::test]` extractor over the whole
-tree: 138 such names before, 1 after. The `debug_format` bullet and the
-`ray_misses_aabb`, `decode_empty`, `decode_truncated`, `debug_output` and
-`debug_formatting` copies named in "Exact test-name collisions still open
-between non-backend crates" above are resolved; the rest of that entry's list
-still stands.
+The prose-sentence rule (_What the deleted testing plan left behind_, above) was
+applied to every test name of three words or fewer outside the backend crates.
+Measured with a `#[test]`/`#[tokio::test]` extractor over the whole tree: 138
+such names before, 1 after. The `debug_format` bullet and the `ray_misses_aabb`,
+`decode_empty`, `decode_truncated`, `debug_output` and `debug_formatting` copies
+named in "Exact test-name collisions still open between non-backend crates"
+above are resolved; the rest of that entry's list still stands.
 
 - **Closed: the stranded `orbit_integration_deterministic` citation.** The test
   is `an_orbit_hashes_the_same_twice_and_differently_in_reverse` in

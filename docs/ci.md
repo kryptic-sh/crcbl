@@ -705,19 +705,19 @@ structure.
 ## `pages.yml` cancels the verification jobs it is not deploying (2026-08-22)
 
 Decision record. Decided 2026-08-30: the verification legs get a workflow of
-their own, which is slice C2 of [plan 70](plan/file-splits-web-and-ci.md), not
-done yet. **The three-hour Windows leg is fixed and the cold-cache theory it
-spawned is dead — do not resurrect either.** For the record, because both were
-written down here as established and both were wrong: the leg was never slow.
-Its work took 54 seconds (30 of them the wasm build) and then
-`node render-harness-e2e.mjs` sat in teardown until the job's timeout killed it,
-three hours later. The cache being skipped was a _consequence_ of the
-cancellation, not its cause, and raising the timeout — tried twice, at 90 and at
-180 minutes — could never have worked. Reordering the teardown so the browser
-dies before the server is awaited, plus `closeAllConnections()` in `serve.mjs`,
-ended it: on run **32585681819** the Windows leg finished in **2m04s** and the
-watchdog line never printed, so the process exited on its own rather than being
-rescued.
+their own, which is slice C2 of the
+[web and CI splits](plan/file-splits-web-and-ci.md) plan, not done yet. **The
+three-hour Windows leg is fixed and the cold-cache theory it spawned is dead —
+do not resurrect either.** For the record, because both were written down here
+as established and both were wrong: the leg was never slow. Its work took 54
+seconds (30 of them the wasm build) and then `node render-harness-e2e.mjs` sat
+in teardown until the job's timeout killed it, three hours later. The cache
+being skipped was a _consequence_ of the cancellation, not its cause, and
+raising the timeout — tried twice, at 90 and at 180 minutes — could never have
+worked. Reordering the teardown so the browser dies before the server is
+awaited, plus `closeAllConnections()` in `serve.mjs`, ended it: on run
+**32585681819** the Windows leg finished in **2m04s** and the watchdog line
+never printed, so the process exited on its own rather than being rescued.
 
 **Measured 2026-08-23, and it sharpens the choice.** The two seam-probe jobs
 (`probe the seam on Windows`, `probe the seam on macOS`) `needs: build`, and

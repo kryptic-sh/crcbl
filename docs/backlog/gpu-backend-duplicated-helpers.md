@@ -2,9 +2,9 @@
 
 2026-12-23
 
-Left out of [plan 66](../plan/file-splits-native-gpu.md): a move adds no public
-item. Sharing them is a refactor of its own, after that plan's moves, and adds
-public items to `crcbl-hal`.
+Left out of the [native GPU splits](../plan/file-splits-native-gpu.md) plan: a
+move adds no public item. Sharing them is a refactor of its own, after that
+plan's moves, and adds public items to `crcbl-hal`.
 
 - `resolve_count`: `crcbl-dx12` and `crcbl-mtl` each carry a clamping form of
   the private one in `crcbl-hal`'s `resource.rs` (and see

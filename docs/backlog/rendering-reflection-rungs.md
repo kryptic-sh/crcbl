@@ -21,7 +21,7 @@ water only. It needs:
 - Tests: a golden per rung, an object a scripted move takes off screen, and
   nothing behind the plane in the reflection.
 
-Waiting: [sample 17](../plan/sample/mirrors.md) (milestone 1),
+Waiting: the [mirrors](../plan/sample/mirrors.md) sample plan (milestone 1),
 [the water plan](../plan/water.md) and tide's milestone 6.
 
 **Cone tracing over a colour pyramid (rung 3):** contained to `ssr_blur.slang`,

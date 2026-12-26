@@ -9,9 +9,9 @@ BC7 size. The device half exists (`Format::Bc7RgbaUnormSrgb`, `Bc5RgUnorm`,
 to six times less texture traffic.
 
 The design is decided, in [rendering notes](../rendering.md) under _What the
-deleted 43-render-standards plan left behind_: KTX2 with supercompressed UASTC,
-a pinned `basisu` encoder run by the bake with a `--check`, transcode at load,
-and `KHR_texture_basisu` read by hand in `gltf_import`. The `basis-universal`
+deleted render-standards plan left behind_: KTX2 with supercompressed UASTC, a
+pinned `basisu` encoder run by the bake with a `--check`, transcode at load, and
+`KHR_texture_basisu` read by hand in `gltf_import`. The `basis-universal`
 (transcoder only) and `ktx2` dependencies are agreed and land with the slice.
 Not chosen yet: the `basisu` version.
 

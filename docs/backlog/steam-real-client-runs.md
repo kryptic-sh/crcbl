@@ -3,8 +3,9 @@
 2026-09-23
 
 Every slice but 13 is built. The procedure, exit bar per slice and risks R1–R10
-are in [the backends notes](../backends.md) (42-steam). App 480 permanently;
-what it cannot carry is recorded as untestable.
+are in [the backends notes](../backends.md)
+([Steam](../backends.md#what-the-deleted-steam-plan-left-behind-2026-09-24)).
+App 480 permanently; what it cannot carry is recorded as untestable.
 
 - **The drift gate has read only the Steamworks.NET mirror** (`ba71581f`, 1.65),
   never Valve's SDK zip.
