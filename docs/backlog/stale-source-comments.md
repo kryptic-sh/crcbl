@@ -87,6 +87,13 @@ comments in `mesh.slang` and `grass.slang` name it.
   `apps/viewer`'s `shelf.rs` writes and uses it.
 - `null_pixel.slang` cites a D3D12 mesh-shading entry of `docs/backlog.md`; the
   record is in [the backends notes](../backends.md).
+- `crates/crcbl-dx12/src/device/tests/refusals.rs` still speaks of
+  `the_commands_this_backend_refuses_still_refuse_and_name_themselves`, which
+  eaeaf9a0 deleted with the buffer fill's value. "The test above asserts…"
+  refers to it, and the doc of
+  `a_query_set_and_a_semaphore_handle_refuse_as_unresolvable_not_as_unimplemented`
+  links it and says that the encoder still refuses a non-zero fill, though that
+  parameter is gone.
 - Not comments: two `#[ignore]` reasons in
   `crates/crcbl-dx12/src/device/tests/`, one in `mesh.rs` and one in
   `cluster.rs`, name `docs/backlog.md` for the same record.
