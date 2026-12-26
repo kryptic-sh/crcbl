@@ -27,10 +27,11 @@ deletes its file and its line.
 - [The published site has no social preview image](web-social-preview-image.md)
 - [Should the published demos show the debug overlay?](web-demo-debug-overlay-default.md)
 - [`curve25519-dalek` 5.1.0 does not build on its avx512 backend](dependency-curve25519-avx512.md)
+- [The plan list is not in build order](plan-list-build-order.md)
 
 ## Next
 
-- [Plan files lose their numbers](plan-names-without-numbers.md)
+- [Code comments still cite plans by number](plan-names-without-numbers.md)
 - [D3D12 does not refuse features it was not granted, and CI cannot see it](gpu-d3d12-withheld-features.md)
 - [Speed up CI: Pages sets the push cycle](ci-speed.md)
 - [lyr and pikr: standing requests and what is left](lyr-pikr-open-needs.md)
