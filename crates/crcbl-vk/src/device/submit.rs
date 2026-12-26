@@ -9,7 +9,8 @@ use crcbl_hal::{CommandBufferHandle, HalError, QueueHandle, SubmitInfo};
 use crate::conv;
 use crate::handle::{lookup, lookup_mut, take_owned};
 
-use super::{KeptPool, VkDevice, trash_raw};
+use super::reclaim::trash_raw;
+use super::{KeptPool, VkDevice};
 
 impl VkDevice {
     pub(super) fn wait_idle_impl(&self) -> Result<(), HalError> {
