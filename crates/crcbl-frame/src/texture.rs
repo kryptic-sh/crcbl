@@ -10,13 +10,12 @@
 //!
 //! [`upload_texture`] uploads a single-layer `D2` image, which is what a sprite
 //! sheet and a glyph atlas are. [`upload_texture_layers`] uploads several layers
-//! of the same size into one `D2Array` image, which is
-//! topic 03 §3.2's
+//! of the same size into one `D2Array` image, which is the GPU-driven rendering
+//! plan's (`docs/rendering.md`)
 //! [`ArrayPages`](crcbl_hal::BindingModel::ArrayPages) page: one image, one
 //! descriptor, and a layer index in the material row selecting between them.
 //! [`upload_texture_mip_layers`] is the same page with every layer's mip chain
-//! behind it — topic 43's filtering rung, whose chain
-//! [`crate::mip`] builds on the host.
+//! behind it, for filtering; [`crate::mip`] builds that chain on the host.
 //!
 //! All three go through the same body, and it records **one copy per level of
 //! every layer** rather than one covering all of them. That is not caution: a
@@ -159,7 +158,7 @@ pub fn upload_texture(
 /// Uploads several equally-sized layers into one `D2Array` colour image, and
 /// returns it with an array view onto every layer.
 ///
-/// §3.2's [`ArrayPages`](crcbl_hal::BindingModel::ArrayPages) page: the index a
+/// An [`ArrayPages`](crcbl_hal::BindingModel::ArrayPages) page: the index a
 /// material row carries is a layer of the image this returns. One image rather
 /// than one descriptor per texture is what makes the lookup need no
 /// [`Features::DESCRIPTOR_INDEXING`](crcbl_hal::Features::DESCRIPTOR_INDEXING),

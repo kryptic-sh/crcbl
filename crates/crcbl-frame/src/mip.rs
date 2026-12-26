@@ -4,13 +4,13 @@
 //! level 0 (extent²) ─box, linear light─▶ level 1 (extent/2)² ─▶ … ─▶ 1×1
 //! ```
 //!
-//! Topic 43's filtering rung: every layer of a
-//! `PageDesc` reaches the device with its whole chain,
-//! and [`crate::texture`] uploads one copy per level. The chain is built here
-//! rather than by a compute pass because the page's `Rgba8UnormSrgb` format is
-//! what decodes its texels, WebGPU refuses to reinterpret an sRGB image as a
-//! storage view, and a host chain is the same bytes on every backend — a
-//! determinism a device filter would have to be argued back to.
+//! Texture filtering needs it: every layer of a `PageDesc` reaches the device
+//! with its whole chain, and [`crate::texture`] uploads one copy per level. The
+//! chain is built here rather than by a compute pass because the page's
+//! `Rgba8UnormSrgb` format is what decodes its texels, WebGPU refuses to
+//! reinterpret an sRGB image as a storage view, and a host chain is the same
+//! bytes on every backend — a determinism a device filter would have to be
+//! argued back to.
 //!
 //! [`resample`] is the one filter for a *colour* page, and it is also what
 //! `crcbl-scene`'s glTF importer packs real textures onto the base-colour page
@@ -21,8 +21,7 @@
 //! [`normal_resample`] and [`normal_chain`] are the same pair for the **normal**
 //! page, and they are a second filter rather than a flag on the first because a
 //! normal texel is not a colour: no transfer curve, no alpha weighting, and a
-//! renormalise after the average. Topic 44's rung 2 is where
-//! that is argued.
+//! renormalise after the average. [`normal_resample`] argues that.
 //!
 //! [`linear_resample`] and [`linear_chain`] are the third pair, for the
 //! **metallic-roughness-occlusion** page: a plain box mean of four independent
@@ -147,7 +146,7 @@ pub fn chain(level0: &[u8], extent: u32) -> Vec<Vec<u8>> {
 /// renormalise after the average.
 ///
 /// [`resample`]'s box filter over a different kind of value, and every one of
-/// the three differences is topic 44's rung 2:
+/// the three differences matters:
 ///
 /// * **No sRGB decode.** A normal texel is a direction stored as `n * 0.5 +
 ///   0.5`, not a colour, and pushing it through the IEC transfer function is
@@ -157,11 +156,11 @@ pub fn chain(level0: &[u8], extent: u32) -> Vec<Vec<u8>> {
 ///   the channel is averaged plainly and read by nothing.
 /// * **Renormalised.** The mean of unit vectors is shorter than one, so an
 ///   averaged texel re-encoded as-is is a normal the shader then stretches back
-///   to unit length along whatever direction the shortening left. That plan's
-///   rung 4 is what turns the *length* the average lost into roughness; until it
-///   lands, the honest thing is to hand the device a unit vector rather than a
-///   short one, and `docs/backlog/rendering-tangents-and-normal-mips.md`
-///   carries the missing half.
+///   to unit length along whatever direction the shortening left. Turning the
+///   *length* the average lost into roughness is unbuilt; until it lands, the
+///   honest thing is to hand the device a unit vector rather than a short one,
+///   and `docs/backlog/rendering-tangents-and-normal-mips.md` carries the
+///   missing half.
 ///
 /// A cell whose decoded vectors cancel — opposing normals, which a real map can
 /// hold at a crease — has no direction left to renormalise, and gets the neutral

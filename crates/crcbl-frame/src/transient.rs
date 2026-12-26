@@ -1,13 +1,13 @@
 //! The transient resource pool: graph-owned images and buffers, reused across
 //! frames and aliased within one.
 //!
-//! Stage 2 §2.4 asks for a "transient resource pool:
-//! graph-owned images/buffers aliased across non-overlapping passes". Aliasing
-//! *within* a frame is [`crate::graph`]'s half — it decides which virtual
-//! resources can share a physical one, and it can decide that without a device.
-//! This module is the other half: it turns "I need N physical images shaped like
-//! this" into handles, and it keeps them between frames so a steady-state frame
-//! creates nothing.
+//! The Vulkan backend plan (`docs/backends.md`) asks for transients aliased
+//! across passes that do not overlap. Aliasing *within* a frame is
+//! [`crate::graph`]'s half — it decides which virtual resources can share a
+//! physical one, and it can decide that without a device. This module is the
+//! other half: it turns "I need N physical images shaped like this" into
+//! handles, and it keeps them between frames so a steady-state frame creates
+//! nothing.
 //!
 //! # Reuse is keyed on the whole description, not on size
 //!

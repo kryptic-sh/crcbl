@@ -1,10 +1,10 @@
 //! Per-pass GPU timestamps, and the frame-timing report they feed.
 //!
-//! Stage 2 §2.4's last bullet: "GPU timestamp per pass,
-//! exposed as a frame-timing report (feeds the stage 7 profiler HUD)". This is
-//! that, and it is wired into [`CompiledGraph::execute`](crate::graph::CompiledGraph::execute)
-//! rather than bolted on, which is the stated reason (`docs/backends.md`)
-//! for putting timestamp queries in the seam at P0: "a profiler bolted on
+//! The render graph times every pass on the GPU and exposes a frame-timing
+//! report, which feeds the profiler HUD. This is that, and it is wired into
+//! [`CompiledGraph::execute`](crate::graph::CompiledGraph::execute) rather than
+//! bolted on, which is the stated reason (`docs/backends.md`) for putting
+//! timestamp queries in the seam from the start: "a profiler bolted on
 //! afterwards is one that never covers the passes written before it".
 //!
 //! # The report is frames latent, on purpose
@@ -15,8 +15,8 @@
 //! round, by which point the submission that wrote it has certainly completed.
 //! The second spare slot is for [the statistics' reset](#a-statistics-set-is-reset-a-frame-ahead). The report is
 //! therefore about a frame a few frames ago, which is exactly what a profiler
-//! HUD wants and exactly the shape topic 03 §3.6
-//! calls for ("N frames latent").
+//! HUD wants and exactly the shape the GPU-driven rendering plan
+//! (`docs/rendering.md`) calls for: a report N frames latent.
 //!
 //! No fence, no wait, no `wait_idle`: the latency *is* the synchronisation.
 //!
@@ -59,8 +59,8 @@
 //! A device without [`Features::TIMESTAMP_QUERY`] cannot create a timestamp set.
 //! [`PassTimers::new`] reports that as `None`, the graph runs with no timers at
 //! all, and the report is empty. The seam says the same thing about
-//! [`PassTimestampWrites`] — accepted and dropped — because topic 10's browsers
-//! are where this actually happens.
+//! [`PassTimestampWrites`] — accepted and dropped — because browsers are where
+//! this actually happens.
 //!
 //! # What a pass did, when asked
 //!
@@ -239,12 +239,12 @@ impl FrameTimings {
 
 /// The renderer's contribution to the debug overlay.
 ///
-/// The UI plan's first profiler surface (debug item 1 in `docs/tooling.md`) was "stage 2/3 GPU pass
-/// timestamps"; this is the adapter that puts them there. It lives here, not in
-/// `crcbl-ui`, because the overlay is not allowed to know that a render pass
-/// exists — the module is contributed by the system it reports on. `crcbl-render`
-/// already depends on `crcbl-ui` (it owns the UI pass), so this is the direction
-/// the dependency already runs.
+/// The UI plan's profiler HUD (`docs/tooling.md`) shows GPU pass timestamps;
+/// this is the adapter that puts them there. It lives here, not in `crcbl-ui`,
+/// because the overlay is not allowed to know that a render pass exists — the
+/// module is contributed by the system it reports on. `crcbl-render` already
+/// depends on `crcbl-ui` (it owns the UI pass), so this is the direction the
+/// dependency already runs.
 ///
 /// Every row is a number [`PassTimers`] resolved from a timestamp query. No row
 /// is derived from anything else, and there is no CPU number here: this struct

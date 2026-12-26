@@ -75,8 +75,8 @@ impl CompiledPass<'_> {
     ///
     /// Always the graph's default in the MVP — uploads share the
     /// graphics+compute queue — but the field is what makes a second queue
-    /// additive rather than a barrier-model rewrite, which
-    /// stage 2's corrections require from the start.
+    /// additive rather than a barrier-model rewrite, which the Vulkan backend
+    /// plan (`docs/backends.md`) requires from the start.
     #[must_use]
     pub const fn queue(&self) -> QueueHandle {
         self.queue
@@ -196,11 +196,10 @@ impl<'a> CompiledGraph<'a> {
 
     /// The graph, as text a human reads.
     ///
-    /// Stage 2 §2.4's debug-tools principle: "the graph
-    /// must be able to explain itself", and its exit criteria require the dump
-    /// to be "readable and correct for the sandbox frame". Every line is derived
-    /// from the compiled form rather than re-walked from the declarations, so a
-    /// dump that says a barrier happened is evidence that it will.
+    /// The debug-tools principle (`docs/backends.md`): "The graph must be able
+    /// to explain itself." Every line is derived from the compiled form rather
+    /// than re-walked from the declarations, so a dump that says a barrier
+    /// happened is evidence that it will.
     #[must_use]
     pub fn dump(&self) -> String {
         let mut out = String::new();
