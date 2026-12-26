@@ -1,37 +1,18 @@
-# D3D12 does not refuse features it was not granted, and CI cannot see it
+# D3D12 records draws it was not granted
 
 2026-12-26
 
-**The CI step runs nothing.** In `ci.yml`'s `dx12-e2e` job, "Check the refusal
-half of the parity contract on WARP" is the one step without `shell: bash`, so
-PowerShell is handed the `.sh` file and the step passes without a test. It was
-found in the log of pull request 102's run, where it ended in under a second
-with no test output.
+`Dx12CommandEncoder` records two kinds of draw without looking at the granted
+features, where `crcbl-vk` refuses each as `HalError::Unsupported`:
 
-**D3D12 would fail it**, read from the `pipelines`, `resources` and `queries`
-modules under `crates/crcbl-dx12/src/device/`, and not run:
+- `draw_indirect_count` and `draw_indexed_indirect_count` (`indirect_count`),
+  without `Features::DRAW_INDIRECT_COUNT`, which `supports` gates;
+- `draw_mesh_tasks` and its indirect twin, without `Features::MESH_SHADER`. No
+  mesh pipeline can be built there, but the call is not refused by name.
 
-- `PolygonMode::Line` and depth-clamp pipelines are built without looking at the
-  granted features.
-- `create_sampler` answers anisotropy it was not granted with
-  `InvalidDescriptor`, where the seam suite accepts only `Unsupported`.
-- `create_query_set` builds timestamp and pipeline-statistics sets without
-  looking at `TIMESTAMP_QUERY` or `PIPELINE_STATISTICS_QUERY`, though `supports`
-  gates both; the shared `QueryKind::check_supported` refuses only occlusion.
-- `create_mesh_pipeline` does not look at `MESH_SHADER` or `TASK_SHADER`, which
-  `Device::create_mesh_pipeline`'s contract requires. The shared `check_entries`
-  refuses a bind-group layout that names those stages, so only layouts that
-  don't name them get through. The step would not catch this one: the seam suite
-  leaves both capabilities unexercised.
+Read, not run. The seam suite's withheld pass also withholds
+`MULTI_DRAW_INDIRECT`, so it leaves `DrawIndirectCount` unexercised and does not
+see the first.
 
-To do, in one change:
-
-- Add `shell: bash` and the refusals, with a unit test that needs no device for
-  each. Pattern: `crcbl-mtl`'s `quirk::check_depth_clamp`, a free function over
-  the descriptor and the granted `Features`, and its test.
-- Correct two texts that say the step works: "each job got the narrow step, so
-  the fix is exercised rather than asserted" under _What the withheld-features
-  pass still reports_ in `docs/backends.md`, and the comment in `crcbl-dx12`'s
-  `create_semaphore` ("held to it by the same step on its own CI job").
-- Add a guard so that the next step handing a script to PowerShell cannot pass
-  silently. This is the only one in any workflow today.
+To do: a check per verb in `crcbl-dx12`'s `grant` module over the encoder's
+`device.caps.features`, recorded so that `finish` returns it, with unit tests.

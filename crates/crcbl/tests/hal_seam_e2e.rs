@@ -2195,11 +2195,10 @@ fn a_second_copy_into_the_same_bytes_lands_after_the_first() {
 ///
 /// **The NaN arm is deliberately not here.** `SamplerDesc::check_anisotropy_floor`
 /// refuses a NaN, because it compares false against every bound and would
-/// otherwise reach a driver unexamined, but `crcbl-mtl` and `crcbl-dx12` spell
-/// their floor `anisotropy < 1.0` — which is false for NaN — so they still pass
-/// one through. Asserting it here would fail on Windows and macOS for a gap on
-/// backends nobody is working on; `docs/backlog/gpu-seam-coverage-gaps.md`
-/// carries it instead.
+/// otherwise reach a driver unexamined, but `crcbl-mtl` spells its floor
+/// `anisotropy < 1.0` — which is false for NaN — so it still passes one
+/// through. Asserting it here would fail on macOS for a gap on a backend nobody
+/// is working on; `docs/backlog/gpu-seam-coverage-gaps.md` carries it instead.
 #[test]
 #[ignore = "needs a real GPU and a backend pin; run tests/run-hal-seam-e2e.sh"]
 fn a_sampler_below_the_anisotropy_floor_is_refused() {
@@ -2241,13 +2240,14 @@ fn a_sampler_below_the_anisotropy_floor_is_refused() {
 
 /// **A sampler above the device's anisotropy ceiling is refused.**
 ///
-/// The other half of the floor rule, and the half nothing drove. `crcbl-vk`
-/// calls `SamplerDesc::check_anisotropy_ceiling`, the null backend calls it,
-/// and `crcbl-mtl` and `crcbl-dx12` each spell `anisotropy > cap` in their own
-/// `create_sampler` — four backends refusing, and no test anywhere asking one
-/// of them to. The capability exercise `exercise_sampler_anisotropy` asks for
-/// exactly the device's limit, which is the last accepting value, so it drives
-/// the ceiling right up to it and never over.
+/// The other half of the floor rule, and the half nothing drove. `crcbl-vk`,
+/// `crcbl-dx12` and the null backend call
+/// `SamplerDesc::check_anisotropy_ceiling`, and `crcbl-mtl` spells
+/// `anisotropy > cap` in its own `create_sampler` — four backends refusing, and
+/// no test anywhere asking one of them to. The capability exercise
+/// `exercise_sampler_anisotropy` asks for exactly the device's limit, which is
+/// the last accepting value, so it drives the ceiling right up to it and never
+/// over.
 ///
 /// **The accepting arm is not a formality.** A backend that refused every
 /// sampler would satisfy the refusal below while leaving nothing able to filter
@@ -9273,14 +9273,11 @@ fn exercise(headless: &Headless, capability: crcbl::hal::Capability) -> Exercise
     // Every reason below names what an exercise would need, not merely that
     // there isn't one — an unexercised capability is a coverage gap, and a gap
     // nobody can act on is worse than one nobody wrote down.
-    const NEEDS_MESH_ARTIFACTS: &str = "needs committed mesh/task shader artifacts per backend, which crcbl-vk and crcbl-dx12 \
-         have and crcbl-mtl and crcbl-webgpu do not. But the obstacle is no longer only the \
-         artifacts: crcbl-dx12 creates the pipeline and records both draws — it is drawn on WARP \
-         by its own suite — while still declaring Support::No, because it does not report \
-         Features::MESH_SHADER. This capability is defined as the pipeline being creatable and \
-         the draws recordable, so an exercise here would score dx12 as declaring unsupported \
-         something it performs, and fail. Adding it therefore waits on the DX12 mesh reporting \
-         slice rather than on an artifact";
+    const NO_MESH_EXERCISE: &str = "no exercise here builds a mesh pipeline \
+         yet. Mesh artifacts are committed for Vulkan, D3D12 and Metal, and \
+         WebGPU has no mesh stage. The refusal half needs no artifact, since a \
+         backend refuses a mesh pipeline it cannot make before it looks up any \
+         handle";
     match capability {
         C::BufferFillZero => exercise_clear(headless),
         C::ImageToImageCopy => exercise_image_to_image_copy(headless),
@@ -9291,7 +9288,7 @@ fn exercise(headless: &Headless, capability: crcbl::hal::Capability) -> Exercise
         C::StencilReference => exercise_stencil_reference(headless),
         C::DrawIndirectCount => exercise_draw_indirect_count(headless),
         C::IndirectArgumentPaddedStride => exercise_indirect_argument_padded_stride(headless),
-        C::MeshShading | C::TaskShaderStage => Exercise::Unexercised(NEEDS_MESH_ARTIFACTS),
+        C::MeshShading | C::TaskShaderStage => Exercise::Unexercised(NO_MESH_EXERCISE),
         // The one that left the unexercised list most recently, and it took a
         // new shader to do it: `bindless_probe.slang` is the first committed
         // artifact in the tree to declare an array of descriptors at all.

@@ -8,7 +8,7 @@ use windows::Win32::Graphics::Direct3D12::{D3D12_QUERY_HEAP_DESC, D3D12_RANGE, I
 
 use super::{Dx12Device, FIRST_NODE, QuerySetEntry, Retired, creation_error, label_object};
 use crate::query::QueryLayout;
-use crate::{conv, debug, handle, query};
+use crate::{conv, debug, grant, handle, query};
 
 impl Dx12Device {
     /// Waits for every submission naming `set`, then copies its resolved
@@ -136,12 +136,12 @@ impl Dx12Device {
         &self,
         desc: &QuerySetDesc<'_>,
     ) -> Result<QuerySetHandle, HalError> {
-        // Before the heap is sized, because the refusal is the seam's rather
-        // than this device's: see `crcbl_hal::NO_OCCLUSION_QUERY_VERB`. The
-        // occlusion arms of `conv::query_types` and `QueryLayout` are left
-        // standing — `D3D12_QUERY_TYPE_OCCLUSION` is what a begin/end verb
-        // would resolve, and those arms are what it would reach.
-        desc.kind.check_supported(BackendKind::Dx12)?;
+        // Before the heap is sized. Occlusion is refused whatever the grant:
+        // see `crcbl_hal::NO_OCCLUSION_QUERY_VERB`. The occlusion arms of
+        // `conv::query_types` and `QueryLayout` are left standing —
+        // `D3D12_QUERY_TYPE_OCCLUSION` is what a begin/end verb would resolve,
+        // and those arms are what it would reach.
+        grant::check_query_set(desc.kind, self.inner.caps.features)?;
         let layout = QueryLayout::of(desc.kind, self.inner.mesh_statistics);
         let bytes = query::resolve_buffer_bytes(layout, desc.count)?;
         let (heap_type, query_type) = conv::query_types(layout);

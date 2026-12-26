@@ -19,7 +19,7 @@ use super::{
 };
 use crate::descriptor::{Kind, Slot};
 use crate::view::Subresource;
-use crate::{buffer, conv, handle, resolve, validate};
+use crate::{buffer, conv, grant, handle, resolve, validate};
 
 impl ViewDescriptors {
     /// Every slot, so freeing cannot miss one the way a chain of `if let`s can.
@@ -434,19 +434,7 @@ impl Dx12Device {
         &self,
         desc: &SamplerDesc<'_>,
     ) -> Result<SamplerHandle, HalError> {
-        let cap = self.inner.caps.limits.max_sampler_anisotropy;
-        if desc.anisotropy < 1.0 {
-            return Err(HalError::InvalidDescriptor(format!(
-                "anisotropy {} is below 1.0, which is the value that disables it",
-                desc.anisotropy
-            )));
-        }
-        if desc.anisotropy > cap {
-            return Err(HalError::InvalidDescriptor(format!(
-                "anisotropy {} exceeds max_sampler_anisotropy {cap}",
-                desc.anisotropy
-            )));
-        }
+        grant::check_sampler(desc, &self.inner.caps)?;
         let Some(filter) = conv::filter(desc) else {
             return Err(HalError::InvalidDescriptor(format!(
                 "anisotropy {} with min {:?} / mag {:?} / mip {:?} is not a D3D12 filter: \
@@ -461,7 +449,7 @@ impl Dx12Device {
         // promise a limit makes: never sample with more taps than the caller
         // asked for.
         #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-        let anisotropy = desc.anisotropy.min(cap) as u32;
+        let anisotropy = desc.anisotropy as u32;
         let sampler_desc = D3D12_SAMPLER_DESC {
             Filter: filter,
             AddressU: conv::address_mode(desc.address_mode[0]),

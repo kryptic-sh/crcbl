@@ -77,6 +77,17 @@ effect, test-only and docs-only changes, CI repairs — is deliberately left out
   names.
 - **The `engine.video.fov` settings key is renamed `engine.video.fov_degrees`.**
   A settings file still spelling `fov` has it reported as an unknown key.
+- **A D3D12 device refuses what it was not granted, with
+  `HalError::Unsupported`.** `create_graphics_pipeline` and
+  `create_mesh_pipeline` refuse `PolygonMode::Line` without
+  `Features::POLYGON_MODE_LINE` and depth clamping without
+  `Features::DEPTH_CLAMP`; `create_mesh_pipeline` needs `Features::MESH_SHADER`,
+  and `Features::TASK_SHADER` for a task stage; `create_query_set` needs
+  `Features::TIMESTAMP_QUERY` or `Features::PIPELINE_STATISTICS_QUERY` for its
+  kind; and `create_sampler` needs `Features::SAMPLER_ANISOTROPY` for anisotropy
+  above 1.0, which it used to call `InvalidDescriptor`. The rest were built. A
+  caller that used one without asking for the feature now names it in
+  `DeviceDesc`. A NaN anisotropy, which was accepted, is `InvalidDescriptor`.
 
 ### Changed
 

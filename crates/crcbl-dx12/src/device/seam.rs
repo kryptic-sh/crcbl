@@ -319,10 +319,12 @@ impl Device for Dx12Device {
     /// `CreateGraphicsPipelineState` — see [`crate::pipeline`]'s `mesh` for why
     /// there is no other call, and [`crate::stream`] for the packing.
     ///
-    /// A device granted [`Features::MESH_SHADER`](crcbl_hal::Features::MESH_SHADER)
-    /// takes bind group layouts naming
-    /// [`ShaderStages::MESH`](crcbl_hal::ShaderStages::MESH) or `TASK`; one
-    /// without it is refused them by
+    /// A device not granted
+    /// [`Features::MESH_SHADER`](crcbl_hal::Features::MESH_SHADER) is refused
+    /// the pipeline with [`HalError::Unsupported`], as is a task stage without
+    /// `TASK_SHADER`. Its bind group layouts naming
+    /// [`ShaderStages::MESH`](crcbl_hal::ShaderStages::MESH) or `TASK` are
+    /// refused too, by
     /// [`ShaderStages::check_supported`](crcbl_hal::ShaderStages::check_supported).
     /// A set declared `ShaderStages::ALL` reaches both stages either way,
     /// through `D3D12_SHADER_VISIBILITY_ALL`.
@@ -370,7 +372,8 @@ impl Device for Dx12Device {
     ///
     /// # Errors
     ///
-    /// [`HalError::InvalidDescriptor`] for a count of zero, or
+    /// [`HalError::Unsupported`] for an occlusion set, or for a kind the device
+    /// was not granted; [`HalError::InvalidDescriptor`] for a count of zero; or
     /// [`HalError::Backend`] / [`HalError::OutOfDeviceMemory`] from
     /// `CreateQueryHeap` or the resolve buffer's creation.
     fn create_query_set(&self, desc: &QuerySetDesc<'_>) -> Result<QuerySetHandle, HalError> {

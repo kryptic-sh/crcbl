@@ -499,3 +499,126 @@ fn a_query_set_and_a_semaphore_handle_refuse_as_unresolvable_not_as_unimplemente
     assert_eq!(poisoned, [POISON; 4], "a refused poll wrote to the output");
     device.destroy_buffer(readback);
 }
+
+/// **Each constructor asks `crate::grant`, before it resolves a handle.** The
+/// checks themselves are unit-tested there on any host; this holds the call
+/// sites. Every handle below is unissued, so a pipeline constructor that
+/// skipped its check would answer `InvalidHandle` instead; a sampler or query
+/// set, which takes no handle, would be made or refused some other way.
+#[test]
+#[ignore = "needs a real D3D12 device; run tests/run-dx12-e2e.sh"]
+fn a_d3d12_device_refuses_what_it_was_not_granted() {
+    let open_with = |optional_features| {
+        let instance = open_instance();
+        let adapter = pinned_adapter(&instance);
+        let device = instance
+            .open_device(&DeviceDesc {
+                optional_features,
+                ..device_desc(adapter)
+            })
+            .expect("a D3D12 device opens with no required features");
+        let validated = crate::debug::Validated::new(instance, &device.inner.raw);
+        (validated, device)
+    };
+    let graphics = |device: &Dx12Device, primitive| {
+        device.create_graphics_pipeline(&GraphicsPipelineDesc {
+            label: None,
+            layout: unissued(),
+            vertex: ShaderEntry {
+                module: unissued(),
+                entry_point: "vertexMain",
+            },
+            fragment: None,
+            primitive,
+            depth_stencil: None,
+            multisample: MultisampleState::default(),
+            color_targets: &[],
+        })
+    };
+    let mesh = |device: &Dx12Device, task, primitive| {
+        device.create_mesh_pipeline(&crcbl_hal::MeshPipelineDesc {
+            label: None,
+            layout: unissued(),
+            task,
+            task_workgroup_size: [1, 1, 1],
+            mesh: ShaderEntry {
+                module: unissued(),
+                entry_point: "meshMain",
+            },
+            mesh_workgroup_size: [1, 1, 1],
+            fragment: None,
+            primitive,
+            depth_stencil: None,
+            multisample: MultisampleState::default(),
+            color_targets: &[],
+        })
+    };
+    let lines = PrimitiveState {
+        polygon_mode: crcbl_hal::PolygonMode::Line,
+        ..PrimitiveState::default()
+    };
+    let clamped = PrimitiveState {
+        depth_clamp: true,
+        ..PrimitiveState::default()
+    };
+
+    let (_instance, bare) = open_with(Features::empty());
+    let mut refused = vec![
+        (
+            "anisotropy",
+            bare.create_sampler(&SamplerDesc {
+                anisotropy: 2.0,
+                ..SamplerDesc::default()
+            })
+            .map(drop),
+        ),
+        ("wireframe", graphics(&bare, lines).map(drop)),
+        ("depth clamp", graphics(&bare, clamped).map(drop)),
+        (
+            "mesh shading",
+            mesh(&bare, None, PrimitiveState::default()).map(drop),
+        ),
+    ];
+    for (what, kind) in [
+        ("timestamps", QueryKind::Timestamp),
+        ("statistics", QueryKind::PipelineStatistics),
+    ] {
+        let result = bare.create_query_set(&QuerySetDesc {
+            label: None,
+            kind,
+            count: 1,
+        });
+        refused.push((what, result.map(drop)));
+    }
+
+    // The mesh grant alone, which is what reaches the mesh pipeline's later
+    // checks.
+    let (_instance, meshes) = open_with(Features::MESH_SHADER);
+    assert!(
+        meshes.caps().features.contains(Features::MESH_SHADER),
+        "the pinned adapter has no mesh shading, so three rows below check nothing"
+    );
+    let task = Some(ShaderEntry {
+        module: unissued(),
+        entry_point: "taskMain",
+    });
+    refused.push((
+        "task stage",
+        mesh(&meshes, task, PrimitiveState::default()).map(drop),
+    ));
+    refused.push(("mesh wireframe", mesh(&meshes, None, lines).map(drop)));
+    refused.push(("mesh depth clamp", mesh(&meshes, None, clamped).map(drop)));
+
+    for (what, result) in refused {
+        assert!(
+            matches!(
+                result,
+                Err(HalError::Unsupported {
+                    backend: BackendKind::Dx12,
+                    ..
+                })
+            ),
+            "{what}: {result:?}"
+        );
+    }
+}

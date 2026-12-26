@@ -27,10 +27,10 @@
   accept a multisampled image that is not 2D.
   `an_image_of_an_impossible_shape_is_refused` runs only the two rules they
   share with the seam on every backend; consolidating is one slice per deferred
-  backend ([the notes](../backends.md)). Their `create_sampler` floors are
-  `anisotropy < 1.0`, which a NaN passes, and their view creation clamps an
-  over-long mip or layer count the seam refuses (refusing is right; delete both
-  `resolve_count`s).
+  backend ([the notes](../backends.md)). `crcbl-mtl`'s `create_sampler` floor is
+  `anisotropy < 1.0`, which a NaN passes, and both backends' view creation
+  clamps an over-long mip or layer count the seam refuses (refusing is right;
+  delete both `resolve_count`s).
 - `crcbl-dx12` bounds no binding against `max_uniform_buffer_range` or
   `max_storage_buffer_range` (null, vk and webgpu check it, and test it). No
   seam-suite case binds past either limit, so nothing asks D3D12.
@@ -49,7 +49,14 @@
   `shader.rs`' stage rules, `pipeline.rs`' push-constant and target-format
   rules, and how the WebGPU encoder and replayer split enforcement.
 - `crcbl-vk`'s refusal of a mesh pipeline on a device without `MESH_SHADER` is
-  run on no device: the seam suite leaves `MeshShading` unexercised.
+  run on no device: the seam suite leaves `MeshShading` and `TaskShaderStage`
+  unexercised. Exercising their refusal half needs no shader artifact, since the
+  grant check comes before any handle lookup.
+- `Device::create_sampler` and `Device::create_graphics_pipeline` in `crcbl-hal`
+  do not list `Unsupported` under `# Errors`, though backends answer it for
+  anisotropy, wireframe and depth clamp that were not granted.
+- `docs/samples.md` still calls `MeshShading` "`Unwritten` on dx12", which
+  `crcbl-dx12` has since built.
 - The null surface's `current_extent` is always `None`. The engine only logs a
   disagreement with the shell's size, so it waits for something that branches.
 - **No RenderDoc capture has been looked at, nor a PIX or Xcode one:** every

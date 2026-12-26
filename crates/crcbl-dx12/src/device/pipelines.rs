@@ -8,7 +8,7 @@ use crcbl_hal::{
 };
 
 use super::{Dx12Device, label_object};
-use crate::{binding, handle, pipeline};
+use crate::{binding, grant, handle, pipeline};
 
 #[cfg(test)]
 thread_local! {
@@ -125,6 +125,7 @@ impl Dx12Device {
                 desc.color_targets.len()
             )));
         }
+        grant::check_primitive(desc.primitive, self.inner.caps.features)?;
         // Under the lock: resolve, and take a reference to each entry. See the
         // `device` module docs on why the compile below runs without it.
         let (layout, vertex, fragment) = {
@@ -177,6 +178,7 @@ impl Dx12Device {
         &self,
         desc: &crcbl_hal::MeshPipelineDesc<'_>,
     ) -> Result<GraphicsPipelineHandle, HalError> {
+        grant::check_mesh_stages(desc.task.is_some(), self.inner.caps.features)?;
         let ceiling = self.inner.caps.limits.max_color_attachments as usize;
         if desc.color_targets.len() > ceiling {
             return Err(HalError::InvalidDescriptor(format!(
@@ -184,6 +186,7 @@ impl Dx12Device {
                 desc.color_targets.len()
             )));
         }
+        grant::check_primitive(desc.primitive, self.inner.caps.features)?;
         // D3D12 reads the declared size out of the DXIL and takes workgroup
         // *counts* at `DispatchMesh`, so these two fields say nothing here —
         // `crcbl_hal::MeshPipelineDesc::mesh_workgroup_size` explains that they

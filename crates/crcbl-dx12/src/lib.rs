@@ -368,6 +368,10 @@ mod dxil;
 // and compiled on any host under test for `dxil`'s reason above.
 #[cfg(any(target_os = "windows", test))]
 mod bitcode;
+// The refusals of what a device was not granted. Not Windows-only for the
+// reason `present` below is not: it holds no `windows` type.
+#[cfg(any(target_os = "windows", test))]
+mod grant;
 #[cfg(target_os = "windows")]
 mod handle;
 #[cfg(target_os = "windows")]
