@@ -51,7 +51,7 @@ pub(super) const ALPHA_PLATE: usize = 4;
 
 /// The base-colour factor [`Scene::AlphaMask`]'s floor shades through.
 ///
-/// A **grey** factor rather than a tint, on [`AREA_ALBEDO`]'s terms exactly: the
+/// A **grey** factor rather than a tint, on [`AREA_ALBEDO`](super::lights::AREA_ALBEDO)'s terms exactly: the
 /// floor's colour is then the cube's own `+Y` face and nothing else, and the
 /// plate is the only thing in the frame carrying a hue of its own. Bright rather
 /// than dark, because two of this scene's three claims are about a *shadow* on
@@ -129,7 +129,7 @@ pub(super) fn alpha_mask_scene() -> crate::render::scene::SceneDesc<'static> {
 
 /// How much [`Scene::AlphaMask`] scales the cube by to get its floor.
 ///
-/// **Deliberately smaller than [`SPOT_FLOOR_SCALE`], and that is a claim rather
+/// **Deliberately smaller than [`SPOT_FLOOR_SCALE`](super::lights::SPOT_FLOOR_SCALE), and that is a claim rather
 /// than a framing choice.** This scene's second claim is that the hole reads as
 /// *floor* and not as the frame's clear — which is what a depth prepass that
 /// wrote the plate's whole silhouette would leave there — and a claim of that
@@ -207,7 +207,7 @@ pub(super) fn alpha_plate() -> glam::Mat4 {
 
 /// How far above the floor [`Scene::AlphaMask`]'s camera stands.
 ///
-/// Sets the scale of the picture on [`POINT_CAMERA_UP`]'s terms — the frame's
+/// Sets the scale of the picture on [`POINT_CAMERA_UP`](super::lights::POINT_CAMERA_UP)'s terms — the frame's
 /// short half-axis on the floor is `up * tan(30°)`. High enough that the floor's
 /// own edges are inside the frame on all four sides, which is what
 /// [`ALPHA_FLOOR_SCALE`] needs of it; low enough that the plate's two halves and
@@ -246,7 +246,7 @@ pub(super) fn alpha_camera() -> Camera {
 /// exactly its height, and every band below is its own mirror one step down the
 /// frame.
 ///
-/// 45° rather than steeper, on [`SPOT_SHADOW_LIGHT_AT`]'s terms: the shadow
+/// 45° rather than steeper, on [`SPOT_SHADOW_LIGHT_AT`](super::lights::SPOT_SHADOW_LIGHT_AT)'s terms: the shadow
 /// moves by the caster's height, which is what carries it out from under the
 /// plate. Not shallower, which would run the shadow off the floor — see
 /// [`ALPHA_PLATE_UP`], where the arithmetic is.
@@ -666,7 +666,7 @@ const DOUBLE_BOUNCE_SCALE: f32 = 0.9 * LEAK_ROOM_HEIGHT / (2.0 * DOUBLE_PLATE_HA
 /// world units.
 ///
 /// The quad has no thickness, so it needs a gap the depth buffer can resolve
-/// against the wall behind it — [`BOUNCE_PANEL_THICKNESS`]'s reasoning for a
+/// against the wall behind it — [`BOUNCE_PANEL_THICKNESS`](super::probes::BOUNCE_PANEL_THICKNESS)'s reasoning for a
 /// surface that has none of its own — and small enough that the sun reaching
 /// the wall past its edges is the same sliver on both arms.
 const DOUBLE_BOUNCE_GAP: f32 = 0.05;
