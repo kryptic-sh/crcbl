@@ -12,9 +12,10 @@ use windows::Win32::Graphics::Direct3D12::{
 };
 use windows::Win32::Graphics::Dxgi::Common::{DXGI_FORMAT_UNKNOWN, DXGI_SAMPLE_DESC};
 
+use super::refs::{mip_extent, subresource_index};
 use super::{
     BufferEntry, Dx12Device, ImageEntry, SamplerEntry, ViewDescriptors, ViewEntry, creation_error,
-    heap_properties, label_object, mip_extent, resolve_count, subresource_index,
+    heap_properties, label_object, resolve_count,
 };
 use crate::descriptor::{Kind, Slot};
 use crate::view::Subresource;
