@@ -46,17 +46,18 @@ use ash::vk::Handle as _;
 use ash::{ext, khr, vk};
 
 use crcbl_core::{Handle, Pool};
+#[cfg(doc)]
+use crcbl_hal::Features;
 use crcbl_hal::{
     AcquiredFrame, BackendKind, BindGroupDesc, BindGroupEntry, BindGroupHandle,
     BindGroupLayoutDesc, BindGroupLayoutHandle, BufferDesc, BufferHandle, Capability,
     CommandBufferHandle, CommandEncoder, CommandEncoderDesc, ComputePipelineDesc,
-    ComputePipelineHandle, Device, DeviceCaps, DisplayTiming, Features, Format,
-    GraphicsPipelineDesc, GraphicsPipelineHandle, HalError, ImageDesc, ImageHandle, ImageViewDesc,
-    ImageViewHandle, MemoryLocation, PipelineLayoutDesc, PipelineLayoutHandle, PresentInfo,
-    QueryKind, QuerySetDesc, QuerySetHandle, QueueHandle, QueueKind, ReadbackDesc, ReadbackHandle,
-    ReadbackState, SamplerDesc, SamplerHandle, SemaphoreDesc, SemaphoreHandle, SemaphoreKind,
-    SemaphoreWait, ShaderModuleDesc, ShaderModuleHandle, SubmitInfo, Support, SurfaceError,
-    SwapchainDesc, SwapchainHandle,
+    ComputePipelineHandle, Device, DeviceCaps, DisplayTiming, Format, GraphicsPipelineDesc,
+    GraphicsPipelineHandle, HalError, ImageDesc, ImageHandle, ImageViewDesc, ImageViewHandle,
+    MemoryLocation, PipelineLayoutDesc, PipelineLayoutHandle, PresentInfo, QueryKind, QuerySetDesc,
+    QuerySetHandle, QueueHandle, QueueKind, ReadbackDesc, ReadbackHandle, ReadbackState,
+    SamplerDesc, SamplerHandle, SemaphoreDesc, SemaphoreHandle, SemaphoreWait, ShaderModuleDesc,
+    ShaderModuleHandle, SubmitInfo, Support, SurfaceError, SwapchainDesc, SwapchainHandle,
 };
 
 use crate::command::VkCommandEncoder;
@@ -75,7 +76,9 @@ use crate::swapchain::{self, FrameSync, SwapchainEntry};
 
 #[cfg(test)]
 pub(crate) use crate::handle::OWNER_TAG_COUNT;
-use crate::handle::{Owned, POOL_INDEX_MASK, local_handle, queue_handle, queue_index, take_owned};
+#[cfg(doc)]
+use crate::handle::local_handle;
+use crate::handle::{Owned, POOL_INDEX_MASK, queue_handle, queue_index, take_owned};
 pub(crate) use crate::handle::{handle_tag, lookup, lookup_mut, owner_tag, stamp, untag};
 
 mod open;
@@ -87,6 +90,8 @@ mod resources;
 mod readback;
 
 mod queries;
+
+mod semaphores;
 
 macro_rules! owned {
     ($($ty:ty),+ $(,)?) => {
@@ -1435,88 +1440,15 @@ impl Device for VkDevice {
     // --- synchronisation ---
 
     fn create_semaphore(&self, desc: &SemaphoreDesc<'_>) -> Result<SemaphoreHandle, HalError> {
-        let timeline = matches!(desc.kind, SemaphoreKind::Timeline { .. });
-        // **The declaration has to be true, and until now it was not.** `supports`
-        // answers `Capability::TimelineSemaphore` through `Features::TIMELINE_SEMAPHORE`,
-        // so a device opened without it declares timelines unsupported — and this
-        // call built one anyway, because `vkCreateSemaphore` with a
-        // `TIMELINE` type does not consult what the device was opened with.
-        //
-        // Found by running the seam suite with `CRCBL_SEAM_WITHHOLD=all`, which
-        // is the only configuration where the two disagree: every device CI
-        // opens has the feature, so the wide run cannot reach this.
-        if timeline
-            && !self
-                .inner
-                .caps
-                .features
-                .contains(Features::TIMELINE_SEMAPHORE)
-        {
-            return Err(not_yet(
-                "a timeline semaphore on a device opened without Features::TIMELINE_SEMAPHORE",
-            ));
-        }
-        let initial = match desc.kind {
-            SemaphoreKind::Timeline { initial_value } => initial_value,
-            SemaphoreKind::Binary => 0,
-        };
-        let mut type_info = vk::SemaphoreTypeCreateInfo::default()
-            .semaphore_type(if timeline {
-                vk::SemaphoreType::TIMELINE
-            } else {
-                vk::SemaphoreType::BINARY
-            })
-            .initial_value(initial);
-        let info = vk::SemaphoreCreateInfo::default().push_next(&mut type_info);
-        // SAFETY: `info` borrows only locals that outlive the call.
-        let raw = unsafe { self.inner.raw.create_semaphore(&info, None) }
-            .map_err(|error| conv::hal_error("vkCreateSemaphore", error))?;
-        self.inner.set_object_name(raw, desc.label);
-        Ok(self
-            .inner
-            .stamp(self.inner.state().semaphores.insert(SemaphoreEntry {
-                owner: self.inner.id,
-                raw,
-                timeline,
-                swapchain_owned: false,
-            })))
+        self.create_semaphore_impl(desc)
     }
 
     fn destroy_semaphore(&self, semaphore: SemaphoreHandle) {
-        let mut state = self.inner.state();
-        // A swapchain's semaphores are handed out through `AcquiredFrame` and
-        // are the swapchain's to destroy; a caller passing one here gets the
-        // handle removed and nothing else, rather than a dangling swapchain.
-        if local_handle("semaphore", semaphore, &self.inner)
-            .ok()
-            .and_then(|local| state.semaphores.get(local))
-            .is_some_and(|entry| entry.swapchain_owned)
-        {
-            return;
-        }
-        let Some(entry) = take_owned(&mut state.semaphores, semaphore, &self.inner) else {
-            return;
-        };
-        self.inner.park(&mut state, Trash::Semaphore(entry.raw));
+        self.destroy_semaphore_impl(semaphore);
     }
 
     fn semaphore_value(&self, semaphore: SemaphoreHandle) -> Result<u64, HalError> {
-        let state = self.inner.state();
-        let entry = lookup(&state.semaphores, "semaphore", semaphore, &self.inner)?;
-        if !entry.timeline {
-            return Err(HalError::Unsupported {
-                backend: BackendKind::Vulkan,
-                what: "a binary semaphore has no value to read",
-            });
-        }
-        // SAFETY: `entry.raw` is a live timeline semaphore of this device.
-        let reached = unsafe { self.inner.raw.get_semaphore_counter_value(entry.raw) }
-            .map_err(|error| conv::hal_error("vkGetSemaphoreCounterValue", error))?;
-        // This backend does not track a caller's highest signal, so the
-        // caller's value cannot be bounded; the retire timeline, which a lost
-        // device reads past its last submission, can.
-        self.inner.retired(&state)?;
-        Ok(reached)
+        self.semaphore_value_impl(semaphore)
     }
 
     /// `vkSignalSemaphore`, with the seam's forwards-only rule checked first.
@@ -1537,71 +1469,11 @@ impl Device for VkDevice {
     /// [`HalError::InvalidDescriptor`] for a value that does not exceed the one
     /// the timeline already holds.
     fn signal_semaphore(&self, semaphore: SemaphoreHandle, value: u64) -> Result<(), HalError> {
-        let state = self.inner.state();
-        let entry = lookup(&state.semaphores, "semaphore", semaphore, &self.inner)?;
-        if !entry.timeline {
-            return Err(HalError::Unsupported {
-                backend: BackendKind::Vulkan,
-                what: "a binary semaphore has no value to signal",
-            });
-        }
-        // SAFETY: `entry.raw` is a live timeline semaphore of this device.
-        let held = unsafe { self.inner.raw.get_semaphore_counter_value(entry.raw) }
-            .map_err(|error| conv::hal_error("vkGetSemaphoreCounterValue", error))?;
-        if value <= held {
-            return Err(HalError::InvalidDescriptor(format!(
-                "a timeline semaphore signalled with {value} already holds {held}; a timeline only \
-                 moves forwards and a waiter on the higher value would never wake"
-            )));
-        }
-        let info = vk::SemaphoreSignalInfo::default()
-            .semaphore(entry.raw)
-            .value(value);
-        // SAFETY: `info` borrows only locals that outlive the call and names a
-        // live timeline semaphore of this device.
-        unsafe { self.inner.raw.signal_semaphore(&info) }
-            .map_err(|error| conv::hal_error("vkSignalSemaphore", error))
+        self.signal_semaphore_impl(semaphore, value)
     }
 
     fn wait_semaphores(&self, waits: &[SemaphoreWait], timeout_ns: u64) -> Result<bool, HalError> {
-        if waits.is_empty() {
-            return Ok(true);
-        }
-        let mut state = self.inner.state();
-        let mut semaphores = Vec::with_capacity(waits.len());
-        let mut values = Vec::with_capacity(waits.len());
-        for wait in waits {
-            let entry = lookup(&state.semaphores, "semaphore", wait.semaphore, &self.inner)?;
-            if !entry.timeline {
-                return Err(HalError::Unsupported {
-                    backend: BackendKind::Vulkan,
-                    what: "a binary semaphore cannot be waited on from the CPU",
-                });
-            }
-            semaphores.push(entry.raw);
-            values.push(wait.value);
-        }
-        let info = vk::SemaphoreWaitInfo::default()
-            .semaphores(&semaphores)
-            .values(&values);
-        // SAFETY: both arrays are the same length and name live timeline
-        // semaphores of this device.
-        let result = unsafe { self.inner.raw.wait_semaphores(&info, timeout_ns) };
-        match result {
-            Ok(()) => {
-                // A lost device's timelines have read as `u64::MAX` with
-                // `VK_SUCCESS`, which would satisfy any wait, so the retire
-                // timeline is asked, as `semaphore_value` does.
-                self.inner.retired(&state)?;
-                // A satisfied wait is the cheapest possible moment to free what
-                // the GPU has finished with.
-                self.inner.poll_retire(&mut state);
-                Ok(true)
-            }
-            // Not an error: a frame-pacing poll times out routinely.
-            Err(vk::Result::TIMEOUT) => Ok(false),
-            Err(error) => Err(conv::hal_error("vkWaitSemaphores", error)),
-        }
+        self.wait_semaphores_impl(waits, timeout_ns)
     }
 
     fn wait_idle(&self) -> Result<(), HalError> {
