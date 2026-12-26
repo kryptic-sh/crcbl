@@ -88,14 +88,14 @@
 
 use std::num::NonZeroU64;
 use std::sync::{Arc, Mutex, MutexGuard};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use crcbl_core::Pool;
 use crcbl_hal::{
     AcquiredFrame, BackendKind, BindGroupDesc, BindGroupEntry, BindGroupHandle,
     BindGroupLayoutDesc, BindGroupLayoutHandle, BindingResource, BufferDesc, BufferHandle,
     Capability, CommandBufferHandle, CommandEncoder, CommandEncoderDesc, ComputePipelineDesc,
-    ComputePipelineHandle, Device, DeviceCaps, DisplayTiming, Extent3d, Features, Format,
+    ComputePipelineHandle, Device, DeviceCaps, DisplayTiming, Extent3d, Format,
     GraphicsPipelineDesc, GraphicsPipelineHandle, HalError, ImageDesc, ImageHandle,
     ImageSubresourceRange, ImageType, ImageUsage, ImageViewDesc, ImageViewHandle, ImageViewType,
     MemoryLocation, PipelineLayoutDesc, PipelineLayoutHandle, PresentInfo, QuerySetDesc,
@@ -107,15 +107,14 @@ use windows::Win32::Foundation::{CloseHandle, E_OUTOFMEMORY, WAIT_OBJECT_0, WAIT
 use windows::Win32::Graphics::Direct3D::D3D_PRIMITIVE_TOPOLOGY;
 use windows::Win32::Graphics::Direct3D12::{
     D3D12_COMMAND_LIST_TYPE_DIRECT, D3D12_COMMAND_SIGNATURE_DESC, D3D12_CPU_DESCRIPTOR_HANDLE,
-    D3D12_CPU_PAGE_PROPERTY_UNKNOWN, D3D12_FENCE_FLAG_NONE, D3D12_GPU_DESCRIPTOR_HANDLE,
-    D3D12_HEAP_PROPERTIES, D3D12_HEAP_TYPE, D3D12_INDIRECT_ARGUMENT_DESC,
-    D3D12_INDIRECT_ARGUMENT_TYPE_DISPATCH, D3D12_INDIRECT_ARGUMENT_TYPE_DISPATCH_MESH,
-    D3D12_INDIRECT_ARGUMENT_TYPE_DRAW, D3D12_INDIRECT_ARGUMENT_TYPE_DRAW_INDEXED,
-    D3D12_MEMORY_POOL_UNKNOWN, D3D12_QUERY_TYPE, D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES,
-    D3D12_ROOT_PARAMETER_TYPE, ID3D12CommandAllocator, ID3D12CommandList, ID3D12CommandQueue,
-    ID3D12CommandSignature, ID3D12DescriptorHeap, ID3D12Device, ID3D12Fence,
-    ID3D12GraphicsCommandList, ID3D12Object, ID3D12PipelineState, ID3D12QueryHeap, ID3D12Resource,
-    ID3D12RootSignature,
+    D3D12_CPU_PAGE_PROPERTY_UNKNOWN, D3D12_GPU_DESCRIPTOR_HANDLE, D3D12_HEAP_PROPERTIES,
+    D3D12_HEAP_TYPE, D3D12_INDIRECT_ARGUMENT_DESC, D3D12_INDIRECT_ARGUMENT_TYPE_DISPATCH,
+    D3D12_INDIRECT_ARGUMENT_TYPE_DISPATCH_MESH, D3D12_INDIRECT_ARGUMENT_TYPE_DRAW,
+    D3D12_INDIRECT_ARGUMENT_TYPE_DRAW_INDEXED, D3D12_MEMORY_POOL_UNKNOWN, D3D12_QUERY_TYPE,
+    D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES, D3D12_ROOT_PARAMETER_TYPE, ID3D12CommandAllocator,
+    ID3D12CommandList, ID3D12CommandQueue, ID3D12CommandSignature, ID3D12DescriptorHeap,
+    ID3D12Device, ID3D12Fence, ID3D12GraphicsCommandList, ID3D12Object, ID3D12PipelineState,
+    ID3D12QueryHeap, ID3D12Resource, ID3D12RootSignature,
 };
 use windows::Win32::System::Threading::{CreateEventW, WaitForSingleObject};
 use windows::core::{Interface, PCWSTR};
@@ -136,11 +135,14 @@ use crate::{binding, debug, handle, pipeline, present, resolve, swapchain, sync}
 
 #[cfg(doc)]
 use crate::{adapter, buffer, conv, query};
+#[cfg(doc)]
+use crcbl_hal::Features;
 
 mod open;
 mod queries;
 mod readback;
 mod resources;
+mod semaphores;
 mod support;
 
 /// Node mask naming the single adapter node the seam models.
@@ -475,13 +477,6 @@ struct SemaphoreEntry {
     /// takes the next integer and a wait takes the one most recently handed
     /// out.
     submitted: u64,
-}
-
-impl SemaphoreEntry {
-    /// Whether this is a timeline, which is the half with a CPU-visible value.
-    const fn is_timeline(&self) -> bool {
-        matches!(self.kind, SemaphoreKind::Timeline { .. })
-    }
 }
 
 owned!(
@@ -1434,20 +1429,6 @@ impl DeviceInner {
         sync::fence_reading(reached, state.next_fence_value, || {
             debug::diagnosis(&self.raw)
         })
-    }
-
-    /// What a timeline semaphore has reached, refused as a removed device when
-    /// it reads a value no signal issued — see [`sync::fence_reading`].
-    ///
-    /// `entry` is borrowed from the locked state, which is what makes
-    /// [`SemaphoreEntry::submitted`] a bound: every path that signals the fence
-    /// records the value under that lock.
-    fn semaphore_reached(&self, entry: &SemaphoreEntry) -> Result<u64, HalError> {
-        // SAFETY: `raw` is a live fence this device created, and
-        // `GetCompletedValue` reads no pointer of ours and returns a `u64` by
-        // value.
-        let reached = unsafe { entry.raw.GetCompletedValue() };
-        sync::fence_reading(reached, entry.submitted, || debug::diagnosis(&self.raw))
     }
 
     /// Releases everything the fence has passed. See [`crate::retire`].
@@ -2808,52 +2789,7 @@ impl Device for Dx12Device {
     ///
     /// [`HalError::Backend`] if `CreateFence` fails.
     fn create_semaphore(&self, desc: &SemaphoreDesc<'_>) -> Result<SemaphoreHandle, HalError> {
-        // **The declaration has to be true.** `supports` answers the timeline
-        // rows through `Features::TIMELINE_SEMAPHORE`, and `ID3D12Fence` is core
-        // D3D12 — so without this check a device opened without the feature
-        // declares timelines unsupported and then builds one anyway. The same
-        // inconsistency was found and fixed on `crcbl-vk` by running the seam
-        // suite with `CRCBL_SEAM_WITHHOLD=all`; this backend is held to it by
-        // the same step on its own CI job.
-        if matches!(desc.kind, SemaphoreKind::Timeline { .. })
-            && !self
-                .inner
-                .caps
-                .features
-                .contains(Features::TIMELINE_SEMAPHORE)
-        {
-            return Err(HalError::Unsupported {
-                backend: BackendKind::Dx12,
-                what: "a timeline semaphore on a device opened without Features::TIMELINE_SEMAPHORE",
-            });
-        }
-        let initial = match desc.kind {
-            SemaphoreKind::Timeline { initial_value } => initial_value,
-            // A binary semaphore's counter is private to this crate, so it
-            // starts at zero and the first signal is one.
-            SemaphoreKind::Binary => 0,
-        };
-        // SAFETY: `raw` is this device's live interface. `CreateFence` takes
-        // only scalars and writes the interface it returns.
-        let raw: ID3D12Fence =
-            unsafe { self.inner.raw.CreateFence(initial, D3D12_FENCE_FLAG_NONE) }.map_err(
-                |error| {
-                    HalError::Backend(format!(
-                        "CreateFence failed for a semaphore: {error}{}",
-                        debug::diagnosis(&self.inner.raw)
-                    ))
-                },
-            )?;
-        if let Some(label) = desc.label {
-            label_object(&raw, label);
-        }
-        let handle = self.state().semaphores.insert(SemaphoreEntry {
-            owner: self.inner.owner.id,
-            raw,
-            kind: desc.kind,
-            submitted: initial,
-        });
-        Ok(handle::stamp(self.inner.owner, handle))
+        self.create_semaphore_impl(desc)
     }
 
     /// Releases a semaphore, once the queue has passed the operations naming it.
@@ -2870,16 +2806,7 @@ impl Device for Dx12Device {
     /// same queue, so a device fence that has reached that value has already
     /// executed every semaphore operation submitted before this call.
     fn destroy_semaphore(&self, semaphore: SemaphoreHandle) {
-        let mut state = self.state();
-        let Some(entry) = handle::take_owned(&mut state.semaphores, semaphore, self.inner.owner)
-        else {
-            return;
-        };
-        let at = state.next_fence_value;
-        state
-            .retire
-            .park(at, Retired::Semaphore { _raw: entry.raw });
-        self.inner.poll_retire(&mut state);
+        self.destroy_semaphore_impl(semaphore);
     }
 
     /// What the GPU has reached on a timeline.
@@ -2892,15 +2819,7 @@ impl Device for Dx12Device {
     /// [`HalError::DeviceLost`] for a reading past every value signalled, which
     /// is what a removed device's fence gives.
     fn semaphore_value(&self, semaphore: SemaphoreHandle) -> Result<u64, HalError> {
-        let state = self.state();
-        let entry = handle::lookup(&state.semaphores, "semaphore", semaphore, self.inner.owner)?;
-        if !entry.is_timeline() {
-            return Err(HalError::Unsupported {
-                backend: BackendKind::Dx12,
-                what: "a binary semaphore has no value to read",
-            });
-        }
-        self.inner.semaphore_reached(entry)
+        self.semaphore_value_impl(semaphore)
     }
 
     /// Advances a timeline from the host with `ID3D12Fence::Signal`.
@@ -2925,33 +2844,7 @@ impl Device for Dx12Device {
     /// [`HalError::InvalidDescriptor`] for a value that does not exceed the
     /// floor; and [`HalError::DeviceLost`] if `Signal` fails.
     fn signal_semaphore(&self, semaphore: SemaphoreHandle, value: u64) -> Result<(), HalError> {
-        let mut state = self.state();
-        let entry = handle::lookup(&state.semaphores, "semaphore", semaphore, self.inner.owner)?;
-        if !entry.is_timeline() {
-            return Err(HalError::Unsupported {
-                backend: BackendKind::Dx12,
-                what: "a binary semaphore has no value to signal; its counter is crcbl-dx12's own \
-                       bookkeeping, driven one integer at a time by the submissions that use it",
-            });
-        }
-        let signalled = sync::signal_value(true, entry.submitted, value)?;
-        let fence = entry.raw.clone();
-        // SAFETY: `fence` is a live fence this device created, and `Signal`
-        // takes it and a `u64` by value.
-        unsafe { fence.Signal(signalled) }.map_err(|error| {
-            HalError::DeviceLost(format!(
-                "ID3D12Fence::Signal failed for a semaphore: {error}{}",
-                debug::diagnosis(&self.inner.raw)
-            ))
-        })?;
-        handle::lookup_mut(
-            &mut state.semaphores,
-            "semaphore",
-            semaphore,
-            self.inner.owner,
-        )?
-        .submitted = signalled;
-        Ok(())
+        self.signal_semaphore_impl(semaphore, value)
     }
 
     /// Blocks until every wait is satisfied, or until the timeout runs out.
@@ -2993,46 +2886,7 @@ impl Device for Dx12Device {
         waits: &[crcbl_hal::SemaphoreWait],
         timeout_ns: u64,
     ) -> Result<bool, HalError> {
-        if waits.is_empty() {
-            return Ok(true);
-        }
-        let mut fences = Vec::with_capacity(waits.len());
-        {
-            let state = self.state();
-            for wait in waits {
-                let entry = handle::lookup(
-                    &state.semaphores,
-                    "semaphore",
-                    wait.semaphore,
-                    self.inner.owner,
-                )?;
-                if !entry.is_timeline() {
-                    return Err(HalError::Unsupported {
-                        backend: BackendKind::Dx12,
-                        what: "a binary semaphore cannot be waited on from the CPU",
-                    });
-                }
-                fences.push((entry.raw.clone(), wait.value));
-            }
-        }
-        // The lock is released before blocking: holding it across a wait would
-        // deadlock against the very submission that is going to signal.
-        let start = Instant::now();
-        for (fence, value) in fences {
-            let remaining = Duration::from_nanos(
-                timeout_ns
-                    .saturating_sub(u64::try_from(start.elapsed().as_nanos()).unwrap_or(u64::MAX)),
-            );
-            if !self.inner.wait_fence_until(&fence, value, remaining)? {
-                return Ok(false);
-            }
-        }
-        // A removed device reads `UINT64_MAX` on every fence it made, which
-        // satisfies each wait above at once. The device fence is the one whose
-        // bound is always to hand — a semaphore destroyed during the wait has
-        // none left to look up — so it is the one asked.
-        self.inner.completed(&self.state())?;
-        Ok(true)
+        self.wait_semaphores_impl(waits, timeout_ns)
     }
 
     /// Blocks until the device has finished everything submitted so far.
