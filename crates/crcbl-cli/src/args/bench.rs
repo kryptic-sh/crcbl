@@ -386,8 +386,22 @@ pub(super) fn parse_bench(mut args: impl Iterator<Item = OsString>) -> Invocatio
         }
     }
 
+    match check_bench_args(parsed, scenario, &given) {
+        Ok(parsed) => Invocation::Command(Command::Bench(parsed)),
+        Err(message) => Invocation::BadUsage(message),
+    }
+}
+
+/// Checks `parsed` against the flags `given` once the loop has read them all:
+/// a scenario is required, a flag of another scenario is refused, and a count
+/// that cannot be zero is refused.
+fn check_bench_args(
+    mut parsed: BenchArgs,
+    scenario: Option<BenchScenario>,
+    given: &[&str],
+) -> Result<BenchArgs, String> {
     let Some(scenario) = scenario else {
-        return Invocation::BadUsage(format!(
+        return Err(format!(
             "`bench` needs a --scenario (known: {})",
             scenario_names()
         ));
@@ -400,7 +414,7 @@ pub(super) fn parse_bench(mut args: impl Iterator<Item = OsString>) -> Invocatio
     // above can have pushed.
     for &(flag, owners) in SCENARIO_FLAGS {
         if !owners.contains(&scenario) && given.contains(&flag) {
-            return Invocation::BadUsage(format!(
+            return Err(format!(
                 "`{flag}` is a {} option and this run is `--scenario {}`",
                 owner_names(owners),
                 scenario.name()
@@ -453,9 +467,9 @@ pub(super) fn parse_bench(mut args: impl Iterator<Item = OsString>) -> Invocatio
         ),
     ] {
         if value == 0 {
-            return Invocation::BadUsage(format!("`{flag}` cannot be zero: {why}"));
+            return Err(format!("`{flag}` cannot be zero: {why}"));
         }
     }
 
-    Invocation::Command(Command::Bench(parsed))
+    Ok(parsed)
 }

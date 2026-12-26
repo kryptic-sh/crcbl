@@ -337,59 +337,12 @@ impl<T: Transport> Server<T> {
                     }
                 }
                 SessionState::Reconnecting => {
-                    if !hello
-                        .session_token
-                        .is_some_and(|token| token == expected_token)
-                    {
-                        result = peer::invalid_session_token(
-                            hello.generation,
-                            "reconnect session token does not match",
-                        );
-                    } else {
-                        match peer::generate_resume_token() {
-                            Ok(resume_token) => {
-                                if self.peer.session.can_reconnect(
-                                    self.now,
-                                    hello.engine_build_id,
-                                    hello.schema_hash,
-                                ) {
-                                    if let HandshakeResult::Accept {
-                                        resume_token: accepted_token,
-                                        ..
-                                    } = &mut result
-                                    {
-                                        *accepted_token = resume_token;
-                                    }
-                                    if self.send_handshake_result(result)
-                                        && self.peer.session.try_reconnect(
-                                            self.now,
-                                            hello.engine_build_id,
-                                            hello.schema_hash,
-                                        )
-                                    {
-                                        // Rotating the token rotates the MAC
-                                        // key, which restarts the replay
-                                        // counter space for the new session.
-                                        self.peer.resume_token = resume_token;
-                                        self.peer.adopt_session_key();
-                                    }
-                                    return;
-                                }
-                                self.peer.session.expire_if_timed_out(self.now);
-                                if self.peer.session.state() == SessionState::Disconnected {
-                                    self.session_terminated = true;
-                                }
-                                result = peer::invalid_session_token(
-                                    hello.generation,
-                                    "reconnect grace period expired",
-                                );
-                            }
-                            Err(error) => {
-                                self.counters.processing_errors += 1;
-                                result = peer::entropy_failure(hello.generation, error);
-                            }
-                        }
-                    }
+                    let Some(updated) =
+                        self.handle_reconnecting_hello(&hello, expected_token, result)
+                    else {
+                        return;
+                    };
+                    result = updated;
                 }
                 SessionState::Handshaking => {
                     result = peer::invalid_session_token(
@@ -413,6 +366,70 @@ impl<T: Transport> Server<T> {
             }
         }
         self.send_handshake_result(result);
+    }
+
+    /// The reconnecting arm of [`handle_hello`](Self::handle_hello), with
+    /// `result` as it stood when the arm started: accepts a resume inside the
+    /// grace period and sends its answer, or returns the refusal that replaced
+    /// `result`. `None` means an answer was already sent.
+    fn handle_reconnecting_hello(
+        &mut self,
+        hello: &crcbl_net::Hello,
+        expected_token: crcbl_net::ResumeToken,
+        mut result: HandshakeResult,
+    ) -> Option<HandshakeResult> {
+        if !hello
+            .session_token
+            .is_some_and(|token| token == expected_token)
+        {
+            return Some(peer::invalid_session_token(
+                hello.generation,
+                "reconnect session token does not match",
+            ));
+        }
+        match peer::generate_resume_token() {
+            Ok(resume_token) => {
+                if self.peer.session.can_reconnect(
+                    self.now,
+                    hello.engine_build_id,
+                    hello.schema_hash,
+                ) {
+                    if let HandshakeResult::Accept {
+                        resume_token: accepted_token,
+                        ..
+                    } = &mut result
+                    {
+                        *accepted_token = resume_token;
+                    }
+                    if self.send_handshake_result(result)
+                        && self.peer.session.try_reconnect(
+                            self.now,
+                            hello.engine_build_id,
+                            hello.schema_hash,
+                        )
+                    {
+                        // Rotating the token rotates the MAC key, which restarts
+                        // the replay counter space for the new session.
+                        self.peer.resume_token = resume_token;
+                        self.peer.adopt_session_key();
+                    }
+                    None
+                } else {
+                    self.peer.session.expire_if_timed_out(self.now);
+                    if self.peer.session.state() == SessionState::Disconnected {
+                        self.session_terminated = true;
+                    }
+                    Some(peer::invalid_session_token(
+                        hello.generation,
+                        "reconnect grace period expired",
+                    ))
+                }
+            }
+            Err(error) => {
+                self.counters.processing_errors += 1;
+                Some(peer::entropy_failure(hello.generation, error))
+            }
+        }
     }
 
     fn rotate_session(&mut self) -> Result<(), crcbl_rand::Error> {

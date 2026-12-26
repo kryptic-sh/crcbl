@@ -64,172 +64,30 @@ impl Presenter {
         instance: Box<dyn Instance>,
         open: &PendingPresenter,
     ) -> Result<OpenStage, StartRefusal> {
-        let (target, extent, label, pacing) = (&open.target, open.extent, &open.label, open.pacing);
         let adapters = instance.adapters();
-        if adapters.is_empty() {
-            return Err(PresentError::Unusable("no adapter").into());
-        }
-        // Resolved before the surface exists, so a pin that names nothing here
-        // leaves nothing to tear down.
-        let pin = open.adapter_pin.as_deref();
-        let pick = open.adapter_pick.as_ref().map(OwnedPick::borrow);
-        let mut choice = crate::adapter::choose(&adapters, pin, pick, open.power_preference, None)?;
+        let mut choice = pick_adapter(&adapters, open)?;
 
-        // SAFETY: `target` was produced by the caller's shell for a window that
-        // must still be live — `request_open` documents that obligation — so
-        // every handle in it names an object of the stated kind. The caller
-        // keeps the shell, and therefore the window, alive until after
-        // `destroy`, which tears the swapchain and surface down first. This is
-        // the whole `Instance::create_surface` contract.
-        let surface = match unsafe { instance.create_surface(target) } {
-            Ok(surface) => surface,
-            Err(error @ HalError::Unsupported { .. }) => return Err(StartRefusal::Surface(error)),
-            Err(error) => return Err(error.into()),
-        };
+        let surface = create_surface(instance.as_ref(), open)?;
 
-        // Ranked again now that there is a surface to ask about: which adapter
-        // drives the window's display can overrule the preference. A backend
-        // that cannot tell, or a query that fails, leaves the preference alone.
-        let display = match instance.display_adapter(surface) {
-            Ok(display) => display,
-            Err(error) => {
-                log::debug!("hal: cannot tell which adapter drives this window's display: {error}");
-                None
-            }
-        };
-        if let Choice::Ranked(ranked) = &mut choice {
-            *ranked = crate::adapter::rank(&adapters, open.power_preference, display);
-            // The saved choice ahead of the ranking: it is what this program
-            // ran on, and the walk still goes on past it if it cannot present.
-            if let Some(saved) = &open.choice
-                && let Some(at) = ranked.iter().position(|adapter| saved.names(adapter))
-            {
-                let adapter = ranked.remove(at);
-                ranked.insert(0, adapter);
-            }
-        }
+        let display = rank_for_surface(instance.as_ref(), open, &adapters, surface, &mut choice);
         let candidates = choice.candidates();
+        let mut probe = probe_adapters(instance.as_ref(), open, surface, candidates);
 
-        // **Adapter selection is surface-aware, and has to be.** P1.1 found a
-        // discrete radv GPU that enumerates first, is Tier A, and *cannot
-        // present to an Xvfb window* — while the software rasteriser behind it
-        // can. An `Err` here means "not this one", not "give up". A pin narrows
-        // the walk to one adapter, so there it does mean "give up".
-        //
-        // A transparent window narrows it again: an adapter whose surface
-        // offers no premultiplied alpha cannot present it as it was made, so
-        // the walk goes on to the next one, and only when none can is the
-        // open refused (see `composite_alpha_for`).
-        //
-        // **The adapter's caps are asked last, of the one adapter that passed
-        // everything else**, because on D3D12 asking creates a driver device —
-        // the start-up cost lazy description exists to avoid paying for every
-        // adapter. One the driver will not open is "not this one" too.
-        let transparent = target.transparent();
-        let mut chosen = None;
-        let mut last_error = None;
-        let mut alpha_refused = false;
-        let mut opaque_fallback = None;
-        for &adapter in candidates {
-            match instance.surface_caps(surface, adapter.id) {
-                Ok(caps) if caps.preferred_format().is_some() => {
-                    let Some(alpha) = composite_alpha_for(transparent, &caps.composite_alpha)
-                    else {
-                        log::debug!(
-                            "hal: adapter {:?} offers no premultiplied alpha for this transparent \
-                             window (only {:?}); trying the next",
-                            adapter.name,
-                            caps.composite_alpha
-                        );
-                        alpha_refused = true;
-                        if opaque_fallback.is_none() {
-                            opaque_fallback = Some((adapter, caps));
-                        }
-                        continue;
-                    };
-                    let device_caps = match instance.adapter_caps(adapter.id) {
-                        Ok(device_caps) => device_caps,
-                        Err(error) => {
-                            log::debug!(
-                                "hal: adapter {:?} will not open ({error}); trying the next",
-                                adapter.name
-                            );
-                            last_error = Some(error);
-                            continue;
-                        }
-                    };
-                    chosen = Some((adapter.clone(), caps, alpha, device_caps));
-                    break;
-                }
-                Ok(_) => log::debug!(
-                    "hal: adapter {:?} offers no usable surface format; trying the next",
-                    adapter.name
-                ),
-                Err(error) => {
-                    log::debug!(
-                        "hal: adapter {:?} cannot serve this surface ({error}); trying the next",
-                        adapter.name
-                    );
-                    last_error = Some(error);
-                }
-            }
-        }
         // Only once every adapter was asked: one that composites the window as
         // it was made always wins over drawing it opaque.
-        if chosen.is_none()
-            && open.transparency == Transparency::Preferred
-            && let Some((adapter, caps)) = opaque_fallback
-        {
-            match instance.adapter_caps(adapter.id) {
-                Ok(device_caps) => {
-                    log::warn!(
-                        "hal: no adapter offers premultiplied alpha for this transparent \
-                         window; presenting it opaque on {:?}, as Transparency::Preferred \
-                         allows",
-                        adapter.name
-                    );
-                    chosen = Some((adapter.clone(), caps, CompositeAlpha::Opaque, device_caps));
-                }
-                Err(error) => last_error = Some(error),
-            }
-        }
-        let Some((adapter, caps, composite_alpha, device_caps)) = chosen else {
+        apply_opaque_fallback(instance.as_ref(), open, &mut probe);
+
+        let pin = open.adapter_pin.as_deref();
+        let pick = open.adapter_pick.as_ref().map(OwnedPick::borrow);
+        let Some((adapter, caps, composite_alpha, device_caps)) = probe.chosen else {
             instance.destroy_surface(surface);
-            let named = match (&choice, pin, pick) {
-                (Choice::Pinned(named), Some(pin), _) => Some((
-                    *named,
-                    format!("{ADAPTER_ENV_VAR}={}", pin.trim()),
-                    format!("unset {ADAPTER_ENV_VAR} to walk every adapter"),
-                )),
-                (Choice::Picked(named), _, Some(pick)) => Some((
-                    *named,
-                    format!("the program's pick {pick:?}"),
-                    "pick none to walk every adapter".to_owned(),
-                )),
-                _ => None,
-            };
-            return Err(StartRefusal::Failed(match (named, last_error) {
-                (Some((named, who, remedy)), error) => {
-                    let reason = match error {
-                        Some(error) => error.to_string(),
-                        None if alpha_refused => NO_PREMULTIPLIED_ALPHA.to_owned(),
-                        None => "it offers no usable surface format".to_owned(),
-                    };
-                    PresentError::AdapterPin(PinMiss::new(format!(
-                        "{who} chose adapter {id} {name:?} type={kind:?}, and it cannot present \
-                         to this window: {reason}. No other adapter is tried, because that \
-                         would be a run on a device nobody named; {remedy}.",
-                        id = named.id.0,
-                        name = named.name,
-                        kind = named.device_type,
-                    )))
-                }
-                // Before an adapter that could not see the surface at all: one
-                // that could, and lacked only the alpha, is the closer miss.
-                _ if alpha_refused => PresentError::Unusable(NO_PREMULTIPLIED_ALPHA),
-                (_, Some(error)) => error.into(),
-                (_, None) => PresentError::Unusable("no adapter can present to this window"),
-            }));
+            return Err(refusal(
+                &choice,
+                pin,
+                pick,
+                probe.last_error,
+                probe.alpha_refused,
+            ));
         };
         let why = match (&choice, pin, pick) {
             (Choice::Pinned(_), Some(pin), _) => {
@@ -255,36 +113,15 @@ impl Presenter {
         );
 
         if let Some(reported) = caps.current_extent
-            && reported != extent
+            && reported != open.extent
         {
             log::info!(
-                "hal: surface reports {reported:?} but the shell configured {extent:?}; \
-                 using the shell's size"
+                "hal: surface reports {reported:?} but the shell configured {:?}; \
+                 using the shell's size",
+                open.extent
             );
         }
-        let config = swapchain_config(&caps, extent, pacing, composite_alpha)?;
-
-        // The one call that may take more than an instant. On the web it is a
-        // promise; here it is a `PendingDevice` the caller polls.
-        let pending = instance.request_device(&DeviceDesc {
-            label: Some(label),
-            adapter: adapter.id,
-            required_features: open.required_features,
-            // Asked for on every open, whatever the caller asked: retiring
-            // frames in flight is the presenter's own job, and a device grants
-            // only what was requested, so unasked it reports none and every
-            // frame falls back to `wait_idle`.
-            optional_features: open.optional_features | Features::TIMELINE_SEMAPHORE,
-            compatible_surface: Some(surface),
-        })?;
-
-        Ok(OpenStage::Device {
-            instance,
-            surface,
-            adapter: adapter.id,
-            config,
-            pending,
-        })
+        open_device(instance, open, surface, adapter.id, &caps, composite_alpha)
     }
 
     /// Builds the presenter once the device has arrived.
@@ -411,4 +248,274 @@ impl Presenter {
             batch: Vec::with_capacity(1),
         })
     }
+}
+
+/// What probing this open's candidates found.
+#[derive(Debug)]
+struct Probe<'a> {
+    /// The adapter that passed every check, with the surface's caps, its alpha
+    /// and the adapter's own caps.
+    chosen: Option<(
+        crcbl_hal::AdapterInfo,
+        crcbl_hal::SurfaceCaps,
+        CompositeAlpha,
+        crcbl_hal::DeviceCaps,
+    )>,
+    /// The error of the last adapter the surface could not be asked about.
+    last_error: Option<HalError>,
+    /// Whether some adapter offered a surface and lacked only the premultiplied
+    /// alpha the window needs.
+    alpha_refused: bool,
+    /// The first adapter that lacked only the premultiplied alpha, kept for the
+    /// opaque fallback.
+    opaque_fallback: Option<(&'a crcbl_hal::AdapterInfo, crcbl_hal::SurfaceCaps)>,
+}
+
+/// Picks the adapters to walk from the pin, the program's pick and the power
+/// preference.
+fn pick_adapter<'a>(
+    adapters: &'a [crcbl_hal::AdapterInfo],
+    open: &PendingPresenter,
+) -> Result<Choice<'a>, StartRefusal> {
+    if adapters.is_empty() {
+        return Err(PresentError::Unusable("no adapter").into());
+    }
+    // Resolved before the surface exists, so a pin that names nothing here
+    // leaves nothing to tear down.
+    let pin = open.adapter_pin.as_deref();
+    let pick = open.adapter_pick.as_ref().map(OwnedPick::borrow);
+    let choice = crate::adapter::choose(adapters, pin, pick, open.power_preference, None)?;
+    Ok(choice)
+}
+
+/// Creates the surface for `open`'s target, telling an unsupported target
+/// apart from any other failure.
+fn create_surface(
+    instance: &dyn Instance,
+    open: &PendingPresenter,
+) -> Result<SurfaceHandle, StartRefusal> {
+    // SAFETY: `target` was produced by the caller's shell for a window that
+    // must still be live — `request_open` documents that obligation — so
+    // every handle in it names an object of the stated kind. The caller
+    // keeps the shell, and therefore the window, alive until after
+    // `destroy`, which tears the swapchain and surface down first. This is
+    // the whole `Instance::create_surface` contract.
+    match unsafe { instance.create_surface(&open.target) } {
+        Ok(surface) => Ok(surface),
+        Err(error @ HalError::Unsupported { .. }) => Err(StartRefusal::Surface(error)),
+        Err(error) => Err(error.into()),
+    }
+}
+
+/// Ranks the adapters again now that the window's surface exists, and moves
+/// the program's saved choice to the front. Returns the display adapter the
+/// ranking was told about.
+fn rank_for_surface<'a>(
+    instance: &dyn Instance,
+    open: &PendingPresenter,
+    adapters: &'a [crcbl_hal::AdapterInfo],
+    surface: SurfaceHandle,
+    choice: &mut Choice<'a>,
+) -> Option<crcbl_hal::AdapterId> {
+    // Ranked again now that there is a surface to ask about: which adapter
+    // drives the window's display can overrule the preference. A backend
+    // that cannot tell, or a query that fails, leaves the preference alone.
+    let display = match instance.display_adapter(surface) {
+        Ok(display) => display,
+        Err(error) => {
+            log::debug!("hal: cannot tell which adapter drives this window's display: {error}");
+            None
+        }
+    };
+    if let Choice::Ranked(ranked) = choice {
+        *ranked = crate::adapter::rank(adapters, open.power_preference, display);
+        // The saved choice ahead of the ranking: it is what this program
+        // ran on, and the walk still goes on past it if it cannot present.
+        if let Some(saved) = &open.choice
+            && let Some(at) = ranked.iter().position(|adapter| saved.names(adapter))
+        {
+            let adapter = ranked.remove(at);
+            ranked.insert(0, adapter);
+        }
+    }
+    display
+}
+
+/// Probes every candidate against `surface` for the first adapter that can
+/// present the window.
+fn probe_adapters<'a>(
+    instance: &dyn Instance,
+    open: &PendingPresenter,
+    surface: SurfaceHandle,
+    candidates: &[&'a crcbl_hal::AdapterInfo],
+) -> Probe<'a> {
+    // **Adapter selection is surface-aware, and has to be.** P1.1 found a
+    // discrete radv GPU that enumerates first, is Tier A, and *cannot
+    // present to an Xvfb window* — while the software rasteriser behind it
+    // can. An `Err` here means "not this one", not "give up". A pin narrows
+    // the walk to one adapter, so there it does mean "give up".
+    //
+    // A transparent window narrows it again: an adapter whose surface
+    // offers no premultiplied alpha cannot present it as it was made, so
+    // the walk goes on to the next one, and only when none can is the
+    // open refused (see `composite_alpha_for`).
+    //
+    // **The adapter's caps are asked last, of the one adapter that passed
+    // everything else**, because on D3D12 asking creates a driver device —
+    // the start-up cost lazy description exists to avoid paying for every
+    // adapter. One the driver will not open is "not this one" too.
+    let transparent = open.target.transparent();
+    let mut probe = Probe {
+        chosen: None,
+        last_error: None,
+        alpha_refused: false,
+        opaque_fallback: None,
+    };
+    for &adapter in candidates {
+        match instance.surface_caps(surface, adapter.id) {
+            Ok(caps) if caps.preferred_format().is_some() => {
+                let Some(alpha) = composite_alpha_for(transparent, &caps.composite_alpha) else {
+                    log::debug!(
+                        "hal: adapter {:?} offers no premultiplied alpha for this transparent \
+                         window (only {:?}); trying the next",
+                        adapter.name,
+                        caps.composite_alpha
+                    );
+                    probe.alpha_refused = true;
+                    if probe.opaque_fallback.is_none() {
+                        probe.opaque_fallback = Some((adapter, caps));
+                    }
+                    continue;
+                };
+                let device_caps = match instance.adapter_caps(adapter.id) {
+                    Ok(device_caps) => device_caps,
+                    Err(error) => {
+                        log::debug!(
+                            "hal: adapter {:?} will not open ({error}); trying the next",
+                            adapter.name
+                        );
+                        probe.last_error = Some(error);
+                        continue;
+                    }
+                };
+                probe.chosen = Some((adapter.clone(), caps, alpha, device_caps));
+                break;
+            }
+            Ok(_) => log::debug!(
+                "hal: adapter {:?} offers no usable surface format; trying the next",
+                adapter.name
+            ),
+            Err(error) => {
+                log::debug!(
+                    "hal: adapter {:?} cannot serve this surface ({error}); trying the next",
+                    adapter.name
+                );
+                probe.last_error = Some(error);
+            }
+        }
+    }
+    probe
+}
+
+/// Falls back to presenting the window opaque on the first adapter that lacked
+/// only the premultiplied alpha, when `open` prefers an opaque window over none.
+fn apply_opaque_fallback(instance: &dyn Instance, open: &PendingPresenter, probe: &mut Probe<'_>) {
+    if probe.chosen.is_some() || open.transparency != Transparency::Preferred {
+        return;
+    }
+    let Some((adapter, caps)) = probe.opaque_fallback.take() else {
+        return;
+    };
+    match instance.adapter_caps(adapter.id) {
+        Ok(device_caps) => {
+            log::warn!(
+                "hal: no adapter offers premultiplied alpha for this transparent \
+                 window; presenting it opaque on {:?}, as Transparency::Preferred \
+                 allows",
+                adapter.name
+            );
+            probe.chosen = Some((adapter.clone(), caps, CompositeAlpha::Opaque, device_caps));
+        }
+        Err(error) => probe.last_error = Some(error),
+    }
+}
+
+/// Builds the refusal for an open whose probe chose no adapter.
+fn refusal(
+    choice: &Choice<'_>,
+    pin: Option<&str>,
+    pick: Option<AdapterPick<'_>>,
+    last_error: Option<HalError>,
+    alpha_refused: bool,
+) -> StartRefusal {
+    let named = match (choice, pin, pick) {
+        (Choice::Pinned(named), Some(pin), _) => Some((
+            *named,
+            format!("{ADAPTER_ENV_VAR}={}", pin.trim()),
+            format!("unset {ADAPTER_ENV_VAR} to walk every adapter"),
+        )),
+        (Choice::Picked(named), _, Some(pick)) => Some((
+            *named,
+            format!("the program's pick {pick:?}"),
+            "pick none to walk every adapter".to_owned(),
+        )),
+        _ => None,
+    };
+    StartRefusal::Failed(match (named, last_error) {
+        (Some((named, who, remedy)), error) => {
+            let reason = match error {
+                Some(error) => error.to_string(),
+                None if alpha_refused => NO_PREMULTIPLIED_ALPHA.to_owned(),
+                None => "it offers no usable surface format".to_owned(),
+            };
+            PresentError::AdapterPin(PinMiss::new(format!(
+                "{who} chose adapter {id} {name:?} type={kind:?}, and it cannot present \
+                 to this window: {reason}. No other adapter is tried, because that \
+                 would be a run on a device nobody named; {remedy}.",
+                id = named.id.0,
+                name = named.name,
+                kind = named.device_type,
+            )))
+        }
+        // Before an adapter that could not see the surface at all: one
+        // that could, and lacked only the alpha, is the closer miss.
+        _ if alpha_refused => PresentError::Unusable(NO_PREMULTIPLIED_ALPHA),
+        (_, Some(error)) => error.into(),
+        (_, None) => PresentError::Unusable("no adapter can present to this window"),
+    })
+}
+
+/// Builds the swapchain's config and starts the device request for the adapter
+/// the probe chose. A failure here does not destroy the surface.
+fn open_device(
+    instance: Box<dyn Instance>,
+    open: &PendingPresenter,
+    surface: SurfaceHandle,
+    adapter: crcbl_hal::AdapterId,
+    caps: &crcbl_hal::SurfaceCaps,
+    composite_alpha: CompositeAlpha,
+) -> Result<OpenStage, StartRefusal> {
+    let config = swapchain_config(caps, open.extent, open.pacing, composite_alpha)?;
+
+    // The one call that may take more than an instant. On the web it is a
+    // promise; here it is a `PendingDevice` the caller polls.
+    let pending = instance.request_device(&DeviceDesc {
+        label: Some(open.label.as_str()),
+        adapter,
+        required_features: open.required_features,
+        // Asked for on every open, whatever the caller asked: retiring
+        // frames in flight is the presenter's own job, and a device grants
+        // only what was requested, so unasked it reports none and every
+        // frame falls back to `wait_idle`.
+        optional_features: open.optional_features | Features::TIMELINE_SEMAPHORE,
+        compatible_surface: Some(surface),
+    })?;
+
+    Ok(OpenStage::Device {
+        instance,
+        surface,
+        adapter,
+        config,
+        pending,
+    })
 }

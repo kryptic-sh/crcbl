@@ -599,30 +599,18 @@ impl Host {
             for set in peer.link.console_sets.drain(..) {
                 self.sim.submit(Origin::Peer(peer.id), set);
             }
-            for request in std::mem::take(&mut peer.link.edit_requests) {
-                if self.serving_edits {
-                    self.edit_requests.push((peer.id, request));
-                } else if let Some(transport) = peer.transport.as_mut() {
-                    let reply = peer::not_serving_edits(&request);
-                    peer.link
-                        .send_edit_reply(transport.as_mut(), &reply, &mut self.counters);
-                }
-            }
-            for fetch_id in std::mem::take(&mut peer.link.scene_fetches) {
-                let refusal = if !self.serving_edits {
-                    peer::not_serving_scene(fetch_id)
-                } else if peer.fetch_in_flight() {
-                    busy(fetch_id)
-                } else {
-                    peer.fetch_waiting = true;
-                    self.scene_fetches.push((peer.id, fetch_id));
-                    continue;
-                };
-                if let Some(transport) = peer.transport.as_mut() {
-                    peer.link
-                        .send_scene_refusal(transport.as_mut(), &refusal, &mut self.counters);
-                }
-            }
+            drain_edit_requests(
+                peer,
+                self.serving_edits,
+                &mut self.edit_requests,
+                &mut self.counters,
+            );
+            drain_scene_fetches(
+                peer,
+                self.serving_edits,
+                &mut self.scene_fetches,
+                &mut self.counters,
+            );
         }
     }
 
@@ -981,6 +969,52 @@ impl Host {
     #[must_use]
     pub fn tick_id(&self) -> TickId {
         self.clock.tick()
+    }
+}
+
+/// Answer or hold the edit requests `peer` read this tick: one from a host not
+/// serving edits is refused, and one from a host serving them goes to the
+/// caller.
+fn drain_edit_requests(
+    peer: &mut Peer,
+    serving_edits: bool,
+    edit_requests: &mut Vec<(PeerId, EditRequest)>,
+    counters: &mut Counters,
+) {
+    for request in std::mem::take(&mut peer.link.edit_requests) {
+        if serving_edits {
+            edit_requests.push((peer.id, request));
+        } else if let Some(transport) = peer.transport.as_mut() {
+            let reply = peer::not_serving_edits(&request);
+            peer.link
+                .send_edit_reply(transport.as_mut(), &reply, counters);
+        }
+    }
+}
+
+/// Hold or refuse the scene fetches `peer` read this tick: one from a host not
+/// serving edits is refused as such, one with a fetch already in flight as
+/// busy, and the rest go to the caller.
+fn drain_scene_fetches(
+    peer: &mut Peer,
+    serving_edits: bool,
+    scene_fetches: &mut Vec<(PeerId, u64)>,
+    counters: &mut Counters,
+) {
+    for fetch_id in std::mem::take(&mut peer.link.scene_fetches) {
+        let refusal = if !serving_edits {
+            peer::not_serving_scene(fetch_id)
+        } else if peer.fetch_in_flight() {
+            busy(fetch_id)
+        } else {
+            peer.fetch_waiting = true;
+            scene_fetches.push((peer.id, fetch_id));
+            continue;
+        };
+        if let Some(transport) = peer.transport.as_mut() {
+            peer.link
+                .send_scene_refusal(transport.as_mut(), &refusal, counters);
+        }
     }
 }
 
