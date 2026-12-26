@@ -142,3 +142,15 @@ comments in `mesh.slang` and `grass.slang` name it.
 - Not a comment: `crcbl build --help` (`BUILD_USAGE` in `crcbl-cli`'s
   `args/project.rs`) says `wasm` is planned; the target shipped, and the verb
   refuses it and points at `web/build.sh`.
+- `apps/shard`'s `lib.rs` says no engine line changed for the inventory kit,
+  "which is that plan's own exit criterion", after naming
+  `docs/plan/inventory.md`. The criterion is shard's, which that plan calls
+  `sample/shard.md`'s own.
+- `crcbl-dx12`'s `instance.rs` (`report_with`'s doc) says the selected paths sit
+  at the floor on every adapter because flags of the bundle wait on calls the
+  crate does not make. `adapter.rs` reports `COMPUTE`, `TIMELINE_SEMAPHORE` and
+  the indirect features unconditionally now.
+- `apps/viewer`'s `listing.rs` (`Listing`'s doc) says a listing is built once
+  because nothing can change the document: there is no hot reload and no way to
+  open a second file. Both exist, and `Viewer::record` builds a new listing for
+  each.

@@ -24,9 +24,9 @@
 //   rAF        polls that request for a few frames, then runs the game
 //
 // THE FRAME LOOP IS OUT HERE, in JS, and that is the whole point of the wasm
-// work in P5: stage 10 required the engine's frame to be a
-// `fn tick(dt)` an outer loop drives rather than a `loop {}` that owns the
-// thread, because in a browser the outer loop belongs to the browser.
+// work: the wasm and WebGPU plan (`docs/browser.md`) required the engine's
+// frame to be a `fn tick(dt)` an outer loop drives rather than a `loop {}` that
+// owns the thread, because in a browser the outer loop belongs to the browser.
 //
 // THE SAMPLE'S OWN SYMBOLS STAY IN THE SAMPLE'S OWN FILE. `bind` is handed the
 // raw exports and returns this sample's `__crcbl_<sample>_*` calls, written out

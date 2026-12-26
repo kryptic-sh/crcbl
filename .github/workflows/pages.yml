@@ -256,7 +256,7 @@ jobs:
           fi
           echo "Xvfb: $(command -v Xvfb)"
 
-      # THE P5 GATE LIVES IN THE `demos` JOB BELOW, NOT HERE.
+      # THE BROWSER GATE LIVES IN THE `demos` JOB BELOW, NOT HERE.
       # It used to be fourteen steps in this job, run one after another because
       # they all drive the site this job builds. That made the bound this job
       # has to fit their *sum*, and the sum is what kept firing: the cap was
@@ -324,7 +324,7 @@ jobs:
       - name: Gate crcbl-webgpu's seam on a standalone probe page
         run: ./web/run-probe-e2e.sh
 
-  # THE P5 GATE, ONE JOB PER DEMO.
+  # THE BROWSER GATE, ONE JOB PER DEMO.
   #
   # Loads the site `build` produced in a real browser, opens a WebGPU device,
   # drives real input into the canvas of every demo that has one, and reads the
@@ -1099,15 +1099,15 @@ jobs:
           # pixel of it differing by one level.
           #
           # **`occluders` joined them on 2026-09-17, measured the same way.**
-          # The occlusion cull's proving scene (stage 3 §3.3) is a
-          # lit wall, a floor and rows of small crates: the wall's shading bands
-          # and the crates' shadowed edges move with a rasteriser's last bits.
-          # On SwiftShader it reached 0.51% of the frame past the per-channel
-          # allowance and 0.15% past the gross one, against 0.024% and 0.004%
-          # on an RX 7900 XTX under radv natively against the lavapipe golden;
-          # the same wasm on this machine's own GPU matched **34 of 34**
-          # goldens, `occluders` included. Every crate is in the SwiftShader
-          # frame — the occlusion cull's first frame hides nothing.
+          # The occlusion cull's proving scene is a lit wall, a floor and rows
+          # of small crates: the wall's shading bands and the crates' shadowed
+          # edges move with a rasteriser's last bits. On SwiftShader it reached
+          # 0.51% of the frame past the per-channel allowance and 0.15% past the
+          # gross one, against 0.024% and 0.004% on an RX 7900 XTX under radv
+          # natively against the lavapipe golden; the same wasm on this
+          # machine's own GPU matched **34 of 34** goldens, `occluders`
+          # included. Every crate is in the SwiftShader frame — the occlusion
+          # cull's first frame hides nothing.
           - os: ubuntu-latest
             label: linux
             adapter: swiftshader

@@ -3,7 +3,7 @@
 Breakout to breach are listed in the order they were planned to be built. The
 docs give no order for the samples after breach.
 [The samples notes](../../samples.md) say when one starts and hold the rules for
-all. Code comments still cite the samples by their old numbers.
+all.
 
 - breakout: done
 - asteroids: done

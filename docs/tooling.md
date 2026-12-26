@@ -36,8 +36,9 @@ Sponza-class exit in [the glTF golden](backlog/assets-gltf-golden.md); and the
 sidecar GUIDs, `FetchSource` and the `std::fs` gate in
 [the asset registry](backlog/assets-registry-and-ids.md).
 
-Code comments still cite the plan as "stage 6" or "topic 6", by task (also
-called step) and by section. Those resolve here:
+Code comments no longer cite the plan by number. They call it the assets plan or
+the assets and scenes plan, and some name a part of it, such as its corrections,
+its refcounted release or its per-chunk reload. Those resolve here:
 
 | Citation                                      | What it specified                                                                                                                                                               | Status                                                                     |
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |

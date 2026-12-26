@@ -2,11 +2,12 @@
 
 2026-12-26
 
-Plan files, the plan lists and everything under `docs/` now name plans. Code
-comments, and the files outside `docs/` listed below, still use the old numbers,
-so `docs/backends.md`, `rendering.md`, `simulation.md`, `tooling.md` and
-`browser.md` keep their "Code comments still cite the plan as" tables. Drop each
-table with the last citation it resolves.
+Plan files, the plan lists and everything under `docs/` now name plans, and so
+do the comments in `apps/`, `web/`, `tools/`, `.github/`, the root `Cargo.toml`
+and the library crates other than the backends. The backend crates and the
+shader sources still use the old numbers, so `docs/backends.md`, `rendering.md`,
+`simulation.md`, `tooling.md` and `browser.md` keep their "Code comments still
+cite the plan as" tables. Drop each table with the last citation it resolves.
 
 The number in a citation resolves through the old lists, which name every plan
 and sample, finished ones included:
@@ -15,11 +16,9 @@ plan's number and a sample's are separate series.
 
 To do, the code comments first, then the shaders:
 
-- Reword the comments by crate. They need the full gate. Some quote a record
-  heading (_What the deleted … plan left behind_) that no longer carries the
-  number, and `web/README.md` does too.
-- `apps/towers/src/lib.rs` also quotes the renamed `docs/samples.md` heading
-  "towers (07): the …".
+- Reword the comments in `crcbl-hal`, `crcbl-vk`, `crcbl-mtl` and `crcbl-dx12`.
+  They need the full gate. Some quote a record heading (_What the deleted … plan
+  left behind_) that no longer carries the number.
 - Reword the shader sources under `crates/crcbl-shaders/shaders/`. Their hashes
   are pinned, so this needs the pinned compilers and an artifact rebuild; do it
   with the edits [stale source comments](stale-source-comments.md) lists. The
@@ -35,14 +34,32 @@ as "breakout (01)". `$P` is `\b(plan|topic|stage|sample)s?[ -]+[0-9]{1,2}\b` and
 
 - Outside `docs/` and the shaders,
   `git grep -niE "$P" -- . ':!docs' ':!CHANGELOG.md' ':!AGENTS.md' ':!tools/check-doc-citations.sh' ':!crates/crcbl-shaders/shaders'`
-  gives 207 lines, and `$S` with the same paths 25. Either matches in 114 files.
-- Lines matching either, by crate: `crcbl-hal` 53, `crcbl-vk` 44, `apps/lantern`
-  25, `apps/sundial` 23, `apps/quarry` 12, `apps/shard` 10, and under ten each
-  in the rest of `apps/`, `web/`, `tools/`, `.github/`, `Cargo.toml`,
-  `crcbl-mtl` and `crcbl-dx12`. The other library crates have no plan number
-  left: what still matches in them is arithmetic such as `sample - 0.5`.
+  gives 105 lines, and `$S` with the same paths 6. Either matches in 47 files.
+- Lines matching either, by crate: `crcbl-hal` 53, `crcbl-vk` 44, `crcbl-mtl` 6,
+  `crcbl-shaders` 3, `crcbl-dx12` 2, `crcbl-audio` 2 and `crcbl-image` 1.
+  Nothing outside `crates/` matches. What matches in `crcbl-shaders`,
+  `crcbl-audio` and `crcbl-image` is arithmetic such as `sample - 0.5`.
 - Shaders, `git grep -niE "$P" -- crates/crcbl-shaders/shaders` gives 116 lines
   and `$S` gives 1; either matches in 24 files.
+
+A plan's section is also cited with `§` and no plan number, which `$P` and `$S`
+miss. This search leaves out most external specifications:
+
+```sh
+git grep -nI '§ \?[0-9]' -- . ':!docs' ':!CHANGELOG.md' ':!AGENTS.md' \
+  ':!crates/crcbl-image/src/gif.rs' ':!crates/crcbl-scene/src/simplify.rs' \
+  ':!web/tools/probe-groups/sampling.mjs' |
+  grep -viE 'RFC|glTF|Ericson|Collision|Detection|Astrodynamics|CFR|IEEE|FIPS|Noise|draft-|CSS|Selectors|Majercik|Hillaire|pix\.md|§[0-9]+\.[0-9]+\.[0-9]'
+```
+
+On 2026-12-26 it gives 126 lines, none outside `crates/`. Plan sections are the
+shader sources' 60 lines in 11 files (and two more in `mesh.slang` that the
+filter drops, "§2's third texture page" and "§2's pricing paragraph"),
+`crcbl-vk`'s 25 in 12 and `crcbl-hal`'s 15 in 9. The rest cite an external
+specification or paper whose name is on another line, and stay: `crcbl-sprite`
+13 lines in 3 files, `crcbl-webgpu` 3 in 2, `crcbl-net` 2 in 2, the `.rs` files
+of `crcbl-shaders` 2 in 1, and one each in `crcbl-ecs`, `crcbl-font`,
+`crcbl-phys`, `crcbl-ragdoll`, `crcbl-scene` and `crcbl-ui`.
 
 Wrapped mentions, which the line searches miss, are found per file with
 `git ls-files -z -- . ':!docs' ':!CHANGELOG.md' ':!AGENTS.md' | xargs -0 grep -IPzl '(?i)\b(plan|topic|stage|sample)s?(\x27s)?[ \t]*\n[ \t]*(//[/!]?|\*|#)?[ \t]*[0-9]{1,2}\b'`.
@@ -73,7 +90,17 @@ milestone, `P5` as test data in `crcbl-cli` and "slice 0", a froxel slice, still
 match. `crcbl-shaders` has an assertion message naming "the priority rung"
 (`mesh/tests/layouts.rs`).
 
-- `git grep -nE "$I"` with the same paths as above gives 702 lines, and
+Outside `crates/`, the same is true of files that cited no plan number: sample
+files such as `apps/alcove/src/lib.rs`, `apps/viewer/src/lib.rs`,
+`apps/tumble/src/lib.rs`, `apps/sandbox/src/args.rs` and
+`apps/quarry/Cargo.toml`, several `web/run-*.sh` scripts,
+`web/tools/browser-e2e.mjs`, `.github/workflows/cron.yml` and `.gitattributes`.
+The open sample plans' milestones (tide, shard, breach, sparks, puppet, hud,
+orbit) are not finished ones and may stay with the plan's name. Text players or
+visitors see keeps its ids until a change of its own: `apps/shard/src/gpu.rs`'s
+"raster only (milestone 1)" and the phase badges in `web/pages/`.
+
+- `git grep -nE "$I"` with the same paths as above gives 607 lines, and
   `git grep -nE "$I" -- crates/crcbl-shaders/shaders` gives 14.
 
 Rules for the crates still to do:

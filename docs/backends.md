@@ -3421,8 +3421,10 @@ shader**, which closes the coverage hole that `windows-latest` has never had
 golden images or a render pass: Windows can have a software rasteriser, the way
 Linux has lavapipe. What that does not cover is hardware: WARP is one
 implementation with one set of tolerances, and no D3D12 code in this workspace
-has run on a GPU. `renderer-tier=B` in the run's lines is the backend's own gap
-— `TIMELINE_SEMAPHORE` waits on a call no slice has written.
+has run on a GPU. The `renderer-tier=B` in those runs' lines was the backend's
+own gap at the time, `TIMELINE_SEMAPHORE` waiting on a call not yet written. The
+adapter line prints no tier now: it ends in the selected paths (`geometry=`,
+`binding=`, `lighting=`) and `features=`.
 
 Deferred inside DX4, each with what it would take:
 

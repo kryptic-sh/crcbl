@@ -92,15 +92,15 @@ log = "0.4"
 # a dependency rather than a hand-rolled encoder.
 png = "0.18"
 proptest = "1.12"
-# The proc-macro trio, behind `crcbl-reflect-derive` and `crcbl-error`. Added by
-# the slice that first needs to read a type's fields at compile time —
-# `#[derive(Reflect)]`, for the editor's property panel (`docs/editor.md`)
-# — and every one of them was already in `Cargo.lock` transitively, under
-# `thiserror`, `serde` and `bytemuck`. `syn` is pinned to the 3.x line the
-# workspace already resolves rather than the 2.x `deny.toml` skips as a
-# transitive leftover, so no second copy joins the tree. Default features
-# throughout: `syn`'s `full` — the expression grammar — is not on, because each
-# derive parses attributes and writes impls and nothing else.
+# The proc-macro trio, behind `crcbl-reflect-derive` and `crcbl-error`. Added
+# for `#[derive(Reflect)]`, which reads a type's fields at compile time for
+# the editor's property panel (`docs/editor.md`), and every one of them was
+# already in `Cargo.lock` transitively, under `thiserror`, `serde` and
+# `bytemuck`. `syn` is pinned to the 3.x line the workspace already resolves
+# rather than the 2.x `deny.toml` skips as a transitive leftover, so no second
+# copy joins the tree. Default features throughout: `syn`'s `full` — the
+# expression grammar — is not on, because each derive parses attributes and
+# writes impls and nothing else.
 proc-macro2 = "1.0.107"
 quote = "1.0.47"
 syn = "3.0.10"
@@ -113,14 +113,14 @@ syn = "3.0.10"
 # which is the whole point of the seam.
 rand_chacha = { version = "0.10", default-features = false }
 rand_core = { version = "0.10", default-features = false }
-# RON, the format stage 6's scene rules (`docs/tooling.md`) and the
-# camera-stack rules (`docs/rendering.md`, _What the deleted
-# 48-post-processing plan left behind_) write entity and render-stack data in.
-# Approved by the owner on 2026-08-30, and added here by the slice that first
-# reads a file: `crcbl_render::stack`, the per-camera render stack. Default
-# features are `std` alone; what a deterministic writer needs —
-# `ron::ser::PrettyConfig` with a fixed struct order and stable float formatting
-# — is in the base crate, which is why nothing here is hand rolled.
+# RON, the format the scene rules (`docs/tooling.md`) and the camera-stack rules
+# (`docs/rendering.md`, _What the deleted post-processing plan left behind_)
+# write entity and render-stack data in. Approved by the owner on 2026-08-30,
+# and added here with the first code that reads a file: `crcbl_render::stack`,
+# the per-camera render stack. Default features are `std` alone; what a
+# deterministic writer needs — `ron::ser::PrettyConfig` with a fixed struct
+# order and stable float formatting — is in the base crate, which is why nothing
+# here is hand rolled.
 ron = "0.12.3"
 # Font tables. `crcbl-ui` parses and hints faces with it and `crcbl-font` reads
 # their names and weights, through this one entry so the two always read a face
@@ -264,7 +264,7 @@ crcbl-console = { path = "crates/crcbl-console", version = "0.23.0" }
 # but macros; the trait half depends on `glam` and `crcbl-error` alone, so the
 # arrow into it from a component costs a browser build the description and no
 # more, and the macro half is host-compiled and reaches no target at all. See
-# UI rung 8's inspector (`crcbl_ui::tree::widgets::inspector`) for what reads it.
+# the UI's inspector (`crcbl_ui::tree::widgets::inspector`) for what reads it.
 crcbl-reflect = { path = "crates/crcbl-reflect", version = "0.23.0" }
 crcbl-reflect-derive = { path = "crates/crcbl-reflect-derive", version = "0.23.0" }
 # `#[derive(Error)]`, the workspace's own, with `thiserror`'s attribute syntax:

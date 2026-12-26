@@ -124,7 +124,7 @@ jobs:
     # a budget.
     timeout-minutes: 110
     steps:
-      # NOTE: when Git LFS is enabled (P9, per `.gitattributes`), every
+      # NOTE: when Git LFS is enabled (per `.gitattributes`), every
       # `actions/checkout` in this file must gain `lfs: true` in the same
       # commit, or CI silently tests against pointer files.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -288,7 +288,7 @@ jobs:
       # is the same on Windows. Measured 2026-08-21: a link to a non-existent
       # item inside a `cfg(macos)` impl left that command reporting success while
       # `aarch64-apple-darwin` reported `unresolved link`, and three real errors
-      # in the Metal counter-query slice were found this way.
+      # in the Metal counter-query code were found this way.
       #
       # It rides the step above's two `rustup target add`s rather than a job of its
       # own, which is the whole reason it is cheap. `--all-features` here, unlike
@@ -515,8 +515,8 @@ jobs:
       #
       # `crcbl-dx12`'s enumeration tests print one line per adapter carrying its
       # `ResourceBindingTier`, its `HighestShaderModel`, whether SM6.6 dynamic
-      # resources are supported, and the derived renderer tier. **That line is
-      # the answer to a question to settle before committing to the DX12 phase
+      # resources are supported, and the selected paths. **That line is the
+      # answer to a question to settle before committing to the DX12 phase
       # (`docs/backends.md`)**: whether WARP — D3D12's software
       # rasteriser, which ships in Windows — clears Tier A. If it does, this
       # runner can render, and Windows gains the golden-image coverage it has
@@ -543,11 +543,8 @@ jobs:
       # runner's unpinned enumeration covered, which is the half the `dx12 e2e`
       # job cannot give — that one pins WARP on purpose.
       #
-      # Read the verdict off `sm66-dynamic-resources`, **not** off
-      # `renderer-tier`. Every adapter reports Tier B in the enumeration slice
-      # because `COMPUTE`, `TIMELINE_SEMAPHORE` and the two indirect features
-      # wait on calls no slice has written yet — that is the backend's gap, not
-      # the hardware's.
+      # Read the verdict off `sm66-dynamic-resources`, which is the adapter's
+      # own answer.
       #
       # The known-red exclusion comes from `crates/crcbl-dx12/tests/known-red.txt`,
       # the same file `run-dx12-e2e.sh` reads. Those are repros of an open defect
@@ -778,14 +775,12 @@ jobs:
 
   # The only job that compiles the `cfg(target_arch = "wasm32")` code at all.
   #
-  # `crcbl-shell` (the Web/canvas backend, P5), `crcbl-webgpu` (the WebGPU
-  # command stream) and `crcbl-hal` all carry
-  # wasm-gated code that was added deliberately and then compiled by nothing:
-  # every other job in this file runs on a host target, so a
-  # `#[cfg(target_arch = "wasm32")]` block could stop compiling and no gate would
-  # notice. That is the same argument this file makes for the
-  # macOS/Windows jobs — "platform code is validated *exclusively* here, so
-  # these jobs are load-bearing from day one".
+  # `crcbl-shell` (the Web/canvas backend), `crcbl-webgpu` (the WebGPU command
+  # stream) and `crcbl-hal` all carry wasm-gated code that was added
+  # deliberately and then compiled by nothing: every other job in this file runs
+  # on a host target, so a `#[cfg(target_arch = "wasm32")]` block could stop
+  # compiling and no gate would notice. That is the same argument this file
+  # makes for the macOS/Windows jobs: their code is validated only here.
   #
   # It is `check`/`clippy` rather than `test`: `wasm32-unknown-unknown` has no
   # test harness without a browser runner, and the thing at risk is the code
@@ -793,12 +788,12 @@ jobs:
   #
   # **The whole workspace, minus two crates.** This used to name four crates,
   # because the rest of the workspace pulled `ash` and `cpal` unconditionally.
-  # P5.5 target-gated cpal and P5.6 target-gated `crcbl-vk` out of the umbrella,
-  # so a deny-list is now shorter than an allow-list — and an allow-list is what
-  # let the umbrella and the sample stop building for wasm without any job
-  # noticing. Everything not excluded here, `apps/breakout` and the `crcbl`
-  # umbrella included, is expected to build. Adding a member to this list is a
-  # deliberate edit that has to say why:
+  # Since then cpal and `crcbl-vk` were target-gated out of the umbrella, so a
+  # deny-list is now shorter than an allow-list — and an allow-list is what let
+  # the umbrella and the sample stop building for wasm without any job noticing.
+  # Everything not excluded here, `apps/breakout` and the `crcbl` umbrella
+  # included, is expected to build. Adding a member to this list is a deliberate
+  # edit that has to say why:
   #
   # * `crcbl-vk` `dlopen`s `libvulkan.so.1` through `ash`, and `libloading` has
   #   no wasm build at all. There is no Vulkan in a browser and there is no
@@ -809,9 +804,9 @@ jobs:
   #   none of those. The browser's entry point is the sample's wasm module, not
   #   a CLI.
   #
-  # `apps/breakout` is the reason this matters at P5: the phase gate is the
-  # sample playable in a browser, and the dependency graph underneath it is the
-  # thing that broke first.
+  # `apps/breakout` is why this matters: the browser gate is the sample playable
+  # in a browser, and the dependency graph underneath it is the thing that broke
+  # first.
   wasm32:
     name: build + clippy (wasm32)
     if:
@@ -826,7 +821,7 @@ jobs:
           targets: wasm32-unknown-unknown
           cache-save-if: ${{ github.ref == 'refs/heads/main' }}
           cache-shared-key: wasm32
-      # The P5 deliverable, named on its own so a failure says which half broke
+      # The browser sample, named on its own so a failure says which half broke
       # before the workspace sweep buries it in a hundred other crates.
       - run: cargo check --locked --target wasm32-unknown-unknown -p breakout
       # `crcbl`'s `scn` feature is the scene loader without the glTF parser,
@@ -1025,9 +1020,10 @@ jobs:
   #
   # `web/run-horde-threads-e2e.sh` does need both. It builds the whole
   # `--threads` site, loads the horde demo the way a visitor would, and asserts
-  # the steering pass ran on a thread that is not the page's — P5B's exit
-  # criterion, which until this job was proven on one developer machine and
-  # nowhere else. It brings up its own Xvfb; the step below only installs one.
+  # the steering pass ran on a thread that is not the page's — the threaded
+  # build's exit criterion, which until this job was proven on one developer
+  # machine and nowhere else. It brings up its own Xvfb; the step below only
+  # installs one.
   jobs-worker-e2e:
     name: threaded wasm gates (linux)
     if:
@@ -1087,10 +1083,11 @@ jobs:
         uses: ./.github/actions/viewer-shelf
         with:
           web: 'true'
-      # P5B's last exit criterion, and the reason this job pays for a second
-      # threaded build rather than living somewhere else: it wants the whole
-      # `--threads` site, not the one example the step above drives. Sharing the
-      # job shares the `-Z build-std` output, which is the expensive half.
+      # The threaded build's last exit criterion, and the reason this job pays
+      # for a second threaded build rather than living somewhere else: it wants
+      # the whole `--threads` site, not the one example the step above drives.
+      # Sharing the job shares the `-Z build-std` output, which is the expensive
+      # half.
       - name: Run horde's simulation off the main thread in a real browser
         run: ./web/run-horde-threads-e2e.sh
 
@@ -1130,17 +1127,16 @@ jobs:
       # and text; without it the suite's `ShellCaps::TEXT_IME` assertion is the
       # thing that fails, which is the intended signal.
       # `mesa-vulkan-drivers` serves two purposes now: wlroots wants *a*
-      # renderer even on a headless backend, and since P1.1 the sandbox runs
-      # here on `crcbl-vk` — against lavapipe, since a CI runner has no GPU.
+      # renderer even on a headless backend, and the sandbox runs here on
+      # `crcbl-vk` — against lavapipe, since a CI runner has no GPU.
       # `vulkan-validationlayers` is not optional: the sandbox is launched with
-      # `CRCBL_VK_VALIDATION=1`, and stage 2's "zero validation
-      # errors" gate cannot be met by a job that never loaded the
+      # `CRCBL_VK_VALIDATION=1`, and the Vulkan plan's "zero validation errors"
+      # gate (`docs/backends.md`) cannot be met by a job that never loaded the
       # layer.
       # `libasound2-dev`, and the reason is new: `crcbl` re-exports
-      # `crcbl-audio` as of the umbrella slice, so **every** binary that links
-      # the umbrella now links cpal and ALSA — this job did not compile
-      # `crcbl-audio` before and does now. See the `linux` job for the
-      # `-dev`-versus-runtime argument.
+      # `crcbl-audio`, so **every** binary that links the umbrella now links
+      # cpal and ALSA — this job did not compile `crcbl-audio` before and does
+      # now. See the `linux` job for the `-dev`-versus-runtime argument.
       # `grim` reads the screen back for `crcbl-app`'s `wayland_transparency`
       # test, which the harness runs between the shell suite and the sandbox.
       # `dbus` (for `dbus-run-session`) and `at-spi2-core` (the accessibility
@@ -1278,16 +1274,15 @@ jobs:
       # turns the server's keymap into keysyms and text, and without it the
       # suite's `ShellCaps::TEXT_IME` assertion is what fails — the intended
       # signal.
-      # The three Vulkan packages arrived with P1.1: the sandbox runs here on
+      # The three Vulkan packages are here because the sandbox runs here on
       # `crcbl-vk` against lavapipe, with validation on. X11 is the interesting
       # half of the seam's extent rule — `currentExtent` is a real size and
       # `minImageExtent == maxImageExtent == currentExtent`, so the shell and
       # the server disagreeing has no legal swapchain at all.
       # `libasound2-dev`, and the reason is new: `crcbl` re-exports
-      # `crcbl-audio` as of the umbrella slice, so **every** binary that links
-      # the umbrella now links cpal and ALSA — this job did not compile
-      # `crcbl-audio` before and does now. See the `linux` job for the
-      # `-dev`-versus-runtime argument.
+      # `crcbl-audio`, so **every** binary that links the umbrella now links
+      # cpal and ALSA — this job did not compile `crcbl-audio` before and does
+      # now. See the `linux` job for the `-dev`-versus-runtime argument.
       #
       # `openbox` is the second pass below. It is a *stacking* window manager,
       # which is the load-bearing property: the suite and the sandbox assert on
@@ -1469,10 +1464,10 @@ jobs:
       - name: Present to a real window under Xvfb, with openbox managing
         run: CRCBL_E2E_X11_WM=openbox crates/crcbl/tests/run-windowed-e2e.sh
 
-  # The only job that runs the Win32 backend end to end, and the P5C W4
-  # deliverable. It can exist at all because `windows-latest` is a desktop, so
-  # the shell is reachable from a test process that never draws anything,
-  # exactly as the X11 backend was from its first slice.
+  # The only job that runs the Win32 backend end to end. It can exist at all
+  # because `windows-latest` is a desktop, so the shell is reachable from a test
+  # process that never draws anything, exactly as the X11 backend was from the
+  # start.
   #
   # **Its own job rather than a step in `windows`**, and not for tidiness.
   # `docs/process.md` calls a silently-skipped e2e job a known trap, and
@@ -1843,7 +1838,7 @@ jobs:
 
   # The CLI/headless pillar's own end-to-end check: `crcbl new` scaffolds a
   # project, the project *compiles*, it lints clean, and it runs its loop
-  # headless. Topic 11's rules (`docs/tooling.md`) make the CLI the
+  # headless. The CLI plan's rules (`docs/tooling.md`) make the CLI the
   # substrate every later suite is built on, and `docs/process.md` calls a
   # silently-skipped e2e job a known trap — so this job is required like every
   # other one, and the harness fails when the suite reports zero tests run.
@@ -1872,10 +1867,10 @@ jobs:
       - uses: ./.github/actions/cargo-tool
         with:
           tool: cargo-nextest@0.9.146
-      # `crcbl` re-exports `crcbl-audio` as of the umbrella slice, so the CLI —
-      # and every project it scaffolds — links cpal and ALSA. This job did not
-      # compile `crcbl-audio` before and does now. See the `linux` job for
-      # the `-dev`-versus-runtime argument.
+      # `crcbl` re-exports `crcbl-audio`, so the CLI — and every project it
+      # scaffolds — links cpal and ALSA. This job did not compile `crcbl-audio`
+      # before and does now. See the `linux` job for the `-dev`-versus-runtime
+      # argument.
       #
       # The Vulkan loader and lavapipe are here so the scaffolded game runs
       # against a *driver* rather than the null backend: the template now hosts
@@ -1922,17 +1917,17 @@ jobs:
           CRCBL_CLI_E2E_BACKEND: vk
         run: crates/crcbl-cli/tests/run-cli-e2e.sh
 
-  # The testing plan (topic 12; its rules are in `docs/process.md`)
-  # scheduled "lavapipe render e2e + golden-image tooling" for P1 and the Vulkan plan's corrections make it "a hard P1 gate,
-  # not 'if practical' — a gate cannot be optional". This is that job: the
+  # The testing plan (`docs/process.md`) scheduled the lavapipe render e2e and
+  # the golden-image tooling, and the Vulkan plan made that e2e a hard gate
+  # (`docs/backends.md`): a gate cannot be optional. This is that job: the
   # `crcbl-vk` suite plus the sandbox's own frame, entirely headless, against
   # the software rasteriser.
   #
   # It is deliberately a *second* implementation rather than a cheaper copy of
-  # the developer's. Lavapipe and radv disagree in ways that matter — P1.1 found
-  # a spec violation that radv shrugs off and lavapipe segfaults on — and any
-  # code that quietly assumes one vendor's feature set is a bug this job exists
-  # to catch. Since P1.2 it also carries the golden-image gate, where the two
+  # the developer's. Lavapipe and radv disagree in ways that matter — an early
+  # run found a spec violation that radv shrugs off and lavapipe segfaults on —
+  # and any code that quietly assumes one vendor's feature set is a bug this job
+  # exists to catch. It also carries the golden-image gate, where the two
   # disagreeing is not a bug but the measurement the tolerance is built from:
   # they differ by one level on 3.8% of the triangle, which `crcbl-golden`'s
   # docs record and its tolerance is calibrated against.
@@ -2017,10 +2012,10 @@ jobs:
       # `cull_stats.rs` and most of `draw_gen.rs` became — the same checks the
       # step above this job's `run-vk-e2e.sh` used to make, now made from a
       # binary that names no backend so the other three jobs make them too.
-      # **quarry's milestones, asserted rather than looked at.** The sample's
-      # device suite runs on the `Null` backend under a bare `cargo test`, where
-      # every assertion about a picture reports itself skipped — honest, and
-      # useless as a gate. This is the step that makes it evidence.
+      # **quarry's claims, asserted rather than looked at.** The sample's device
+      # suite runs on the `Null` backend under a bare `cargo test`, where every
+      # assertion about a picture reports itself skipped — honest, and useless
+      # as a gate. This is the step that makes it evidence.
       #
       # It runs here rather than only on a developer's GPU because the numbers
       # it asserts turn out not to be a driver's: measured on 2026-08-19, the
@@ -3101,7 +3096,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # **The MSL half of the fourth shader portability rule** (in
-      # `docs/backends.md`) — "validate all four artifacts, not one".
+      # `docs/backends.md`) — "Validate all four artifacts".
       # `crates/crcbl-shaders/tools/compile-shaders.sh` runs `spirv-val` over the
       # SPIR-V and
       # `crates/crcbl-shaders/tests/wgsl_validation.rs` runs naga over the WGSL,
@@ -3755,9 +3750,9 @@ jobs:
         run: cargo llvm-cov report --lcov --output-path lcov.info
       - name: Coverage summary
         run: cargo llvm-cov report --summary-only
-      # The gate. It was deferred with a TODO whose reason ("every crate is
-      # empty in P0") stopped being true several phases ago, and a coverage job
-      # that only prints a number enforces nothing.
+      # The gate. It was deferred with a TODO whose reason, that every crate was
+      # empty, stopped being true long ago, and a coverage job that only prints
+      # a number enforces nothing.
       #
       # COVERAGE_FLOOR is set just below the measured line coverage, so it fails
       # on a real regression and not on rounding. The testing plan asked

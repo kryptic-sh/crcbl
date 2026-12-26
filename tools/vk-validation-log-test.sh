@@ -102,8 +102,8 @@ check "an error is rejected" 1 "$RC"
 check_contains "and the complaint is quoted" "VUID-vkCmdCopyBuffer-size-00225" "$ERR"
 
 # --- 4. a warning is a complaint too ----------------------------------------
-# Where `ValidationReport::assert_clean` draws the line, and what
-# stage 2's P1 exit criterion said.
+# Where `ValidationReport::assert_clean` draws the line, and what the Vulkan
+# plan's exit criteria (`docs/backends.md`) said.
 {
     echo "$ENABLED"
     echo '[   0.0500s WARN  crcbl_vk::debug] vk best practices: this pipeline is not cached'
