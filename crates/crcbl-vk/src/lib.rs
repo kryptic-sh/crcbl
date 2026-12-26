@@ -219,6 +219,7 @@ pub(crate) mod conv;
 pub(crate) mod deletion;
 pub(crate) mod device;
 pub(crate) mod display;
+pub(crate) mod handle;
 pub(crate) mod instance;
 pub(crate) mod loader;
 pub(crate) mod mem;
