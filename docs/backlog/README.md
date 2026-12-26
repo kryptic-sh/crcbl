@@ -32,6 +32,8 @@ deletes its file and its line.
 ## Next
 
 - [Parked branch: Plan 66 (Native GPU file splits)](parked-plan-66-native-gpu.md)
+- [Plan files lose their numbers](plan-names-without-numbers.md)
+- [D3D12 does not refuse features it was not granted, and CI cannot see it](gpu-d3d12-withheld-features.md)
 - [Speed up CI: Pages sets the push cycle](ci-speed.md)
 - [lyr and pikr: standing requests and what is left](lyr-pikr-open-needs.md)
 
