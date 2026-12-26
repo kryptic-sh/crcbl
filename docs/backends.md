@@ -1308,8 +1308,8 @@ the one device that had proven it. **`BUFFER_DEVICE_ADDRESS` was deliberately
 left alone**: nothing on this backend exercises `BufferUsage::DEVICE_ADDRESS`,
 so correcting the gate would turn on a path no test covers — adding unproven
 surface rather than fixing a measured defect. The honest fix, when something
-needs it, is `respondsToSelector:` on `gpuAddress`, which is what
-`DESCRIPTOR_INDEXING` uses now.
+needs it, is the macOS version check `DESCRIPTOR_INDEXING` uses now
+(`gpu_address_is_available`).
 
 Worth knowing generally: **`supportsFamily:` is not an availability check.** Any
 other capability here gated on a family as a proxy for "this selector exists" is
@@ -3996,10 +3996,11 @@ runs a draw on this machine, so both were type-checked only.
 CI confirmed it on `7c4042b`: `golden cube on metal` and `golden cube on dx12`
 each came back **max channel delta 1, 0 over tolerance, 0 grossly wrong**
 against the lavapipe-blessed golden. Metal is the one that mattered — it is the
-only `ArrayPages` device, because it withdraws `Features::DESCRIPTOR_INDEXING` —
-and its cube previously carried `max channel delta 207` with 2 pixels grossly
-wrong, so agreement went strictly up. Kept only as the record that this was
-checked and how; there is nothing owed.
+only `ArrayPages` device, because it then withdrew
+`Features::DESCRIPTOR_INDEXING` — and its cube previously carried
+`max channel delta 207` with 2 pixels grossly wrong, so agreement went strictly
+up. Kept only as the record that this was checked and how; there is nothing
+owed.
 
 ## The command stream's contract, read from the other side
 

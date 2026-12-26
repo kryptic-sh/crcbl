@@ -113,9 +113,11 @@ correction". Those numbers resolve here:
 - **A page is one image**: every layer of the `ArrayPages` texture array shares
   an extent, a format and a mip count. That is the constraint `Bindless` exists
   to lift, and real imported content does not have one extent. `Bindless` was
-  not built because `crcbl-mtl` withdraws `DESCRIPTOR_INDEXING`, so a bindless
-  lookup would leave Metal with no texture path; a `Bindless` device runs the
-  `ArrayPages` layout, and what it would gain is capacity, not a second path.
+  not built because not every device reports `DESCRIPTOR_INDEXING` (`crcbl-mtl`
+  withdrew it when this was decided, and reports it again on macOS 13 and
+  later), so a bindless lookup would need a second texture path; a `Bindless`
+  device runs the `ArrayPages` layout, and what it would gain is capacity, not a
+  second path.
 - **The material id is read in the fragment stage as a flat varying**, moved
   there alone before any texture joined it, because the file's two worst bugs
   (`SV_InstanceID`, `SV_VertexID`) were integers the four targets disagreed
@@ -3077,14 +3079,14 @@ pixels sit on an 8-bit rounding boundary, so the byte claim was one edit away
 from failing whatever the edit was. The comparison now allows one 8-bit step and
 no pixel beyond it (`PATHS_AGREE` in that file).
 
-**Not tried: `precise` on both position outputs.** HLSL/Slang's `precise`
-forbids the reassociation and contraction that would explain the drift, and
-would restore byte equality if that is the whole cause. It was not attempted
-because it constrains the hot vertex path on every backend to fix one pixel on
-one software rasteriser, and because the mesh path also assembles its triangles
-from cluster corners rather than from the index buffer — so a corner ordering
-that differs from the index buffer's would move the barycentric evaluation and
-`precise` would not touch it. Whether the two orderings agree was not checked.
+**`precise` on both stages' outputs came later** (`e264f3d2`, 2026-10-28), for a
+one-level difference on D3D12 hardware. It holds there only: what is still not
+held, on which backends and between which passes, is in
+[position invariance](backlog/rendering-position-invariance.md). The mesh path
+also assembles its triangles from cluster corners rather than from the index
+buffer, so a corner ordering that differs from the index buffer's would move the
+barycentric evaluation and `precise` would not touch it. Whether the two
+orderings agree was not checked.
 
 ### No transparent pass, and therefore no depth sort (2026-08-27)
 

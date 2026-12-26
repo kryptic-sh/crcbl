@@ -62,12 +62,12 @@ The Unreal material/material-instance split, minus the graph:
   (`base_color_textures`, `normal_textures`, `mro_textures`,
   `emissive_textures`) — and deliberately not a `BindingModel::Bindless`
   descriptor slot. A layer index needs nothing of a device, whereas a descriptor
-  array needs `DESCRIPTOR_INDEXING`, which `crcbl-mtl` withdraws; so one column
-  serves every backend and the table never has to know which binding model the
-  device it is bound on selected. An authoring layer therefore resolves a
-  texture reference to a **page**, and what bounds it is the page's layer count
-  — checked by `ForwardRenderer::with_scene`, because the table itself stores an
-  index and cannot tell a valid layer from an out-of-range one.
+  array needs `DESCRIPTOR_INDEXING`, which not every device reports; so one
+  column serves every backend and the table never has to know which binding
+  model the device it is bound on selected. An authoring layer therefore
+  resolves a texture reference to a **page**, and what bounds it is the page's
+  layer count — checked by `ForwardRenderer::with_scene`, because the table
+  itself stores an index and cannot tell a valid layer from an out-of-range one.
 
 - `standard_pbr`'s first three parameters already exist in that row and are
   already shaded: `crcbl_shaders::mesh::GpuMaterial` carries `base_color`,

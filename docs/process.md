@@ -190,8 +190,10 @@ The harness rules:
   scene produced no comparison: a run that silently did less work than it
   claimed cannot pass.
 - **Software GPUs in CI**: lavapipe for Vulkan, headless Chromium's SwiftShader
-  for the browser arm, WARP for D3D12. `mtl e2e` runs per commit on
-  `macos-latest`'s real GPU. There is no GL path.
+  for the browser arm, WARP for D3D12. `mtl e2e` runs per commit on hosted
+  macOS's `Apple Paravirtual device`, which is not a real GPU
+  ([backends notes](backends.md), _Accepted: CI will not have a real Metal
+  GPU_). There is no GL path.
 - **Golden images: "compare with per-pixel tolerance + SSIM-style metric
   (rasterizers differ slightly)"** — `crcbl_golden::ssim`, over non-overlapping
   8x8 luma blocks rather than the original 11x11 Gaussian window. **Blessing is
