@@ -371,9 +371,9 @@ fn import_refuses_a_malformed_invocation() {
     assert!(message.contains("--frobnicate"), "{message}");
 }
 
-/// `--out` is refused **with the reason**, not as an unknown option:
-/// topic 11 sketched it and nothing here writes one yet. The difference is
-/// what tells a reader "not built" from "typo".
+/// `--out` is refused **with the reason**, not as an unknown option: the CLI
+/// plan (`docs/tooling.md`) sketched it and nothing here writes one yet. The
+/// difference is what tells a reader "not built" from "typo".
 #[test]
 fn import_refuses_the_output_directory_it_cannot_write() {
     for argv in [
@@ -1020,9 +1020,9 @@ fn sim_refuses_a_tick_rate_that_has_no_period() {
     }
 }
 
-/// A scene argument and `--input` are refused by name rather than ignored:
-/// topic 11 sketched both, neither is built, and a positional silently
-/// dropped would print a hash for a world nobody asked for.
+/// A scene argument and `--input` are refused by name rather than ignored: the
+/// CLI plan sketched both, neither is built, and a positional silently dropped
+/// would print a hash for a world nobody asked for.
 #[test]
 fn sim_refuses_the_scene_and_the_input_script_it_does_not_have() {
     for argv in [vec!["sim", "--input", "script.ron"], vec!["sim", "--hash"]] {

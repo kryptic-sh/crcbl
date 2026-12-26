@@ -1,9 +1,9 @@
 //! `crcbl save` — a game's save files, inspected from outside the game.
 //!
-//! The persistence plan's exit criterion was "`crcbl save dump/diff` works on
-//! any save", and topic 11 (`docs/tooling.md`) is why it must: a save a
-//! person can only look at by running the game is state no script, CI job or
-//! bug report can read.
+//! The persistence plan's (`docs/simulation.md`) exit criterion was that
+//! `crcbl save dump` and `diff` work on any save, and the CLI plan
+//! (`docs/tooling.md`) is why they must: a save a person can only look at by
+//! running the game is state no script, CI job or bug report can read.
 //!
 //! # The game's reader, and nothing beside it
 //!

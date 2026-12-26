@@ -1,8 +1,8 @@
 //! Two output shapes for one result, and the exit-code contract.
 //!
-//! Topic 11 (`docs/tooling.md`) fixes both halves: "`--json` on every
-//! subcommand; human tables otherwise" and "exit codes are meaningful (0 ok, 1
-//! command failed, 2 bad invocation)". Neither is a per-command decision, so
+//! The CLI plan (`docs/tooling.md`) fixes both halves: `--json` on every
+//! subcommand with human tables otherwise, and meaningful exit codes (0 ok, 1
+//! command failed, 2 bad invocation). Neither is a per-command decision, so
 //! neither is implemented per command: every subcommand returns an
 //! [`Outcome`] or a [`Failure`] carrying *both* renderings, and [`emit`] picks.
 //!

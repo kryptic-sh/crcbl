@@ -67,10 +67,11 @@ pub const DEFAULT_SIM_THREADS: usize = 1;
 
 /// `crcbl sim`.
 ///
-/// There is no scene and no input script: topic 11 sketched both, and neither
-/// is built (`docs/backlog/phys-world-plan-gaps.md`), so the world is generated
-/// from [`seed`](Self::seed) alone.
-/// [`SIM_USAGE`] says so where a user reads it, with the older reason.
+/// There is no scene and no input script: the CLI plan (`docs/tooling.md`)
+/// sketched both, and neither is built
+/// (`docs/backlog/phys-world-plan-gaps.md`), so the world is generated from
+/// [`seed`](Self::seed) alone. [`SIM_USAGE`] says so where a user reads it,
+/// with the older reason.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SimArgs {
     /// Ticks to run. Zero is a legal run of length zero.
@@ -144,10 +145,11 @@ pub(super) fn parse_sim(mut args: impl Iterator<Item = OsString>) -> Invocation 
             Some(other) if other.starts_with('-') => {
                 return Invocation::BadUsage(format!("`sim` has no option `{other}`"));
             }
-            // A positional, which topic 11 sketches as the scene to simulate.
-            // Refused with the reason rather than as an unknown option: the
-            // difference between "not yet" and "typo", the same distinction
-            // `Target::Wasm` and `LodAction::Preview` are parsed to make.
+            // A positional, which the CLI plan sketches as the scene to
+            // simulate. Refused with the reason rather than as an unknown
+            // option: the difference between "not yet" and "typo", the same
+            // distinction `Target::Wasm` and `LodAction::Preview` are parsed to
+            // make.
             _ => {
                 return Invocation::BadUsage(format!(
                     "`sim` takes no scene: the world is generated from --seed, and loading \

@@ -3,10 +3,10 @@
 //! # Decision: a standalone crate with a path dependency, not a workspace
 //!   member
 //!
-//! Topic 11 (`docs/tooling.md`) allowed either ("workspace member or
-//! standalone"). The deciding constraint is the one the slice states: **a
-//! template that does not compile is worse than none.** So the question is
-//! what, exactly, a generated `Cargo.toml` can name today.
+//! The CLI plan (`docs/tooling.md`) allowed either a workspace member or a
+//! standalone crate. The deciding constraint: **a template that does not
+//! compile is worse than none.** So the question is what, exactly, a generated
+//! `Cargo.toml` can name today.
 //!
 //! * `crcbl = "0.1"` — does not resolve. The engine is not published to
 //!   crates.io and will not be before the release phase. This is the shape the
@@ -30,17 +30,17 @@
 //! The engine checkout is found by walking up from the working directory
 //! looking for `crates/crcbl/Cargo.toml`, or named outright with `--engine`.
 //! Failing that is a *clean* failure with a message naming both options, which
-//! is the P0-honest answer to "where is the engine": there is no installed
-//! engine to find, so guessing would only move the error later.
+//! is the honest answer to "where is the engine": there is no installed engine
+//! to find, so guessing would only move the error later.
 //!
 //! # Decision: no prompt that a script can hang on
 //!
-//! Topic 11's rule is "no interactive prompts unless a TTY is detected (and
-//! never required)". This CLI has exactly one question — overwrite a non-empty
-//! directory — and it is asked only when stdin *and* stderr are terminals and
-//! `--json` was not passed. Everywhere else, and always in CI, it fails with
-//! exit 1 and names `--force`. `--force` is what makes the prompt never
-//! required.
+//! That plan's rule is no interactive prompt unless a TTY is detected, and
+//! never a prompt that is required. This CLI has exactly one question —
+//! overwrite a non-empty directory — and it is asked only when stdin *and*
+//! stderr are terminals and `--json` was not passed. Everywhere else, and
+//! always in CI, it fails with exit 1 and names `--force`. `--force` is what
+//! makes the prompt never required.
 
 use std::io::{IsTerminal, Write};
 use std::path::{Component, Path, PathBuf};
@@ -62,7 +62,7 @@ const TEMPLATES: &[(&str, &str)] = &[
         ".github/workflows/ci.yml",
         include_str!("../templates/ci.yml.tmpl"),
     ),
-    // Topic 11 asked for a scene dir. The scene *format* is `crcbl-scene`'s
+    // The CLI plan asked for a scene dir. The scene *format* is `crcbl-scene`'s
     // `.scn/` (landed 2026-09-07); the directory exists from the first commit
     // so the path in a game's code is stable.
     ("scenes/.gitkeep", ""),

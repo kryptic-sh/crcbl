@@ -1,14 +1,13 @@
 //! `crcbl bench` — one fixed scenario, warmed up, timed, and reported as a
 //! distribution.
 //!
-//! Topic 40 schedules "`crcbl bench` with fixed scenarios,
-//! warm-up, percentiles, JSON output" and notes against it that "the job system
-//! is the first thing that needs proving". This is the subcommand and its
-//! three scenarios: `jobs`, which times [`crcbl::jobs::Pool`] in isolation —
-//! see [`jobs`] — `phys`, which times `crcbl-phys`'s broadphase on one
-//! thread — see [`phys`] — and `ecs`, which times one `crcbl-ecs` schedule a
-//! tick at a time — see [`ecs`]. All three are headless and none opens a
-//! device.
+//! The profiling plan (`docs/tooling.md`) asked for a benchmark harness with
+//! fixed scenarios, warm-up, percentiles and JSON output. This is the
+//! subcommand and its three scenarios: `jobs`, which times
+//! [`crcbl::jobs::Pool`] in isolation — see [`jobs`] — `phys`, which times
+//! `crcbl-phys`'s broadphase on one thread — see [`phys`] — and `ecs`, which
+//! times one `crcbl-ecs` schedule a tick at a time — see [`ecs`]. All three are
+//! headless and none opens a device.
 //!
 //! # Human output by default, `--json` on request
 //!
@@ -24,24 +23,24 @@
 //!
 //! # No mean, and the percentiles are refused when they would be a lie
 //!
-//! The plan's decision, in its own words: "a benchmark reports p50, p95, p99 and
-//! max. Frame time is a tail problem — a mean hides exactly the stutter a player
-//! notices." So there is no mean here and none is computed. Below
-//! [`MIN_PERCENTILE_SAMPLES`] iterations a nearest-rank p95 *is* the maximum, so
-//! the run reports its maximum and says why the percentiles are missing rather
-//! than printing one number three times under three names.
+//! The plan's decision is that a benchmark reports p50, p95, p99 and max and
+//! never a mean: frame time is a tail problem, and a mean hides exactly the
+//! stutter a player notices. So there is no mean here and none is computed.
+//! Below [`MIN_PERCENTILE_SAMPLES`] iterations a nearest-rank p95 *is* the
+//! maximum, so the run reports its maximum and says why the percentiles are
+//! missing rather than printing one number three times under three names.
 //!
 //! # The environment block is mandatory
 //!
-//! Also the plan's: "a benchmark pins everything it can and records everything
-//! it cannot … a number without those is not comparable to another number." What
-//! a scenario can pin, it pins — a fixed seed, fixed sizes, a fixed round
-//! count, integer arithmetic throughout. What none of them can, this module
-//! reports for all of them: the machine's architecture and OS, and the build
-//! profile. A scenario appends what only it must report — `jobs` adds the
-//! parallelism the spawner offered and the worker count the pool actually got,
-//! and so does `ecs` when `--workers` hands its schedule a pool (`null` for
-//! both without one); `phys` has neither, because it opens no pool.
+//! Also the plan's: a benchmark's output carries its environment or it is not
+//! comparable to another. What a scenario can pin, it pins — a fixed seed,
+//! fixed sizes, a fixed round count, integer arithmetic throughout. What none
+//! of them can, this module reports for all of them: the machine's architecture
+//! and OS, and the build profile. A scenario appends what only it must report —
+//! `jobs` adds the parallelism the spawner offered and the worker count the
+//! pool actually got, and so does `ecs` when `--workers` hands its schedule a
+//! pool (`null` for both without one); `phys` has neither, because it opens no
+//! pool.
 //!
 //! **There is no adapter, backend or driver version**, because nothing here
 //! opens a device; inventing those fields so the block resembles the plan's
@@ -55,12 +54,12 @@
 //! `cfg!` chain would be right on the targets somebody remembered and quietly
 //! wrong on every other one, which is worse than three honest fields.
 //!
-//! # What this slice deliberately does not have
+//! # What is deliberately not here
 //!
-//! `--compare <baseline>` and `--trace <path>` are separate rows of the same
-//! delivery table and are not started here, so no scenario reads or writes a
-//! stored baseline: a run is compared against another run by a person holding
-//! two `--json` outputs.
+//! `--compare <baseline>` and `--trace <path>` are other pieces of that harness
+//! and are not started here, so no scenario reads or writes a stored baseline:
+//! a run is compared against another run by a person holding two `--json`
+//! outputs.
 //!
 //! The remaining scenarios the plan names live with the samples that own them,
 //! and none of those samples has a fixed scenario yet.
@@ -154,11 +153,11 @@ fn timing(label: &str, sorted: &[u64]) -> (String, Vec<(&'static str, Json)>) {
 
 /// The environment fields every scenario reports, in the order they print.
 ///
-/// Shared because the plan's "a number without those is not comparable to
-/// another number" is a rule about every benchmark, not about one of them —
-/// and because two copies of a four-field list is where the second scenario
-/// quietly stops recording the profile. A scenario with more to pin appends to
-/// this; see [`jobs::report`], which adds the pool's counts.
+/// Shared because the plan's rule that a result without its environment is not
+/// comparable is about every benchmark, not about one of them — and because two
+/// copies of a four-field list is where the second scenario quietly stops
+/// recording the profile. A scenario with more to pin appends to this; see
+/// [`jobs::report`], which adds the pool's counts.
 fn base_environment() -> Vec<(&'static str, Json)> {
     vec![
         ("arch", Json::string(std::env::consts::ARCH)),

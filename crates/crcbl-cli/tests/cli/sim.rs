@@ -145,7 +145,7 @@ fn sim_tick_rate_does_not_change_the_tick_count() {
 /// The per-command help sweep in `help_and_version_exit_zero` already proves
 /// every verb's `--help` exits 0; this is the part specific to `sim`, and it
 /// includes what the verb deliberately does *not* take, so a reader is not left
-/// looking for the scene argument topic 11 sketches.
+/// looking for the scene argument the CLI plan (`docs/tooling.md`) sketches.
 #[test]
 fn sim_help_documents_the_contract_and_what_it_does_not_take() {
     let temporary = TempDir::new("sim-help");
@@ -174,8 +174,8 @@ fn sim_zero_ticks_is_a_run_of_length_zero() {
     assert_eq!((ticks, final_tick), (0, 0));
 }
 
-/// `--json` is the design rule topic 11 states for every subcommand, and what
-/// it emits is the human line's three fields under stable keys — the hash
+/// `--json` is the design rule the CLI plan states for every subcommand, and
+/// what it emits is the human line's three fields under stable keys — the hash
 /// spelled identically, so a consumer holding both can compare them.
 #[test]
 fn sim_json_carries_the_same_hash_the_human_line_prints() {

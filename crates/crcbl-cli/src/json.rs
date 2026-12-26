@@ -1,14 +1,14 @@
 //! A JSON writer, in eighty lines, because `--json` is a contract and
 //! `serde_json` is a dependency.
 //!
-//! Topic 11 (`docs/tooling.md`) requires "`--json` on every subcommand"
-//! and "stable JSON schemas". What it does not require is a general-purpose
-//! serialization framework: this CLI emits objects whose shape is written out
-//! by hand a few lines away from the code that decides it, and never *parses*
-//! JSON at all. Serializing is the easy direction — escaping is the only part
-//! that is subtle, and it is tested here.
+//! The CLI plan (`docs/tooling.md`) requires `--json` on every subcommand with
+//! a stable schema. What it does not require is a general-purpose serialization
+//! framework: this CLI emits objects whose shape is written out by hand a few
+//! lines away from the code that decides it, and never *parses* JSON at all.
+//! Serializing is the easy direction — escaping is the only part that is
+//! subtle, and it is tested here.
 //!
-//! When the CLI grows the `scene` batch mode from topic 11 it will have to
+//! When the CLI grows the `scene` batch mode that plan sketched it will have to
 //! *read* JSON, and that is the moment to reconsider. Writing does not justify
 //! it; reading might.
 

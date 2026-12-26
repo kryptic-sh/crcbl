@@ -127,9 +127,9 @@ pub struct LodArgs {
 
 /// `crcbl import`.
 ///
-/// There is no output directory: topic 11 sketched `--out <dir>`, and what an
-/// import should write is undecided — `crcbl_scene::scn` can write a `.scn/`
-/// now, but nothing here calls it
+/// There is no output directory: the CLI plan (`docs/tooling.md`) sketched
+/// `--out <dir>`, and what an import should write is undecided —
+/// `crcbl_scene::scn` can write a `.scn/` now, but nothing here calls it
 /// (`docs/backlog/assets-bake-and-cooked-mesh.md`). [`IMPORT_USAGE`] still gives
 /// the older reason, and `parse_import` refuses `--out` by name.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -249,7 +249,7 @@ pub(super) fn parse_import(args: impl Iterator<Item = OsString>) -> Invocation {
         match arg.to_str() {
             Some("-h" | "--help") => return Invocation::Help(IMPORT_USAGE),
             Some("--json") => json = true,
-            // Sketched by topic 11 and not built. Refused with the reason
+            // Sketched by the CLI plan and not built. Refused with the reason
             // rather than as an unknown option: the difference between "not
             // yet" and "typo", the same distinction `Target::Wasm`,
             // [`LodAction::Preview`] and `sim`'s scene argument are parsed to

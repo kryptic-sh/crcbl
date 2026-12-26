@@ -83,15 +83,15 @@ ignored.";
 
 /// Which fixed workload `crcbl bench` runs.
 ///
-/// Topic 40 requires scenarios to be "named and fixed", so
-/// this is an enum and not a free-form string: a name that answers to nothing is
-/// refused at parse time, with the names that do listed.
+/// The profiling plan (`docs/tooling.md`) requires scenarios to be "named and
+/// fixed", so this is an enum and not a free-form string: a name that answers
+/// to nothing is refused at parse time, with the names that do listed.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum BenchScenario {
     /// `crcbl_jobs::Pool::par_for` over a synthetic integer workload.
     ///
     /// The first one because the job system is the first thing that needs
-    /// proving — the plan's own note against this delivery row.
+    /// proving.
     #[default]
     Jobs,
     /// `crcbl_phys`'s broadphase — build, refit and overlap — on one thread.

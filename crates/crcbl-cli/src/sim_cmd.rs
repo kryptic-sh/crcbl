@@ -3,21 +3,22 @@
 //! Runs N ticks of a deterministic world and prints the state hash. Same input
 //! → same hash → provably deterministic tick loop.
 //!
-//! Topic 11 (`docs/tooling.md`) puts the determinism half of its exit
-//! criterion behind this verb: "all sample CI determinism + golden-image checks
-//! run through the CLI". It used to be a binary of its own, `crcbl-sim`, which
-//! meant the one pillar the topic exists to defend had a hole in it — a
-//! capability reachable only by building a second thing.
+//! The CLI plan (`docs/tooling.md`) puts the determinism half of its exit
+//! criterion behind this verb: CI's determinism checks run through the CLI. It
+//! used to be a binary of its own, `crcbl-sim`, which meant the one pillar that
+//! plan exists to defend had a hole in it — a capability reachable only by
+//! building a second thing.
 //!
 //! # What this verb does not take
 //!
-//! The topic sketched `crcbl sim <scene> --ticks N [--input script.ron]
-//! [--hash]`. Neither the scene argument nor the input script is built: the
-//! scene format (`crcbl_scene::scn`) and `ron` exist since 2026-09-07, but an
-//! input script's schema and a way to build a runnable world from a scene
-//! without a game's code do not (`docs/backlog/phys-world-plan-gaps.md`). So
-//! the world is generated from `--seed`, the parser refuses a positional
-//! argument by name, and `--hash` is not a flag because the hash is the output.
+//! That plan sketched
+//! `crcbl sim <scene> --ticks N [--input script.ron] [--hash]`. Neither the
+//! scene argument nor the input script is built: the scene format
+//! (`crcbl_scene::scn`) and `ron` exist since 2026-09-07, but an input script's
+//! schema and a way to build a runnable world from a scene without a game's
+//! code do not (`docs/backlog/phys-world-plan-gaps.md`). So the world is
+//! generated from `--seed`, the parser refuses a positional argument by name,
+//! and `--hash` is not a flag because the hash is the output.
 //! [`crate::args::SIM_USAGE`] says so where a user reads it, with the older
 //! reason.
 //!

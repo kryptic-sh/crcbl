@@ -513,9 +513,8 @@ fn a_preset_selected_twice_leaves_the_file_it_left_the_first_time() {
 /// **A word that is not a tier is refused, names the tiers that exist, and
 /// writes nothing.**
 ///
-/// `ultra` by name: topic 39's catalogue row names it and
-/// its tier table has no column for it, so it is the word a person is most
-/// likely to try.
+/// `ultra` by name: the capabilities plan (`docs/backends.md`) declined that
+/// tier, so it is the word a person is most likely to try.
 #[test]
 fn a_word_that_is_not_a_tier_is_refused_and_offers_the_ones_that_are() {
     use crcbl::settings::presets::QualityPreset;

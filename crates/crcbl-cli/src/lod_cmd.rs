@@ -1,14 +1,14 @@
 //! `crcbl lod` — what a mesh's levels are, and where they come from.
 //!
-//! Topic 25's Tooling row asks for `crcbl lod gen|stats|preview`.
-//! Two of the three are here; `preview` is not, and says so rather than being
-//! absent (see [`LodAction::Preview`]).
+//! The LOD plan's (`docs/rendering.md`) tooling asks for
+//! `crcbl lod gen|stats|preview`. Two of the three are here; `preview` is not,
+//! and says so rather than being absent (see [`LodAction::Preview`]).
 //!
 //! # `stats` is where "no silent substitution" becomes checkable
 //!
 //! The plan states that a level is either the artist's geometry or the
-//! generator's, never one standing in for the other, and that "the import report
-//! says which levels came from where". [`crcbl_scene::resolve_lod`] is what
+//! generator's, never one standing in for the other, and that the import report
+//! says which level came from where. [`crcbl_scene::resolve_lod`] is what
 //! decides it and [`LodOrigin`] is what records it; this command is the place a
 //! person reads it without writing a test. So provenance is a column of the
 //! table rather than a footnote, and the two kinds of level deliberately do
@@ -504,10 +504,10 @@ fn plural(count: usize) -> &'static str {
 /// One chain in the machine-readable form.
 ///
 /// The same facts as the table, so that `crcbl bench` and the editor's LOD panel
-/// read them from here rather than growing a second report — see
-/// topic 40's rules in `docs/tooling.md`. A key that is absent is absent for a reason the
-/// module docs give: a name the file never supplied, or a number that exists
-/// only for a level the engine built.
+/// read them from here rather than growing a second report — see the profiling
+/// plan's rules in `docs/tooling.md`. A key that is absent is absent for a
+/// reason the module docs give: a name the file never supplied, or a number
+/// that exists only for a level the engine built.
 fn chain_json(scene: &GltfScene, chain: &Chain) -> Json {
     let mut fields = vec![("node", Json::Number(chain.node as i64))];
     if let Some(name) = scene.nodes()[chain.node].name() {

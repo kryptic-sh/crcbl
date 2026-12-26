@@ -239,8 +239,9 @@ fn a_malformed_invocation_exits_two() {
         vec!["lod", "stats", "a.gltf", "--node", "first"],
         vec!["lod", "stats", "a.gltf", "b.gltf"],
         // `import` without a file, with two, with an option it does not have,
-        // and with the `--out <DIR>` topic 11 sketches and this tree cannot
-        // write. None of these reaches the importer either.
+        // and with the `--out <DIR>` the CLI plan (`docs/tooling.md`) sketches
+        // and this tree cannot write. None of these reaches the importer
+        // either.
         vec!["import"],
         vec!["import", "a.gltf", "b.gltf"],
         vec!["import", "a.gltf", "--frobnicate"],
@@ -275,7 +276,7 @@ fn a_malformed_invocation_exits_two() {
         vec!["sim", "--ticks", "banana"],
         vec!["sim", "--seed", "banana"],
         vec!["sim", "--nonsense"],
-        // The scene and the input script topic 11 sketches and this tree does
+        // The scene and the input script that plan sketches and this tree does
         // not have: refused by name, not ignored.
         vec!["sim", "towers.scene"],
         vec!["sim", "--input", "script.ron"],
@@ -438,9 +439,10 @@ fn json_output_is_one_object_per_invocation() {
 /// machine-readable, so a CI job can tell "wrong tool" from "your flag is
 /// wrong" without matching prose.
 ///
-/// This used to assert the refusal named phase P5. P5 shipped, so the assertion
-/// is now the other way round: the message must **not** name a phase, because a
-/// refusal whose stated reason has expired reads as a bug in the CLI.
+/// This used to assert that the refusal named the phase the wasm target was due
+/// in. That phase shipped, so the assertion is now the other way round: the
+/// message must **not** name a phase, because a refusal whose stated reason has
+/// expired reads as a bug in the CLI.
 #[test]
 fn building_for_wasm_points_at_the_bundle_script() {
     let temporary = TempDir::new("wasm");

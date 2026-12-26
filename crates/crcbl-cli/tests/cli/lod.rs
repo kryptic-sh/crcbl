@@ -170,8 +170,9 @@ fn lod_json(directory: &Path, args: &[&str]) -> String {
 ///
 /// The triangle counts are asserted as a *halving* rather than as literals: the
 /// figures belong to the simplifier and would pin this test to its output, but
-/// "each level is coarser than the one below and roughly half of it" is the
-/// property topic 25 states and the DAG builder targets.
+/// that each level is coarser than the one below and roughly half of it is the
+/// property the LOD plan (`docs/rendering.md`) states and the DAG builder
+/// targets.
 #[test]
 fn lod_stats_reports_a_generated_chain_and_the_dag_behind_it() {
     let temporary = TempDir::new("lod-stats");
@@ -562,8 +563,8 @@ fn lod_gen_leaves_an_existing_artifact_alone_without_force() {
     );
 }
 
-/// `preview` is in topic 25 and is not implemented. It fails saying
-/// which of the three is missing, rather than reading as a typo.
+/// `preview` is in the LOD plan and is not implemented. It fails saying which
+/// of the three is missing, rather than reading as a typo.
 #[test]
 fn lod_preview_is_refused_as_missing_and_not_as_unknown() {
     let temporary = TempDir::new("lod-preview");
@@ -680,9 +681,9 @@ fn import_reports_what_a_document_holds() {
 }
 
 /// What the importer skipped arrives as a warning on stderr, because `main`
-/// installs the engine logger — the "report what was imported/skipped" half of
-/// topic 11 (`docs/tooling.md`). A skip is not a failure: the run exits 0
-/// and the image the file names is still counted.
+/// installs the engine logger — the reporting half of `crcbl import` in the CLI
+/// plan (`docs/tooling.md`). A skip is not a failure: the run exits 0 and the
+/// image the file names is still counted.
 ///
 /// Three different counts in one object, so the report cannot be reading one
 /// field for another.

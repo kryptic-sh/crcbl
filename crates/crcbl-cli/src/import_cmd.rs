@@ -1,14 +1,14 @@
 //! `crcbl import` — run the glTF importer standalone and report what came out.
 //!
-//! Topic 11 (`docs/tooling.md`) asks for "run the asset import pipeline
-//! standalone; report what was imported/skipped", and this is the reporting
-//! half of it: a document goes through [`crcbl_scene::import_gltf`] and the
-//! counts a person wants after a bake come back — meshes, the primitives across
-//! them, materials, images, nodes and instances.
+//! The CLI plan (`docs/tooling.md`) asks for the asset import pipeline to run
+//! standalone and report what was imported and skipped, and this is the
+//! reporting half of it: a document goes through [`crcbl_scene::import_gltf`]
+//! and the counts a person wants after a bake come back — meshes, the
+//! primitives across them, materials, images, nodes and instances.
 //!
 //! # What this verb does not take
 //!
-//! The topic sketched `crcbl import <gltf> [--out <dir>]`. **`--out` is not
+//! That plan sketched `crcbl import <gltf> [--out <dir>]`. **`--out` is not
 //! built and is refused by name.** The importer produces an in-memory
 //! [`crcbl_scene::GltfScene`], and what an import should put on disk is
 //! undecided: `crcbl_scene::scn` can write a `.scn/` directory since
