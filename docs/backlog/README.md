@@ -31,6 +31,7 @@ deletes its file and its line.
 
 ## Next
 
+- [Parked branch: Plan 66 (Native GPU file splits)](parked-plan-66-native-gpu.md)
 - [Speed up CI: Pages sets the push cycle](ci-speed.md)
 - [lyr and pikr: standing requests and what is left](lyr-pikr-open-needs.md)
 
