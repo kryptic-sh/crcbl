@@ -12,7 +12,7 @@ use super::*;
 /// where `src * a + dst * (1 - a)` and `src * a` agree, so a premultiplication
 /// mistake would be invisible in exactly the frame meant to reveal it. Same
 /// value, and the same reasoning, as `crcbl-vk`'s sprite suite.
-pub(super) const SCENE_CLEAR: [f32; 4] = [0.10, 0.20, 0.35, 1.0];
+pub(in crate::screenshot) const SCENE_CLEAR: [f32; 4] = [0.10, 0.20, 0.35, 1.0];
 
 /// One frame read back: its `(width, height)` and its tightly packed bytes, in
 /// [`OffscreenSetup::format`]'s channel order.
