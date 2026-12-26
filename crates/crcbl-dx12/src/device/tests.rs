@@ -21,13 +21,14 @@ use crcbl_core::Handle;
 use crcbl_hal::{
     Barriers, BindGroupLayoutEntry, BindingFlags, BindingKind, BindingResource, BufferCopy,
     BufferImageCopy, BufferUsage, ClearValue, ColorAttachment, ColorTargetState, CompareOp,
-    CompositeAlpha, ComputePassDesc, DrawIndirect, DrawIndirectCount, Extent3d, Features,
-    FilterMode, ImageAspect, ImageBarrier, ImageCopy, ImageSubresourceLayers, ImageViewType,
-    IndexFormat, Instance, LoadOp, MultisampleState, Offset3d, PresentMode, PrimitiveState,
-    QueryKind, Rect2d, RenderPassDesc, ResourceState, SemaphoreKind, SemaphoreSignal,
-    SemaphoreWait, ShaderEntry, ShaderStages, StoreOp,
+    CompositeAlpha, ComputePassDesc, DeviceDesc, DeviceType, DrawIndirect, DrawIndirectCount,
+    Extent3d, Features, FilterMode, ImageAspect, ImageBarrier, ImageCopy, ImageSubresourceLayers,
+    ImageViewType, IndexFormat, Instance, LoadOp, MultisampleState, Offset3d, PresentMode,
+    PrimitiveState, QueryKind, Rect2d, RenderPassDesc, ResourceState, SemaphoreKind,
+    SemaphoreSignal, SemaphoreWait, ShaderEntry, ShaderStages, StoreOp,
 };
 
+use crate::adapter;
 use crate::instance::tests::{desc as device_desc, open as open_instance, pinned_adapter};
 use windows::Win32::Graphics::Direct3D12::ID3D12Device5;
 
