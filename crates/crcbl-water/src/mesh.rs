@@ -3,7 +3,7 @@
 //! # Why a grid and not the outline's own triangles
 //!
 //! A still surface is a plane, and the outline triangulated once would draw it
-//! exactly. The grid is for the rung after this one: `docs/plan/55-water.md`'s
+//! exactly. The grid is for the rung after this one: `docs/plan/water.md`'s
 //! lakes and pools move by waves evaluated at each vertex, and a triangle
 //! spanning the whole body has no vertex in its middle to move. So the surface
 //! is built the way it will be displaced — a regular grid of `spacing` over the
@@ -34,7 +34,7 @@ use crate::body::{BodyError, WaterBody, orient, signed_area};
 ///
 /// About four million — a two-kilometre lake at one metre — and past it
 /// [`surface_mesh`] refuses rather than allocating. A body that size wants the
-/// camera-centred rings of `docs/plan/55-water.md`'s twelfth decision, not a
+/// camera-centred rings of `docs/plan/water.md`'s twelfth decision, not a
 /// CPU grid over all of it, so reaching this is a caller's mistake worth
 /// naming rather than a mesh worth building.
 pub const MAX_GRID_CELLS: u64 = 1 << 22;

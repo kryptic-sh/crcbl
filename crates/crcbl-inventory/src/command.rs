@@ -2,7 +2,7 @@
 //! to do, what it answers when it does, and the named reason when it will not.
 //!
 //! Every mutation a player can cause is one of the six [`Command`]s
-//! `docs/plan/34-inventory.md` lists, and each is applied by
+//! `docs/plan/inventory.md` lists, and each is applied by
 //! [`Inventory::apply`](crate::Inventory::apply) as **one transaction**:
 //! validated whole, then committed whole, or refused with a [`Refusal`] and
 //! nothing changed — not a count, not a slot id, not the id mint. A command

@@ -1,6 +1,6 @@
 //! Shard — a torch-lit interior zone, walked in an isometric-ish third person.
 //!
-//! `docs/plan/sample/15-shard.md`, **milestone 1, slice 1**: the first cut of the
+//! `docs/plan/sample/shard.md`, **milestone 1, slice 1**: the first cut of the
 //! web slice of a persistent-world action-RPG, running natively and in a browser
 //! from one build.
 //!
@@ -19,7 +19,7 @@
 //!
 //! And it gives the Pages site a 3D flagship. Every browser figure recorded so
 //! far comes from a 2D sample, which is the gap
-//! `docs/plan/sample/15-shard.md` names.
+//! `docs/plan/sample/shard.md` names.
 //!
 //! **A third camera rig on one character controller.** `apps/puppet` drives
 //! [`crcbl::phys::CharacterController`] from a third-person orbit and
@@ -55,7 +55,7 @@
 //! off it: a floor slab per open tile, a solid block per wall tile, pillars, a
 //! dais to step onto, braziers, and doorways with holes through them. There is
 //! no roof, for the reason [`zone`]'s own docs give: the camera is above one. The meshes and the colliders walk the *same* grid, so what looks solid is
-//! solid. `docs/plan/sample/15-shard.md` asks for modular tiling pieces
+//! solid. `docs/plan/sample/shard.md` asks for modular tiling pieces
 //! deliberately — they are what topic 25's border locking has to hold
 //! together — and this is that kit at its first size.
 //!
@@ -73,7 +73,7 @@
 //!
 //! [`Paths`] reads the three selectors off the device and the resolved effect set
 //! off the renderer, and puts them on the debug panel, the `[HUD]` heartbeat and
-//! the summary line. `docs/plan/sample/15-shard.md` says path reporting "matters
+//! the summary line. `docs/plan/sample/shard.md` says path reporting "matters
 //! here more than anywhere, because this is the sample where the fallback paths
 //! carry real content", and a browser's frame goes through `IndirectPerBatch`,
 //! `ArrayPages` and `LightingPath::Rasterised` by construction.
@@ -86,7 +86,7 @@
 //! pointer drag built out of `crcbl-ui`'s press capture. [`level`] is what a
 //! felled foe and a taken find are *worth*: a table of thresholds, and a level
 //! that deepens the character's health pool. Everything about *where an item
-//! fits* is [`crcbl::inventory`] — `docs/plan/34-inventory.md`'s kit, of which
+//! fits* is [`crcbl::inventory`] — `docs/plan/inventory.md`'s kit, of which
 //! this sample is the first consumer — and **not one line of the engine changed
 //! for it**, which is that plan's own exit criterion. What the kit did not offer
 //! is filed rather than built here: `docs/backlog/inventory-kit-gaps.md`.
@@ -115,7 +115,7 @@
 //! path is held to the same reference per bearing, and `EXPOSURE` is public so
 //! that suite draws the zone at the stop the sample does. The recorded browser
 //! budget and the peak wasm memory figure that criterion asks for beside them
-//! are in `docs/plan/sample/15-shard.md`.
+//! are in `docs/plan/sample/shard.md`.
 //!
 //! One thing is absent from the picture rather than merely from the feature list,
 //! and it is deliberate: **the character is a capsule**. It is the *same* capsule
@@ -125,7 +125,7 @@
 //!
 //! # Rule 11 does not apply
 //!
-//! No `.crpix` art. `docs/plan/sample/15-shard.md` grants this sample an explicit
+//! No `.crpix` art. `docs/plan/sample/shard.md` grants this sample an explicit
 //! exemption from rule 11 — "the subject is a lit 3D world" — while keeping rules
 //! 4 and 12 in full. The overlay is a readout a reviewer checks the picture
 //! against, and pixel art in front of it would be showing the wrong system.

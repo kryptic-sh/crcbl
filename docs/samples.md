@@ -79,7 +79,7 @@ expected to have, so one that lacks one is incomplete rather than pending.
    physics feature no sample demands is built too early.
 10. **Game logic through the module API.** Gameplay code implements
     `GameModule`, statically bound while the wasm host is deferred
-    ([plan 16](plan/16-wasm-modules.md)). Engine-internal systems stay native;
+    ([plan 16](plan/wasm-modules.md)). Engine-internal systems stay native;
     sample code is module code.
 11. **Pixel art through the sprite system, for every sample that should have
     any**: `.crpix` text under the sample's `assets/`, baked by its `build.rs`
@@ -1208,10 +1208,10 @@ corrected; no work is owed until the sample exists.
 
 **Recorded, not owed.** `apps/bracket` and `apps/sparks` carried neither and
 claimed no exemption from sample rules 2 and 10. For sparks the exemption has
-now been written into `docs/plan/sample/10-sparks.md` on topic 20's own grounds
-— visual-only VFX are "client + GPU ... zero gameplay reads, zero readbacks",
-and "gameplay-relevant particles are not particles — they're entities". For
-bracket the answer is the opposite (see below): it owes them
+now been written into `docs/plan/sample/sparks.md` on topic 20's own grounds —
+visual-only VFX are "client + GPU ... zero gameplay reads, zero readbacks", and
+"gameplay-relevant particles are not particles — they're entities". For bracket
+the answer is the opposite (see below): it owes them
 ([its unbuilt scope](backlog/bracket-unbuilt-scope.md)).
 
 ## Records from individual samples
@@ -1231,10 +1231,10 @@ Each record below is about one sample and names it.
 and a cooldown, and nothing else. What was considered and left out:
 
 - **Anything resembling navigation.** An engaged foe walks _straight at_ the
-  character and slides along whatever it meets. `docs/plan/24-navigation.md`
-  names `arena` as its forcing function, so shard does not force it either — the
-  same position `apps/breach` takes. The visible cost is on the two posts in the
-  far hall: a foe engaged from there has the shrine doorway between it and the
+  character and slides along whatever it meets. `docs/plan/navigation.md` names
+  `arena` as its forcing function, so shard does not force it either — the same
+  position `apps/breach` takes. The visible cost is on the two posts in the far
+  hall: a foe engaged from there has the shrine doorway between it and the
   character, and it will slide along a doorpost rather than walk round it. The
   husk's post is _in_ that doorway partly for this reason.
 - **A facing on any body.** Every body in this sample is a
@@ -1248,7 +1248,7 @@ and a cooldown, and nothing else. What was considered and left out:
   a system, and milestone 1's cap is "a handful of enemy archetypes and
   abilities".
 - **A weapon.** The character's cleave is a constant reach and a constant damage
-  in `foe`, not an item — `docs/plan/34-inventory.md`'s kit is the open decision
+  in `foe`, not an item — `docs/plan/inventory.md`'s kit is the open decision
   recorded below, and a weapon would be its first consumer.
 
 ### The fight slice pins two things the browser gate depends on (2026-08-26)
@@ -1300,7 +1300,7 @@ the walls, which is the failure the entry above describes.
 else. What was considered and left out, each with the reason:
 
 - **Anything resembling navigation.** No path query, no poly mesh, no steering,
-  no avoidance. `docs/plan/24-navigation.md` names `arena`'s bots as its forcing
+  no avoidance. `docs/plan/navigation.md` names `arena`'s bots as its forcing
   function, not breach's, and forcing a navigation pillar out of a practice map
   would be building the subsystem from the wrong demo. A bot walks
   `map::practice::ROUTES` and slides along whatever it bumps into, which is

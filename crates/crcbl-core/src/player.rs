@@ -10,7 +10,7 @@
 //! (`crcbl_net::SessionId`, `crcbl_server::PeerId`), which name one session
 //! and are never reused.
 //!
-//! **128 bits, not the 64 `docs/plan/27-auth.md` sketches**, because nothing
+//! **128 bits, not the 64 `docs/plan/auth.md` sketches**, because nothing
 //! coordinates who draws which: every client draws its own, so the width is
 //! what keeps two players from ever drawing the same one, and what keeps one
 //! player's id from being guessed. A backend-minted id of any narrower width

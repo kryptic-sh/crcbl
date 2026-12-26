@@ -70,7 +70,7 @@ demonstrates a trust model where the host is adversarial.
 
 ### Nothing in this document is built, and most of its prerequisites are missing too (2026-08-27)
 
-Record; what voice still owes is in [plan 32](plan/32-voip.md)'s status block.
+Record; what voice still owes is in [plan 32](plan/voip.md)'s status block.
 
 **Decisions already taken, kept so they are not re-argued:** acoustic echo
 cancellation is out of scope (research-grade DSP; ship a noise gate and ducking,
@@ -85,19 +85,19 @@ and Safari, so it is a capability check and never a requirement.
 Decision record.
 
 **Decided 2026-09-06, built 2026-09-07.** The bind was: topic 34 is written for
-breach, and `sample/15-shard.md` was explicit that shard is meant to be the
-kit's _second_ consumer ("a kit with one consumer is that consumer's shape
-wearing a kit's name"). Breach's inventory sits in milestones that are
-native-only by that sample's own reasoning, so nothing had forced the kit and
-shard would force it alone — the exact case both plans said to avoid. Shard had
-already taken the one deferral available to it (its fight slice shipped with no
-item, no currency, no equipped weapon), so its next verb was loot, and loot is
-where the kit was forced. Option 1 was taken: build it from shard, breach adopts
-it as the second consumer. The record of what that produced is below.
+breach, and `sample/shard.md` was explicit that shard is meant to be the kit's
+_second_ consumer ("a kit with one consumer is that consumer's shape wearing a
+kit's name"). Breach's inventory sits in milestones that are native-only by that
+sample's own reasoning, so nothing had forced the kit and shard would force it
+alone — the exact case both plans said to avoid. Shard had already taken the one
+deferral available to it (its fight slice shipped with no item, no currency, no
+equipped weapon), so its next verb was loot, and loot is where the kit was
+forced. Option 1 was taken: build it from shard, breach adopts it as the second
+consumer. The record of what that produced is below.
 
 ### The kit's model decisions, as built (2026-09-07)
 
-`crates/crcbl-inventory` is the model half of `docs/plan/34-inventory.md`, built
+`crates/crcbl-inventory` is the model half of `docs/plan/inventory.md`, built
 from shard under option 1 above. Five decisions are in the crate header and are
 recorded here so they are not re-derived:
 
@@ -138,11 +138,11 @@ The kit's first consumer, and the measurements and decisions it produced.
 `apps/shard/src/loot.rs` and `src/panel.rs` are the new modules; the drop is in
 `src/game.rs`, the grid is in `src/save.rs`'s payload at version 2.
 
-**What the engine gained: nothing.** That is `sample/15-shard.md`'s exit
-criterion, and it held — no line of `crcbl-inventory`, `crcbl-ui` or `crcbl`
-changed for this slice. What shard wanted and worked around: a typed drag-drop
-capability (since built, `crcbl_ui::grid_drag`), a `PointerUpdate::pixels` to
-match `TouchUpdate::pixels` (since built), and the `Grid::relink` question, in
+**What the engine gained: nothing.** That is `sample/shard.md`'s exit criterion,
+and it held — no line of `crcbl-inventory`, `crcbl-ui` or `crcbl` changed for
+this slice. What shard wanted and worked around: a typed drag-drop capability
+(since built, `crcbl_ui::grid_drag`), a `PointerUpdate::pixels` to match
+`TouchUpdate::pixels` (since built), and the `Grid::relink` question, in
 [the kit's gaps](backlog/inventory-kit-gaps.md).
 
 **The floor is derived, not saved.** An instance is on the floor exactly when
@@ -263,13 +263,13 @@ depth against the plans' exit criteria rather than another sample, and `shard`
 milestone 1 is the clearest: its criterion is a complete session — explore,
 fight, loot, level, save, resume — and loot and level are not built.
 
-**Loot is where it stops being a sample question.** `docs/plan/34-inventory.md`
-is the grid-inventory kit, and `15-shard.md` is explicit that shard is meant to
-be its **second** consumer: "Topic 34 is written for breach; a kit with one
-consumer is that consumer's shape wearing a kit's name." But breach's inventory
-sits in its milestone 1 and later, which are native-only by that plan's own
-reasoning, so nothing has forced the kit yet and shard would be forcing it alone
-— the exact case where a subsystem takes the shape of its single caller.
+**Loot is where it stops being a sample question.** `docs/plan/inventory.md` is
+the grid-inventory kit, and `shard.md` is explicit that shard is meant to be its
+**second** consumer: "Topic 34 is written for breach; a kit with one consumer is
+that consumer's shape wearing a kit's name." But breach's inventory sits in its
+milestone 1 and later, which are native-only by that plan's own reasoning, so
+nothing has forced the kit yet and shard would be forcing it alone — the exact
+case where a subsystem takes the shape of its single caller.
 
 The options, with the real trade-off:
 
@@ -582,8 +582,8 @@ The rules, each with its _why_:
   `voice`, `ambience`.** Each is one linear gain, and a voice is routed to one
   bus at spawn for its whole life; a sound that would need to move is two
   sounds. `ambience` exists because a wind loop that ducks with the gunfire is a
-  bug players report, `voice` because team voice (`32-voip.md`) is the one thing
-  a player must be able to silence alone. **The set is not game-extensible**: a
+  bug players report, `voice` because team voice (`voip.md`) is the one thing a
+  player must be able to silence alone. **The set is not game-extensible**: a
   game wanting a seventh category uses the closest of the six, which keeps the
   settings screen unscrolled, `[engine.audio]`'s key list fixed and a game's bus
   names from becoming a compatibility surface.
@@ -828,11 +828,11 @@ the netcode section below records; `crcbl-client`'s interpolation and
 "smooth at mismatched tick and render rates" exit criterion at any `--tick-hz`.
 
 What it left unbuilt: a client id for `replicate`
-([vis culling](plan/31-vis-culling.md)) and the input script for the determinism
-test ([physics against its plan](backlog/phys-world-plan-gaps.md)). The headless
-server it owed is `towers --serve` and `crcbl edit --serve`. Per-system tick
-time is built (`Schedule::set_clock`, `SystemStats::tick_time`). The
-`cargo tree` guard is built: `tools/check-no-renderer-deps.sh`, run by
+([vis culling](plan/visibility-culling.md)) and the input script for the
+determinism test ([physics against its plan](backlog/phys-world-plan-gaps.md)).
+The headless server it owed is `towers --serve` and `crcbl edit --serve`.
+Per-system tick time is built (`Schedule::set_clock`, `SystemStats::tick_time`).
+The `cargo tree` guard is built: `tools/check-no-renderer-deps.sh`, run by
 `.github/workflows/ci.yml`'s `linux` job.
 
 - **Systems own arrays; an entity is only an id.** `Entity` is a generational id
@@ -893,7 +893,7 @@ time is built (`Schedule::set_clock`, `SystemStats::tick_time`). The
   2026-10-02, replacing `I + 4J` sized from RFC 3550's jitter `J`, which reads a
   link that delivers in bursts as nearly steady). Playback eases towards a
   changed delay within `MAX_PLAYOUT_RATE_DEVIATION` of the tick rate.
-  `26-prediction.md` assumed about 100 ms, which the delay reaches only under
+  `prediction.md` assumed about 100 ms, which the delay reaches only under
   jitter; at a steady snapshot every 60 Hz tick it is about 21 ms.
 - **Prediction is hooks, not an implementation**, until the arena era; the
   buffer is shaped so client-side prediction can slot in. A dry buffer holds the
@@ -1945,7 +1945,7 @@ tests and not another runner.
   reason: its growable deque would remove this one's capacity ceiling, past
   which `par_for` runs the extra chunks on the driver.
 
-**`ring` does not implement drop-oldest**, though `21-jobs.md` lists it beside
+**`ring` does not implement drop-oldest**, though `jobs.md` lists it beside
 drop-newest as an overflow policy. It cannot be done from the producer: the read
 cursor belongs to the consumer, and a producer advancing it to make room would
 be a second writer to it, which is exactly what makes an SPSC ring cheap. `push`
@@ -1955,7 +1955,7 @@ a consumer-side drain-and-discard or an MPSC design, not a flag on this one.
 
 - **The Web Worker spawn backend is in, and `default_spawner` yields it.**
   `crcbl_jobs::workers` (`Workers`, plus the `shim` module's
-  `__crcbl_web_jobs_*` exports) is P5B step 3 of `21-jobs.md`'s order.
+  `__crcbl_web_jobs_*` exports) is P5B step 3 of `jobs.md`'s order.
   `web/build.sh --threads` builds it and `web/tools/worker-gate.mjs` runs real
   `node:worker_threads` workers through it. What is left is below; the shape of
   the bootstrap is no longer an open question and the paragraphs arguing it have
@@ -1979,8 +1979,8 @@ a consumer-side drain-and-discard or an MPSC design, not a flag on this one.
   park. That window is real and this workload does not hit it. **So this is "not
   observed", not "cannot happen"** — a heavier or differently shaped consumer
   could still find it, and a trap is fatal to the frame rather than slow. The
-  topology `21-jobs.md` settled (the game worker owns the pool, main forwards
-  and presents) is still the arrangement to prefer; it is no longer the only one
+  topology `jobs.md` settled (the game worker owns the pool, main forwards and
+  presents) is still the arrangement to prefer; it is no longer the only one
   known to run.
 
   `crcbl_jobs::workers`'s own queue never had the question: it is taken with

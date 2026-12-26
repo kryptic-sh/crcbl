@@ -2,8 +2,7 @@
 
 2026-10-06
 
-[Plan 09](../plan/sample/09-puppet.md) carries the unbuilt milestones. Beyond
-it:
+[Plan 09](../plan/sample/puppet.md) carries the unbuilt milestones. Beyond it:
 
 - **Skin weights are all 1:** `rig::box_part` binds each vertex to one joint, so
   the shader's four-slot blend runs at one slot. Rings up each limb need

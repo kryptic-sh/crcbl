@@ -12,8 +12,8 @@ to the MVP era, and the reason topics 26–31 exist.
 practice map — that builds for `wasm32` and ships on the Pages site. Rasterised
 lighting, `IndirectPerBatch` geometry, `ArrayPages` materials: every fallback
 path, on first-person content, before any native-only feature is layered over
-it. Same reasoning as `shard` ([15-shard.md](15-shard.md)) — the constrained
-target is built first so the fallbacks are proven rather than assumed.
+it. Same reasoning as `shard` ([shard.md](shard.md)) — the constrained target is
+built first so the fallbacks are proven rather than assumed.
 
 **Milestone 2 onward — the native competitive game**, and it does not ship a
 browser build. Four things make a browser build of the competitive game not
@@ -159,7 +159,7 @@ monetization anything.
 6. **Spectator + casting**: observer POV switching, kill review with rewind viz;
    match replays archived.
 
-The native game, milestone 1 onward, starts only after [arena](08-arena.md) has
+The native game, milestone 1 onward, starts only after [arena](arena.md) has
 proven prediction and lag compensation.
 
 ## Where this stands
@@ -202,9 +202,9 @@ or trigger pull ends that for good and resets the range.
 **The practice map's bots have no navmesh and no pathfinding**, deliberately.
 They walk authored waypoint lists through the same `CharacterController`, notice
 the player with the same `cast_ray` the pistol is, and shoot back on a fixed
-cadence with that same pistol. `docs/plan/24-navigation.md` is a post-MVP
-subsystem whose own text names `arena`'s bots as its forcing function rather
-than breach's, so borrowing it here would be starting a subsystem out of order.
+cadence with that same pistol. `docs/plan/navigation.md` is a post-MVP subsystem
+whose own text names `arena`'s bots as its forcing function rather than
+breach's, so borrowing it here would be starting a subsystem out of order.
 
 **Milestone 0 is two maps and nothing else.** The bullets in that milestone
 naming first-person rendering (29) and the weapon kit (38) are **not** met:

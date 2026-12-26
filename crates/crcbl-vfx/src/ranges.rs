@@ -1,6 +1,6 @@
 //! The pool allocator: contiguous slot ranges, handed out per effect.
 //!
-//! `docs/plan/20-particles.md` describes one "global particle pool (SSBO,
+//! `docs/plan/particles.md` describes one "global particle pool (SSBO,
 //! structure-of-arrays …) + per-effect allocation ranges". This is the half
 //! that decides *which* slots an effect owns. [`ParticlePool`] is the storage
 //! those slots index into.
@@ -18,7 +18,7 @@
 //!
 //! The price is external fragmentation, which this slice pays rather than
 //! solves: ranges are fixed for an effect's whole life and freed whole.
-//! `docs/plan/20-particles.md`'s "freelist compaction in compute" is where that
+//! `docs/plan/particles.md`'s "freelist compaction in compute" is where that
 //! is answered, and compaction is a GPU pass, not something to prototype here.
 
 /// A half-open run of pool slots, `[start, start + len)`.
@@ -50,7 +50,7 @@ impl SlotRange {
 /// [`alloc_clamped`](Self::alloc_clamped) never fails while a single slot is
 /// free: an effect that asks for more than is left gets the largest run there
 /// is, and the caller records the shortfall. That is
-/// `docs/plan/20-particles.md`'s budget rule read literally — "an effect cannot
+/// `docs/plan/particles.md`'s budget rule read literally — "an effect cannot
 /// detonate the frame budget; the pool allocator clamps and the profiler shows
 /// who asked for what" — and it is the behaviour a hostile effect meets. An
 /// allocator that refused instead would turn a budget overrun into a missing
@@ -63,7 +63,7 @@ impl SlotRange {
 /// non-adjacent — a freed range that touches its neighbours merges with them,
 /// so a pool that has been emptied is one span again rather than a hundred.
 /// `tests/pool.rs` holds those four to a random churn of allocations and
-/// frees, which is `docs/plan/20-particles.md`'s "pool allocator property tests
+/// frees, which is `docs/plan/particles.md`'s "pool allocator property tests
 /// (churn, clamp, freelist integrity)".
 #[derive(Clone, Debug)]
 pub struct RangeAllocator {

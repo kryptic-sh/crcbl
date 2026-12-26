@@ -29,7 +29,7 @@ pub struct Stack {
 
 /// A stack's identity, stable across a save and a load.
 ///
-/// `docs/plan/34-inventory.md` asks for item ids that survive persistence:
+/// `docs/plan/inventory.md` asks for item ids that survive persistence:
 /// nothing regenerates a `StackId` on load, so a client that was holding an
 /// item is holding the same item afterwards.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -1239,7 +1239,7 @@ mod tests {
     proptest! {
         /// **If any placement exists, `find_slot` finds one.** The brute-force
         /// sweep is the definition of "rotation-complete" from
-        /// `docs/plan/34-inventory.md`'s Testing section, and it is the half a
+        /// `docs/plan/inventory.md`'s Testing section, and it is the half a
         /// hand-written table cannot cover: a first-fit that skipped a rotation,
         /// stopped a row early, or refused the last column would still pass
         /// every case someone thought to write down. The answer it gives is

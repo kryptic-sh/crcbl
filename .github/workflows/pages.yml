@@ -1063,7 +1063,7 @@ jobs:
           # software rasteriser cannot serve.
           #
           # **`meadow` joined them on 2026-09-16, measured rather than assumed.**
-          # `docs/plan/57-grass.md`'s field is alpha-cut cards, and a cutout
+          # `docs/plan/grass.md`'s field is alpha-cut cards, and a cutout
           # turns any disagreement about a filtered texel into a *binary*
           # per-pixel decision: a sampler's bilinear filter is specified to eight
           # bits of sub-texel precision, so where the mask crosses the cutoff

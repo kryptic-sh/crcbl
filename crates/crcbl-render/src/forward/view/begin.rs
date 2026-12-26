@@ -335,7 +335,7 @@ impl View {
             // **The frame's cascades, whichever camera this is.** They were
             // fitted to the primary camera and drawn once; a secondary view
             // samples the same maps through the same matrices, which is
-            // `docs/plan/29-fp-rendering.md`'s "shadow maps reused".
+            // `docs/plan/first-person-rendering.md`'s "shadow maps reused".
             shadow_view_proj: scene.shadow_view_proj,
             cascade_far: scene.cascades.far,
             shadow_params: Cascades::params(),

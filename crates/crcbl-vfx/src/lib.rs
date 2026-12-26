@@ -1,7 +1,7 @@
 //! Particle simulation: pooled effects, stateless randomness, a fixed modifier
 //! menu.
 //!
-//! The first slice of `docs/plan/20-particles.md`, and **the CPU staging of
+//! The first slice of `docs/plan/particles.md`, and **the CPU staging of
 //! it**. That document's destination is a GPU-resident system — spawn and
 //! update in compute, an alive count feeding indirect draw arguments, no CPU
 //! involvement after the spawn command. Nothing here is that. What is here is
@@ -19,7 +19,7 @@
 //!
 //! # What this slice deliberately does not have
 //!
-//! No renderer, and no shader. `docs/plan/20-particles.md`'s mesh particles
+//! No renderer, and no shader. `docs/plan/particles.md`'s mesh particles
 //! "inject transforms into the stage 3 instance path", so an effect reaches the
 //! screen as ordinary instances and rides the culling and draw generation that
 //! already exist — `apps/sparks` is the consumer that does it. Billboards,
@@ -33,7 +33,7 @@
 //! # Determinism
 //!
 //! The property the whole design is arranged around, and the one
-//! `docs/plan/20-particles.md` says makes golden-frame testing of effects
+//! `docs/plan/particles.md` says makes golden-frame testing of effects
 //! possible: same effects, same seeds, same `dt`, same number of steps, and the
 //! pool is bit-for-bit what it was. `tests/determinism.rs` asserts it over
 //! every array in the pool.

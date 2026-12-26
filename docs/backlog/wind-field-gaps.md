@@ -2,8 +2,8 @@
 
 2026-09-16
 
-W1 of [the wind plan](../plan/56-wind.md) is built (`crcbl-wind`); W2 to W6 are
-its slices.
+W1 of [the wind plan](../plan/wind.md) is built (`crcbl-wind`); W2 to W6 are its
+slices.
 
 - **On the CPU `crcbl_phys::WindQuery` has one implementation and no caller**,
   so `crcbl-server` does not link `crcbl-wind`, against decision 6; the edge

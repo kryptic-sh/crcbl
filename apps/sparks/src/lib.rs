@@ -1,7 +1,7 @@
 //! Sparks — the VFX fixture: stock effects, a hostile one, and the budget that
 //! holds it.
 //!
-//! `docs/plan/sample/10-sparks.md`, **milestone 1**: a gallery of effects on a
+//! `docs/plan/sample/sparks.md`, **milestone 1**: a gallery of effects on a
 //! small 3D stage, with the profiler readout that says what each one is costing
 //! against what it was allowed.
 //!
@@ -22,10 +22,10 @@
 //!
 //! * **A simulated particle becomes an instance**, and rides the stage 3
 //!   GPU-driven pipeline that was already there —
-//!   `docs/plan/20-particles.md`'s mesh particles, which "inject transforms into
+//!   `docs/plan/particles.md`'s mesh particles, which "inject transforms into
 //!   the stage 3 instance path … for free". There is no particle shader in this
 //!   sample and no pass of its own.
-//! * **A hostile effect is held at its share.** `docs/plan/sample/10-sparks.md`
+//! * **A hostile effect is held at its share.** `docs/plan/sample/sparks.md`
 //!   asks for a "deliberately hostile effect (max spam)" that "clamps to its
 //!   pool share and the panel shows it — never a frame-rate cliff", and
 //!   [`effects::spam`] is that effect, on the page, with the refusal counter
@@ -39,7 +39,7 @@
 //! particle drawn through the row nearest the colour the simulation gave it.
 //! `crate::effects` argues it and `docs/backlog/particles-gpu-system.md`
 //! carries what changing it would cost. It is deliberately not fixed here:
-//! `docs/plan/sample/10-sparks.md`'s hard cap is that the gallery exercises
+//! `docs/plan/sample/sparks.md`'s hard cap is that the gallery exercises
 //! what topic 20 ships rather than smuggling engine features in behind it.
 //!
 //! # What is not here yet
@@ -49,13 +49,13 @@
 //! collision; no sorting; no RON effect assets and so no hot reload; no
 //! workbench, no sliders and no curve or gradient widgets; and no GPU
 //! simulation — the step runs on the CPU, which is the staging
-//! `docs/plan/20-particles.md` asks for and not its destination.
+//! `docs/plan/particles.md` asks for and not its destination.
 //! `docs/backlog/particles-gpu-system.md` carries the engine's half of them,
 //! and `docs/backlog/sparks-unbuilt-scope.md` the workbench.
 //!
 //! # Rule 11 does not apply
 //!
-//! No `.crpix` art, and `docs/plan/sample/10-sparks.md` grants the exemption in
+//! No `.crpix` art, and `docs/plan/sample/sparks.md` grants the exemption in
 //! as many words: a particle's texture comes from topic 20's own authoring path,
 //! and there is no such path in this slice — these particles are meshes.
 //!

@@ -166,7 +166,7 @@ pub enum Bus {
     Sfx,
     /// Interface sounds — the click a widget makes.
     Ui,
-    /// Speech, including `docs/plan/32-voip.md`'s team voice.
+    /// Speech, including `docs/plan/voip.md`'s team voice.
     ///
     /// Its own bus rather than a share of [`Bus::Sfx`] because silencing team
     /// voice independently of everything else is the one thing a player in a

@@ -366,13 +366,13 @@ pub(super) struct View {
     /// which is every frame until a caller calls
     /// [`set_sky`](ForwardRenderer::set_sky).
     pub(super) sky_pass: SkyPass,
-    /// `docs/plan/55-water.md`'s surface passes — see [`crate::water`]. They
+    /// `docs/plan/water.md`'s surface passes — see [`crate::water`]. They
     /// draw on no frame with no bodies, which is every frame until a caller
     /// calls [`set_water`](ForwardRenderer::set_water), so they are built by
     /// the first frame that has a body and kept from then on — see
     /// [`View::build_content`].
     pub(super) water: Option<Water>,
-    /// `docs/plan/57-grass.md`'s three passes — see [`crate::grass`]. They run
+    /// `docs/plan/grass.md`'s three passes — see [`crate::grass`]. They run
     /// on no frame with no field, which is every frame until a caller calls
     /// [`set_grass`](ForwardRenderer::set_grass), and are built on
     /// [`View::water`]'s terms.

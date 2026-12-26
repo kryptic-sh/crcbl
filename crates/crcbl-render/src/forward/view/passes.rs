@@ -1279,7 +1279,7 @@ fn record_view_grass_and_sky<'a>(
     let shadow_atlas = values.shadow_atlas;
     let light_grid = values.light_grid;
     let draws_sky = values.draws_sky;
-    // `docs/plan/57-grass.md`'s field, **after the forward pass and before
+    // `docs/plan/grass.md`'s field, **after the forward pass and before
     // the background**. Grass is opaque scene content with a cutout: the
     // depth its cards write has to be in the buffer before the sky decides
     // which pixels it covers, before the Hi-Z pyramid is built and before
@@ -1490,7 +1490,7 @@ fn record_view_water<'a>(
     let probe_buffer = values.probe_buffer;
     let probe_table = values.probe_table;
     let probe_visibility = values.probe_visibility;
-    // `docs/plan/55-water.md`'s surface, **after the reflection composite
+    // `docs/plan/water.md`'s surface, **after the reflection composite
     // and before the bloom chain**. After, because the surface computes its
     // own reflection and is not a receiver of the shared march, which has
     // already run; before, because water is scene content and the chain is

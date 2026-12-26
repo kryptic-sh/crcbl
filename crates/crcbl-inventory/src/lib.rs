@@ -1,6 +1,6 @@
 //! The grid-inventory kit: one container primitive, and everything else is data.
 //!
-//! This is part 2 of `docs/plan/34-inventory.md` — the model half, headless and
+//! This is part 2 of `docs/plan/inventory.md` — the model half, headless and
 //! renderer-free. A [`Grid`] is a `W×H` field of cells with an occupancy map
 //! and an optional accept-filter; a [`Catalog`] is the item table it is
 //! checked against; a [`Placement`] is one [`Stack`] sitting at a [`Cell`] in a

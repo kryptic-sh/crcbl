@@ -40,7 +40,7 @@
 //! answers moves as well.
 //!
 //! **A worker that never calls `__wasm_init_tls` does not necessarily trap.**
-//! `docs/plan/21-jobs.md` records one that did, against a different crate; in
+//! `docs/plan/jobs.md` records one that did, against a different crate; in
 //! this build `__tls_base` is simply left at zero, every worker's thread-locals
 //! alias the same address near the start of linear memory, and a
 //! `thread_local!` with a `const` initialiser reads and writes it without

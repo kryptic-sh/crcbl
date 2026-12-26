@@ -175,7 +175,7 @@ use verdict::Offscreen;
 #[path = "gpu_scene/harness.rs"]
 mod harness;
 
-// `docs/plan/55-water.md` rung 1's fixture, in a file of its own for the reason
+// `docs/plan/water.md` rung 1's fixture, in a file of its own for the reason
 // it gives.
 #[path = "render_e2e/still_pool.rs"]
 mod still_pool;
@@ -185,7 +185,7 @@ mod still_pool;
 #[path = "render_e2e/aerial.rs"]
 mod aerial;
 
-// `docs/plan/56-wind.md` rung W1's CPU–GPU agreement: the wind field's shader
+// `docs/plan/wind.md` rung W1's CPU–GPU agreement: the wind field's shader
 // against the authoritative CPU copy, at fixed points. Here rather than in a
 // suite of its own because this is the runner that goes round both a software
 // rasteriser and the hardware adapter, which is what a claim about filtering
@@ -193,19 +193,19 @@ mod aerial;
 #[path = "render_e2e/wind.rs"]
 mod wind;
 
-// `docs/plan/57-grass.md` rung G1's field, in a file of its own for the reason
+// `docs/plan/grass.md` rung G1's field, in a file of its own for the reason
 // it gives: most of its claims read the instance data a generation dispatch
 // wrote rather than the pixels a draw produced.
 #[path = "render_e2e/grass.rs"]
 mod grass;
 
-// `docs/plan/57-grass.md` rung G3's shells, beside rung G1's cards: its claims
+// `docs/plan/grass.md` rung G3's shells, beside rung G1's cards: its claims
 // are relations to the card meadow's frame and readback, which `grass` holds
 // the helpers for.
 #[path = "render_e2e/grass_shells.rs"]
 mod grass_shells;
 
-// `docs/plan/57-grass.md` rung G2's mesh blades, beside the other two looks: its
+// `docs/plan/grass.md` rung G2's mesh blades, beside the other two looks: its
 // claims read both of their files' helpers.
 #[path = "render_e2e/grass_blades.rs"]
 mod grass_blades;

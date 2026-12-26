@@ -1,4 +1,4 @@
-//! [`Scene::MeadowShells`]: `docs/plan/57-grass.md` rung G3's look, held to its
+//! [`Scene::MeadowShells`]: `docs/plan/grass.md` rung G3's look, held to its
 //! golden and to four relations with the frames around it — the card meadow of
 //! the same field, the same shells in no wind, the same shells with no fins,
 //! and the same hillside with no grass at all.

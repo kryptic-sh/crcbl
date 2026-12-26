@@ -3,7 +3,7 @@
 GPU-resident particle system: simulated in compute, rendered indirect, never
 read back — the engine's GPU-bound principle applied to eye candy at scale.
 Data-driven effect assets (RON, hot-reloadable), authored through a live
-workbench ([sparks sample](sample/10-sparks.md)) and later an editor panel.
+workbench ([sparks sample](sample/sparks.md)) and later an editor panel.
 Post-MVP wave 1, alongside animation; towers' polish pass is the first in-game
 consumer.
 

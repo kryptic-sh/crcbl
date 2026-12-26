@@ -168,7 +168,7 @@ pub use crcbl_input as input;
 /// container primitive, the item catalogue it is checked against, and the
 /// placement, rotation and stacking rules over both.
 ///
-/// Part 2 of `docs/plan/34-inventory.md`, headless: there is no panel and no
+/// Part 2 of `docs/plan/inventory.md`, headless: there is no panel and no
 /// drag here, because a placement rule the server enforces and a client
 /// predicts has to be the same code on both sides of the wire, and a widget is
 /// only on one of them. `apps/shard` is the sample the kit was forced by, and
@@ -190,7 +190,7 @@ pub use crcbl_inventory as inventory;
 pub use crcbl_jobs as jobs;
 /// [`crcbl-nav`](crcbl_nav): routing across the ground — today a flat grid
 /// router and a height-aware span grid, each with a bounded flood fill, the
-/// rungs below the navmesh `docs/plan/24-navigation.md` plans. It depends on
+/// rungs below the navmesh `docs/plan/navigation.md` plans. It depends on
 /// `glam` and `crcbl-error`, both already in every game's graph, and on
 /// `crcbl-phys` for `NavAgent::from_character`, so it is re-exported
 /// unconditionally.
@@ -369,7 +369,7 @@ pub use crcbl_ui as ui;
 /// [`crcbl-vfx`](crcbl_vfx): the particle simulation — the pooled effects, the
 /// per-particle hash their randomness comes from, and the fixed modifier menu.
 ///
-/// The first slice of `docs/plan/20-particles.md`, and the CPU staging of it:
+/// The first slice of `docs/plan/particles.md`, and the CPU staging of it:
 /// there is no pass and no shader here, and an effect reaches the screen by
 /// [`render::ForwardRenderer::set_instance`] — the plan's mesh particles,
 /// riding the instance path that already culls and draws. `apps/sparks` is the

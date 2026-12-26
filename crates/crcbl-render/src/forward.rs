@@ -901,7 +901,7 @@ impl PresentedSky {
 /// Everything here is decided by the primary camera and drawn once: the rows
 /// carry the shadow tiles the primary camera's selection handed out, and the
 /// cascades are fitted to its frustum. A secondary view samples the maps those
-/// passes drew — `docs/plan/29-fp-rendering.md`'s "shadow maps reused".
+/// passes drew — `docs/plan/first-person-rendering.md`'s "shadow maps reused".
 #[derive(Clone, Debug)]
 struct FrameScene {
     light: DirectionalLight,
@@ -1663,7 +1663,7 @@ pub struct ForwardRenderer {
     /// instance each, so it joins the full-screen draws rather than the
     /// indirect ones.
     recorded_tile_clears: u64,
-    /// `docs/plan/55-water.md`'s bodies of water, meshed, and the ring of
+    /// `docs/plan/water.md`'s bodies of water, meshed, and the ring of
     /// buffers every view draws them from — see [`crate::water`]. Empty until
     /// [`set_water`](ForwardRenderer::set_water), and an empty set records no
     /// pass.
@@ -1672,7 +1672,7 @@ pub struct ForwardRenderer {
     /// recorded for the primary camera: one indexed draw per body, each of one
     /// instance, so they join the direct draws on the debug draw layer's terms.
     recorded_water_draws: u64,
-    /// `docs/plan/57-grass.md`'s field, its device resources and the ring of
+    /// `docs/plan/grass.md`'s field, its device resources and the ring of
     /// retirements a replaced one leaves — see [`crate::grass`]. Empty until
     /// [`set_grass`](ForwardRenderer::set_grass), and an empty field records no
     /// pass.

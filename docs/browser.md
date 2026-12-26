@@ -232,7 +232,7 @@ granted the option, Linux must be refused it and reach the lock through the
 fallback. The deltas themselves are still not measured; only the path is.
 
 What it costs: a competitive shooter cannot trust aim on those browsers, which
-is one of the reasons `docs/plan/sample/11-breach.md` gives for breach being
+is one of the reasons `docs/plan/sample/breach.md` gives for breach being
 native-first. What would close it is nothing on our side — it is a browser
 feature — so the honest options are to leave the caveat stated, where it is now
 (`ShellCaps::RAW_POINTER_MOTION`'s docs and the `web` backend's module docs), or
@@ -695,7 +695,7 @@ backlog still uses:
   adopted deliberately. Module memory is unaffected: an imported
   `WebAssembly.Memory` needs no SAB unless it is shared across threads.
   Threading itself is P5B's, which set wasm thread-topology parity as the
-  target; its canonical record is `docs/plan/21-jobs.md`'s wasm threading rules.
+  target; its canonical record is `docs/plan/jobs.md`'s wasm threading rules.
   Nothing published is threaded (`./web/build.sh --threads`, which puts the
   worker shim in a demo's loader, is not what Pages gets), a supported
   configuration since the 2026-08-30 rescope (that plan's _Order_); isolating

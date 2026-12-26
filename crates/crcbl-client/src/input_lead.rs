@@ -8,7 +8,7 @@
 //! input takes another one-way trip to get back. So the client runs its input
 //! **ahead** of the server time its snapshots show by a lead — the round trip
 //! plus a margin — which puts each input at the server about half a round
-//! trip plus the margin ahead of the server's own tick, `21-jobs.md`'s
+//! trip plus the margin ahead of the server's own tick, `jobs.md`'s
 //! _Tick sync_.
 //!
 //! # The server time, and the lead
@@ -47,7 +47,7 @@
 //! what places it, so the jitter is covered on top. On a link with no latency
 //! at all — a single-player loopback — that is a lead of a fraction of a tick
 //! over the server time, and an input reaches the very next tick, as
-//! `21-jobs.md` asks of the in-memory transport.
+//! `jobs.md` asks of the in-memory transport.
 //!
 //! # The clock, and the stepped interval
 //!
@@ -57,7 +57,7 @@
 //! A slew of even a few percent takes a second to close a gap of a few ticks,
 //! and a route change or a resume from suspend opens one of hundreds of
 //! milliseconds; so past [`INPUT_STEP_THRESHOLD`] the clock **steps** to its
-//! target instead (`21-jobs.md`'s 2026-07-27 correction). What happens to the
+//! target instead (`jobs.md`'s 2026-07-27 correction). What happens to the
 //! ticks a step passes over is that correction's "sim-side policy for the
 //! stepped interval", and with no client simulation yet it is a policy for
 //! the inputs those ticks would have carried:
@@ -90,13 +90,13 @@ use crcbl_net::{InputTiming, MAX_INPUT_LEAD};
 pub const INPUT_LEAD_MARGIN_TICKS: f64 = 0.5;
 
 /// The furthest the input clock is from its target before it steps there
-/// rather than slewing: `21-jobs.md`'s ~50 ms.
+/// rather than slewing: `jobs.md`'s ~50 ms.
 pub const INPUT_STEP_THRESHOLD: Duration = Duration::from_millis(50);
 
 /// The most the input clock runs faster or slower than the server's tick rate
 /// while it slews to its target, as a fraction of that rate.
 ///
-/// Higher than `21-jobs.md`'s ±0.5%, which was sized for a client whose
+/// Higher than `jobs.md`'s ±0.5%, which was sized for a client whose
 /// predicted simulation runs on this clock: with no prediction yet, running
 /// the input clock a little fast or slow only changes how far ahead the
 /// server holds its inputs, and at ±0.5% a gap just under the step threshold

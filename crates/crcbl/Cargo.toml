@@ -116,8 +116,8 @@ crcbl-steam = { workspace = true, optional = true }
 # baked pair rather than producing it. A build script wanting the encoder names
 # `crcbl-sprite` itself — see `src/lib.rs`'s `sprite` re-export.
 crcbl-sprite = { workspace = true, features = ["load"] }
-# `docs/plan/56-wind.md`'s field, and an ordinary dependency since
-# `docs/plan/57-grass.md`'s rung G1: `src/screenshot/meadow.rs` builds a
+# `docs/plan/wind.md`'s field, and an ordinary dependency since
+# `docs/plan/grass.md`'s rung G1: `src/screenshot/meadow.rs` builds a
 # `WindField` and hands the renderer its `gpu_params`, which is the one place
 # the authoritative `f64` formula is narrowed to `f32`. It was a dev-dependency
 # while `tests/render_e2e/wind.rs` was the only caller and nothing shipped read

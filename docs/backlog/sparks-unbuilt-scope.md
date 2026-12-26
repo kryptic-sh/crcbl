@@ -2,7 +2,7 @@
 
 2026-08-27
 
-Milestone 1 of 5 is built; [plan 10](../plan/sample/10-sparks.md) says what the
+Milestone 1 of 5 is built; [plan 10](../plan/sample/sparks.md) says what the
 gallery shows. The engine's half is [particles](particles-gpu-system.md).
 
 - **The workbench page** (parameter inspector, curve and gradient widgets, spawn

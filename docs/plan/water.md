@@ -6,8 +6,8 @@ shipped games and engines draw and simulate water. Rung 1's engine half is built
 [the rendering notes](../rendering.md) (_What the deleted 18-render-features
 plan left behind_) for the render half and
 [buoyancy and drag](../backlog/phys-buoyancy-and-wind-drag.md) for the buoyancy
-half; the wind it reads is [56-wind.md](56-wind.md)'s; the fixture that proves
-it is [sample/21-tide.md](sample/21-tide.md).
+half; the wind it reads is [wind.md](wind.md)'s; the fixture that proves it is
+[sample/tide.md](sample/tide.md).
 
 **Water is an engine system, not a sample's shader.** A body of water is data
 the engine owns — its kind, its extent, its waves, its flow, its medium — and
@@ -29,7 +29,7 @@ given one bit for bit, each shown red by a sabotage. Priced at 1920×1080 by
 with no body; on lavapipe 1.160 ms and 14.799 ms, the frame 82.6 ms against 67.0
 ms. **The browser price is one gate run's reading**: the render harness has no
 pass timer, so it came with the tide sample, the rung's other half, whose
-milestone 1 in [sample/21-tide.md](sample/21-tide.md) records it from one boot's
+milestone 1 in [sample/tide.md](sample/tide.md) records it from one boot's
 frames rather than a dedicated measurement. The DFG table is not read (Schlick);
 the sky prefilter, sky-view LUT and reflection block are borrowed from the SSR
 and sky passes rather than uploaded twice; `Medium` has no anisotropy until a
@@ -42,7 +42,7 @@ its copy of the opaque frame:
 - **No surface a camera can see through.** `crates/crcbl-render/src/forward.rs`
   builds no mesh pipeline with a `BlendState`; `GpuMaterial`'s mode bits stop at
   `ALPHA_MODE_MASK` and `DOUBLE_SIDED` (`crates/crcbl-shaders/src/mesh.rs`).
-  [53-transparency.md](53-transparency.md)'s sorted blended pass is designed and
+  [transparency.md](transparency.md)'s sorted blended pass is designed and
   unbuilt.
 - **No copy of the opaque frame for a material to read.** `View::add_passes`
   keeps its scene colour and scene depth internal, and the overlay seam
@@ -138,8 +138,8 @@ and reflection itself. It is not in the translucency sort. That is the shape
 taken here, for three reasons:
 
 - **One surface per pixel is what water is.** A lake has no second layer of
-  itself to sort against, so [53-transparency.md](53-transparency.md)'s per-slot
-  sort buys it nothing and its per-object granularity would cost it.
+  itself to sort against, so [transparency.md](transparency.md)'s per-slot sort
+  buys it nothing and its per-object granularity would cost it.
 - **Refraction needs the frame behind the surface as an input**, not a blend
   factor. A blend can darken what is behind; it cannot bend it.
 - **It does not wait on 53.** The blended pass remains the right answer for
@@ -161,8 +161,8 @@ per view, so a secondary view sees water too. It is two passes:
   pass, so the opaque depth has to live in a second image; no depth
   image-to-image copy is exercised on any backend in this tree, and a browser is
   where it would first be tried; and a `PassKind::Copy` has no timer, where
-  [sample/21-tide.md](sample/21-tide.md) needs per-pass cost. The render pass
-  runs on all four backends today, because `hiz` does.
+  [sample/tide.md](sample/tide.md) needs per-pass cost. The render pass runs on
+  all four backends today, because `hiz` does.
 - **`water`**, which draws the bodies into the HDR target and the depth
   attachment with depth writes on, reading the two copies.
 
@@ -233,8 +233,8 @@ choppy displacement, slopes and a Jacobian to hang foam on.
 - **Sea states** (Sea of Thieves' calm, normal and stormy; Assassin's Creed IV's
   Beaufort keyframes) are baked spectra, and a region's state is a blend of two
   amplitude sets over the same random phases: `A = sqrt(lerp(S1, S2))`, which is
-  permitted arithmetic. Wind speed from [56-wind.md](56-wind.md) selects the
-  blend; it does not re-cook a spectrum at run time.
+  permitted arithmetic. Wind speed from [wind.md](wind.md) selects the blend; it
+  does not re-cook a spectrum at run time.
 
 Measured elsewhere, for pricing: four 256² cascades simulated in 0.08–0.11 ms on
 an RTX 4070 (Ryan, 2026), with **rendering the surface, not the FFT,
@@ -309,13 +309,13 @@ planar. The ladder here is the same:
 3. **Planar**, for a flat bounded body only (a pool, a still lake), capped at
    one plane per frame. It is the reflection ladder's
    [planar rung](../backlog/rendering-reflection-rungs.md), and water is its
-   second client beside the mirror
-   ([sample/17-mirrors.md](sample/17-mirrors.md)). It needs `Projection` to
-   accept a reflected view with Lengyel's oblique near-plane clip, re-derived
-   for this engine's infinite reversed-Z (the published derivation is OpenGL's),
-   and the reflected winding flipped. WebGPU's optional `clip-distances` feature
-   exists but is optional, so the oblique matrix is the portable form. Unreal's
-   planar documentation budgets "half your frame time" for it.
+   second client beside the mirror ([sample/mirrors.md](sample/mirrors.md)). It
+   needs `Projection` to accept a reflected view with Lengyel's oblique
+   near-plane clip, re-derived for this engine's infinite reversed-Z (the
+   published derivation is OpenGL's), and the reflected winding flipped.
+   WebGPU's optional `clip-distances` feature exists but is optional, so the
+   oblique matrix is the portable form. Unreal's planar documentation budgets
+   "half your frame time" for it.
 
 ### 8. Rivers and waterfalls flow by two-phase flow maps, with no trigonometry
 
@@ -340,10 +340,9 @@ maps offline by a spline flood fill guided by a signed distance field.
   and Horizon Forbidden West's flipbook deformation meshes are the richer rung
   after that.
 - **Mist and spray wait on blended particles**
-  ([53-transparency.md](53-transparency.md) and
-  [20-particles.md](20-particles.md)). Without them, mist is a local fog volume;
-  alpha-to-coverage needs MSAA. Stochastic dither is refused: without a temporal
-  resolve it reads as noise.
+  ([transparency.md](transparency.md) and [particles.md](particles.md)). Without
+  them, mist is a local fog volume; alpha-to-coverage needs MSAA. Stochastic
+  dither is refused: without a temporal resolve it reads as noise.
 - **The CPU samples the same flow texture**, so a floating body drifts
   downstream by the flow the surface draws (Far Cry 5: "everything we do on GPU
   we replicate on CPU" for flow and physics).
@@ -445,8 +444,8 @@ its FFT at half resolution in Burst. GPU readback (Crest's default, Acerola's
 physics.
 
 **Two physics prerequisites come first, `crcbl-phys` work shared with
-[56-wind.md](56-wind.md).** Rigid-body rotation, which lets buoyancy applied off
-the centre of mass right a hull and roll a crate, has been built since. Still
+[wind.md](wind.md).** Rigid-body rotation, which lets buoyancy applied off the
+centre of mass right a hull and roll a crate, has been built since. Still
 missing are **per-body medium properties** — a component the providers read,
 holding the pontoons or the hull mesh for water and the drag coefficient and
 reference area for air — because a global provider cannot float a crate and a
@@ -530,24 +529,24 @@ counts as built, per the pricing rule in the [rendering notes](../rendering.md)
 (_What the deleted 43-render-standards plan left behind_), and every rung runs
 on the WebGPU backend and publishes in the fixture's browser demo.
 
-| Rung | What it buys                                                                                                                                                                                                                                                                               | What it costs                                                                  | Needs                                            |
-| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ | ------------------------------------------------ |
-| 1    | `crcbl-water` bodies and medium; the surface pass after `ssr-blur`; `water-copy` (colour and depth by a full-screen pass); refraction with the in-front rejection; per-channel absorption; soft shoreline fade; sky and probe reflection with Fresnel; sun cascades received; a still lake | one HDR and one depth image per frame; one pass over water pixels              | none; the tick waits for rung 2                  |
-| 2    | `crcbl_shaders::trig`; trochoid waves for lakes and pools; hex-tiled detail normals (Mikkelsen 2022); camera-centred rings; `WaterQuery` height, normal and velocity; pontoon buoyancy; immersion events                                                                                   | the trigonometry construction and its guard; ring vertices per tier            | rung 1; per-body medium properties               |
-| 3    | The FFT ocean: cooked spectrum, integer phase, storage-buffer FFT in compute, cascades, sea-state blend, the Sea of Thieves colour model, Bruneton variance, whitecap coverage and erosion foam; the CPU swell field for physics                                                           | compute per cascade; mipmapped cascade textures; a CPU FFT at the physics tick | rung 2; wind speed from [56-wind.md](56-wind.md) |
-| 4    | Rivers and waterfalls: spline meshes, cooked flow maps, two-phase flow, flow-driven foam, fall meshes, impact stamps, CPU flow drift; body transitions                                                                                                                                     | flow textures; spline cook                                                     | rung 2                                           |
-| 5    | Shores: the distance-field cook, shore waves, shallow attenuation, shore foam, openness                                                                                                                                                                                                    | one RGBA8 field per body                                                       | rung 3                                           |
-| 6    | The surface's own Hi-Z march; planar reflection for one flat body                                                                                                                                                                                                                          | the march per water pixel; planar is a second scene draw                       | rung 1; 47's planar rung for the second half     |
-| 7    | Underwater: mask, horizon, fill, medium composite, meniscus, Snell's window, caustics                                                                                                                                                                                                      | a mask target; a full-screen composite; the caustics texture                   | rungs 2 and 5                                    |
-| 8    | Interaction: the CPU ripple grid, wake stamps, Kerner hull buoyancy                                                                                                                                                                                                                        | a CPU grid step per tick; an upload per tick                                   | rung 2                                           |
-| 9    | Pools and fountains: clear medium, floor caustics, a planar candidate, jets as meshes with parabolic paths, ripples from rung 8                                                                                                                                                            | as its parts                                                                   | rungs 6, 7, 8                                    |
+| Rung | What it buys                                                                                                                                                                                                                                                                               | What it costs                                                                  | Needs                                        |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ | -------------------------------------------- |
+| 1    | `crcbl-water` bodies and medium; the surface pass after `ssr-blur`; `water-copy` (colour and depth by a full-screen pass); refraction with the in-front rejection; per-channel absorption; soft shoreline fade; sky and probe reflection with Fresnel; sun cascades received; a still lake | one HDR and one depth image per frame; one pass over water pixels              | none; the tick waits for rung 2              |
+| 2    | `crcbl_shaders::trig`; trochoid waves for lakes and pools; hex-tiled detail normals (Mikkelsen 2022); camera-centred rings; `WaterQuery` height, normal and velocity; pontoon buoyancy; immersion events                                                                                   | the trigonometry construction and its guard; ring vertices per tier            | rung 1; per-body medium properties           |
+| 3    | The FFT ocean: cooked spectrum, integer phase, storage-buffer FFT in compute, cascades, sea-state blend, the Sea of Thieves colour model, Bruneton variance, whitecap coverage and erosion foam; the CPU swell field for physics                                                           | compute per cascade; mipmapped cascade textures; a CPU FFT at the physics tick | rung 2; wind speed from [wind.md](wind.md)   |
+| 4    | Rivers and waterfalls: spline meshes, cooked flow maps, two-phase flow, flow-driven foam, fall meshes, impact stamps, CPU flow drift; body transitions                                                                                                                                     | flow textures; spline cook                                                     | rung 2                                       |
+| 5    | Shores: the distance-field cook, shore waves, shallow attenuation, shore foam, openness                                                                                                                                                                                                    | one RGBA8 field per body                                                       | rung 3                                       |
+| 6    | The surface's own Hi-Z march; planar reflection for one flat body                                                                                                                                                                                                                          | the march per water pixel; planar is a second scene draw                       | rung 1; 47's planar rung for the second half |
+| 7    | Underwater: mask, horizon, fill, medium composite, meniscus, Snell's window, caustics                                                                                                                                                                                                      | a mask target; a full-screen composite; the caustics texture                   | rungs 2 and 5                                |
+| 8    | Interaction: the CPU ripple grid, wake stamps, Kerner hull buoyancy                                                                                                                                                                                                                        | a CPU grid step per tick; an upload per tick                                   | rung 2                                       |
+| 9    | Pools and fountains: clear medium, floor caustics, a planar candidate, jets as meshes with parabolic paths, ripples from rung 8                                                                                                                                                            | as its parts                                                                   | rungs 6, 7, 8                                |
 
 **Gated elsewhere and recorded, not planned here**: mist, spray and splash
-particles ([53-transparency.md](53-transparency.md),
-[20-particles.md](20-particles.md)); wet surfaces and rain ripples (a material
-wetness hook); underwater light shafts through the froxel volume (the froxel
-ladder's [density field](../backlog/rendering-volumetric-gaps.md)); surf, river
-and waterfall audio along a line or area (the audio rules in the
+particles ([transparency.md](transparency.md), [particles.md](particles.md));
+wet surfaces and rain ripples (a material wetness hook); underwater light shafts
+through the froxel volume (the froxel ladder's
+[density field](../backlog/rendering-volumetric-gaps.md)); surf, river and
+waterfall audio along a line or area (the audio rules in the
 [simulation notes](../simulation.md)); a GPU ripple cascade; breaking-wave
 deformation.
 

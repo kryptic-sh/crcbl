@@ -63,7 +63,7 @@ editor asset browser wants it); the kit is FPS-era with breach.
 > `src/loot.rs` (the item table, the carried grid, the drop roll),
 > `src/panel.rs` (the grid drawn and dragged), a pickup intent bit through the
 > wire, and the grid inside its save payload. **Not one line of the engine
-> changed on that sample's behalf**, which is `sample/15-shard.md`'s own exit
+> changed on that sample's behalf**, which is `sample/shard.md`'s own exit
 > criterion; what shard wanted and did not get is in
 > [the kit's gaps](../backlog/inventory-kit-gaps.md). `apps/breach` is the
 > second consumer as of 2026-09-07 — the rig a first-person player carries, with

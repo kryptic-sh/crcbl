@@ -13,8 +13,7 @@ Metal's `intersection_query` share): a two-level acceleration-structure resource
 with frame-retired destruction; separate build and refit encoder verbs;
 `Capability::RayQuery`, with a permanent `ApiAbsence` on WebGPU; inline ray
 queries from compute only. Excluded: ray-tracing pipelines, hit groups and the
-binding table. It comes after
-[blended transparency](../plan/53-transparency.md).
+binding table. It comes after [blended transparency](../plan/transparency.md).
 
 **P7C** (`LightingPath::RayTraced`) replaces the raster GI probes, SSR, the
 whole shadow path and GTAO with traced ones, keeping one material table, BRDF

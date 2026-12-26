@@ -7,8 +7,8 @@ curves resampled at a fixed rate and quantised (curve fitting only if size
 demands it) and a skeleton as a flat joint array keeping names, versioned like
 every bake. Blocked on it: conservative animated bounds (see
 [the skinning prepass](skinning-prepass-gaps.md)), per-clip hitbox tracks for
-[plan 26](../plan/26-prediction.md)'s lag compensation, and the server strip
-(root track, events, duration).
+[plan 26](../plan/prediction.md)'s lag compensation, and the server strip (root
+track, events, duration).
 
 **No golden pose test**, and none is blocked: hash each clip's joint palette at
 fixed times for Fox, CesiumMan and RiggedFigure, shown red by perturbing a

@@ -2,7 +2,7 @@
 
 **Status:** planned 2026-12-23, on the owner's request. Nothing is done; it is
 queued in plan 62's order. The frame, the sizes and the checks every area shares
-are in [62-file-splits.md](62-file-splits.md).
+are in [file-splits.md](file-splits.md).
 
 The area is the rest of `web/`, `.github/` and the rest of `tools/`. The WebGPU
 files under `web/` are plan 63's. It is small. One test driver needs splitting,
@@ -161,7 +161,7 @@ groups. A "leave" on a file that was only outlined is provisional.
 
 ## Names
 
-The seven environment variables of [plan 62](62-file-splits.md) are the only
+The seven environment variables of [plan 62](file-splits.md) are the only
 renames (C17). Its table gives the old and new names.
 
 What a developer changes, and what happens to the old name:
@@ -431,11 +431,11 @@ the pull request does.
 - Plan 63: W13 edits `pages.yml`'s build job, which C2 does not move. W15 and
   C17 both edit `run-render-harness-e2e.sh`, and W25 and C14 both edit
   `run-probe-e2e.sh`: 63 goes first.
-- [Plan 67](67-file-splits-shell.md) changes the test filters of the Linux suite
+- [Plan 67](file-splits-shell.md) changes the test filters of the Linux suite
   scripts and checks the `input_method` filter; this plan does not. C17 edits
   `hyprland-ci.sh`.
-- [Plan 69](69-file-splits-apps.md): A9 edits a comment in `browser-e2e.mjs`, so
-  it goes before C3.
+- [Plan 69](file-splits-apps.md): A9 edits a comment in `browser-e2e.mjs`, so it
+  goes before C3.
 
 ## Left alone, and decisions for the owner
 

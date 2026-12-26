@@ -9,7 +9,7 @@ homepage.workspace = true
 authors.workspace = true
 rust-version.workspace = true
 
-# One dependency, and it is an *error*, not a runtime. `docs/plan/55-water.md`'s
+# One dependency, and it is an *error*, not a runtime. `docs/plan/water.md`'s
 # first decision is that this crate is pure data and CPU arithmetic that links
 # no device, so a server that draws nothing can answer questions about the same
 # water a client draws. Nothing here has a handle, a clock or a vector type, so

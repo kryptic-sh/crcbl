@@ -164,14 +164,13 @@ topic 25's border locking has to hold together — at its first size.
 resume.** A felled foe leaves a stack where it falls, `F` takes it into a `4×4`
 grid on the character, `I` opens the panel that draws it, a pointer drag moves
 items between cells, and the save carries the grid — placements, rotations,
-counts and stack ids — across a resume. That grid is
-`docs/plan/34-inventory.md`'s kit, `crates/crcbl-inventory`, and **shard is its
-first consumer rather than its second**: the decision of 2026-09-06 is that
-shard forces the kit and breach adopts it later, which is the one place this
-doc's original plan was overtaken. The exit criterion that depends on it — "used
-without a single engine change made on its behalf" — is **met**: nothing in
-`crcbl-inventory`, `crcbl-ui` or `crcbl` changed for either slice, and what
-shard wanted from them is in
+counts and stack ids — across a resume. That grid is `docs/plan/inventory.md`'s
+kit, `crates/crcbl-inventory`, and **shard is its first consumer rather than its
+second**: the decision of 2026-09-06 is that shard forces the kit and breach
+adopts it later, which is the one place this doc's original plan was overtaken.
+The exit criterion that depends on it — "used without a single engine change
+made on its behalf" — is **met**: nothing in `crcbl-inventory`, `crcbl-ui` or
+`crcbl` changed for either slice, and what shard wanted from them is in
 [the kit's gaps](../../backlog/inventory-kit-gaps.md). Since then the engine has
 taken over two pieces shard and breach each carried: the pointer drag is
 `crcbl_ui::grid_drag` (2026-09-23), the typed drag-drop the findings asked for,

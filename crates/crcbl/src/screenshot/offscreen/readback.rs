@@ -22,7 +22,7 @@ impl OffscreenSetup {
     /// Copies `bytes` bytes out of `buffer` and blocks until they land.
     ///
     /// **A device-local buffer a pass wrote is not readable any other way**, and
-    /// the claims `docs/plan/57-grass.md` grades rung G1 on are about instance
+    /// the claims `docs/plan/grass.md` grades rung G1 on are about instance
     /// data rather than about pixels: "the same tile generates the same blades,
     /// in the same slots, on every backend — compared as instance data read
     /// back". [`Self::draw_and_readback`] answers the pixel half; this is the

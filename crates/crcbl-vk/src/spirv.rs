@@ -34,7 +34,7 @@
 //! [`BindGroupLayoutDesc`](crcbl_hal::BindGroupLayoutDesc), so a reflected
 //! layout would be a second source of truth that could disagree with the
 //! declared one. Full reflection belongs with the material system's permutation
-//! manager (`docs/plan/37-materials.md`), where the declared parameter block is
+//! manager (`docs/plan/material-authoring.md`), where the declared parameter block is
 //! the thing being checked against.
 //!
 //! Every function here is pure and has no `unsafe`, so the interesting half is

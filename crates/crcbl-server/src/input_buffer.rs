@@ -11,7 +11,7 @@
 //! - **The tick about to run:** handed over on it — on time.
 //! - **Behind — late:** the tick it targets has already run without it. It is
 //!   applied on the tick about to run, the next one there is, and counted:
-//!   `21-jobs.md`'s apply-next policy, which the prediction era turns into its
+//!   `jobs.md`'s apply-next policy, which the prediction era turns into its
 //!   rollback trigger. Dropping it instead would lose an edge (a tap, a
 //!   placed tower) for a frame that came a tick too late, and a game reading
 //!   its inputs as intent rather than as a per-tick sample wants it late more

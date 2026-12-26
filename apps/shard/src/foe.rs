@@ -22,7 +22,7 @@
 //! something a check can tell from "it was always like that" — a foe that was
 //! already walking about has no such moment.
 //!
-//! `docs/plan/24-navigation.md` is still a post-MVP subsystem whose forcing
+//! `docs/plan/navigation.md` is still a post-MVP subsystem whose forcing
 //! function is `arena`, so there is no path query and no steering here either.
 //! An engaged foe walks **straight at** what it is engaged with and slides
 //! along whatever it meets, which is
@@ -92,7 +92,7 @@ use crate::zone;
 
 /// How many foes the zone holds.
 ///
-/// Three, and a fixed number rather than a flag: `docs/plan/sample/15-shard.md`
+/// Three, and a fixed number rather than a flag: `docs/plan/sample/shard.md`
 /// caps milestone 1 at "a handful of enemy archetypes and abilities", and one
 /// of each archetype is the smallest cast that shows all three behaviours.
 pub const FOES: usize = 3;

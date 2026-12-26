@@ -4,7 +4,7 @@
 //!
 //! A wasm module cannot start its own thread. Only the host can instantiate the
 //! module a second time against the shared `WebAssembly.Memory` — see the
-//! [crate docs](crate) and `docs/plan/21-jobs.md`'s finding 2 — so
+//! [crate docs](crate) and `docs/plan/jobs.md`'s finding 2 — so
 //! [`Spawn::spawn`] here starts nothing. It **queues** the work, and the page
 //! drains that queue through the exports in [`shim`].
 //!
@@ -154,7 +154,7 @@ impl Queue {
 /// futex one (`sys/sync/mutex/futex.rs`), whose `lock` falls through to
 /// `futex_wait` and therefore to `memory_atomic_wait32` — the instruction the
 /// browser's main thread *traps* on rather than blocking in
-/// (`docs/plan/21-jobs.md` finding 3), and the main thread is exactly where the
+/// (`docs/plan/jobs.md` finding 3), and the main thread is exactly where the
 /// drain half of this queue runs. `try_lock` in that same file is one
 /// `compare_exchange` with no futex path at any contention level, so this
 /// function cannot reach the instruction that throws.

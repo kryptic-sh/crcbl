@@ -2,7 +2,7 @@
 //!
 //! # Structure of arrays, and why it is not a CPU micro-optimisation
 //!
-//! `docs/plan/20-particles.md` asks for a "global particle pool (SSBO,
+//! `docs/plan/particles.md` asks for a "global particle pool (SSBO,
 //! structure-of-arrays: position, velocity, age/lifetime, size, rotation,
 //! color seed, atlas frame, emitter id)". The layout is chosen for the
 //! destination, not for this step: a compute pass reads one attribute across a

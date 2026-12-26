@@ -10,8 +10,8 @@ ladder (decisions in [the rendering notes](../rendering.md)). Everything in
   motion targets then go multisampled and need resolving.
 - One depth resolve feeding `ssao.slang`, `ssr.slang` and Hi-Z. Which sample it
   keeps is not decided: the occlusion cull may want the other one from SSR.
-- Alpha-to-coverage for card grass and hair ([grass](../plan/57-grass.md),
-  [hair](../plan/58-hair.md)).
+- Alpha-to-coverage for card grass and hair ([grass](../plan/grass.md),
+  [hair](../plan/hair.md)).
 - Opt-in only, so no golden moves. An observer on `Scene::Aa` (a softened band
   and a supersampled reference), CMAA2's cost protocol, and every backend.
 

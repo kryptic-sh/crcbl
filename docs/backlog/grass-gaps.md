@@ -2,8 +2,8 @@
 
 2026-09-17
 
-G1 to G3 of [the grass plan](../plan/57-grass.md) are built; G4 to G6 and T1 to
-T3 are its slices. Left in the built three:
+G1 to G3 of [the grass plan](../plan/grass.md) are built; G4 to G6 and T1 to T3
+are its slices. Left in the built three:
 
 - **Not in the depth prepass** (decision 1 wants it). Price it where cards
   overlap several deep, not on `Scene::Meadow`.

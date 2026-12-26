@@ -9,8 +9,8 @@ The rules and the numbered missing pieces code cites are in
 - **Baselines and a failing gate** (P8, scheduled next on 2026-08-30):
   `crcbl bench` writes pass timings and scenario metrics to a per-machine file,
   and `--compare` flags a metric past its threshold
-  ([plan 60](../plan/60-profiler.md), P3). Nothing fails today when a rung
-  doubles a pass's cost.
+  ([plan 60](../plan/profiler.md), P3). Nothing fails today when a rung doubles
+  a pass's cost.
 - **No `bench --trace`**: a game's capture exports a Chrome trace, a bench run
   does not.
 - **Memory accounting** and its panel row (P9).

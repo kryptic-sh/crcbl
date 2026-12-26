@@ -290,8 +290,8 @@ Four things wait on a blended pass:
 - **Glass and water surfaces** at all — there is no other way to draw one.
 - **Foliage that is not a cutout.** MASK covers the leaf card; a soft edge does
   not.
-- **[20-particles.md](20-particles.md)'s blended particle buckets**, which need
-  the same sorted-slot machinery and can take it rather than grow a second one.
+- **[particles.md](particles.md)'s blended particle buckets**, which need the
+  same sorted-slot machinery and can take it rather than grow a second one.
 - **The mirrors sample's water**, once the reflection ladder's planar rung lands
   ([planar reflections](../backlog/rendering-reflection-rungs.md)): a planar
   reflection on an opaque plane is a floor, and on a blended one it is water.

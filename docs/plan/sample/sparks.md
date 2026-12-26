@@ -46,8 +46,8 @@ hand-drawn — the format is a PNG baker and does not care who samples the resul
 applies, and a particle workbench without live frame timing is not a workbench.
 
 **Exempt from sample rule 2** (client/server authority), on topic 20's own
-grounds rather than on this sample's convenience. `docs/plan/20-particles.md`
-opens by saying visual-only VFX are "client + GPU … zero gameplay reads, zero
+grounds rather than on this sample's convenience. `docs/plan/particles.md` opens
+by saying visual-only VFX are "client + GPU … zero gameplay reads, zero
 readbacks", and that "gameplay-relevant particles are not particles — they're
 entities". So `apps/sparks` opens no `World` and stands up no
 `InMemoryTransport`: an effect here is fire-and-forget presentation, and putting
@@ -67,7 +67,7 @@ one behind a wire would be demonstrating the wrong thing.
 **Milestone 1 is built, and the two claims it exists for are met.** A simulated
 particle becomes an instance and rides the stage 3 GPU-driven pipeline that was
 already there — there is no particle shader in this sample and no pass of its
-own, which is `docs/plan/20-particles.md`'s "inject transforms into the stage 3
+own, which is `docs/plan/particles.md`'s "inject transforms into the stage 3
 instance path" taken literally. And the **hostile effect is held at its share**:
 `apps/sparks/src/effects.rs`'s `spam` is on the page with its refusal counter
 beside it, never a frame-rate cliff. The show runs itself — nothing reads a key,
@@ -92,7 +92,7 @@ particles is unbuilt: no billboards, flipbooks, soft particles, ribbons or
 trails, no depth collision, no sorting. So is the whole authoring loop — no RON
 effect assets and therefore no hot reload, no workbench, no sliders and no curve
 or gradient widgets. And the step **runs on the CPU**, which is the staging
-`docs/plan/20-particles.md` asks for and not its destination.
+`docs/plan/particles.md` asks for and not its destination.
 [The sample's list](../../backlog/sparks-unbuilt-scope.md) and
 [the engine's](../../backlog/particles-gpu-system.md) carry each with what it
 would take.

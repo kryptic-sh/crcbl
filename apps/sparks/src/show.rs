@@ -13,7 +13,7 @@
 //!
 //! # There is no server here, and that is the split the plan draws
 //!
-//! `docs/plan/20-particles.md`'s first line is that visual-only VFX are
+//! `docs/plan/particles.md`'s first line is that visual-only VFX are
 //! "client + GPU. Spawn → simulate → render entirely on device; zero gameplay
 //! reads, zero readbacks", and that "gameplay-relevant particles are not
 //! particles — they're entities". So there is no `crcbl::ecs` module and no
@@ -299,7 +299,7 @@ mod tests {
     }
 
     /// **The hostile effect is held at its share, for ever.** This is
-    /// `docs/plan/sample/10-sparks.md`'s budget claim, checked on the page's own
+    /// `docs/plan/sample/sparks.md`'s budget claim, checked on the page's own
     /// numbers rather than on the simulation's — a demo can hold the budget and
     /// still report it wrongly, and the report is what the browser gate reads.
     #[test]

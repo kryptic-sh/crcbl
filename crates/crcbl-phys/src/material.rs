@@ -1,6 +1,6 @@
 //! Surface materials: the friction and restitution a contact reads.
 //!
-//! `docs/plan/37-materials.md` names a **surface material** as its own asset
+//! `docs/plan/material-authoring.md` names a **surface material** as its own asset
 //! on colliders, beside the render material, with friction and restitution
 //! among its properties; the contact solver's plan asked for the pair's
 //! values to come from per-property combination rules — "multiply / average /
@@ -9,7 +9,7 @@
 //! **The contact solver is the one consumer.** Rung 1 of
 //! the contact solver calls [`SurfaceMaterial::combine`] on a contact's two
 //! bodies each tick, and a plane carries a material of its own. The asset form,
-//! the link from a render material and the other consumers `37-materials.md`
+//! the link from a render material and the other consumers `material-authoring.md`
 //! lists are not built.
 
 /// How two surfaces' values for one property become the contact's.

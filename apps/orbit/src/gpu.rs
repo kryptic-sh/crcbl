@@ -7,7 +7,7 @@
 //!
 //! # There is no sprite pass and no camera yet
 //!
-//! `docs/plan/sample/06-orbit.md` wants the bodies and the rocket in 3D with a
+//! `docs/plan/sample/orbit.md` wants the bodies and the rocket in 3D with a
 //! layer of `.crpix` chrome over them, and only the chrome exists here: the
 //! milestones this sample has reached draw the map and the instruments into the
 //! draw list, measured in pixels against the surface, which is what the UI pass

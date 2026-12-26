@@ -1,5 +1,5 @@
 //! [`Scene::StillPool`](super::Scene::StillPool)'s content:
-//! `docs/plan/55-water.md` rung 1's fixture.
+//! `docs/plan/water.md` rung 1's fixture.
 //!
 //! A module of its own rather than more of `screenshot.rs`, which is already
 //! the largest file in this crate: everything the fixture needs — its layout,

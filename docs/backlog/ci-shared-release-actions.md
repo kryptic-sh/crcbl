@@ -18,4 +18,4 @@ checks and the package channels.
   has been read.
 - The two `miri` jobs stay on their own steps: the shared `miri` action cannot
   save its cache on `main` only, which the 10 GB cache limit needs
-  ([plan 70](../plan/70-file-splits-web-and-ci.md), C8, leaves them).
+  ([plan 70](../plan/file-splits-web-and-ci.md), C8, leaves them).

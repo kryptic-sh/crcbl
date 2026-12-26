@@ -1,4 +1,4 @@
-//! `docs/plan/56-wind.md`'s **CPU–GPU agreement**: "the GPU sample read back at
+//! `docs/plan/wind.md`'s **CPU–GPU agreement**: "the GPU sample read back at
 //! fixed points against the CPU sample, within a stated tolerance, on every
 //! backend".
 //!

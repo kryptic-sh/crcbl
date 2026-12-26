@@ -1,6 +1,6 @@
 //! Stateless per-particle randomness.
 //!
-//! `docs/plan/20-particles.md` spells the requirement out: "randomness =
+//! `docs/plan/particles.md` spells the requirement out: "randomness =
 //! per-particle hash of (seed, index) — stateless, replayable, which makes
 //! golden-frame testing of particles possible (fixed seed + fixed time step =
 //! identical frames)". Every random value in this crate comes from here, and

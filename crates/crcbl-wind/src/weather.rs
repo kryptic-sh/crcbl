@@ -1,7 +1,7 @@
 //! The world's weather: a base direction, a base speed, and the gust front's
 //! shape.
 //!
-//! `docs/plan/56-wind.md`'s decision 2: "Over the two layers sits a weather
+//! `docs/plan/wind.md`'s decision 2: "Over the two layers sits a weather
 //! state: a base direction and a base speed." Nothing here carries history —
 //! the field changes the moment its state does, and lag, overshoot and a branch
 //! still swinging after the gust has passed are each consumer's own state
@@ -13,7 +13,7 @@ use crate::WindError;
 
 /// The five wind speeds *God of War*'s authors named from the Beaufort scale.
 ///
-/// `docs/plan/56-wind.md`'s decision 2 lists them, and this is the scale a
+/// `docs/plan/wind.md`'s decision 2 lists them, and this is the scale a
 /// preset picks from rather than a number a fixture invents. They are speeds
 /// only: a preset cannot pick a direction for a world it knows nothing about,
 /// so [`Weather::from_beaufort`] takes one.
@@ -57,7 +57,7 @@ impl Beaufort {
 
 /// Metres between one gust front and the next, when a caller does not choose.
 ///
-/// **A starting value, not a measurement.** `docs/plan/56-wind.md` states the
+/// **A starting value, not a measurement.** `docs/plan/wind.md` states the
 /// gust front's *construction* — decision 3's smoothed triangle wave — and no
 /// wavelength, because the distance between gusts is a thing a fixture tunes
 /// against what it is drawing. It changes nothing until a caller raises
@@ -187,7 +187,7 @@ fn unit(direction: DVec2) -> Result<DVec2, WindError> {
 mod tests {
     use super::*;
 
-    /// The five speeds `docs/plan/56-wind.md`'s decision 2 names, in order.
+    /// The five speeds `docs/plan/wind.md`'s decision 2 names, in order.
     #[test]
     fn the_presets_are_the_beaufort_speeds_the_plan_names() {
         let speeds: Vec<f64> = Beaufort::ALL.iter().map(|preset| preset.speed()).collect();

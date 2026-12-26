@@ -1,6 +1,6 @@
 //! The world's one gust scroll offset, accumulated in integer fixed point.
 //!
-//! `docs/plan/56-wind.md`'s decision 3, and the trap it is written around.
+//! `docs/plan/wind.md`'s decision 3, and the trap it is written around.
 //! *God of War*'s vegetation talk records that **each object scrolling its own
 //! offset diverges from its neighbours as soon as direction or speed changes**,
 //! and that repairing it afterwards cost flow-map flips with log-binned speeds.

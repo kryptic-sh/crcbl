@@ -3,7 +3,7 @@
 2026-10-14
 
 For EW's corpses, the owner's highest EW priority.
-[Plan 35](../plan/35-ragdolls.md) is the design; joint limits have
+[Plan 35](../plan/ragdolls.md) is the design; joint limits have
 [their own item](ragdoll-joint-limit-leftovers.md).
 
 - **No ragdoll-specific GPU golden** of GPU-skinned limbs against the bodies:

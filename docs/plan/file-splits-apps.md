@@ -2,15 +2,15 @@
 
 **Status:** planned 2026-12-23, on the owner's request. Nothing is done. The
 frame, the sizes and the checks every area shares are in
-[62-file-splits.md](62-file-splits.md).
+[file-splits.md](file-splits.md).
 
 The area is `apps/`: the demos, the sandbox, the editor, the viewer and the
 crates beside them. Outside the area only `crcbl-cli` depends on an app: on
 `editor`, for its scene vocabulary and `Document`. `editor` depends on
 `breakout`, `puppet` and `towers`. Plan 62's order puts only Web and CI after
-it. [Plan 68](68-file-splits-libraries.md)'s L43 and L44 wait for its moves, and
-A9 goes before [plan 70](70-file-splits-web-and-ci.md)'s C3. A slice that
-touches those three apps or `editor` also runs the tests of `editor`
+it. [Plan 68](file-splits-libraries.md)'s L43 and L44 wait for its moves, and A9
+goes before [plan 70](file-splits-web-and-ci.md)'s C3. A slice that touches
+those three apps or `editor` also runs the tests of `editor`
 (`tests/vocabularies.rs`, `app/tests/towers_field.rs`) and of `crcbl-cli`.
 
 The moves and cuts change no command-line flag, config key, file format or
@@ -507,10 +507,10 @@ The frame's checks. In this area as well:
   macros compile only in the apps, and renames `MAX_TICK_RATE` to `MAX_TICK_HZ`,
   which `sandbox`'s `args.rs` uses: both go first.
 - The shared-copy slices edit other areas' crates: A35 `crcbl-greybox` and A37's
-  `PhysicsSystem` ([plan 68](68-file-splits-libraries.md)), A37's
-  `EffectRequest` (Plan 64), and A36's `session.rs` and A37's `lan/lobby.rs` in
-  `crcbl` (Plan 65). Each goes after that area's move of the file it edits.
-- [Plan 68](68-file-splits-libraries.md)'s L43 and L44 edit app callers, so they
+  `PhysicsSystem` ([plan 68](file-splits-libraries.md)), A37's `EffectRequest`
+  (Plan 64), and A36's `session.rs` and A37's `lan/lobby.rs` in `crcbl` (Plan
+  65). Each goes after that area's move of the file it edits.
+- [Plan 68](file-splits-libraries.md)'s L43 and L44 edit app callers, so they
   wait for this plan's moves. L44's `UiState::interact` has no direct caller in
   an app, but `shard`'s panel reaches it through the drag grid: L44 goes after
   A28, so A28's draw lists are compared over one `crcbl-ui`.
@@ -532,7 +532,7 @@ that consumes them.
    `from_drag`** for their inventory panels. Move them to `crcbl`, behind the
    `inventory` feature, with the item catalogue (`loadout::catalog`,
    `loot::catalog`) and the refusal colour as arguments? Recommended: yes, after
-   [plan 68](68-file-splits-libraries.md) splits the drag grid.
+   [plan 68](file-splits-libraries.md) splits the drag grid.
 2. **The GPU bundles repeat their shell.** Identical bodies, comments aside:
    `resize` in 17 apps; `destroy`, `set_debug_view` and `apply_video` in 10
    each. A bundle type in `crcbl` holding the context, renderer, UI, pool and

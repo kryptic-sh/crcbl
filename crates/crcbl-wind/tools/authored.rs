@@ -2,7 +2,7 @@
 //!
 //! `crates/crcbl-wind/assets/direction.png` and `intensity.png` are not
 //! hand-painted and are not photographs of anything: they are this file, run
-//! once. `docs/plan/56-wind.md`'s decision 1 has both layers "authored or
+//! once. `docs/plan/wind.md`'s decision 1 has both layers "authored or
 //! cooked from terrain", and there is no terrain in this rung to cook from, so
 //! the pair is cooked from a description instead — a valley that channels the
 //! wind along it, and a sheltered hollow where the air is still.

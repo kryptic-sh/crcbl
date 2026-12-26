@@ -37,7 +37,7 @@
 //! reaching [`MaterialTable::insert`] has already been through that.
 //!
 //! Still absent, and still deliberately: every other texture slot a material
-//! could have — normal, metallic-roughness, emissive. `docs/plan/37-materials.md`
+//! could have — normal, metallic-roughness, emissive. `docs/plan/material-authoring.md`
 //! owns the shape a real material takes. The page's mip chain is [`crate::mip`]'s
 //! and goes up with the page, and the sampler reads it trilinear.
 //!

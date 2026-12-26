@@ -18,7 +18,7 @@
 //!
 //! # Why there is no `.glb` here
 //!
-//! `docs/plan/sample/09-puppet.md` names a stock glTF character as the
+//! `docs/plan/sample/puppet.md` names a stock glTF character as the
 //! asset-pipeline honesty check, and that is milestone 5's job — a real file,
 //! imported with zero manual fixup. What milestone 2 needs is a rig that
 //! **exercises the blend layer and the skinning dispatch**, and for that a

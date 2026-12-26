@@ -80,7 +80,7 @@
 //! scheduler. [`material_table`] is §3.2's table and only that — a row of
 //! factors and one base-colour texture layer that an instance's id selects; the
 //! authoring, templates, permutations and the other texture slots a material
-//! system means are `docs/plan/37-materials.md`'s and are not here.
+//! system means are `docs/plan/material-authoring.md`'s and are not here.
 //!
 //! The one thing on that list that has since moved whole is culling:
 //! [`cull`] is §3.3's frustum test and the CPU reference `cull.slang` is checked

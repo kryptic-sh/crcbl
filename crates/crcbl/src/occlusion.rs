@@ -133,7 +133,7 @@ pub struct OcclusionQuery {
 ///
 /// `cast` is a filtered ray query — [`ClientQueryWorld::cast_ray`] on a client,
 /// [`crcbl_phys::PhysicsWorld::cast_ray_filtered`] on a server, which is the
-/// form `docs/plan/32-voip.md`'s world-voice audibility test reuses this
+/// form `docs/plan/voip.md`'s world-voice audibility test reuses this
 /// through. It is asked for the closest solid hit on the segment past the last
 /// collider found, leaving that collider out, until nothing is left or
 /// [`MAX_OCCLUDERS`] are counted. A collider met a second time — a concave mesh

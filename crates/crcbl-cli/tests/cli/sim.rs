@@ -100,7 +100,7 @@ fn sim_same_input_produces_the_same_hash() {
     );
 }
 
-/// `docs/plan/21-jobs.md`'s killer test through the binary: one seed at one,
+/// `docs/plan/jobs.md`'s killer test through the binary: one seed at one,
 /// two and eight threads prints one line, and a zero thread count is a bad
 /// invocation rather than a run.
 #[test]

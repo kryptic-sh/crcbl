@@ -21,7 +21,7 @@ The rules are in [the simulation notes](../simulation.md) (_What the deleted
   (towers' field is flat, plots must be at y = 0).
 - `crcbl sim` registers no `PhysicsSystem`, so its `--threads` determinism test
   hashes no physics, and `parse_sim` refuses a scene and `--input`. The replay
-  regression and [plan 26](../plan/26-prediction.md)'s rollback need "same input
+  regression and [plan 26](../plan/prediction.md)'s rollback need "same input
   script, same hash".
 - **The query BVH still refits only.** Decided 2026-09-06: fattened AABBs with
   reinsert on exit, the margin swept with `crcbl bench --scenario phys`. The

@@ -6,7 +6,7 @@
 asserts Wayland does not), so on a Linux tablet the console button and
 `TouchKeyboard` never appear. The work is `wl_touch`, XInput2 and `NSTouch` in
 `crcbl-shell`. A mouse deliberately does not substitute. Android is
-[plan 54](../plan/54-android.md).
+[plan 54](../plan/android.md).
 
 **Never seen on real glass:** `CONSOLE_HEIGHT_FRACTION` and
 `KEYBOARD_HEIGHT_FRACTION` leave a strip of game between them, and the CONSOLE

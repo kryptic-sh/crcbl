@@ -2,15 +2,15 @@
 
 2026-08-27
 
-[Plan 21](../plan/21-jobs.md) holds the design and rules. Only the pool's
-workers start through `crcbl_jobs::spawn`.
+[Plan 21](../plan/jobs.md) holds the design and rules. Only the pool's workers
+start through `crcbl_jobs::spawn`.
 
 - **Threads:** no input, sim, net or io thread (only pool workers are spawned
   and named), no timeline view, convergence report or ring and mailbox counters.
   cpal owns the DSP thread.
 - **Input:** `InputTickState` is a flat `Vec` with no accumulate-then-swap, edge
   list or last-N ring, so a 3 ms tap can be lost in a 16 ms tick and
-  [plan 26](../plan/26-prediction.md)'s rollback has no ring to replay.
+  [plan 26](../plan/prediction.md)'s rollback has no ring to replay.
 - **Pool:** only `par_for`. No `scope`, tree-ordered reductions (the first to
   want: a parallel sum in sim code fails the determinism test without one),
   relaxed mode, per-stage bump arenas or job handle.

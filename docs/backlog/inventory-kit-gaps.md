@@ -3,7 +3,7 @@
 2026-10-06
 
 `crcbl-inventory`'s grids, move protocol and stash are built, with shard and
-breach as consumers. [Plan 34](../plan/34-inventory.md) carries the unbuilt
+breach as consumers. [Plan 34](../plan/inventory.md) carries the unbuilt
 features: nesting and the rollup through it, mounts and coverage, items as
 entities, the commands' wire form and access grants, client optimism, weight
 caps, the 3D inspect view, contested-loot hooks, container types and the icon

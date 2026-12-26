@@ -705,8 +705,8 @@ structure.
 ## `pages.yml` cancels the verification jobs it is not deploying (2026-08-22)
 
 Decision record. Decided 2026-08-30: the verification legs get a workflow of
-their own, which is slice C2 of [plan 70](plan/70-file-splits-web-and-ci.md),
-not done yet. **The three-hour Windows leg is fixed and the cold-cache theory it
+their own, which is slice C2 of [plan 70](plan/file-splits-web-and-ci.md), not
+done yet. **The three-hour Windows leg is fixed and the cold-cache theory it
 spawned is dead — do not resurrect either.** For the record, because both were
 written down here as established and both were wrong: the leg was never slow.
 Its work took 54 seconds (30 of them the wasm build) and then

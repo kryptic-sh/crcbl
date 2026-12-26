@@ -50,7 +50,7 @@
 //!
 //! # Four devices, one drag
 //!
-//! `docs/plan/34-inventory.md`'s part 1 asks for the pointer, the pad, the
+//! `docs/plan/inventory.md`'s part 1 asks for the pointer, the pad, the
 //! keyboard and touch through one interaction model, and [`GridDrag`] is one
 //! state machine whichever of them holds the payload — the [`Hand`]:
 //!

@@ -221,7 +221,7 @@ profile_flag=()
 # no COOP/COEP pair, so a `SharedArrayBuffer` cannot exist on the published
 # site and a threaded artifact could never be instantiated there.
 # `web/tools/serve.mjs` does send both, which is what makes this testable
-# locally at all. See `docs/plan/21-jobs.md`.
+# locally at all. See `docs/plan/jobs.md`.
 if [ "$THREADS" = "1" ]; then
   if [ "$SERVE" = "1" ] && [ "$GATE_ONLY" = "1" ]; then
     echo "crcbl web build: --gate-only builds one artifact; there is no site to --serve" >&2

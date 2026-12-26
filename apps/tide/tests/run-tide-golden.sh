@@ -6,7 +6,7 @@
 #
 # # What this is for
 #
-# `docs/plan/sample/21-tide.md`'s milestone 1. The suite is
+# `docs/plan/sample/tide.md`'s milestone 1. The suite is
 # `apps/tide/tests/golden.rs`, and what it is about is not whether a frame drew:
 # a body never handed to the renderer, a medium preset that never reached the
 # shader and a surface that absorbed nothing with depth each draw a pool somebody

@@ -2,7 +2,7 @@
 
 2026-11-01
 
-[Plan 35](../plan/35-ragdolls.md)'s three layers are built. Its "Where it stands
+[Plan 35](../plan/ragdolls.md)'s three layers are built. Its "Where it stands
 today" paragraph still describes the circular cone from before them.
 
 - **A zero swing half-angle is refused.** Build the two-sided lock row (Jolt's

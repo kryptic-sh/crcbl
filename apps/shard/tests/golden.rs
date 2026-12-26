@@ -4,7 +4,7 @@
 //!
 //! # What this is the exit criterion for
 //!
-//! `docs/plan/sample/15-shard.md`'s milestone 1 asks for "golden frames per
+//! `docs/plan/sample/shard.md`'s milestone 1 asks for "golden frames per
 //! `GeometryPath` from a fixed camera set". This sample's whole subject is the
 //! *fallback* paths carrying real content — a browser's frame goes through
 //! `IndirectPerBatch`, `ArrayPages` and `LightingPath::Rasterised` by

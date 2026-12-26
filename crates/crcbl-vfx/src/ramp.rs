@@ -1,6 +1,6 @@
 //! Piecewise-linear curves over a particle's normalised age.
 //!
-//! `docs/plan/20-particles.md`'s effect assets describe size and colour over
+//! `docs/plan/particles.md`'s effect assets describe size and colour over
 //! lifetime as `Curve([(0.0, 1.0), (1.0, 0.2)])` and
 //! `Gradient([(0.0, "#fff4c0"), (1.0, "#ff5a0000")])`, and say that the GPU
 //! form of both is "small 1D LUT textures (bake from the RON curve defs)". This

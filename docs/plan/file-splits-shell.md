@@ -2,7 +2,7 @@
 
 **Status:** planned 2026-12-23 at `549ba329`, on the owner's request. Nothing is
 done. The frame, the sizes and the checks every area shares are in
-[62-file-splits.md](62-file-splits.md).
+[file-splits.md](file-splits.md).
 
 The area is `crcbl-shell`, `crcbl-x11`, `crcbl-wayland`, `crcbl-wl-scanner`,
 `crcbl-wayland-probe` and `crcbl-x11-probe`. It is mostly moves. No public path
@@ -407,7 +407,7 @@ AppKit's event dispatch).
 - **A renamed `mod.rs` in prose.** `tools/check-doc-citations.sh` fails on a
   backticked full path. A bare "in `shell.rs`" that becomes wrong passes. Paths
   to the six files are named in `crates/crcbl/src/engine.rs`, `docs/`
-  (`backends.md`, `browser.md`, `simulation.md`), `docs/plan/54-android.md`,
+  (`backends.md`, `browser.md`, `simulation.md`), `docs/plan/android.md`,
   `web/README.md`, `web/engine/shell.js`, `web/run-browser-e2e.sh`,
   `web/tools/browser-e2e.mjs`, and in this plan and the frame.
 - **Other targets.** A missing import under a Windows, macOS or `wasm32` `cfg`

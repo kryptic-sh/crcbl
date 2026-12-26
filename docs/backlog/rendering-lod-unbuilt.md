@@ -14,8 +14,8 @@ record).
 - **The ~2 px triangle floor** (decided 2026-08-30): no level whose triangles
   fall below about two pixels is selected, whatever budget is asked. The DAG
   carries an error per group, not a triangle size, so a size per group or
-  cluster is needed. Tessellation ([plan 59](../plan/59-tessellation.md)) rests
-  on the same floor.
+  cluster is needed. Tessellation ([plan 59](../plan/tessellation.md)) rests on
+  the same floor.
 - **A quality-setting bias** that scales both budgets by one positive constant
   (never reaching a collider or the tick hash); the `lod_bias` key has
   [no reader](rendering-quality-preset-rows.md).

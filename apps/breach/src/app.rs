@@ -25,7 +25,7 @@
 //! [`Breach::tick`] sends the simulation what the player is holding down, the
 //! trigger edge, and the two angles the view is at; [`Breach::draw`] turns the
 //! view and points it out of wherever the tick left the player's eye. That
-//! split is the seam `docs/plan/30-player-kit.md` draws — movement is a server
+//! split is the seam `docs/plan/player-kit.md` draws — movement is a server
 //! system, the camera is client presentation — and it is why a paused frame can
 //! still be looked around from while the player does not move.
 //!
@@ -1625,7 +1625,7 @@ mod tests {
     /// **A pointer drag moves a stack between two cells of the panel, and the
     /// same clicks do not fire the pistol.**
     ///
-    /// The claim `docs/plan/34-inventory.md`'s part 1 is about, made through
+    /// The claim `docs/plan/inventory.md`'s part 1 is about, made through
     /// `crcbl::ui::grid_drag`, the drag `apps/shard` shares. The whole path:
     /// shell button → `PointerUpdate` → [`PointerUpdate::pixels`] →
     /// `crate::panel`'s grid drag → `Game::drag` → the kit's `Command::Move`.

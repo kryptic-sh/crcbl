@@ -3,7 +3,7 @@
 //!
 //! # Server-side, per server instance, never in the client profile
 //!
-//! `docs/plan/34-inventory.md` puts the persistent stash on the server
+//! `docs/plan/inventory.md` puts the persistent stash on the server
 //! deliberately: a stash a client stored would be a client-authoritative item
 //! source, which is free duplication. So this module writes through whatever
 //! [`StorageSource`] the server hands it — its data directory, natively — and

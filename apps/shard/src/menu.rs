@@ -23,7 +23,7 @@
 //! menu here stops the zone and looking at what you are carrying should not.
 //! A character sheet is the row this menu will eventually want, and it belongs
 //! to the *level* verb, which is the one part of
-//! `docs/plan/sample/15-shard.md`'s milestone 1 that is not built.
+//! `docs/plan/sample/shard.md`'s milestone 1 that is not built.
 
 use crcbl::engine::pause_only;
 use crcbl::ui::menu::MenuSet;

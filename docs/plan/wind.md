@@ -3,12 +3,11 @@
 Written 2026-09-15, from a survey of the tree and a research brief on how
 shipped games represent and consume wind. W1 is built (_The rungs_); the later
 rungs are not. It is an engine service rather than a render feature: its
-consumers are [55-water.md](55-water.md), [57-grass.md](57-grass.md) (grass and
-trees), [58-hair.md](58-hair.md), cloth, particles and rigid bodies in
-`crcbl-phys`. The fixtures that prove it are
-[sample/22-meadow.md](sample/22-meadow.md) and
-[sample/23-mane.md](sample/23-mane.md), with
-[sample/21-tide.md](sample/21-tide.md) reading its speed for sea state.
+consumers are [water.md](water.md), [grass.md](grass.md) (grass and trees),
+[hair.md](hair.md), cloth, particles and rigid bodies in `crcbl-phys`. The
+fixtures that prove it are [sample/meadow.md](sample/meadow.md) and
+[sample/mane.md](sample/mane.md), with [sample/tide.md](sample/tide.md) reading
+its speed for sea state.
 
 **One field, read by everything that moves in air.** A gust that bends the
 grass, lifts a character's hair, ruffles a lake and pushes a crate is one gust,
@@ -29,8 +28,8 @@ the tree:
   velocity, so neither can be pushed by moving air.
 - **Physics has no per-body aerodynamic description.** A force provider is
   applied to every dynamic body alike, so a drag coefficient lives on the
-  provider. [55-water.md](55-water.md)'s decision 13 names per-body medium
-  properties as a prerequisite, and wind shares it.
+  provider. [water.md](water.md)'s decision 13 names per-body medium properties
+  as a prerequisite, and wind shares it.
 - **Particles are CPU-simulated** (`ParticleSystem`,
   `crates/crcbl-vfx/src/system.rs`), which makes them a CPU wind consumer with
   no GPU half to agree with.
@@ -148,8 +147,8 @@ War's counter-wind — so an object moving with the wind looks unaffected.
   textures per stage are untouched. The GPU result is not bit-identical to the
   CPU's, and nothing gameplay reads comes from it.
 - **`crcbl-phys` defines a `WindQuery` trait** that `crcbl-wind` implements, the
-  same arrangement as [55-water.md](55-water.md)'s `WaterQuery`, so physics does
-  not depend on the wind crate.
+  same arrangement as [water.md](water.md)'s `WaterQuery`, so physics does not
+  depend on the wind crate.
 
 ### 7. Response lives in each consumer, as state stepped on the tick
 
@@ -163,16 +162,16 @@ history.
 
 ### 8. The consumers, and what each reads
 
-| Consumer         | Reads                                           | Responds by                                                                | Owner                              |
-| ---------------- | ----------------------------------------------- | -------------------------------------------------------------------------- | ---------------------------------- |
-| Rigid bodies     | CPU sample at the body                          | quadratic drag on `v_rel = w − v` with a per-body `C_d` and projected area | `crcbl-phys`                       |
-| Trees and plants | GPU sample per instance, per branch at rung T3  | per-instance springs; baked per-vertex hierarchy                           | [57-grass.md](57-grass.md)         |
-| Grass            | GPU sample per blade or card                    | bend at the tip; blade tip state at the simulated rung                     | [57-grass.md](57-grass.md)         |
-| Hair and fur     | CPU sample per chain segment or object          | XPBD chains, springs                                                       | [58-hair.md](58-hair.md)           |
-| Water            | CPU and GPU regional speed; intensity per texel | sea-state blend; ripple and detail-normal strength                         | [55-water.md](55-water.md)         |
-| Cloth and flags  | sample per triangle or vertex                   | per-triangle drag and lift on relative velocity                            | `crcbl-phys`                       |
-| Particles        | CPU sample per particle                         | drag in a moving frame (God of War's particles)                            | [20-particles.md](20-particles.md) |
-| Audio            | CPU speed at the listener                       | a wind bed's gain                                                          | `crcbl-audio`                      |
+| Consumer         | Reads                                           | Responds by                                                                | Owner                        |
+| ---------------- | ----------------------------------------------- | -------------------------------------------------------------------------- | ---------------------------- |
+| Rigid bodies     | CPU sample at the body                          | quadratic drag on `v_rel = w − v` with a per-body `C_d` and projected area | `crcbl-phys`                 |
+| Trees and plants | GPU sample per instance, per branch at rung T3  | per-instance springs; baked per-vertex hierarchy                           | [grass.md](grass.md)         |
+| Grass            | GPU sample per blade or card                    | bend at the tip; blade tip state at the simulated rung                     | [grass.md](grass.md)         |
+| Hair and fur     | CPU sample per chain segment or object          | XPBD chains, springs                                                       | [hair.md](hair.md)           |
+| Water            | CPU and GPU regional speed; intensity per texel | sea-state blend; ripple and detail-normal strength                         | [water.md](water.md)         |
+| Cloth and flags  | sample per triangle or vertex                   | per-triangle drag and lift on relative velocity                            | `crcbl-phys`                 |
+| Particles        | CPU sample per particle                         | drag in a moving frame (God of War's particles)                            | [particles.md](particles.md) |
+| Audio            | CPU speed at the listener                       | a wind bed's gain                                                          | `crcbl-audio`                |
 
 **The rigid-body force, stated so it is written once.** Projected area of a
 sphere is `πr²`; of a box with extents `L` against a unit relative direction `d`
@@ -192,11 +191,11 @@ Painter's rotations, Acerola's `cos²` and marble noise. The rule bans the
 platform's library, not the math, so the mapping is decided here once:
 
 - **Oscillation**: `sin` and `cos` from `crcbl_shaders::trig`, the construction
-  [55-water.md](55-water.md)'s decision 6 defines — bit-identical on the CPU,
-  within a known bound on the GPU — so a source's sine bob is written as
-  published. The phase comes from the tick in integer arithmetic, so it stays
-  exact over a long session. Crysis's smoothed triangle wave remains the cheaper
-  choice where its shape is enough.
+  [water.md](water.md)'s decision 6 defines — bit-identical on the CPU, within a
+  known bound on the GPU — so a source's sine bob is written as published. The
+  phase comes from the tick in integer arithmetic, so it stays exact over a long
+  session. Crysis's smoothed triangle wave remains the cheaper choice where its
+  shape is enough.
 - **Noise**: baked tileable textures.
 - **Rotation about a pivot**: translate and restore length toward the pivot, God
   of War's "avoids slow trigonometric functions" construction.

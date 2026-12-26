@@ -41,7 +41,7 @@ Record; the built part of the plan is `crcbl_render`'s `mesh_pool`,
 `GeometryPath` against a golden. What it left open is the unmade RenderDoc check
 in [the seam coverage gaps](backlog/gpu-seam-coverage-gaps.md); and in
 [camera-relative rendering](backlog/rendering-camera-relative.md),
-[the transparency plan](plan/53-transparency.md) and, for the per-cluster
+[the transparency plan](plan/transparency.md) and, for the per-cluster
 occlusion, the [occlusion cull gaps](backlog/rendering-occlusion-cull-gaps.md).
 `Bindless` has no implementation (its record is below). It specified stage 3:
 turning "draws a mesh" into a GPU-driven renderer where the CPU uploads deltas
@@ -132,7 +132,7 @@ correction". Those numbers resolve here:
   in. Only the instance half is built.
 - **Transparency sorts with a GPU radix sort over packed depth keys**, bitonic
   for small counts — named so it is not rediscovered; the design is now
-  `docs/plan/53-transparency.md`'s.
+  `docs/plan/transparency.md`'s.
 - **Each path selector is a permutation axis in one Slang source**, through
   per-target `-D` defines and a declared target list per shader, decided before
   any shader was written because the first shaders became the later stages'
@@ -381,7 +381,7 @@ the probe volume's scroll; the motion-vector target; mips and anisotropy
 the spatial upscale; the gradient sky and Hillaire's atmosphere. Row (f) was
 refused. The open rows — blended transparency, block compression, grading, MSAA,
 the motion-vector consumers, HDR output and foundation (c) — are in
-[transparency](plan/53-transparency.md),
+[transparency](plan/transparency.md),
 [block-compressed pages](backlog/rendering-block-compressed-pages.md),
 [colour grading](backlog/rendering-colour-grading-and-lens.md),
 [antialiasing](backlog/rendering-antialiasing-gaps.md),
@@ -397,7 +397,7 @@ Code cites the plan as "topic 43 §2", "topic 43's filtering rung", "row (d)" or
 | §1                                            | What is at or above the standard — _What "current" means_ below                                                                                                              |
 | §2, rungs 1–4                                 | Materials: the tangent frame (1), the normal page (2), the packed and emissive pages (3), alpha-mask and double-sided (4); the vertex v2 layout                              |
 | §2's filtering rung, the filtering subsection | Host-built mips, the trilinear and anisotropic sampler, `texture_quality` as a `lod_min` clamp, block compression                                                            |
-| §3                                            | Transparency: sorting before order-independence; the rung itself is `docs/plan/53-transparency.md`'s                                                                         |
+| §3                                            | Transparency: sorting before order-independence; the rung itself is `docs/plan/transparency.md`'s                                                                            |
 | §4                                            | Volumetrics, and the no-transcendental rule's escapes that height fog needed                                                                                                 |
 | §5                                            | Global illumination: the probes, the split-sum, which trace family                                                                                                           |
 | §6                                            | Post-processing and auto-exposure                                                                                                                                            |
@@ -1409,7 +1409,7 @@ what follows is the rules and their reasons.
   - **No SSR on transparency.** A transparent surface writing the reflectivity
     attachment overwrites the opaque `F0` behind it while the scene colour there
     is a blend, so a blended surface must write it with an empty mask
-    (`docs/plan/53-transparency.md` specifies that; the pass is unbuilt).
+    (`docs/plan/transparency.md` specifies that; the pass is unbuilt).
   - **No half-resolution march, by measurement**: headless `apps/lantern` at
     960×720 on radv (2026-09-05) put `ssr` at 6.3% of a 2.165 ms frame,
     `ssr-blur` 0.6% and the five `hiz` levels 1.0%, against `shadow` 15.6% and
@@ -1924,7 +1924,7 @@ is what belongs to no one technique.
 | Antialiasing: FXAA, CMAA2, TAA, MSAA           | 49-antialiasing; [MSAA](backlog/rendering-antialiasing-gaps.md), [TAA](backlog/rendering-temporal-passes.md)                                                                       |
 | Irradiance probes                              | 50-irradiance-probes; [traced updater](backlog/rendering-probe-traced-updater.md)                                                                                                  |
 | Volumetrics                                    | 51-volumetrics; [the rest](backlog/rendering-volumetric-gaps.md)                                                                                                                   |
-| Transparency, water, grass, hair, tessellation | Plans [53](plan/53-transparency.md), [55](plan/55-water.md), [57](plan/57-grass.md), [58](plan/58-hair.md), [59](plan/59-tessellation.md)                                          |
+| Transparency, water, grass, hair, tessellation | Plans [53](plan/transparency.md), [55](plan/water.md), [57](plan/grass.md), [58](plan/hair.md), [59](plan/tessellation.md)                                                         |
 
 - **Two complete lighting paths are MVP scope**, ray traced and rasterised, with
   shadows and the HDR, tonemap and FXAA core; TAA is after the MVP, and MSAA has
@@ -3090,7 +3090,7 @@ orderings agree was not checked.
 
 ### No transparent pass, and therefore no depth sort (2026-08-27)
 
-Decision record; the pass is [plan 53](plan/53-transparency.md)'s.
+Decision record; the pass is [plan 53](plan/transparency.md)'s.
 
 **Scoped 2026-09-06, and held on the decisions below.** The whole rung was read
 against the tree before anything was written, because the rendering-gap survey's

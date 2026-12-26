@@ -15,7 +15,7 @@
 //!
 //! So a pool built on `std::thread` is a pool that compiles for the browser and
 //! has no browser story, and the failure is a run-time `Err` in a place nothing
-//! checks. `docs/plan/21-jobs.md`'s 2026-08-03 correction records the
+//! checks. `docs/plan/jobs.md`'s 2026-08-03 correction records the
 //! measurement; this crate is the consequence of it. Every subsystem thread in
 //! the topology starts through [`Spawn`] instead, and the platform's answer to
 //! "can I have a thread" is asked once, at startup, through

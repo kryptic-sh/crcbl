@@ -12,9 +12,9 @@ module docs.
   against the delay histogram or the timing samples, and the jitter buffer's
   memory against a real scene. Breakout's replication drift warning has not been
   watched in a running game.
-- **Waiting on prediction** ([plan 26](../plan/26-prediction.md)): extrapolating
-  a dry buffer, a per-entity delay, a simulation on the input clock (and then
-  the slew bound revisited).
+- **Waiting on prediction** ([plan 26](../plan/prediction.md)): extrapolating a
+  dry buffer, a per-entity delay, a simulation on the input clock (and then the
+  slew bound revisited).
 - A host does not show a peer's input lead.
 - The samples' `COMPATIBILITY` does not fold in the engine's protocol version,
   so a mismatch fails at the first snapshot, not the handshake. Not decided.

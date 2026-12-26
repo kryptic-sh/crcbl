@@ -25,7 +25,7 @@
 //! [`Puppet::tick`] sends the simulation what the player is holding down and
 //! the yaw the view is at; [`Puppet::draw`] turns the view and points it at
 //! wherever the tick left the character. That split is the seam
-//! `docs/plan/30-player-kit.md` draws — movement is a server system, camera
+//! `docs/plan/player-kit.md` draws — movement is a server system, camera
 //! follow is client presentation — and it is why a paused frame can still be
 //! looked around from while the character does not move.
 //!
@@ -725,7 +725,7 @@ mod tests {
     /// through `Gpu::from_context`, so a map that could not be made resident is
     /// a failure here — but the picture is not, and nothing in this summary
     /// would change if the frame drew the committed blockout beside the slab the
-    /// character walks. `docs/plan/sample/09-puppet.md` carries that gap.
+    /// character walks. `docs/plan/sample/puppet.md` carries that gap.
     ///
     /// The one-slab scene puts the spawn where the committed one does not, so
     /// where the run *ends* is the answer: the circuit walks a couple of metres

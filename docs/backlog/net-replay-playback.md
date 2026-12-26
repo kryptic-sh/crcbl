@@ -2,8 +2,8 @@
 
 2026-09-24
 
-[Plan 22](../plan/22-replay.md) is the design, and its 2026-07-27 correction
-binds: a tick-linear delta chain plus keyframes, a delta-apply path that accepts
+[Plan 22](../plan/replay.md) is the design, and its 2026-07-27 correction binds:
+a tick-linear delta chain plus keyframes, a delta-apply path that accepts
 previous-tick baselines from P2, and migration as a whole-file transcode.
 
 - The `.crpl` container is flat: no keyframes, seek index, deltas, marker or POV

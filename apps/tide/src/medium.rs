@@ -1,6 +1,6 @@
 //! The four medium presets: what the courtyard's water is made of.
 //!
-//! `docs/plan/sample/21-tide.md` names pond and swamp as *medium presets* of a
+//! `docs/plan/sample/tide.md` names pond and swamp as *medium presets* of a
 //! lake rather than as body kinds of their own, and a clear pool is the
 //! courtyard's own water. Each is a [`Medium`] — per-channel absorption and
 //! scattering in 1/m, `crcbl-water`'s parameter set — and nothing else: the

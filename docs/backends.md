@@ -208,7 +208,7 @@ The rules, each with its _why_:
   not have.
 - **Out of scope:** exclusive fullscreen; multi-window until the editor needs
   it; gamepad raw backends, which `crcbl-input` owns; touch, which the seam has
-  since grown for `54-android.md`; and drag-out.
+  since grown for `android.md`; and drag-out.
 
 | Platform | Backend                                                                                                  | Landed |
 | -------- | -------------------------------------------------------------------------------------------------------- | ------ |
@@ -910,7 +910,7 @@ Topic 9 was the frozen HAL implemented on Metal (`crcbl-mtl`, through `objc2`)
 and Direct3D 12 (`crcbl-dx12`, through `windows-rs`). Both are built, and CI
 runs `crcbl-mtl` on hosted macOS and `crcbl-dx12` on WARP. What is left open is
 in [parity blockers](backlog/gpu-parity-blockers.md),
-[the Metal plan](plan/71-metal.md),
+[the Metal plan](plan/metal.md),
 [D3D12 backend gaps](backlog/gpu-d3d12-backend-gaps.md),
 [D3D12 on hardware](backlog/gpu-d3d12-hardware-gaps.md) and
 [D3D12's golden-only gate](backlog/gpu-dx12-golden-only.md). Why the two exist,
@@ -946,7 +946,7 @@ _What the deleted 39-capabilities plan left behind_ above.
   `#[cfg]` in the renderer.
 - **Compile-verified-only backends are a known trap**, so Metal's API validation
   and the D3D12 debug layer are to be on and to gate
-  ([where Metal's does not yet](plan/71-metal.md)).
+  ([where Metal's does not yet](plan/metal.md)).
 - **No lesser D3D12 path** for old integrated GPUs (2026-07-27): the backend was
   specced around SM6.6 dynamic resources, which they lack, and its committed
   DXIL is compiled at shader model 6.6. D3D12 is for the Xbox door and Windows
@@ -1112,7 +1112,7 @@ cross-target clippy pass.
 Half (1) of "Metal's debug layer warns on every bind, and the mesh suite pays
 for it", built 2026-09-06. The other half — the "unused binding" class, which is
 a bind-layout question, is answered by the reflection this section describes;
-what is left is in [plan 71](plan/71-metal.md).
+what is left is in [plan 71](plan/metal.md).
 
 **What is in the tree now.** `crates/crcbl-mtl/src/bind_cache.rs` is a plain
 Rust mirror of one encoder's argument tables: a `Stage` (vertex, fragment,
@@ -2898,7 +2898,7 @@ bound buffer rather than ahead of it.
 
 ### Slang cannot write a Metal ICB, and what the render-pass deferral left
 
-Record; what the deferral left untested is in [plan 71](plan/71-metal.md).
+Record; what the deferral left untested is in [plan 71](plan/metal.md).
 **`Capability::DrawIndirectCount` on Metal is closed** — `crcbl_mtl::adapter`
 reports `Features::DRAW_INDIRECT_COUNT` unconditionally, `crcbl_mtl::command`
 implements both indirect-count draws, and the `(DrawIndirectCount, Metal)` row

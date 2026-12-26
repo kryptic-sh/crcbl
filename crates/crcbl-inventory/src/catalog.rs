@@ -78,7 +78,7 @@ impl ItemDef {
     /// This and [`colour`](Self::colour) are the placeholder cell, and they are
     /// in the definition rather than in a game's own table because the
     /// catalogue is the one file that already names every item. `crcbl icon
-    /// bake` is what replaces them; `docs/plan/34-inventory.md` has that.
+    /// bake` is what replaces them; `docs/plan/inventory.md` has that.
     #[must_use]
     pub const fn letter(&self) -> char {
         self.letter

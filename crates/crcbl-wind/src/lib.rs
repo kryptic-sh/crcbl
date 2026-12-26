@@ -1,6 +1,6 @@
 //! Crucible wind: the field everything that moves in air reads.
 //!
-//! `docs/plan/56-wind.md`'s rung W1. A gust that bends the grass, lifts a
+//! `docs/plan/wind.md`'s rung W1. A gust that bends the grass, lifts a
 //! character's hair, ruffles a lake and pushes a crate is **one** gust, and it
 //! only arrives at each of them at the moment its position says it should if
 //! every consumer samples the same field with the same formula. This crate is

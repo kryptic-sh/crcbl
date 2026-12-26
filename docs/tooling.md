@@ -315,9 +315,9 @@ The rules, each with its _why_:
 - **One GUI for editor and game.** No egui and no second draw path: the debug
   overlay, the editor's chrome, sample HUDs and the hud demo are built from this
   tree and its stylesheets, so changing engine UI is editing tree code and CSS,
-  as a game would. `apps/hud` (`docs/plan/sample/04-hud.md`) is the living
-  fixture and gallery. O3DE runs its editor on Qt and its game UI on a separate
-  system, which is the two-UI cost this rule exists to avoid.
+  as a game would. `apps/hud` (`docs/plan/sample/hud.md`) is the living fixture
+  and gallery. O3DE runs its editor on Qt and its game UI on a separate system,
+  which is the two-UI cost this rule exists to avoid.
 - **Immediate-mode authoring over an identity-keyed cache** (decided
   2026-09-15). Callers rebuild the tree every frame; a persistent node store
   keyed by `hash(parent key, #id or call site + sibling index)` keeps what must
@@ -1734,7 +1734,7 @@ and 3, the three remaining deletions being the comment it meant to replace.
   than `zune-jpeg`, `resvg` and `image`: safe Rust makes a hand-written
   decoder's worst case a refused file or a capped allocation, given the fuzz
   target and the limits. PNG stays on the `png` crate until
-  [plan 61](plan/61-image-without-crates.md).
+  [plan 61](plan/image-without-crates.md).
 - **pikr's condition on the SVG renderer** (2026-10-16): real icon themes render
   correctly, and an unsupported element or attribute is a decode error, never a
   partial image. The themes cannot be committed (Papirus is GPL-3.0, Adwaita's

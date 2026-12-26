@@ -48,7 +48,7 @@
 //!
 //! The subject of this sample is what the torches do to the stone, and anything
 //! drawn over that is in the way of it. The grid inventory
-//! `docs/plan/sample/15-shard.md`'s milestone 1 wants in front of this frame is
+//! `docs/plan/sample/shard.md`'s milestone 1 wants in front of this frame is
 //! [`crate::panel`], and it is **closed until `I` opens it** for exactly this
 //! reason. What is left here is the two-line readout of it: how many stacks are
 //! on the floor and how many the character is carrying, which is what tells a

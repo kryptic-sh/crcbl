@@ -25,7 +25,7 @@ rust-version.workspace = true
 glam = { workspace = true }
 
 # The pool allocator's churn/clamp/freelist properties, which
-# `docs/plan/20-particles.md`'s Testing section asks for by name. A
+# `docs/plan/particles.md`'s Testing section asks for by name. A
 # hand-written table of spans would test the cases someone thought of; the
 # invariants are what actually hold.
 [dev-dependencies]

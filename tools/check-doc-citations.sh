@@ -19,7 +19,7 @@
 # Markdown files get a second pass: the target of every relative link. The plan
 # documents under `docs/plan/` are indexes of each other, so a renamed or deleted
 # topic leaves dead links that the backtick pass cannot see — its patterns want a
-# top-level directory, and a sibling link is a bare `53-transparency.md`. A link
+# top-level directory, and a sibling link is a bare `transparency.md`. A link
 # target resolves against its own file's directory, which is what a Markdown
 # renderer does, so that is the only place this looks.
 #
@@ -67,6 +67,26 @@ allowed() {
       case "$2" in
         crates/crcbl-shaders/shaders/sprite.slang) return 0 ;;
         crates/crcbl-shaders/shaders/tonemap.slang) return 0 ;;
+      esac
+      ;;
+    # Shader comments that still name plans by their numbered file names, until
+    # the next artifact rebuild:
+    # `docs/backlog/plan-names-without-numbers.md` reports them.
+    'docs/plan/55-water.md')
+      case "$2" in
+        crates/crcbl-shaders/shaders/water.slang) return 0 ;;
+        crates/crcbl-shaders/shaders/water_copy.slang) return 0 ;;
+      esac
+      ;;
+    'docs/plan/56-wind.md')
+      case "$2" in
+        crates/crcbl-shaders/shaders/wind.slang) return 0 ;;
+      esac
+      ;;
+    'docs/plan/57-grass.md')
+      case "$2" in
+        crates/crcbl-shaders/shaders/grass.slang) return 0 ;;
+        crates/crcbl-shaders/shaders/grass_gen.slang) return 0 ;;
       esac
       ;;
     # Shader comments that still name topic docs under the old notes directory

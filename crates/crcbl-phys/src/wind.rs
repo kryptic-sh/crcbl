@@ -1,8 +1,8 @@
 //! The seam physics reads moving air through.
 //!
-//! `docs/plan/56-wind.md`'s decision 6: "`crcbl-phys` defines a [`WindQuery`]
+//! `docs/plan/wind.md`'s decision 6: "`crcbl-phys` defines a [`WindQuery`]
 //! trait that `crcbl-wind` implements, the same arrangement as
-//! `docs/plan/55-water.md`'s `WaterQuery`, **so physics does not depend on the
+//! `docs/plan/water.md`'s `WaterQuery`, **so physics does not depend on the
 //! wind crate**." The arrow runs the other way round from the one a reader
 //! expects, and that is the whole point: the crate with the bodies in it must
 //! not have to link the crate with the weather in it, or a server simulating a
@@ -18,7 +18,7 @@
 //!
 //! # What reads it
 //!
-//! Nothing yet. `docs/plan/56-wind.md`'s rung W4 is the rigid-body wind drag —
+//! Nothing yet. `docs/plan/wind.md`'s rung W4 is the rigid-body wind drag —
 //! quadratic drag on `v_rel = w − v` with a per-body drag coefficient and
 //! projected area, limited to the linearised implicit update so it never
 //! reverses the relative velocity — and it needs two `crcbl-phys` prerequisites

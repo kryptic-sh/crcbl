@@ -1,4 +1,4 @@
-//! The three claims `docs/plan/56-wind.md`'s "What each rung is checked by"
+//! The three claims `docs/plan/wind.md`'s "What each rung is checked by"
 //! makes about rung W1's CPU half.
 //!
 //! * **CPU determinism** — "two samplings of the same field at the same tick

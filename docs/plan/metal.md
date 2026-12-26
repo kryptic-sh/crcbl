@@ -18,7 +18,7 @@ on both was deferred_): the crate and its CI jobs stay, and new implementation
 stops, above all closing capability rows and writing features no runner can
 execute. The reason was that no runner and no machine here could prove them.
 Some Metal work has landed since, mesh and task stages among it.
-[Plan 60](60-profiler.md) says the same for the profiler: Metal waits until the
+[Plan 60](profiler.md) says the same for the profiler: Metal waits until the
 owner works on a Mac.
 
 Lifting the deferral is the owner's call (below). In code it means
@@ -177,11 +177,10 @@ changed since.
 
 ### Phase 1: the file splits
 
-[Plan 66](66-file-splits-native-gpu.md)'s Metal slices: **N7, N8, N11, N13,
-N15**, then **N23**, the Metal files of **N25** and the Metal part of **N26**.
-The owner said on 2026-12-26 to split them now. They need no Mac (CI proves
-them), and they land before new code in those files, so that nothing is written
-twice.
+[Plan 66](file-splits-native-gpu.md)'s Metal slices: **N7, N8, N11, N13, N15**,
+then **N23**, the Metal files of **N25** and the Metal part of **N26**. The
+owner said on 2026-12-26 to split them now. They need no Mac (CI proves them),
+and they land before new code in those files, so that nothing is written twice.
 
 CI cannot run the mesh paths of N11, N13 and N25, nor the native mesh proof that
 N7 moves. With a Metal 3 Mac, run `run-mtl-mesh-e2e.sh` on each of those (slice
@@ -357,7 +356,7 @@ path otherwise follows [the parked rule](../backlog/perf-review-parked.md).
   refused) or reads one (`Device::pipeline_statistics` refuses, and
   `query_results` refuses the kind). `DIVERGENCES`' Metal
   `PipelineStatisticsQuery` row says what retiring it takes. This is
-  [plan 60](60-profiler.md)'s P1 on Metal.
+  [plan 60](profiler.md)'s P1 on Metal.
 - **C4: hardware counters** (Mac, Xcode). `MTLCounterSet` per pass: plan 60's
   P5, with its capture tracks
   ([capture gaps](../backlog/tooling-profile-capture-gaps.md)). Metal has no
@@ -399,7 +398,7 @@ backend.
    3, which prove and harden what exists. Lifting means new features on a
    backend CI mostly cannot run, so each needs a hardware run on record. It also
    decides whether that contributor's Mac counts as the Mac
-   [plan 60](60-profiler.md) waits for.
+   [plan 60](profiler.md) waits for.
 2. **`run-metal-stage-link.sh`:** move its `slangc` pin to the shaders' pin and
    run it by hand with the mesh proofs, wire it into a job (none has Metal 3),
    or delete it. The mesh proofs already link and draw; it links freshly

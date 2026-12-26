@@ -29,7 +29,7 @@ path = "src/main.rs"
 # the one this sample is the first consumer of — `crcbl-vfx` is the simulation
 # every effect here is stepped by. `greybox` is the stage: a ground slab, an
 # anvil and two columns, every one of them a `crcbl::greybox` primitive, because
-# `docs/plan/sample/10-sparks.md` is about what is in front of the props rather
+# `docs/plan/sample/sparks.md` is about what is in front of the props rather
 # than about the props.
 [dependencies]
 crcbl = { workspace = true, features = ["greybox", "vfx"] }

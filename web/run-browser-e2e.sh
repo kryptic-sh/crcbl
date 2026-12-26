@@ -1036,7 +1036,7 @@ case "$DEMO" in
             # verbs the block above leaves lying on the floor. Everything up to here
             # is a foe going down, and all of it passes on a build where a corpse
             # leaves nothing and a character learns nothing —
-            # `docs/plan/sample/15-shard.md`'s milestone 1 asks for a session that
+            # `docs/plan/sample/shard.md`'s milestone 1 asks for a session that
             # plays all six through, and these two are what that criterion was
             # waiting on.
             #
@@ -1113,7 +1113,7 @@ case "$DEMO" in
         fi
         if selected I; then
             # And once more for the measurement, which is not a verb at all.
-            # `docs/plan/sample/15-shard.md`'s milestone 1 asks for the peak wasm
+            # `docs/plan/sample/shard.md`'s milestone 1 asks for the peak wasm
             # memory figure as an exit criterion, and a figure is only taken for as
             # long as something keeps taking it: the number in that doc came off a
             # run, and the day the page stops printing `[MEM]` lines the doc goes on

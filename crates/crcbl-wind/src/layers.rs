@@ -1,6 +1,6 @@
 //! The two authored layers, and the bilinear tap that reads one.
 //!
-//! `docs/plan/56-wind.md`'s decision 1: a coarse **direction** layer holding a
+//! `docs/plan/wind.md`'s decision 1: a coarse **direction** layer holding a
 //! horizontal vector per texel — "stored as a vector, never an angle" — and a
 //! finer **intensity** layer holding a speed multiplier, "zero meaning calm".
 //! Both arrive as ordinary RGBA8 images; [`crate::load`] is what turns an asset
@@ -32,7 +32,7 @@ pub const MAX_TEXELS: u64 = 4096 * 4096;
 
 /// Where a layer's texels sit in the world.
 ///
-/// The grid is over the **XZ plane** — `docs/plan/56-wind.md`'s field is
+/// The grid is over the **XZ plane** — `docs/plan/wind.md`'s field is
 /// horizontal, and [`crate::WindField::sample`] drops `y` on the way in. It
 /// repeats in both axes, so a layer covers the whole world however small it is;
 /// what changes with size is how far you travel before the pattern comes round.

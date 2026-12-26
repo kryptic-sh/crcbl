@@ -79,7 +79,7 @@ standing decision, so this is the plan holding rather than a slip.
 interpolation-only version that is the recorded "before" — needs a real wire
 between two machines: `crcbl::lan` over `crcbl_net::udp` since 2026-10-01,
 though never run between two. Milestones 2 and 3 need prediction, reconciliation
-and server-side rewind, which `docs/plan/26-prediction.md` designs and nothing
+and server-side rewind, which `docs/plan/prediction.md` designs and nothing
 implements. Milestone 4's eight-client soak needs both; `crcbl_server::Host`
 already holds a session a player.
 
@@ -87,7 +87,7 @@ already holds a session a player.
 to force: the condition simulator above. The other half arena would have driven,
 bots, has a partial precedent — `apps/breach`'s practice map walks three of them
 on authored waypoint routes through `CharacterController`, deliberately with no
-navmesh, because `docs/plan/24-navigation.md` names **arena's** bots as
+navmesh, because `docs/plan/navigation.md` names **arena's** bots as
 navigation's forcing function rather than breach's. That ordering is unchanged.
 
 Nothing in this document has been contradicted by a build, because there has

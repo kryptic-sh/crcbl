@@ -143,7 +143,7 @@ impl ParticleSystem {
     ///
     /// The pool is allocated here and never grows: a budget that can be
     /// exceeded is not a budget, and the whole point of
-    /// `docs/plan/20-particles.md`'s pool share is that the worst case is known
+    /// `docs/plan/particles.md`'s pool share is that the worst case is known
     /// before the frame starts.
     pub fn new(capacity: u32) -> Self {
         Self {

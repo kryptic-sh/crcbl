@@ -55,9 +55,9 @@ Colliders are **planned** to carry surface properties (acoustic — 13; nav flag
 — 24). Today they carry one small block:
 `crcbl_phys::material::SurfaceMaterial`, set per body or collider through
 `PhysicsSystem::set_material`, holding friction and restitution and nothing else
-— the contact solver is its one consumer. [37-materials.md](37-materials.md) is
-where the full block is specified. Ballistic fields join it, preset-based like
-acoustic materials:
+— the contact solver is its one consumer.
+[material-authoring.md](material-authoring.md) is where the full block is
+specified. Ballistic fields join it, preset-based like acoustic materials:
 
 ```ron
 BallisticMaterial(

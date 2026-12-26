@@ -382,7 +382,7 @@ impl HostedGame for Orbit {
     /// No network section: this sample runs over `InMemoryTransport` and has no
     /// connection to report on. No audio section either — it plays nothing, and
     /// a section that said so would be a module with no system behind it. What
-    /// it does have is the flight, and `06-orbit.md` asks for it by name:
+    /// it does have is the flight, and `orbit.md` asks for it by name:
     /// timewarp is a frame-budget question before it is a physics question, and
     /// the panel is where the two are read side by side.
     fn debug_sections(&self, panel: &mut crcbl::ui::DebugPanel) {

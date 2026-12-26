@@ -1,9 +1,9 @@
 # Sample 25 — relief (S4J, gates P7H)
 
 Tessellation acceptance test, and the fixture that proves
-[59-tessellation.md](../59-tessellation.md): smooth silhouettes and real
-displacement on every geometry path, natively and in a browser tab, with the
-density the engine chose drawn where you can see it.
+[tessellation.md](../tessellation.md): smooth silhouettes and real displacement
+on every geometry path, natively and in a browser tab, with the density the
+engine chose drawn where you can see it.
 
 **This is the sample that shows tessellation adds geometry only where it earns
 it, and never opens a crack.** A tessellation demo that looks good at one

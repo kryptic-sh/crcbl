@@ -152,7 +152,7 @@ export MTL_DEBUG_LAYER="${MTL_DEBUG_LAYER:-1}"
 # what a first run wants: the suite has never executed under this layer, so the
 # job now is to read what it says rather than to die on the first line of it.
 # `assert` is the stricter setting and is where this should end up once the log
-# is clean — `docs/plan/71-metal.md` carries that as the
+# is clean — `docs/plan/metal.md` carries that as the
 # follow-up.
 export MTL_DEBUG_LAYER_ERROR_MODE="${MTL_DEBUG_LAYER_ERROR_MODE:-nslog}"
 export MTL_DEBUG_LAYER_WARNING_MODE="${MTL_DEBUG_LAYER_WARNING_MODE:-nslog}"

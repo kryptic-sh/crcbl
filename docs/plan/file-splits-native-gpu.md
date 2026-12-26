@@ -2,7 +2,7 @@
 
 **Status:** planned 2026-12-23, on the owner's request. N1 to N3 are done; the
 later slices are not. The frame, the sizes and the checks every area shares are
-in [62-file-splits.md](62-file-splits.md).
+in [file-splits.md](file-splits.md).
 
 The area is `crcbl-hal`, `crcbl-vk`, `crcbl-mtl`, `crcbl-dx12`, `crcbl-dcomp`
 and the seam suite, `crates/crcbl/tests/hal_seam_e2e.rs`.
@@ -406,11 +406,10 @@ What no CI job runs:
 - **Comments and notes that name where a function lives.** Source comments in
   all four backends, `docs/backends.md` and the comments of
   `crates/crcbl-mtl/Cargo.toml` name functions and files of this area.
-  [Plan 54](54-android.md) cites vk `device.rs` for a feature request that moves
-  to `device/open`, and [plan 57](57-grass.md) cites hal `pipeline.rs` for
-  fields that move to `pipeline/state`. The files stay, so
-  `tools/check-doc-citations.sh` still passes. Each slice greps the names it
-  moves.
+  [Plan 54](android.md) cites vk `device.rs` for a feature request that moves to
+  `device/open`, and [plan 57](grass.md) cites hal `pipeline.rs` for fields that
+  move to `pipeline/state`. The files stay, so `tools/check-doc-citations.sh`
+  still passes. Each slice greps the names it moves.
 - **Log targets** gain a segment. No script was found that filters on one of the
   moved targets; the harness scripts match message text.
   `tools/vk-validation-log-test.sh` has sample lines that keep the old target.
@@ -424,7 +423,7 @@ paths.
 
 ## Order against other work
 
-- [Plan 54](54-android.md) edits `crcbl-vk`: split first.
+- [Plan 54](android.md) edits `crcbl-vk`: split first.
 - The `windows` 0.101 bump is [held back](../backlog/dependencies-held-back.md);
   whether `crcbl-dx12` needs code for it is unknown. If it does, it lands before
   the D3D12 slices or after them.
@@ -436,5 +435,5 @@ code.
 
 1. **Split the Metal files now, while Metal is deferred?** Answered 2026-12-26:
    the owner said split them now. N7, N8, N11, N13, N15, N23, N25's mtl files
-   and N26's Metal part go ahead with the rest of this plan;
-   [plan 71](71-metal.md) holds the other Metal work.
+   and N26's Metal part go ahead with the rest of this plan; [plan 71](metal.md)
+   holds the other Metal work.

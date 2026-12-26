@@ -17,7 +17,7 @@
 //! `crate::effects` and the schedule is `crate::show`'s — and a flag per
 //! parameter would be the workbench's sliders written as argv. The seed is the
 //! exception because it is the *replay*: a fixed seed and a fixed step reproduce
-//! the frame, which is the property `docs/plan/20-particles.md` hangs
+//! the frame, which is the property `docs/plan/particles.md` hangs
 //! golden-frame testing on, and a run nobody can name the seed of cannot be
 //! compared with another.
 

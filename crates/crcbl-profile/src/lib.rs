@@ -2,7 +2,7 @@
 //! `.crcblprof` file it is written to.
 //!
 //! **The format is the seam between producers and viewers**
-//! (`docs/plan/60-profiler.md`, decision 2). The engine produces captures; the
+//! (`docs/plan/profiler.md`, decision 2). The engine produces captures; the
 //! CLI's report, the debug overlay and the editor's panel read them. So this
 //! crate depends on nothing of the engine's and nothing that needs a GPU: a
 //! capture recorded on one machine opens anywhere this compiles.

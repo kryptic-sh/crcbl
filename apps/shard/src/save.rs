@@ -823,7 +823,7 @@ pub(crate) mod tests {
         assert_eq!(read.tick, character.tick);
         assert_eq!(read.grid, character.grid);
         // …and the stack came back as the same instance rather than as another
-        // one of the same item, which is what `docs/plan/34-inventory.md` means
+        // one of the same item, which is what `docs/plan/inventory.md` means
         // by ids that survive persistence.
         let (_, placement) = read.grid.slots().next().expect("the one placement");
         assert_eq!(placement.stack().id(), loot::stack_id(0));

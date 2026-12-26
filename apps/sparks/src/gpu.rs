@@ -11,7 +11,7 @@
 //!
 //! # There is no particle pass, and that is the design
 //!
-//! `docs/plan/20-particles.md` puts mesh particles on the stage 3 instance
+//! `docs/plan/particles.md` puts mesh particles on the stage 3 instance
 //! path, so a particle is an ordinary instance and this file adds no pass of
 //! its own for them. The cost of a frame's worth of effects is
 //! [`ForwardRenderer::set_instance`] per live particle — a host-side write into

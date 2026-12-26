@@ -1,7 +1,7 @@
 //! The comparison seam: one frame's data resolved two ways, either side of a
 //! vertical line.
 //!
-//! `docs/plan/sample/17-mirrors.md`'s exit criteria ask for a "split-screen
+//! `docs/plan/sample/mirrors.md`'s exit criteria ask for a "split-screen
 //! comparison of any two rungs, **from one frame's data**", and
 //! sundial and alcove each asked for the same harness on
 //! that sample's pattern. This module is the half of it

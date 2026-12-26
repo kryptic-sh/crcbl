@@ -315,7 +315,7 @@ impl ForwardRenderer {
         self.atmosphere = atmosphere;
     }
 
-    /// The bodies of water every view draws — `docs/plan/55-water.md`'s rung 1,
+    /// The bodies of water every view draws — `docs/plan/water.md`'s rung 1,
     /// and this crate's `water` module for how.
     ///
     /// Replaces whatever was set before. Each body is meshed here, by
@@ -352,7 +352,7 @@ impl ForwardRenderer {
         self.water.bodies()
     }
 
-    /// The field of grass every view draws — `docs/plan/57-grass.md`'s rungs G1
+    /// The field of grass every view draws — `docs/plan/grass.md`'s rungs G1
     /// and G3, and this crate's `grass` module for how.
     ///
     /// Replaces whatever was set before. The field's ground, cover map, blade
@@ -440,7 +440,7 @@ impl ForwardRenderer {
         self.grass.buffers()
     }
 
-    /// The two authored wind layers `docs/plan/56-wind.md`'s decision 1 names,
+    /// The two authored wind layers `docs/plan/wind.md`'s decision 1 names,
     /// as the GPU copy of the field samples them.
     ///
     /// [`None`] restores the calm placeholder: one texel of no deflection and

@@ -6,9 +6,9 @@ document is built. Its place in the set is the index in
 [the rendering notes](../rendering.md) (_What the deleted 18-render-features
 plan left behind_) for the drawing and topic 17's skeletal animation (rules in
 [the simulation notes](../simulation.md)) for the motion; the wind it reads is
-[56-wind.md](56-wind.md)'s; the shell technique it shares with grass is
-[57-grass.md](57-grass.md)'s; the fixture that proves it is
-[sample/23-mane.md](sample/23-mane.md).
+[wind.md](wind.md)'s; the shell technique it shares with grass is
+[grass.md](grass.md)'s; the fixture that proves it is
+[sample/mane.md](sample/mane.md).
 
 **Hair moves because what it is attached to moves.** A ponytail that sways only
 in the wind, and not when its owner turns, is animation rather than physics. The
@@ -90,7 +90,7 @@ particle. A teleport threshold resets the chain to the pose.
 
 ### 4. Wind is a drag on each segment, relative to the segment's own velocity
 
-Each segment samples [56-wind.md](56-wind.md)'s CPU field and applies drag on
+Each segment samples [wind.md](wind.md)'s CPU field and applies drag on
 `v_rel = w(x) − v_segment`, so hair moving with the wind feels nothing and hair
 held still in it streams. TressFX's form, `−cross(cross(v, w), v)` per segment
 `v`, applies only the wind component across the segment, which is what makes a
@@ -101,7 +101,7 @@ wind cyclically, which the field's travelling gusts already do.
 
 | Rung | Drawn as                                                                                                             | Moved by                                                                                                  | Deterministic   | WebGPU                           |
 | ---- | -------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | --------------- | -------------------------------- |
-| H1   | Shells with fins ([57-grass.md](57-grass.md)'s decision 3) over a skinned surface                                    | one damped spring per object on the parent's acceleration plus wind, displacing shells by height          | yes, CPU tick   | yes; overdraw scales with shells |
+| H1   | Shells with fins ([grass.md](grass.md)'s decision 3) over a skinned surface                                          | one damped spring per object on the parent's acceleration plus wind, displacing shells by height          | yes, CPU tick   | yes; overdraw scales with shells |
 | H2   | Rigid cards on a stateless wind mesh: pivot at the nearest scalp point, mask by distance from it (God of War)        | a per-instance sway spring                                                                                | yes, CPU tick   | yes                              |
 | H3   | Cards skinned to simulated chains                                                                                    | decisions 1–4: XPBD chains in the secondary motion stage                                                  | yes, CPU tick   | yes — the best browser tier      |
 | H4   | Guide strands in compute with interpolated follow strands, drawn as camera-facing instanced quads widened to a pixel | TressFX-style shape constraints and length constraints in compute on the tick; velocity shock propagation | no, visual only | yes, at modest counts            |
@@ -130,15 +130,15 @@ times faster, which is H4's premise.
   longitudinal and azimuthal lobes are functions of angle and roughness with
   Gaussians in them, so they are baked into build-time tables where a
   two-variable construction would cost more per fragment than a fetch — the case
-  [55-water.md](55-water.md)'s decision 6 keeps tables for. Karis's `cos(φ/2)`
-  term is `sqrt((1 + cos φ) / 2)`, which is algebraic.
+  [water.md](water.md)'s decision 6 keeps tables for. Karis's `cos(φ/2)` term is
+  `sqrt((1 + cos φ) / 2)`, which is algebraic.
 - **Multiple scattering** is Karis's wrapped Lambert with absorption over a path
   length taken from the shadow; Frostbite's deep opacity maps are a later rung.
-- **Hair has its own pass**, lit by the light walk as [57-grass.md](57-grass.md)
-  is. The hair slice turns the walk into one shared Slang module: a fourth
-  guarded copy, beside `volumetric.slang`'s, `water.slang`'s and
-  `grass.slang`'s, is where a module's cost to `crcbl-shaders`' source hashing
-  is worth paying (decided 2026-09-25).
+- **Hair has its own pass**, lit by the light walk as [grass.md](grass.md) is.
+  The hair slice turns the walk into one shared Slang module: a fourth guarded
+  copy, beside `volumetric.slang`'s, `water.slang`'s and `grass.slang`'s, is
+  where a module's cost to `crcbl-shaders`' source hashing is worth paying
+  (decided 2026-09-25).
 
 ### 7. Coverage without temporal accumulation
 
@@ -164,13 +164,13 @@ Each rung is priced on the desktop adapter, lavapipe and the browser before it
 counts as built, per the pricing rule in the [rendering notes](../rendering.md)
 (_What the deleted 43-render-standards plan left behind_).
 
-| Rung | What it buys                                                                                                                                                | What it costs                                | Needs                                                         |
-| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------- |
-| H1   | Shell fur with fins; the parent spring; wind displacement                                                                                                   | overdraw per shell                           | [57-grass.md](57-grass.md) G3; W1 of [56-wind.md](56-wind.md) |
-| H2   | Wind-mesh cards with a sway spring; Kajiya-Kay shading pass                                                                                                 | a spring per instance                        | W1                                                            |
-| H3   | The secondary motion stage in `crcbl-anim`; XPBD chains with distance, bend, anchor and capsule constraints; inertia scale; teleport reset; chain wind drag | particles × substeps per tick                | H2                                                            |
-| H4   | Guide strands in compute, follow strands, pixel-wide instanced quads; Marschner tables                                                                      | compute per tick; a storage buffer per groom | H3                                                            |
-| H5   | Full strands with a visibility buffer and deep opacity maps                                                                                                 | Frostbite's figures above                    | H4; native tiers only                                         |
+| Rung | What it buys                                                                                                                                                | What it costs                                | Needs                                             |
+| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | ------------------------------------------------- |
+| H1   | Shell fur with fins; the parent spring; wind displacement                                                                                                   | overdraw per shell                           | [grass.md](grass.md) G3; W1 of [wind.md](wind.md) |
+| H2   | Wind-mesh cards with a sway spring; Kajiya-Kay shading pass                                                                                                 | a spring per instance                        | W1                                                |
+| H3   | The secondary motion stage in `crcbl-anim`; XPBD chains with distance, bend, anchor and capsule constraints; inertia scale; teleport reset; chain wind drag | particles × substeps per tick                | H2                                                |
+| H4   | Guide strands in compute, follow strands, pixel-wide instanced quads; Marschner tables                                                                      | compute per tick; a storage buffer per groom | H3                                                |
+| H5   | Full strands with a visibility buffer and deep opacity maps                                                                                                 | Frostbite's figures above                    | H4; native tiers only                             |
 
 **Refused, with the reason**: dithered or stochastic hair transparency (needs a
 temporal resolve); GPU readback of simulated strands for gameplay (visual-only

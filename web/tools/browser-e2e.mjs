@@ -1789,7 +1789,7 @@ const EXPECTATIONS = {
       // browser cannot promise is that those deltas are *unaccelerated*:
       // `requestPointerLock({ unadjustedMovement: true })` is unavailable on
       // some platforms and the shim falls back to the plain request there,
-      // which is one of the reasons `docs/plan/sample/11-breach.md` gives for
+      // which is one of the reasons `docs/plan/sample/breach.md` gives for
       // the competitive game being native only. That fallback is asserted per
       // platform by `web/tools/probe-e2e.mjs`, which is the only one of these
       // gates that runs on all three. The arrows are what a page with no mouse
@@ -1897,7 +1897,7 @@ const EXPECTATIONS = {
   },
   // **The demo whose subject is the fallback paths carrying real content**, and
   // the site's first 3D one that is a *game* rather than a fixture.
-  // `docs/plan/sample/15-shard.md` has it put a lit interior
+  // `docs/plan/sample/shard.md` has it put a lit interior
   // through `IndirectPerBatch`, `ArrayPages` and `LightingPath::Rasterised`,
   // which are the arms a browser resolves to by construction — so the `waiting`
   // line below is the same rule-12 claim breach makes, asked of a scene with
@@ -1977,7 +1977,7 @@ const EXPECTATIONS = {
       torches: /\btorches: (lit|out)/,
     },
     // **AND THE ZONE BEING FOUGHT IN**, the second of
-    // `docs/plan/sample/15-shard.md`'s six verbs. Every pattern here is a field
+    // `docs/plan/sample/shard.md`'s six verbs. Every pattern here is a field
     // of the `[HUD]` line `apps/shard/src/app.rs` logs, and that file argues why
     // each is on it.
     //
@@ -2035,7 +2035,7 @@ const EXPECTATIONS = {
       full: 100,
     },
     // **AND WHAT THE BODY LEFT**, which is the two verbs of
-    // `docs/plan/sample/15-shard.md`'s six the blocks above cannot reach: loot
+    // `docs/plan/sample/shard.md`'s six the blocks above cannot reach: loot
     // and level. A stack only exists once a foe has fallen, so this is driven
     // from inside the fight block rather than from a session of its own — and
     // every field here is either a column of the `[HUD]` line
@@ -2096,7 +2096,7 @@ const EXPECTATIONS = {
       reach: 2.5,
     },
     // **AND THE CHARACTER COMING BACK**, the last two of
-    // `docs/plan/sample/15-shard.md`'s six verbs. Every pattern here is a field
+    // `docs/plan/sample/shard.md`'s six verbs. Every pattern here is a field
     // of the `[HUD]` line `apps/shard/src/app.rs` logs.
     //
     // The two fields this block turns on are the ones `apps/shard/src/save.rs`
@@ -2177,7 +2177,7 @@ const EXPECTATIONS = {
     // `[MEM]` line whenever the linear memory grows and once on the last frame,
     // and that file argues why it is shard's page that prints it and not
     // `web/engine/demo.js`: this is the sample
-    // `docs/plan/sample/15-shard.md` asks the address-space
+    // `docs/plan/sample/shard.md` asks the address-space
     // question of. A flag rather than a per-demo ceiling, because the ceiling
     // is a property of wasm32 and of what the engine puts in it rather than of
     // a page — `WASM_HEAP_CEILING` is where it is stated and argued.
@@ -2876,7 +2876,7 @@ const BLEND_IDLE_MAX = 0.05;
  * demo whatever this number is. Four rather than more because each one costs
  * that 0.7 s three times over — this block runs a lit window, a doused one and a
  * lit one again — and a browser gate that spends minutes learning nothing is
- * what `docs/plan/sample/11-breach.md`'s ten-minute timeout was made of.
+ * what `docs/plan/sample/breach.md`'s ten-minute timeout was made of.
  *
  * Four rather than fewer because of what the window has to contain: the shorter
  * of the two sine waves `apps/shard/src/light.rs` flickers on has a period of
@@ -3524,7 +3524,7 @@ const HEAP_LINE = /\[MEM\] wasm heap: (\d+) bytes/;
  * **And it is a budget rather than the limit.** A wasm32 module's address
  * space ends at 4 GiB, which is 128 times this and therefore says nothing about
  * a build that has quietly grown tenfold — which is the reading
- * `docs/plan/sample/15-shard.md` asks for. A ceiling worth
+ * `docs/plan/sample/shard.md` asks for. A ceiling worth
  * failing on is one the current build is within an order of magnitude of.
  */
 const WASM_HEAP_CEILING = 32 * 1024 * 1024;
@@ -6388,7 +6388,7 @@ try {
     }
 
     // ---- and the rig, which is the one thing here that gives the pointer back
-    // `docs/plan/34-inventory.md`'s loadout panel, opened with `I` —
+    // `docs/plan/inventory.md`'s loadout panel, opened with `I` —
     // `apps/breach/src/app.rs`'s `PANEL_KEY`, which is not in the action map
     // because which panels are on screen is presentation. `cargo test` already
     // scripts the whole of it through `HeadlessShell`, where a pointer mode is
@@ -6529,7 +6529,7 @@ try {
   }
 
   // **AND THE OTHER MAP, WHICH IS MILESTONE 0'S OTHER HALF.** Only breach has
-  // one. Everything above is the firing range; `docs/plan/sample/11-breach.md`
+  // one. Everything above is the firing range; `docs/plan/sample/breach.md`
   // asks for a bot practice map beside it, "playable in a browser from the same
   // build that runs natively", and this block is the only thing anywhere that
   // opens it in a browser at all.
@@ -7243,7 +7243,7 @@ try {
     // **The two verbs of the six that nothing on this page has played.** The
     // blocks above walk a room, put a light out, fell a foe and reload the
     // document; all of it passes on a build where a corpse leaves nothing and a
-    // character learns nothing, and `docs/plan/sample/15-shard.md` asks for a
+    // character learns nothing, and `docs/plan/sample/shard.md` asks for a
     // session that plays all six through.
     //
     // It runs here rather than in a block of its own because a stack only
@@ -11653,7 +11653,7 @@ try {
       new Map((held ?? []).map(({ kind, count }) => [kind, count]));
     const heldSamples = [heldRunning];
     // **WHAT A FRAME OF THIS DEMO COSTS, ON THIS ADAPTER, IN WALL CLOCK.** A
-    // reading rather than a check: `docs/plan/sample/15-shard.md` asks for a
+    // reading rather than a check: `docs/plan/sample/shard.md` asks for a
     // recorded browser budget, and the windows below are the only stretch of a
     // run where the demo is doing nothing but drawing — the groups before them
     // are dispatching input and waiting on the simulation, so their elapsed

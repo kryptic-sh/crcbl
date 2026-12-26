@@ -8,16 +8,16 @@ The work is too large for one writer, so it is planned area by area. This file
 is the frame: what is measured, how the areas are ordered, and what holds for
 all of them. Each area has its own file.
 
-| Area       | Holds                                                           | Plan                                                         |
-| ---------- | --------------------------------------------------------------- | ------------------------------------------------------------ |
-| WebGPU     | `crcbl-webgpu`, its JavaScript half and that half's Node checks | 63 (done)                                                    |
-| Render     | `crcbl-render`, `-frame`, `-shaders`, the render test suites    | 64 (done)                                                    |
-| Engine     | `crcbl`, `crcbl-app`, `-cli`, `-server`, `-client`              | 65 (done)                                                    |
-| Native GPU | `crcbl-hal`, `-vk`, `-mtl`, `-dx12`, `-dcomp`, the seam suite   | [66-file-splits-native-gpu.md](66-file-splits-native-gpu.md) |
-| Shell      | `crcbl-shell`, `-x11`, `-wayland` and their probes and scanner  | [67-file-splits-shell.md](67-file-splits-shell.md)           |
-| Libraries  | the other crates: ui, scene, phys, input, image, sprite, and on | [68-file-splits-libraries.md](68-file-splits-libraries.md)   |
-| Apps       | `apps/`                                                         | [69-file-splits-apps.md](69-file-splits-apps.md)             |
-| Web and CI | the rest of `web/`, `.github/`, the rest of `tools/`            | [70-file-splits-web-and-ci.md](70-file-splits-web-and-ci.md) |
+| Area       | Holds                                                           | Plan                                                   |
+| ---------- | --------------------------------------------------------------- | ------------------------------------------------------ |
+| WebGPU     | `crcbl-webgpu`, its JavaScript half and that half's Node checks | 63 (done)                                              |
+| Render     | `crcbl-render`, `-frame`, `-shaders`, the render test suites    | 64 (done)                                              |
+| Engine     | `crcbl`, `crcbl-app`, `-cli`, `-server`, `-client`              | 65 (done)                                              |
+| Native GPU | `crcbl-hal`, `-vk`, `-mtl`, `-dx12`, `-dcomp`, the seam suite   | [file-splits-native-gpu.md](file-splits-native-gpu.md) |
+| Shell      | `crcbl-shell`, `-x11`, `-wayland` and their probes and scanner  | [file-splits-shell.md](file-splits-shell.md)           |
+| Libraries  | the other crates: ui, scene, phys, input, image, sprite, and on | [file-splits-libraries.md](file-splits-libraries.md)   |
+| Apps       | `apps/`                                                         | [file-splits-apps.md](file-splits-apps.md)             |
+| Web and CI | the rest of `web/`, `.github/`, the rest of `tools/`            | [file-splits-web-and-ci.md](file-splits-web-and-ci.md) |
 
 Libraries is not one thing to understand: each crate there is its own part, read
 and planned on its own, in the one file.

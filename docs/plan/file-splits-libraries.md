@@ -1,8 +1,8 @@
 # 68 — Files into modules: the libraries
 
 **Status:** planned 2026-12-23, on the owner's request. Nothing is done; it is
-queued in plan 62's order. The frame is [62-file-splits](62-file-splits.md). The
-rules are in `AGENTS.md`.
+queued in plan 62's order. The frame is [file-splits](file-splits.md). The rules
+are in `AGENTS.md`.
 
 The area is every crate under `crates/` that no other area holds: anim, assets,
 audio, console, core, ecs, error, font, golden, greybox, image, input,

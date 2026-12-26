@@ -36,7 +36,7 @@
 //!
 //! # What drove it
 //!
-//! `docs/plan/sample/06-orbit.md` milestone 2, "stable orbit + timewarp", and
+//! `docs/plan/sample/orbit.md` milestone 2, "stable orbit + timewarp", and
 //! its exit criterion of an orbital period within 0.1% of the real one.
 
 use crcbl_core::WorldPos;
@@ -214,7 +214,7 @@ pub fn eccentricity_vector(mu: f64, position: glam::DVec3, velocity: glam::DVec3
 /// The split earns its keep at the frame conversion, not here.
 ///
 /// Only gravity acts — a burn or an atmosphere makes the trajectory
-/// something other than a conic, which is why `06-orbit.md` drops out of
+/// something other than a conic, which is why `orbit.md` drops out of
 /// timewarp for both.
 ///
 /// # Panics
@@ -479,7 +479,7 @@ mod tests {
     /// sidereal day to go round.
     ///
     /// The radius is 42 164.17 km and the sidereal day 86 164.0905 s (IERS);
-    /// `06-orbit.md` asks for 0.1%, which is far looser than what this
+    /// `orbit.md` asks for 0.1%, which is far looser than what this
     /// actually manages — but it is the bar the plan set, and a tighter one
     /// here would be asserting on the inputs' own precision rather than on the
     /// formula.
@@ -588,7 +588,7 @@ mod tests {
         );
     }
 
-    /// **`06-orbit.md`'s stability criterion, measured.** Ten thousand
+    /// **`orbit.md`'s stability criterion, measured.** Ten thousand
     /// propagations, and the orbit is the orbit it started as.
     ///
     /// Each step feeds the previous result back in, which is the pessimistic

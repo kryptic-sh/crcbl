@@ -2,7 +2,7 @@
 
 2026-08-26
 
-Milestone 1 is built; [plan 15](../plan/sample/15-shard.md) carries what is not.
+Milestone 1 is built; [plan 15](../plan/sample/shard.md) carries what is not.
 
 - **Goldens withhold `SAMPLER_ANISOTROPY`** (`tests/golden.rs`'s `BASE`): radv
   and llvmpipe filter the tiled floor differently past the tolerance, so the

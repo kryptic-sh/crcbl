@@ -1,4 +1,4 @@
-//! `docs/plan/29-fp-rendering.md`'s second camera, on whichever backend
+//! `docs/plan/first-person-rendering.md`'s second camera, on whichever backend
 //! `CRCBL_GPU` names: a view of the scene the renderer already holds, drawn into
 //! a target of its own in the same frame as the primary camera.
 //!

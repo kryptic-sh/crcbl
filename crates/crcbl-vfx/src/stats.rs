@@ -1,6 +1,6 @@
 //! What the debug panel reads.
 //!
-//! `docs/plan/20-particles.md`'s VFX panel wants "live effects, particle counts
+//! `docs/plan/particles.md`'s VFX panel wants "live effects, particle counts
 //! vs budgets, pool occupancy", and its budget rule is that a hostile effect
 //! "clamps to its pool share and the panel shows it". Showing it is what these
 //! two types are for: every number a clamp produces is counted, so the

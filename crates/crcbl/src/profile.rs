@@ -1,7 +1,7 @@
 //! A profiler capture of the run's last frames: what the loop records each
 //! frame, and the `.crcblprof` file it writes on request.
 //!
-//! `docs/plan/60-profiler.md`'s P2. Three triggers, one file:
+//! `docs/plan/profiler.md`'s P2. Three triggers, one file:
 //!
 //! - [`CAPTURE_VAR`] names a path; a loop that finds it set turns the CPU trace
 //!   on, keeps the last [`DEFAULT_FRAME_WINDOW`] frames of CPU spans and GPU

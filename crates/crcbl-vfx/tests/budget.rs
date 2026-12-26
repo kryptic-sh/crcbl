@@ -1,6 +1,6 @@
 //! Budgets behave: an effect clamps to its pool share and the clamp is visible.
 //!
-//! `docs/plan/sample/10-sparks.md` states the requirement as a demo: "a
+//! `docs/plan/sample/sparks.md` states the requirement as a demo: "a
 //! deliberately hostile effect (max spam) clamps to its pool share and the
 //! panel shows it — never a frame-rate cliff". The frame rate is not something
 //! a unit test can see; what it can see is that the count stops climbing, that

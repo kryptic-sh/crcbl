@@ -13,7 +13,7 @@
 //!
 //! A bot here does four things: walk its list of waypoints, notice the player,
 //! shoot, and lose interest. It does not choose where to go, take cover, flank,
-//! or know that another bot exists. `docs/plan/24-navigation.md` is a post-MVP
+//! or know that another bot exists. `docs/plan/navigation.md` is a post-MVP
 //! subsystem and its own text names `arena`'s bots as its forcing function —
 //! **not breach's** — so there is no path query, no poly mesh and no steering
 //! here at all. What there is instead is [`crate::map::practice::ROUTES`], which

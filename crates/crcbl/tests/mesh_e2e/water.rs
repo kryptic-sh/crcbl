@@ -1,4 +1,4 @@
-//! `docs/plan/55-water.md` rung 1's price: the two water passes over the still
+//! `docs/plan/water.md` rung 1's price: the two water passes over the still
 //! pool, and the same frame with no body.
 //!
 //! Topic 43 prices a rung before it counts as built,

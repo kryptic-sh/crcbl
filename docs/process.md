@@ -88,7 +88,7 @@ meant. New text does not use them: it names the topic, the plan or the sample.
 - **S7**: bracket.
 
 A backlog item's P1 to P3 priority, and the profiler's rungs
-([plan 60](plan/60-profiler.md)), are other numberings.
+([plan 60](plan/profiler.md)), are other numberings.
 
 ## What the deleted 12-testing plan left behind (2026-09-24)
 
@@ -509,8 +509,8 @@ Stated plainly. "Not reviewed" is the honest line.
 - **I did not read the other plan documents.** Claims these seven make about the
   physics plan (since folded into `docs/simulation.md`), the UI plan (topic 7,
   since folded into `docs/tooling.md`), the CLI plan (topic 11, likewise), the
-  testing plan (topic 12, since folded into this file), `16-wasm-modules.md`,
-  the animation plan (topic 17), `26-prediction.md`, `31-vis-culling.md` and
+  testing plan (topic 12, since folded into this file), `wasm-modules.md`, the
+  animation plan (topic 17), `prediction.md`, `visibility-culling.md` and
   `ROADMAP.md` were checked against the **tree**, never against those documents.
   Where I say "topic 5 requires `libm`" I am quoting the audio plan's own
   correction, not the physics plan. Several of those files are being edited
@@ -519,7 +519,7 @@ Stated plainly. "Not reviewed" is the honest line.
 - **I did not read `docs/plan/sample/*.md`.** Sibling agents own them. The
   sample list in `00-overview.md` I rebuilt from `git ls-files apps/` and from
   the _filenames_ in `docs/plan/sample/`, not from those documents' contents.
-  The one exception is `sample/15-shard.md`'s "second consumer" framing, which I
+  The one exception is `sample/shard.md`'s "second consumer" framing, which I
   took from the backlog's quotation of it (then one file) and from
   `apps/shard`'s source comments — not from the sample doc itself.
 - **I did not enumerate test suites.** For audio I read
@@ -543,20 +543,20 @@ Stated plainly. "Not reviewed" is the honest line.
   gate's two blind spots. I checked by hand the ones I introduced:
   `[41-webgpu-stream]` (since folded into `docs/browser.md`), `[42-steam]` (from
   `00-overview.md`; since folded into `docs/backends.md`), `[13-audio]` (from
-  `32-voip.md`; since folded into `docs/simulation.md`), `[27-auth.md]` (from
-  the netcode plan, since folded into `docs/simulation.md`) — all resolve
-  relative to `docs/plan/`. I did **not** re-check the pre-existing relative
-  links in these files.
+  `voip.md`; since folded into `docs/simulation.md`), `[auth.md]` (from the
+  netcode plan, since folded into `docs/simulation.md`) — all resolve relative
+  to `docs/plan/`. I did **not** re-check the pre-existing relative links in
+  these files.
 - **Carried forward on trust, not re-checked:** the audio plan's claim that the
   physics plan's correction requires the `libm` crate; the netcode plan's
   assertion that WebRTC's costs are recorded in the backlog (I saw the RON and
   inventory entries there, not the WebRTC one); the ROADMAP's phase markings
   wherever a document says "which the ROADMAP marks done".
 - **Not audited for staleness at all** within my seven: the cue grammar's rule
-  table, the latency budget table in `32-voip.md`, the coverage/mount model in
-  `34-inventory.md`, and the galaxy-scale wire section of the netcode plan
-  beyond confirming that `SectorId` reaches `messages.rs` and `session.rs`.
-  Those are design, and design was in scope to keep, not to verify.
+  table, the latency budget table in `voip.md`, the coverage/mount model in
+  `inventory.md`, and the galaxy-scale wire section of the netcode plan beyond
+  confirming that `SectorId` reaches `messages.rs` and `session.rs`. Those are
+  design, and design was in scope to keep, not to verify.
 
 ## Coverage gaps in the sample audit
 
@@ -586,11 +586,11 @@ Stated plainly. "Not reviewed" is the honest line.
 - **I did not read** `ROADMAP.md` (deleted since), any of `docs/plan/*.md`
   outside the sample directory beyond spot checks (`08-editor.md` existence,
   since folded into `docs/editor.md`; the LOD plan named by `simplify.rs`,
-  `26-prediction.md`, `24-navigation.md`, `20-particles.md`), or the backlog
-  (then one file) in full — it is very large and I read only the passages my
-  greps landed in. So an entry here may duplicate one already in the backlog;
-  the bracket transport entry is the one I checked and it does duplicate,
-  deliberately, because it needed re-verifying.
+  `prediction.md`, `navigation.md`, `particles.md`), or the backlog (then one
+  file) in full — it is very large and I read only the passages my greps landed
+  in. So an entry here may duplicate one already in the backlog; the bracket
+  transport entry is the one I checked and it does duplicate, deliberately,
+  because it needed re-verifying.
 - **I did not read most app source.** For each of the fourteen shipping samples
   I read the `src/lib.rs` module header in full and spot-checked the specific
   symbols I cite (`debug_sections` in breakout and flappy, `DEFAULT_MAX_ENEMIES`
@@ -617,8 +617,8 @@ Stated plainly. "Not reviewed" is the honest line.
 
 Stated plainly, as gaps:
 
-- **`docs/plan/22-replay.md` was read and verified but not edited.** Its "what
-  is actually built" corrections were spot-checked against
+- **`docs/plan/replay.md` was read and verified but not edited.** Its "what is
+  actually built" corrections were spot-checked against
   `crates/crcbl-store/src/replay.rs` (format constants, `FileTransport`),
   `crash_ring.rs` and `crates/crcbl-cli/src/replay_cmd.rs`, and all held. I
   found nothing prunable that was not already marked.
@@ -660,8 +660,8 @@ Stated plainly, so the next session does not mistake silence for coverage.
   that were run are `prettier --check`, `tools/check-doc-citations.sh` and
   `tools/check-wrapped-strings.sh`.
 - **`docs/plan/sample/*.md` was not audited at all.** Claims here about sample
-  milestones (`06-orbit.md` 1–2, `09-puppet.md` 2, `11-breach.md` 0) come from
-  the **apps'** own module headers, not from re-reading the sample plans. If a
+  milestones (`orbit.md` 1–2, `puppet.md` 2, `breach.md` 0) come from the
+  **apps'** own module headers, not from re-reading the sample plans. If a
   sample plan disagrees with an app header, that disagreement is unreviewed.
 - **`crcbl-net` was read only where `04` and `21` touch it** — `SectorId`,
   `BaselineStore`, `ClientInputs` handling, and the absence of RTT/EWMA. The
@@ -669,16 +669,15 @@ Stated plainly, so the next session does not mistake silence for coverage.
   not reviewed against `23-*.md`, which is outside this slice.
 - **`crcbl-vfx` was checked for exactly one thing**: whether it depends on
   `crcbl-jobs`. It does not. Nothing else about it was read.
-- **`37-materials.md` was not opened.** It is in the sibling agent's slice.
-  Claims here about the collider property block are from the absence of any
-  material field in `crates/crcbl-phys/src/collider.rs` and
+- **`material-authoring.md` was not opened.** It is in the sibling agent's
+  slice. Claims here about the collider property block are from the absence of
+  any material field in `crates/crcbl-phys/src/collider.rs` and
   `crates/crcbl-phys/src/components.rs`, not from that document.
-- **The `21-jobs.md` browser topology sections were read but not verified
-  against the web tree beyond four facts**: `web/jobs/` exists,
-  `web/run-jobs-e2e.sh` exists, `web/build.sh --threads` exists, and no
-  `web/demos/` page references the jobs ABI. The threaded-wasm findings (link
-  args, `__wasm_init_tls`, `__stack_pointer`) were left as written and **not
-  re-measured**.
+- **The `jobs.md` browser topology sections were read but not verified against
+  the web tree beyond four facts**: `web/jobs/` exists, `web/run-jobs-e2e.sh`
+  exists, `web/build.sh --threads` exists, and no `web/demos/` page references
+  the jobs ABI. The threaded-wasm findings (link args, `__wasm_init_tls`,
+  `__stack_pointer`) were left as written and **not re-measured**.
 - **Determinism claims were not executed.** That `crcbl sim` produces a stable
   hash is taken from `crates/crcbl-cli/src/sim_cmd.rs` and
   `crates/crcbl-server/src/sim_hash.rs` reading correctly, not from running it.
@@ -1135,9 +1134,9 @@ day the work lands.
 
 Still unaudited among the plans: `00`-`17`, `20`, `22`-`49`, `51`, `52`, and the
 seventeen remaining `docs/plan/sample/` files — over 18,000 lines. The input
-plan (topic 19) and `21-jobs.md` were audited on 2026-09-02 and yielded eight,
-six of them wrong on the day they were written. Nothing has re-derived horde's
-four measurement tables, now in `docs/samples.md`; those figures are carried on
+plan (topic 19) and `jobs.md` were audited on 2026-09-02 and yielded eight, six
+of them wrong on the day they were written. Nothing has re-derived horde's four
+measurement tables, now in `docs/samples.md`; those figures are carried on
 trust.
 
 **And this file itself was swept on 2026-09-02** for entries whose subject had

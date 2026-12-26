@@ -1,4 +1,4 @@
-//! `docs/plan/57-grass.md` rungs G1, G2 and G3's price: the two generation
+//! `docs/plan/grass.md` rungs G1, G2 and G3's price: the two generation
 //! dispatches and the grass pass over the meadow, the same frame with no field,
 //! the meadow's field drawn as shells at several stack heights, and the blade
 //! meadow at each level of detail.

@@ -81,7 +81,7 @@ pub type SparksError = crcbl::engine::LoopError;
 
 // ---- the debug panel ---------------------------------------------------------
 
-/// Sparks' section of the debug panel: `docs/plan/20-particles.md`'s "live
+/// Sparks' section of the debug panel: `docs/plan/particles.md`'s "live
 /// effects, particle counts vs budgets, pool occupancy".
 #[derive(Debug)]
 struct Stats<'a> {
@@ -354,7 +354,7 @@ impl HostedGame for Sparks {
     }
 
     /// **One section, and no second one.** No network section: this sample has
-    /// no connection to report on, because `docs/plan/20-particles.md` puts
+    /// no connection to report on, because `docs/plan/particles.md` puts
     /// visual-only effects entirely on the client. No audio section either — it
     /// plays nothing, and a section that said so would be a module with no
     /// system behind it.

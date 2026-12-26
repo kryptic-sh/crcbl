@@ -11,8 +11,8 @@ the floor behind a first-person gun onto it (roughness below
 - **A near-distance fade in `ssr.slang`:** no API, but a heuristic that also
   fades a mirror held close.
 - **A view-model pass after reflections:** the largest change, a second depth
-  range and a pass. It changes [plan 29](../plan/29-fp-rendering.md), whose
-  viewmodel pass takes the HDR and post stack with the scene.
+  range and a pass. It changes [plan 29](../plan/first-person-rendering.md),
+  whose viewmodel pass takes the HDR and post stack with the scene.
 
 Recommendation (not an answer): the per-instance flag, because it is exact and
 much smaller than the view-model pass, which can still come with plan 29.

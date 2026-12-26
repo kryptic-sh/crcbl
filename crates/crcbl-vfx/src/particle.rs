@@ -4,7 +4,7 @@
 //! it is stored except where the update reads it more than once. Particle *k*
 //! of effect seed *s* draws the same lifetime, the same direction and the same
 //! spin whenever it is asked, on any step and in any order — which is what
-//! `docs/plan/20-particles.md` means by "stateless, replayable".
+//! `docs/plan/particles.md` means by "stateless, replayable".
 //!
 //! # Two streams, six values
 //!

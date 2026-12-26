@@ -7,7 +7,7 @@ Nothing in this document is built. Its place in the set is the index in
 plan left behind_); the geometry system it extends is topic 25's cluster DAG and
 stage 3's GPU-driven renderer (the rules of both in
 [rendering notes](../rendering.md)); the fixture that proves it is
-[sample/25-relief.md](sample/25-relief.md).
+[sample/relief.md](sample/relief.md).
 
 **Tessellation here is not a shader stage.** WebGPU has no hull, domain,
 geometry or mesh stage, and its vertex stage may bind only uniforms and
@@ -44,13 +44,13 @@ Absent, and the tree has most of what it needs:
   tables into one binding to stay within eight storage buffers per stage.
 - **Materials have no height slot.** Texture arrays exist for base colour,
   normal, metal/roughness/occlusion and emissive
-  ([37-materials.md](37-materials.md)), and every layer of a page shares one
-  size and format. Trilinear sampling has landed
+  ([material-authoring.md](material-authoring.md)), and every layer of a page
+  shares one size and format. Trilinear sampling has landed
   (`crates/crcbl-render/src/material_table.rs`).
 - **Parallax occlusion mapping is refused** by topic 44 (recorded in the
   [rendering notes](../rendering.md)) and by the gap survey's refusals in the
   same notes; the only planned height march is the decals' T1 tier
-  ([33-decals.md](33-decals.md)).
+  ([decals.md](decals.md)).
 - **The ~2 px triangle floor** topic 25 specified for the forward renderer is
   not implemented (`docs/backlog/rendering-lod-unbuilt.md`), and it is the floor
   tessellation must respect.
@@ -171,9 +171,9 @@ and is priced when R0's import lands.
 open proposal since 2017 (KhronosGroup/glTF issue 948) with no merged pull
 request, `EXT_materials_bump` perturbs normals only, and the Khronos Sample
 Viewer, three.js's loader, Babylon's loader and Bevy's loader all ignore height.
-So height arrives through [37-materials.md](37-materials.md)'s material
-instances first; reading issue 948's field names as an unofficial extension —
-NVIDIA's sample does — is not decided.
+So height arrives through [material-authoring.md](material-authoring.md)'s
+material instances first; reading issue 948's field names as an unofficial
+extension — NVIDIA's sample does — is not decided.
 
 ## The rungs
 

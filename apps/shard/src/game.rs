@@ -10,7 +10,7 @@
 //!
 //! # Four verbs: *explore*, *fight*, *loot* and *level*
 //!
-//! `docs/plan/sample/15-shard.md`'s milestone 1 is "explore, fight, loot, level,
+//! `docs/plan/sample/shard.md`'s milestone 1 is "explore, fight, loot, level,
 //! save, resume". This file is the first four of those: a character, a zone
 //! with stone in it, gravity, three archetypes of foe with one ability each, a
 //! blow that answers them, what they leave when they go down, and what the
@@ -27,7 +27,7 @@
 //! **The loot moves inside the tick.** Which stack is in reach and whether it
 //! fits the character's grid are the stage's answers, so the pickup crosses the
 //! wire as one intent bit and is applied where every other rule is —
-//! `docs/plan/34-inventory.md`'s "clients never assert item state", in the
+//! `docs/plan/inventory.md`'s "clients never assert item state", in the
 //! smallest form a single-process sample can hold it in. The one exception is
 //! the panel's drag, and [`Game::drag`] says why.
 //!
@@ -338,7 +338,7 @@ struct Stage {
     /// **Every instance in this zone is in exactly one of `floor` and `grid`**,
     /// and both are keyed by the foe that left it — a stack leaves this vector
     /// only once [`Grid::insert`] has answered that it is in the grid, which is
-    /// the ordering `docs/plan/34-inventory.md` calls the anti-dupe rule: never
+    /// the ordering `docs/plan/inventory.md` calls the anti-dupe rule: never
     /// remove and then add.
     floor: Vec<Dropped>,
     /// How many stacks have been taken off the floor. **Monotone**, which is
@@ -802,7 +802,7 @@ fn run_tick(stage: &mut Stage, intent: Intent, dt: f64) {
     // **The loot moves inside the tick and nowhere else.** What is in reach and
     // whether it fits are questions about the stage, so a client that decided
     // either would be a client asserting item state — which is the one thing
-    // `docs/plan/34-inventory.md` says a client never does. There is no
+    // `docs/plan/inventory.md` says a client never does. There is no
     // cadence on it: taking one stack a tick is already bounded by how many
     // are within `loot::LOOT_REACH_M`.
     if intent.pickup {

@@ -1,13 +1,13 @@
 //! The HUD page's unstyled half: the ability row and the damage ticker.
 //!
 //! Everything here is built from the primitives
-//! [`docs/plan/sample/04-hud.md`](https://github.com/kryptic-sh/crcbl/blob/main/docs/plan/sample/04-hud.md)
+//! [`docs/plan/sample/hud.md`](https://github.com/kryptic-sh/crcbl/blob/main/docs/plan/sample/hud.md)
 //! names for milestone 1 — blocks, spans and text — which in [`DrawList`]'s
 //! vocabulary are [`DrawList::rect`], [`DrawList::rect_outline`] and
 //! [`DrawList::text`]. There is no widget type in this file and no styling
 //! system behind it. The vitals panel, the minimap frame and the wave banner
 //! moved onto the tree and the stylesheet — [`crate::styled`] — and are drawn
-//! before this; porting the rest is owed (`docs/plan/sample/04-hud.md`).
+//! before this; porting the rest is owed (`docs/plan/sample/hud.md`).
 //!
 //! ```text
 //!                                                 145

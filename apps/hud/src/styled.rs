@@ -15,7 +15,7 @@
 //! look: the surface's size, and how full each bar is. Colours, sizes, borders
 //! and positions are the sheet's, so restyling the HUD is an edit to
 //! `hud.css` and no recompile — the web-workflow claim
-//! `docs/plan/sample/04-hud.md` makes for this sample. The ability row and the
+//! `docs/plan/sample/hud.md` makes for this sample. The ability row and the
 //! damage ticker are still [`crate::page`]'s draw-list primitives.
 //!
 //! # The error is not styled by the sheet that failed

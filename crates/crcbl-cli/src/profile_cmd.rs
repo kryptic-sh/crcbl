@@ -1,7 +1,7 @@
 //! `crcbl profile report` — read a `.crcblprof` capture, summarise it, and
 //! write it as Chrome Trace Event JSON on request.
 //!
-//! A viewer of the capture format and nothing more (`docs/plan/60-profiler.md`,
+//! A viewer of the capture format and nothing more (`docs/plan/profiler.md`,
 //! decision 2): it reads what `crcbl::profile` wrote through
 //! [`crcbl_profile::Capture::decode`] and never needs the engine that recorded
 //! it.

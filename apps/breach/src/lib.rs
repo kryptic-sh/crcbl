@@ -1,7 +1,7 @@
 //! Breach — a first-person firing range, on the same controller `apps/puppet`
 //! walks.
 //!
-//! `docs/plan/sample/11-breach.md`, **milestone 0**: the web slice's firing
+//! `docs/plan/sample/breach.md`, **milestone 0**: the web slice's firing
 //! range *and* its bot practice map, single player, running natively and in a
 //! browser from one build.
 //!
@@ -91,7 +91,7 @@
 //! and shoots back on a fixed cadence with that same pistol. The player has
 //! health and respawns; the bots go down when they are shot and come back.
 //!
-//! **There is no navmesh and no pathfinding.** `docs/plan/24-navigation.md` is a
+//! **There is no navmesh and no pathfinding.** `docs/plan/navigation.md` is a
 //! post-MVP subsystem whose own text names `arena`'s bots as its forcing
 //! function rather than breach's, and [`bots`] is where the argument lives —
 //! along with why the sighting ray is cast from the player's end.
@@ -102,11 +102,11 @@
 //! pistol — no ballistics, no penetration, no armour, no ADS, no recoil, no
 //! reload and no viewmodel; no rounds, no economy and no networking beyond the
 //! in-memory loopback every sample has. Those are milestones 1 onward, and
-//! `docs/plan/sample/11-breach.md` carries the list.
+//! `docs/plan/sample/breach.md` carries the list.
 //!
 //! # The one thing off that list that is here: what the player carries
 //!
-//! The loadout is a [`crcbl::inventory`] grid — `docs/plan/34-inventory.md`'s
+//! The loadout is a [`crcbl::inventory`] grid — `docs/plan/inventory.md`'s
 //! part 2, of which this sample is the **second** consumer after `apps/shard`,
 //! and a kit with one consumer is that consumer's shape wearing a kit's name.
 //! [`loadout`] is the content — the item table, the size of the rig, what a
@@ -134,7 +134,7 @@
 //! No `.crpix` art. The subject of this sample is a 3D room seen from inside
 //! it, and its overlay is a crosshair and the readout a reviewer checks the
 //! picture against — pixel art in front of it would be showing the wrong
-//! system. `docs/plan/sample/11-breach.md` does ask for it, and names what for:
+//! system. `docs/plan/sample/breach.md` does ask for it, and names what for:
 //! the grid inventory's item icons, the buy menu, the killfeed and the
 //! scoreboard. Three of those four do not exist here. The fourth now does, and
 //! it is drawn without icons: a cell is the item's letter on its colour, which

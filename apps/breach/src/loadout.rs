@@ -10,7 +10,7 @@
 //!
 //! Every rule about where an item fits, what a footprint is once it is turned
 //! and what a stack holds is [`crcbl::inventory`]'s —
-//! `docs/plan/34-inventory.md`'s part 2, and `apps/breach` is its **second**
+//! `docs/plan/inventory.md`'s part 2, and `apps/breach` is its **second**
 //! consumer. That is what this module is for: `apps/shard` forced the kit, and
 //! a kit with one consumer is that consumer's shape wearing a kit's name. What
 //! is breach's is the content — the item table, how big the rig is, and what a

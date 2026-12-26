@@ -1,8 +1,8 @@
 //! [`Scene::Meadow`](super::Scene::Meadow)'s,
 //! [`Scene::MeadowShells`](super::Scene::MeadowShells)' and
 //! [`Scene::MeadowBlades`](super::Scene::MeadowBlades)' content:
-//! `docs/plan/57-grass.md` rungs G1, G2 and G3's fixture, and the first three
-//! milestones of `docs/plan/sample/22-meadow.md`.
+//! `docs/plan/grass.md` rungs G1, G2 and G3's fixture, and the first three
+//! milestones of `docs/plan/sample/meadow.md`.
 //!
 //! A module of its own rather than more of `screenshot.rs`, which is already the
 //! largest file in this crate — `still_pool`'s arrangement, down to the parent
@@ -42,7 +42,7 @@
 //!
 //! # The ground is a plane, and the plate under it is the same plane
 //!
-//! `docs/plan/57-grass.md`'s decision 2: "a field takes them from a heightfield
+//! `docs/plan/grass.md`'s decision 2: "a field takes them from a heightfield
 //! the caller supplies until one exists". This one is
 //! `y = MEADOW_SLOPE · (x, z)` — a hillside that rises toward the far edge and
 //! leans a little across it.
@@ -54,14 +54,14 @@
 //! test of the placement: it is neither level nor axis-aligned, so a generation
 //! pass that answered `+Y` for every ground normal, or that lost the
 //! heightfield's origin, draws a visibly different frame.
-//! `docs/plan/sample/22-meadow.md`'s hillside is the curved one.
+//! `docs/plan/sample/meadow.md`'s hillside is the curved one.
 //!
 //! # Two looks of one field
 //!
 //! [`meadow_shells_field`] is [`meadow_field`] with every blade row's look
 //! switched to shells and its levers pulled, and **nothing else**: the tiles,
 //! the ground, the cover map, the reach and the wind are the same values from
-//! the same functions. That is `docs/plan/57-grass.md`'s own test of the three
+//! the same functions. That is `docs/plan/grass.md`'s own test of the three
 //! looks — a switch changes one description and moves nothing else — and
 //! `the_shell_meadow_is_the_card_meadow_but_its_rows` holds it on the CPU.
 //!

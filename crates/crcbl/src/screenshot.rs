@@ -822,7 +822,7 @@ pub enum Scene {
     /// `probe_grid` for why the two probes differ in the *direction* their light
     /// arrives from and not in how much of it there is.
     Probes,
-    /// `docs/plan/55-water.md` rung 1: **a still pool** over a floor with a deep
+    /// `docs/plan/water.md` rung 1: **a still pool** over a floor with a deep
     /// and a shallow basin side by side, a sandy shore step at its far edge, a
     /// red post standing out of the deep basin, a sun and a gradient sky.
     ///
@@ -843,8 +843,8 @@ pub enum Scene {
     /// And the one that needs a second frame: the same scene with its body
     /// removed is bit for bit the scene never given one.
     StillPool,
-    /// `docs/plan/57-grass.md` rung G1's field of card grass, and the first
-    /// milestone of `docs/plan/sample/22-meadow.md`: a hillside of compute-
+    /// `docs/plan/grass.md` rung G1's field of card grass, and the first
+    /// milestone of `docs/plan/sample/meadow.md`: a hillside of compute-
     /// generated cards under one wind, with a bare path down the middle.
     ///
     /// **The only frame in the tree drawn by an indirect draw whose instance
@@ -871,7 +871,7 @@ pub enum Scene {
     /// And the one that needs a second frame: the same scene with its field
     /// removed is bit for bit the scene never given one.
     Meadow,
-    /// `docs/plan/57-grass.md` rung G3's look: [`Scene::Meadow`]'s field with
+    /// `docs/plan/grass.md` rung G3's look: [`Scene::Meadow`]'s field with
     /// every blade row drawn as Acerola's shells, fins standing where the
     /// hillside is seen edge-on, and decision 4's stylised levers pulled.
     ///
@@ -886,7 +886,7 @@ pub enum Scene {
     /// placement bit-identical to the card meadow's, calm shells upright to the
     /// pixel, and fins filling the far hillside the bare stack leaves open.
     MeadowShells,
-    /// `docs/plan/57-grass.md` rung G2's realistic look: the meadow's hillside
+    /// `docs/plan/grass.md` rung G2's realistic look: the meadow's hillside
     /// under a field of mesh blades — a Bézier per blade, fifteen vertices near
     /// the camera and seven past [`MEADOW_BLADE_LOD`]'s switch, which lands
     /// mid-frame so both levels and the band between them are in the picture,

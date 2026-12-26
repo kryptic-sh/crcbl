@@ -1,8 +1,8 @@
 # Sample 23 — mane (S4H, gates P7G)
 
-Hair and fur acceptance test, and the fixture that proves
-[58-hair.md](../58-hair.md): fur, card hair and strands on figures that move, in
-a wind that gusts, natively and in a browser tab.
+Hair and fur acceptance test, and the fixture that proves [hair.md](../hair.md):
+fur, card hair and strands on figures that move, in a wind that gusts, natively
+and in a browser tab.
 
 **This is the sample that shows hair follows what it is attached to.** Every
 figure is driven: it turns, sprints, stops and rides a lift, and the hair's
@@ -19,9 +19,9 @@ here.
   with the head.
 - **The solver does not care about the tick rate.** The same motion at two tick
   rates settles to the same shape.
-- **Wind is the same field** [56-wind.md](../56-wind.md) serves to grass and
-  bodies: a gust from a fan the player places streams the hair and lifts the fur
-  in the order the positions predict.
+- **Wind is the same field** [wind.md](../wind.md) serves to grass and bodies: a
+  gust from a fan the player places streams the hair and lifts the fur in the
+  order the positions predict.
 - **Collision holds**: no strand passes through the shoulders or the head.
 - **No temporal accumulation**: thin hair stays stable with cutout widening or
   alpha-to-coverage, and every rung is a golden.
@@ -68,7 +68,7 @@ visual and the figures are scripted.
 - Parent coupling: a measured trail distance under the sprint script that falls
   monotonically as the inertia scale rises, and is zero at zero inertia.
 - Tick invariance: the settled shape at two tick rates within the tolerance
-  [58-hair.md](../58-hair.md) states.
+  [hair.md](../hair.md) states.
 - A golden per rung, plus one mid-gust.
 - Per-pass and per-tick cost in the debug panel and the headless summary.
 - Web demo deployed, running on the WebGPU backend.

@@ -78,7 +78,7 @@
 //! A cell is the item's [`colour`](crcbl::inventory::ItemDef::colour) with its
 //! [`letter`](crcbl::inventory::ItemDef::letter) on it. `crcbl icon bake` is the
 //! plan's answer and it is not a verb yet, and
-//! `docs/plan/sample/11-breach.md`'s rule 11 is where the `.crpix` sheets that
+//! `docs/plan/sample/breach.md`'s rule 11 is where the `.crpix` sheets that
 //! replace them are owed.
 
 use crcbl::inventory::{

@@ -7,7 +7,7 @@
 // than it is wide and a stack with a count on it, which is what makes the
 // container a container rather than a slot with a pistol in it.
 //
-// The shapes are `docs/plan/34-inventory.md`'s container table read the other
+// The shapes are `docs/plan/inventory.md`'s container table read the other
 // way round: a pocket is 1x2, so a magazine is what fits one, and a grenade is
 // the 1x1 that stacks. The pistol lies flat across two cells and rotates onto
 // its side like anything else.
@@ -19,7 +19,7 @@
 //
 // `letter` and `colour` are the placeholder cell `apps/breach/src/panel.rs`
 // draws. There is no icon atlas: `crcbl icon bake` is not a verb yet, and
-// `docs/plan/sample/11-breach.md`'s rule 11 is where the `.crpix` sheets that
+// `docs/plan/sample/breach.md`'s rule 11 is where the `.crpix` sheets that
 // replace them are owed.
 Catalog(
     items: [
