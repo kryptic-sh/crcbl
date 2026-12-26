@@ -1,5 +1,6 @@
-//! Topic 44's rung 5, drawn: a rectangular area light over a
-//! smooth slab, its golden, and the two claims only a rectangle can make.
+//! The lighting plan's (`docs/rendering.md`) area light, drawn: a rectangular
+//! area light over a smooth slab, its golden, and the two claims only a
+//! rectangle can make.
 //!
 //! ```text
 //! CRCBL_GPU=vk crates/crcbl/tests/run-mesh-e2e.sh area_light
@@ -11,8 +12,8 @@
 //! transformed cosine path, and each is a comparison between two frames this
 //! file renders rather than a single frame. `tests/render_e2e.rs` draws
 //! `crcbl::screenshot::Scene`s and compares one frame per test, and a scene
-//! there also reaches the browser harness: `Scene::AreaLight` is this rung's
-//! frame there.
+//! there also reaches the browser harness: `Scene::AreaLight` is the area
+//! light's frame there.
 //!
 //! # The scene
 //!
@@ -645,9 +646,10 @@ pub(crate) fn forward_pass_prices(
     prices
 }
 
-/// **The rung's price**, on topic 43's terms: what the
-/// forward pass costs with a froxel full of area lights against the same froxel
-/// full of point lights, and against the sun alone.
+/// **The area light's price**, on the render-standards plan's
+/// (`docs/rendering.md`) terms: what the forward pass costs with a froxel full
+/// of area lights against the same froxel full of point lights, and against the
+/// sun alone.
 ///
 /// Prints rather than asserts a millisecond figure, deliberately: a duration is
 /// a property of the machine it was measured on and an assertion on one is red

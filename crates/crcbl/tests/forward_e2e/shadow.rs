@@ -1,5 +1,5 @@
-//! Topic 18's shadow maps — the sun's cascades, a shadowed spot and a shadowed
-//! point light — on whichever backend `CRCBL_GPU` names.
+//! Shadow maps — the sun's cascades, a shadowed spot and a shadowed point light
+//! — on whichever backend `CRCBL_GPU` names.
 //!
 //! # What this module exists to rule out
 //!

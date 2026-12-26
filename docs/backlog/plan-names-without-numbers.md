@@ -35,19 +35,17 @@ as "breakout (01)". `$P` is `\b(plan|topic|stage|sample)s?[ -]+[0-9]{1,2}\b` and
 
 - Outside `docs/` and the shaders,
   `git grep -niE "$P" -- . ':!docs' ':!CHANGELOG.md' ':!AGENTS.md' ':!tools/check-doc-citations.sh' ':!crates/crcbl-shaders/shaders'`
-  gives 563 lines, and `$S` with the same paths 40. Either matches in 294 files.
-- Lines matching either, by crate: `crcbl` 132, `crcbl-shaders` (its Rust) 102,
-  `crcbl-hal` 53, `crcbl-vk` 44, `crcbl-scene` 43, `crcbl-cli` 30,
-  `apps/lantern` 25, `apps/sundial` 23, `crcbl-frame` 22, `crcbl-core` 12,
-  `apps/quarry` 12, `apps/shard` 10, and under ten each in the rest of
-  `crates/`, `apps/`, `web/`, `tools/`, `.github/` and `Cargo.toml`.
+  gives 366 lines, and `$S` with the same paths 40. Either matches in 205 files.
+- Lines matching either, by crate: `crcbl-shaders` (its Rust) 102, `crcbl-hal`
+  53, `crcbl-vk` 44, `crcbl-cli` 30, `apps/lantern` 25, `apps/sundial` 23,
+  `crcbl-core` 12, `apps/quarry` 12, `apps/shard` 10, and under ten each in the
+  rest of `crates/`, `apps/`, `web/`, `tools/`, `.github/` and `Cargo.toml`.
 - Shaders, `git grep -niE "$P" -- crates/crcbl-shaders/shaders` gives 116 lines
   and `$S` gives 1; either matches in 24 files.
 
 Wrapped mentions, which the line searches miss, are found per file with
 `git ls-files -z -- . ':!docs' ':!CHANGELOG.md' ':!AGENTS.md' | xargs -0 grep -IPzl '(?i)\b(plan|topic|stage|sample)s?(\x27s)?[ \t]*\n[ \t]*(//[/!]?|\*|#)?[ \t]*[0-9]{1,2}\b'`.
-On 2026-12-26 it named `crcbl-hal/src/device.rs`, `triangle.slang`,
-`crcbl/src/screenshot/tests.rs` and `crcbl/tests/gpu_scene/cull_readback.rs`.
+On 2026-12-26 it named `crcbl-hal/src/device.rs` and `triangle.slang`.
 
 Slice ids go with the numbers, from every file a change touches: P-numbers,
 lettered rows, milestones and slice numbers. `crates/crcbl-render` has "slice N"
@@ -57,11 +55,17 @@ left in `layers.rs` and `sprite_pass/tests.rs`, and "the trap the plan names" in
 panels, which needs a change of its own, and sample-plan milestones in comments,
 among them `effect_passes.rs`.
 
+`crates/crcbl/tests` has "the rung" of a finished plan in assertion and skip
+messages (`mesh_e2e`'s `area_light.rs`, `debug_draw.rs` and `depth_only.rs`,
+`forward_e2e/occlusion.rs`), and "slice" for a delivery slice in comments of
+`forward_e2e/shadow/pair.rs`, `forward_e2e/shadow/harness.rs` and
+`sprite_e2e/sprite/drawing.rs`.
+
 `$I` is
 `\bP[0-9]+(\.[0-9]+)?[A-C]?\b|\b[Rr]ows? \([a-g]\)|\b[Mm]ilestones?\b|\brung [0-9] adds\b|\b[Ss]lices? [0-9]`.
 It over-counts too: a milestone or a `P` and a number can mean something else.
 
-- `git grep -nE "$I"` with the same paths as above gives 804 lines, and
+- `git grep -nE "$I"` with the same paths as above gives 755 lines, and
   `git grep -nE "$I" -- crates/crcbl-shaders/shaders` gives 14.
 
 Rules for the crates still to do:

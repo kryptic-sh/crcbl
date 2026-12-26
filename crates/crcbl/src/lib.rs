@@ -58,10 +58,10 @@
 //!
 //! # What is deliberately not here
 //!
-//! * **No backend *type*.** `crcbl-vk` is a dependency as of P1.1 — something
-//!   has to be, or `backend::open` could not exist — but it is **not**
+//! * **No backend *type*.** `crcbl-vk` is a dependency, because
+//!   `tests/windowed_e2e.rs` names `VkInstance` itself, but it is **not**
 //!   re-exported, and no `VkInstance` is reachable from this crate's public
-//!   API. Topic 11 (`docs/tooling.md`) names "a sample linking `crcbl-vk`
+//!   API. The CLI plan (`docs/tooling.md`) names "a sample linking `crcbl-vk`
 //!   directly" as an architecture regression; the registry is what stops a
 //!   sample needing to. `apps/sandbox` asks for
 //!   [`GpuBackend::Vulkan`](backend::GpuBackend::Vulkan) by value and holds a
@@ -78,8 +78,7 @@
 //! # Stability
 //!
 //! Provisional, like both seams below it. The re-export list grows one line per
-//! phase (`crcbl-render` at P1, `crcbl-ecs` / `crcbl-net` at P2, …); nothing
-//! here is expected to be removed.
+//! crate; nothing here is expected to be removed.
 
 /// [`crcbl-anim`](crcbl_anim): skeletons, animation clips, clip sampling,
 /// the joint palette a skinning pass consumes, and the state machine above
@@ -159,7 +158,7 @@ pub use crcbl_ecs as ecs;
 #[cfg(feature = "greybox")]
 pub use crcbl_greybox as greybox;
 /// [`crcbl-hal`](crcbl_hal): the GPU backend seam, and the recording
-/// [`null`](crcbl_hal::null) backend standing in for one until P1.
+/// [`null`](crcbl_hal::null) backend standing in for one.
 pub use crcbl_hal as hal;
 /// [`crcbl-input`](crcbl_input): action maps, bindings, and the button and axis
 /// accessors a game polls once a tick.
@@ -224,9 +223,9 @@ pub use crcbl_reflect as reflect;
 /// per-pass GPU timers, cameras, and the forward frame.
 ///
 /// Everything above the seam. A game builds a
-/// [`RenderGraph`](crcbl_render::RenderGraph) and never writes a barrier —
-/// stage 2 §2.4's rule is "no manual barriers outside
-/// the graph, ever", and this is the crate that makes it keepable.
+/// [`RenderGraph`](crcbl_render::RenderGraph) and never writes a barrier — the
+/// Vulkan backend plan's (`docs/backends.md`) rule is "no manual barriers
+/// outside the graph, ever", and this is the crate that makes it keepable.
 pub use crcbl_render as render;
 /// [`crcbl-scene`](crcbl_scene): glTF import, meshlet clustering, mesh
 /// simplification and the cluster DAG.
@@ -236,10 +235,9 @@ pub use crcbl_render as render;
 /// carries a [`MeshClusters`](crcbl_shaders::meshlet::MeshClusters) and a
 /// [`Geometry::Dag`](crcbl_render::scene::Geometry::Dag) a
 /// [`ClusterDag`](crcbl_shaders::cluster_dag::ClusterDag); `crcbl-render` cannot
-/// build either, because §3.5 makes the cluster build a bake step and the
-/// renderer must not depend on this crate. So an application that describes its
-/// own resident meshes calls
-/// [`build_meshlets`](crcbl_scene::build_meshlets) and
+/// build either, because the cluster build is a bake step and the renderer must
+/// not depend on this crate. So an application that describes its own resident
+/// meshes calls [`build_meshlets`](crcbl_scene::build_meshlets) and
 /// [`MeshletBuild::into_clusters`](crcbl_scene::MeshletBuild::into_clusters), or
 /// [`build_cluster_dag`](crcbl_scene::build_cluster_dag) and
 /// [`ClusterDag::cook`](crcbl_scene::ClusterDag::cook), and hands the result to
@@ -285,8 +283,7 @@ pub use crcbl_shell as shell;
 /// reaches a shipped binary.
 pub use crcbl_sprite as sprite;
 /// [`crcbl-steam`](crcbl_steam): Steamworks — init, the per-frame callback
-/// pump, the local player's identity, and the Steam features its slices have
-/// bound.
+/// pump, the local player's identity, and the Steam features bound so far.
 ///
 /// Behind the non-default `steam` feature, on `inventory`'s terms: a game
 /// not shipping on Steam links none of it. With it on, a machine without Steam
@@ -371,7 +368,7 @@ pub use crcbl_ui as ui;
 ///
 /// The first slice of `docs/plan/particles.md`, and the CPU staging of it:
 /// there is no pass and no shader here, and an effect reaches the screen by
-/// [`render::ForwardRenderer::set_instance`] — the plan's mesh particles,
+/// [`render::ForwardRenderer::set_instance`] — that plan's mesh particles,
 /// riding the instance path that already culls and draws. `apps/sparks` is the
 /// consumer that does it.
 ///

@@ -376,12 +376,12 @@ fn leak_camera() -> Camera {
 /// **The leak fixture**: one room, two probes, and a wall between them that is
 /// there or is not.
 ///
-/// The probe visibility rung is that a probe on the far side of
-/// a wall from a surface contributes nothing to it. Nothing in a single frame
-/// says whether that happened — a room lit by a probe grid looks like a room —
-/// so the claim is a comparison of one scene against itself with the wall taken
-/// away, which is what makes `wall` a parameter here rather than a second
-/// [`Scene`]. [`aa_forward`] and [`ssr_forward`] are public for the same reason.
+/// Probe visibility means that a probe on the far side of a wall from a surface
+/// contributes nothing to it. Nothing in a single frame says whether that
+/// happened — a room lit by a probe grid looks like a room — so the claim is a
+/// comparison of one scene against itself with the wall taken away, which is
+/// what makes `wall` a parameter here rather than a second [`Scene`].
+/// [`aa_forward`] and [`ssr_forward`] are public for the same reason.
 ///
 /// Every band the comparison reads is the probe term and nothing else: the sun's
 /// direct and flat ambient terms are zero — `probe_sun` — the floor is one
@@ -446,11 +446,11 @@ const LEAK_MIRROR_METALLIC: f32 = 1.0;
 /// **The leak fixture through a mirror**: [`probe_leak_forward`]'s room, probes
 /// and wall, with the room shaded as a mirror and the reflection pair allowed.
 ///
-/// The probe visibility rung reaches the specular path here.
-/// `ssr.slang` marches the depth buffer, finds nothing along a ray that leaves
-/// this floor upward and outward, and falls back to the same eight probe rows
-/// `mesh.slang`'s diffuse gather reads — so a probe on the far side of the
-/// divider must contribute nothing to the reflection either.
+/// Probe visibility reaches the specular path here. `ssr.slang` marches the
+/// depth buffer, finds nothing along a ray that leaves this floor upward and
+/// outward, and falls back to the same eight probe rows `mesh.slang`'s diffuse
+/// gather reads — so a probe on the far side of the divider must contribute
+/// nothing to the reflection either.
 ///
 /// `effects` is the caller's rather than forced, because the claim is a
 /// comparison: `tests/render_e2e.rs` draws each arm with the reflection pair and

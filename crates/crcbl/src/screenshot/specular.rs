@@ -203,7 +203,7 @@ const SPECULAR_PLATE_TINT: [f32; 4] = [0.55, 0.58, 0.62, 1.0];
 /// **Swept rather than picked**, against the two things the frame has to do at
 /// once: a lobe narrow enough that the corrugation undersamples it, and a peak
 /// the `Rgba16Float` target can still separate from its neighbours after the
-/// tonemap. See topic 44's rung 4 for the measured numbers.
+/// tonemap.
 const SPECULAR_ROUGHNESS: f32 = 0.18;
 
 /// How bright [`Scene::SpecularAa`]'s sun is, in every channel.
@@ -245,8 +245,8 @@ fn specular_swing_at(column: usize) -> f32 {
 /// constant across the control quad, swinging by [`SPECULAR_SWING`] every strip
 /// across the corrugated run. So `mesh.slang`'s `geometric_normal_of` reads one
 /// facet over the whole plate while `specular_aa_kernel` reads a normal field
-/// that turns faster than the pixel grid samples it, which is the one case the
-/// rung is about.
+/// that turns faster than the pixel grid samples it, which is the one case
+/// specular antialiasing is about.
 pub(super) fn specular_plate_mesh() -> crate::render::scene::MeshDesc<'static> {
     use crate::shaders::mesh::MeshVertex;
     use crate::shaders::meshlet::{MeshClusters, Meshlet};

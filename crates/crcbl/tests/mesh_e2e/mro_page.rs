@@ -1,6 +1,6 @@
 //! **The packed metallic-roughness-occlusion page reaches the shading, one
-//! channel at a time** — topic 43 §2's rung 3,
-//! measured on a device.
+//! channel at a time** — the render-standards plan's (`docs/rendering.md`)
+//! packed page, measured on a device.
 //!
 //! # Why this file exists
 //!

@@ -1,6 +1,6 @@
-//! [`Scene::Occluders`](super::Scene::Occluders)' content:
-//! topic 03 §3.3's occlusion cull, with something
-//! for it to cull.
+//! [`Scene::Occluders`](super::Scene::Occluders)' content: the GPU-driven
+//! rendering plan's (`docs/rendering.md`) occlusion cull, with something for it
+//! to cull.
 //!
 //! A module of its own on `still_pool`'s terms: the layout, the camera path and
 //! the builder are here, and the parent names the variant and its build arm.

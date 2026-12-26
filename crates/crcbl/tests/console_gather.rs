@@ -1,6 +1,6 @@
 //! The engine's gather, held to the workspace's manifests.
 //!
-//! Debug-console decision 2's *other* guard, and the one
+//! Debug-console decision 2's (`docs/tooling.md`) *other* guard, and the one
 //! `crates/crcbl-core/tests/console_table.rs` cannot make: that test keeps a
 //! crate's table in step with its own source, and says nothing about whether
 //! the engine gathers that table at all. A crate could declare a command, list

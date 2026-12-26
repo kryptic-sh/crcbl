@@ -210,45 +210,45 @@ mod grass_shells;
 #[path = "render_e2e/grass_blades.rs"]
 mod grass_blades;
 
-// Topic 03 §3.3's occlusion proving scene, in a
-// file of its own because its claims walk a path in `tests/mesh_e2e/`.
+// The GPU-driven rendering plan's (`docs/rendering.md`) occlusion proving
+// scene, in a file of its own because its claims walk a path in
+// `tests/mesh_e2e/`.
 #[path = "render_e2e/occluders.rs"]
 mod occluders;
 
-// UI rung 1's primitives, in a file of their own for the
-// same reason.
+// The UI's draw-list primitives, in a file of their own for the same reason.
 #[path = "render_e2e/ui_primitives.rs"]
 mod ui_primitives;
 
-// Rungs 2 and 3's element tree, laid out by Taffy, for the same reason.
+// The UI element tree, laid out by Taffy, for the same reason.
 #[path = "render_e2e/ui_tree.rs"]
 mod ui_tree;
 
-// Rung 4's stylesheets and cascade, for the same reason.
+// UI stylesheets and the cascade, for the same reason.
 #[path = "render_e2e/ui_style.rs"]
 mod ui_style;
 
-// Rung 5's real fonts, wrapping and kerning, for the same reason.
+// The UI's real fonts, wrapping and kerning, for the same reason.
 #[path = "render_e2e/ui_text.rs"]
 mod ui_text;
 
-// Rung 6's focus, scopes and scrolling into view, for the same reason.
+// UI focus, scopes and scrolling into view, for the same reason.
 #[path = "render_e2e/ui_focus.rs"]
 mod ui_focus;
 
-// Rung 7's widget set, for the same reason.
+// The UI widget set, for the same reason.
 #[path = "render_e2e/ui_widgets.rs"]
 mod ui_widgets;
 
-// Rung 7's text input, for the same reason.
+// The UI text input, for the same reason.
 #[path = "render_e2e/ui_text_input.rs"]
 mod ui_text_input;
 
-// Rung 8a's outliner, tabs and dock, for the same reason.
+// The UI's outliner, tabs and dock, for the same reason.
 #[path = "render_e2e/ui_layout.rs"]
 mod ui_layout;
 
-// Rung 8b's property inspector, for the same reason.
+// The UI's property inspector, for the same reason.
 #[path = "render_e2e/ui_inspector.rs"]
 mod ui_inspector;
 
@@ -844,12 +844,12 @@ fn compare_scene_frames(
 /// a pixel, where a broad one absorbed it. Measured at **one** channel, off by
 /// one, out of the frame's 196608, on llvmpipe alone.
 ///
-/// `PointShadow` is the second exception, and it arrived with
-/// topic 47's reflection march. That scene's caster
-/// carries the tinted material row, whose roughness is the only one in the demo
-/// scene under `ssr.slang`'s cutoff — so it is the one object in the suite whose
-/// pixels are decided by a *march over the depth buffer* rather than by shading
-/// the fragment the rasteriser handed over. **That makes the depth buffer's last
+/// `PointShadow` is the second exception, and it arrived with the reflections
+/// plan's (`docs/rendering.md`) march. That scene's caster carries the tinted
+/// material row, whose roughness is the only one in the demo scene under
+/// `ssr.slang`'s cutoff — so it is the one object in the suite whose pixels are
+/// decided by a *march over the depth buffer* rather than by shading the
+/// fragment the rasteriser handed over. **That makes the depth buffer's last
 /// bits visible in the picture for the first time**: a ray whose origin differs
 /// in the last place taps a neighbouring pixel at the crossing, which the design
 /// says in as many words is the exposure a march has and a blurred term does not.
@@ -952,21 +952,20 @@ fn compare_scene_frames(
 /// the assertion so that widening it stays a scene's decision with a measurement
 /// attached, the way the counts above already are.
 ///
-/// `Probes` is two, since the AO chain's bent-normal rung
-/// landed on 2026-09-02. Its entry above says a last-bit depth difference can
-/// flip which tap wins a horizon; until that rung the flip could only move the
-/// occlusion **scalar**, which scales the ambient and so moves a channel by a
-/// fraction of it. The bent direction is downstream of the same max and the
-/// ambient is now sampled *along* it, so a flipped tap turns the probe lookup by
-/// a step instead of dimming it — a first-order change where the scalar's was
-/// second-order. Measured at **9 channels, worst by 2**, out of the frame's
-/// 196608: identical on the Ubuntu runner's Mesa 25.2.8 / LLVM 20.1.2 and on
-/// Arch's Mesa 26.2.1 / LLVM 22.1.8, and radv answers zero as it does for every
-/// row above.
+/// `Probes` is two, since the AO chain's bent normals landed on 2026-09-02. Its
+/// entry above says a last-bit depth difference can flip which tap wins a
+/// horizon; until then the flip could only move the occlusion **scalar**, which
+/// scales the ambient and so moves a channel by a fraction of it. The bent
+/// direction is downstream of the same max and the ambient is now sampled
+/// *along* it, so a flipped tap turns the probe lookup by a step instead of
+/// dimming it — a first-order change where the scalar's was second-order.
+/// Measured at **9 channels, worst by 2**, out of the frame's 196608: identical
+/// on the Ubuntu runner's Mesa 25.2.8 / LLVM 20.1.2 and on Arch's Mesa 26.2.1 /
+/// LLVM 22.1.8, and radv answers zero as it does for every row above.
 ///
 /// **The sensitive pixels moved rather than grew, which is worth stating
-/// because the obvious guess is wrong.** The pre-rung pair above is at
-/// `(137, 17)` and `(138, 17)`, and neither of those channels differs now. What
+/// because the obvious guess is wrong.** The earlier pair above is at `(137,
+/// 17)` and `(138, 17)`, and neither of those channels differs now. What
 /// differs instead is a contiguous cluster along the top edge — `(131, 3)`
 /// through `(139, 1)`, in blue and red — measured on Arch's Mesa 26.2.1; both
 /// two-level channels are blue, `(132, 1)` reading 15 against 13 and `(132, 2)`

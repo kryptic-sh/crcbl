@@ -1,6 +1,6 @@
-//! Topic 44's **fill flag on the two punctual kinds**: a point
-//! light and a spot over the slab, each rendered twice and differing in `fill`
-//! alone.
+//! The lighting plan's (`docs/rendering.md`) **fill flag on the two punctual
+//! kinds**: a point light and a spot over the slab, each rendered twice and
+//! differing in `fill` alone.
 //!
 //! ```text
 //! CRCBL_GPU=vk crates/crcbl/tests/run-mesh-e2e.sh fill_light

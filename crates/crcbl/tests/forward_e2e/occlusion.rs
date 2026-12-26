@@ -246,7 +246,7 @@ const SHARP_EDGE: u8 = 2;
 /// they are no longer the same thing: [`MAX_SHIPPED_SHARP_EDGES`] is the bound
 /// on what ships. This one is kept because it is the reading the anti-baseline
 /// below was placed against, and because it is what the shipping counts have to
-/// improve *on* for the rung to mean anything.
+/// improve *on* for the second blur and the eighth turn to mean anything.
 ///
 /// **Swept before it was fixed**, at [`OCCLUSION_EXTENT`] over
 /// [`DIAGONAL_LENGTH`] samples on 2026-09-02, on the two drivers this machine
@@ -302,8 +302,9 @@ const MAX_SPARSE_SHARP_EDGES: usize = 64;
 /// table collapsed to one orientation reads about 118, and a shader change that
 /// undid the second blur's averaging reads 8 or 9 — all of them red. What it
 /// deliberately does *not* do is separate the shipping pair from that last one;
-/// the assertion comparing the rung against the low slice count at the same two
-/// blurs is what does that, and it is driver-relative rather than absolute.
+/// the assertion comparing the shipping counts against the low slice count at
+/// the same two blurs is what does that, and it is driver-relative rather than
+/// absolute.
 const MAX_SHIPPED_SHARP_EDGES: usize = 8;
 
 /// The projected radius at the wall, in pixels — `occlusion_at`'s `reach`.
@@ -370,8 +371,8 @@ fn across_edge(x: u32, y: u32) -> i64 {
 /// Where [`longest_run`] is the radial one. A line whose true answer is a smooth
 /// ramp has no runs worth counting and no pair worth calling a cliff — what a
 /// slice count too small to cover the directions leaves is a step between one
-/// tile phase and the next, and the claim about the higher rung is in exactly
-/// those terms: that it removes **every sharp edge**.
+/// tile phase and the next, and the claim about the higher slice count is in
+/// exactly those terms: that it removes **every sharp edge**.
 ///
 /// **The count is the number that carries the signal**, and the maximum is
 /// reported beside it. An 8-bit channel holding a slowly-varying quantity steps
@@ -447,7 +448,7 @@ fn shipped_counts() -> (u8, u32) {
 ///
 /// **At the counts that ship**, which is the point of it: this is the radial
 /// artefact and the slice count is not what fixes it. The tangential test below
-/// is where the higher rung is measured.
+/// is where the higher slice count is measured.
 ///
 /// The failure message carries the whole plateau list, because the number that
 /// went red says the window terraced and only the list says *how*.
@@ -580,15 +581,16 @@ fn the_blurred_occlusion_falloff_does_not_terrace() {
 ///
 /// Two things, and both are about the shipping configuration being *no worse
 /// than it is*: the line's largest step between neighbours, and its
-/// peak-to-peak. Neither is a claim that the rung is affordable — that is a
-/// tier's decision (`docs/backlog/rendering-ao-test-gaps.md`) — so the four
-/// configurations are timed and printed rather than compared for speed.
+/// peak-to-peak. Neither is a claim that the shipping counts are affordable —
+/// that is a tier's decision (`docs/backlog/rendering-ao-test-gaps.md`) — so
+/// the four configurations are timed and printed rather than compared for
+/// speed.
 ///
-/// The third assertion is the one the rung rests on: **the counts that ship must
-/// measure flatter than the shader's floor slice count at the same blur count.**
-/// A change that made the extra planes stop contributing — an eighth turn that
-/// landed back on the quarter turn, a count the shader clamped away — leaves
-/// every other check here green.
+/// The third assertion is the one that matters most: **the counts that ship
+/// must measure flatter than the shader's floor slice count at the same blur
+/// count.** A change that made the extra planes stop contributing — an eighth
+/// turn that landed back on the quarter turn, a count the shader clamped away —
+/// leaves every other check here green.
 ///
 /// Which counts those are is read from `crcbl_render`'s console table by
 /// [`shipped_counts`] and not named here, so a default reverted in
@@ -708,7 +710,7 @@ fn the_tangential_occlusion_line_does_not_step() {
     let sparse = at(low, 1);
     // **What ships is asked of the console rather than written here**, so a
     // default reverted in `crcbl_render::ssao` lands in this test as a row that
-    // is not the one the rung's claim is about, rather than as nothing at all.
+    // is not the one the claim is about, rather than as nothing at all.
     let (ships_slices, ships_blurs) = shipped_counts();
     assert_ne!(
         ships_slices, low,
@@ -728,8 +730,8 @@ fn the_tangential_occlusion_line_does_not_step() {
     );
     let shipped = at(ships_slices, ships_blurs);
     // The shipping blur count over the floor slice count, which is what isolates
-    // the eighth turn: comparing the rung against the sparse pair would let the
-    // second blur alone answer for it.
+    // the eighth turn: comparing the shipping counts against the sparse pair
+    // would let the second blur alone answer for it.
     let blurred_twice = at(low, ships_blurs);
 
     // Anti-vacuity, on `MIN_SWING`'s terms: a line lying outside the falloff, or
@@ -782,13 +784,12 @@ fn the_tangential_occlusion_line_does_not_step() {
 /// **The bent direction leans out of the occluded band**, rather than being a
 /// constant the pass could have written without looking at the depth.
 ///
-/// The second half of the GTAO rung: the same
-/// horizon sweep that measures how much of the room is hidden also reports which
-/// way what is left of it lies, and `mesh.slang` samples its ambient irradiance
-/// along that direction. What makes it worth having is that it *moves* — a
-/// surface beside an occluder is lit from away from the occluder — and a
-/// direction that never moves lights every frame exactly as the shading normal
-/// already did.
+/// The second half of GTAO: the same horizon sweep that measures how much of
+/// the room is hidden also reports which way what is left of it lies, and
+/// `mesh.slang` samples its ambient irradiance along that direction. What makes
+/// it worth having is that it *moves* — a surface beside an occluder is lit
+/// from away from the occluder — and a direction that never moves lights every
+/// frame exactly as the shading normal already did.
 ///
 /// # The scene and what the right answer is
 ///

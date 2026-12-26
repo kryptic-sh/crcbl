@@ -1,5 +1,5 @@
-//! [`Scene::UiStyle`]: UI rung 4's stylesheets, drawn,
-//! held to its golden and to relations read off the frame itself.
+//! [`Scene::UiStyle`]: UI stylesheets, drawn, held to its golden and to
+//! relations read off the frame itself.
 //!
 //! Every claim below measures pixels against the colours and lengths the
 //! scene's stylesheet is written from — never against the resolved style or

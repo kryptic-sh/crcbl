@@ -1,4 +1,4 @@
-//! Slice 4's sprite pass, and the fixture its four child modules share.
+//! The sprite pass, and the fixture its four child modules share.
 //!
 //! Everything about sprites before this was a recorder assertion — instance
 //! bytes, batching, draw ranges, teardown. Nothing in `crcbl-sprite` or

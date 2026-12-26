@@ -1,4 +1,4 @@
-//! Slice 16b: sprites that turn.
+//! Sprites that turn.
 //!
 //! `Sprite::rotation` is a number on an instance lane and the arithmetic that
 //! consumes it lives entirely in `sprite.slang`'s vertex stage, so nothing on
@@ -31,11 +31,11 @@ use crate::sprite::{
 /// The angles the rotation frame draws, in **degrees**, in the order their
 /// centres are listed.
 ///
-/// 0, 45 and 90 because the brief for this slice names them; 180 and 270 because
-/// they are the other two exactly-expressible quarter turns and a sign error in
-/// the rotation matrix survives 90 alone; 30 because a general angle is not a
-/// multiple of 45 and a shader that snapped the angle to one would pass
-/// everything else here.
+/// 0, 45 and 90 because they are the plain cases: no turn, a diagonal and a
+/// quarter turn; 180 and 270 because they are the other two exactly-expressible
+/// quarter turns and a sign error in the rotation matrix survives 90 alone; 30
+/// because a general angle is not a multiple of 45 and a shader that snapped
+/// the angle to one would pass everything else here.
 const ROTATION_DEGREES: [f32; 6] = [0.0, 45.0, 90.0, 180.0, 270.0, 30.0];
 
 /// Where each of those sprites is centred, in world units — a 3 by 2 grid.

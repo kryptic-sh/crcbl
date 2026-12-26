@@ -25,9 +25,9 @@ use crcbl_store::settings::SettingsStack;
 
 /// Whether anything in this workspace reads a key yet.
 ///
-/// The distinction the settings sample's exit criteria are written against:
-/// "any key with no reader is labelled as such". A screen that offers a control
-/// which silently does nothing is worse than one that says so.
+/// The distinction the settings sample is held to: a key with no reader is
+/// labelled as such (`docs/samples.md`). A screen that offers a control which
+/// silently does nothing is worse than one that says so.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum KeyStatus {
     /// A reader in this module answers it, so writing it changes a frame or a
@@ -55,11 +55,10 @@ pub struct CatalogueKey {
     /// The spelling debug-console decision 2 (`docs/tooling.md`) fixes
     /// for a settings-backed variable: `antialiasing`, not
     /// `engine.video.antialiasing` and not `r_antialiasing`, because a bare key
-    /// is what the user typed in the example the console's plan was written
-    /// against. It is `&'static str` where
-    /// [`key`](Self::key) is a `String` because that is what it comes from —
-    /// [`VIDEO_KEYS`] and its siblings — and because
-    /// [`Binding`] needs a name that outlives the call.
+    /// is what the user typed in the example the debug console was designed
+    /// around. It is `&'static str` where [`key`](Self::key) is a `String`
+    /// because that is what it comes from — [`VIDEO_KEYS`] and its siblings —
+    /// and because [`Binding`] needs a name that outlives the call.
     pub name: &'static str,
     /// What the key accepts, as the console's own domain type.
     ///

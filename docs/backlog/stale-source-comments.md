@@ -128,4 +128,14 @@ comments in `mesh.slang` and `grass.slang` name it.
   withdraws `DESCRIPTOR_INDEXING`; it reports it again on macOS 13 and later.
 - `crcbl-render`'s `draw_gen.rs` names `CommandEncoder::fill_buffer` and says
   `crcbl-dx12` refuses one. The method is `clear_buffer`, and `crcbl-dx12`
-  implements it.
+  implements it. The old name is also in `crcbl-hal` (`capability.rs`, and the
+  doc links in `resource.rs` and `null/record/command.rs`), in `crcbl`'s tests
+  `draw_gen_e2e/cull.rs` (a doc link), `draw_gen_e2e/draw_gen.rs` and
+  `hal_seam_e2e.rs` (a doc link), in `crcbl-vk`'s `conv.rs` and in
+  `clear_counters.slang`.
+- `crcbl-scene`'s `lod_resolve.rs` ("This is resolution and nothing else") says
+  there is no `crcbl lod stats` and nothing calls it. `crcbl-cli`'s `lod_cmd.rs`
+  calls `resolve_lod`.
+- `crcbl-scene`'s `cluster_dag.rs` says of the chain builder that nothing has
+  been moved onto the DAG yet. `resolve_lod` builds its generated levels from
+  the DAG.

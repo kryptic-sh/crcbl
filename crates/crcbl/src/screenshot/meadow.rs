@@ -354,8 +354,7 @@ pub const MEADOW_BLADE_TILE_SIZE: f32 = 4.0;
 /// **Chosen to land in the frame**, not to be a good default: the camera stands
 /// seven and a half metres from the field's middle, so the switch crosses the
 /// picture a little below its centre and the band runs across the near half —
-/// every one of the rung's level claims then has blades on both sides of it to
-/// read.
+/// every one of the level claims then has blades on both sides of it to read.
 pub const MEADOW_BLADE_LOD: BladeLod = BladeLod {
     distance: 7.0,
     band: 3.0,
@@ -917,8 +916,8 @@ mod tests {
     }
 
     /// **The shell meadow is the card meadow but its rows' looks and styles** —
-    /// decision 3's "switching looks moves nothing but the blade description",
-    /// held on the description itself.
+    /// decision 3, that switching looks moves nothing but the blade
+    /// description, held on the description itself.
     ///
     /// The whole field is compared with the rows put back, so a later edit that
     /// gave the shell field a tile size or a reach of its own fails here rather

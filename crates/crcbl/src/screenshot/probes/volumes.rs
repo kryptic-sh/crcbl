@@ -15,8 +15,8 @@ use super::*;
 /// of these from the centre, and the walls are at half of
 /// [`PROBE_ROOM_WIDTH`]. A probe standing in a wall would record that wall as
 /// the nearest surface in every downward direction and the Chebyshev test would
-/// take its light off the floor — which is the visibility rung working, and
-/// would leave this fixture measuring it instead of the level pick.
+/// take its light off the floor — which is probe visibility working, and would
+/// leave this fixture measuring it instead of the level pick.
 const PROBE_CLIPMAP_SPACING: f32 = 0.8;
 
 /// How many probes each of [`probe_clipmap_grid`]'s levels holds along `x`.

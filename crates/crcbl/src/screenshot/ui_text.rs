@@ -1,8 +1,7 @@
-//! [`Scene::UiText`](super::Scene::UiText)'s content: real text —
-//! UI rung 5 — drawn in the committed font through the
-//! glyph atlas, laid out by the element tree and styled by a stylesheet, so
-//! that what wrapping, kerning and alignment promise can be read back off the
-//! frame.
+//! [`Scene::UiText`](super::Scene::UiText)'s content: real text drawn in the
+//! committed font through the glyph atlas, laid out by the element tree and
+//! styled by a stylesheet, so that what wrapping, kerning and alignment promise
+//! can be read back off the frame.
 //!
 //! # The layout, and what each part of it is for
 //!

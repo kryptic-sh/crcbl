@@ -1,5 +1,5 @@
-//! [`Scene::UiWidgets`]: UI rung 7's widget set, drawn,
-//! held to its golden and to relations read off the frame itself.
+//! [`Scene::UiWidgets`]: the UI widget set, drawn, held to its golden and to
+//! relations read off the frame itself.
 //!
 //! Every claim measures pixels against the colours and lengths the scene and
 //! `default.css` are written from — never against a widget's value or the

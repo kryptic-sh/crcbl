@@ -1,10 +1,10 @@
 //! The atlas viewer.
 //!
-//! Sundial's milestone 1 owed one diagnostic after the
-//! cascade overlay: the atlas *itself* on screen. Everything above this line
-//! reads the atlas back on the CPU, which no reviewer can do while looking at a
-//! live frame — so a tile that was never rendered into, or one a light was
-//! refused, has only ever been visible to a test.
+//! `apps/sundial` owed one diagnostic after the cascade overlay: the atlas
+//! *itself* on screen. Everything above this line reads the atlas back on the
+//! CPU, which no reviewer can do while looking at a live frame — so a tile that
+//! was never rendered into, or one a light was refused, has only ever been
+//! visible to a test.
 //!
 //! `DebugView::ShadowAtlas` is that picture, and it is the one debug view that is
 //! a pass rather than a branch in `mesh.slang`. The checks below therefore have
@@ -287,9 +287,8 @@ const ATLAS_BORDER_LEVELS: f32 = 70.0;
 /// **The atlas viewer draws each atlas texel's stored depth, borders the slots
 /// that hold a map, and leaves the frame alone when it is off.**
 ///
-/// The claim sundial's milestone 1 has had no observer
-/// for. Four readings, each placed from the atlas's own geometry rather than
-/// found by looking:
+/// Four readings, each placed from the atlas's own geometry rather than found
+/// by looking:
 ///
 /// * the middle of the near cascade's cell, whose texel the readback says a
 ///   caster wrote — a grey the mapping predicts from that very depth;
@@ -463,10 +462,10 @@ fn the_atlas_view_draws_the_stored_depth_and_borders_the_slots_that_hold_a_map()
 // all, drawing the grid it can derive from `atlas_extent` and `TILE` alone,
 // would satisfy each of its readings unchanged.
 //
-// Topic 45's atlas rung is what makes that a distinction: since
-// it, a map takes a quarter of a cell or a sixteenth whenever
-// `shadow::tile_level` says its coverage does not earn a whole one, and
-// `atlas_view.slang`'s border loop reads each slot's own
+// The shadows plan's (`docs/rendering.md`) atlas allocator is what makes that a
+// distinction: since it, a map takes a quarter of a cell or a sixteenth
+// whenever `shadow::tile_level` says its coverage does not earn a whole one,
+// and `atlas_view.slang`'s border loop reads each slot's own
 // `FrameUniforms::shadow_atlas_rect` so the border lands on that map's real
 // edges. The scene below is the first in this module to lay one out, and it
 // lays one out at every rung of `atlas::TILE_LEVELS`' ladder below a whole

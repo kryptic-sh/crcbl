@@ -288,8 +288,8 @@ deleted, and `crcbl_ui::hud` keeps only `Anchor`.
 What it left unbuilt is in the `ui-*` items of `docs/backlog/`, and in
 [the netgraph and debug draw gaps](backlog/ui-debug-tools-gaps.md).
 
-Code comments still cite the plan as "stage 7" or "topic 7", and by rung, by
-architecture section and by debug-tool item. Those resolve here:
+Code comments still cite the plan by rung, by architecture section and by
+debug-tool item. Those resolve here:
 
 | Citation              | What it specified                                                                                                      | Status                                                             |
 | --------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
@@ -817,7 +817,7 @@ built plan is deleted: the numbers live here, every citation outside
   work; completion is a prefix scan over a sorted table of under a thousand
   names. None of it has been timed (see the limits section below).
 
-**`config` and autoexec**, which the code cites as slice 9:
+**`config` and autoexec**:
 
 - **`config` takes a bare name, never a path.** ASCII letters, digits, `-` and
   `_`, `.cfg` optional, refused by `file_named` before storage is asked for

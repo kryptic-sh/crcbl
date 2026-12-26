@@ -1,6 +1,6 @@
-//! **The occlusion cull, on a device** — topic 03
-//! §3.3's two-phase pass, where the only thing that can be wrong with it is a
-//! picture.
+//! **The occlusion cull, on a device** — the GPU-driven rendering plan's
+//! (`docs/rendering.md`) two-phase pass, where the only thing that can be wrong
+//! with it is a picture.
 //!
 //! A cull that hid something visible draws a frame with a hole in it, and a
 //! golden of one still frame is a poor detector: the first phase's mistakes

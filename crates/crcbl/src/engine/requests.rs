@@ -5,7 +5,7 @@ use super::*;
 impl<S: Shell + ?Sized, G: HostedGame> Loop<S, G> {
     /// Hands what a console write recorded to the seams that can apply it.
     ///
-    /// Debug-console slice 2 (`docs/tooling.md`) left this: a
+    /// The debug console (`docs/tooling.md`) needs this: a
     /// [`Binding`](crcbl_console::Binding) reaches its host as `&mut dyn Any`
     /// and so cannot hold a borrow of the renderer or the clock, and records
     /// into a [`settings::Deferred`](crate::settings::Deferred) instead. This is

@@ -1,6 +1,5 @@
-//! [`Scene::UiTree`]: UI rungs 2 and 3's element tree,
-//! laid out by Taffy and drawn, held to its golden and to relations read off
-//! the frame itself.
+//! [`Scene::UiTree`]: the UI element tree, laid out by Taffy and drawn, held to
+//! its golden and to relations read off the frame itself.
 //!
 //! Every claim below measures pixels against pixels and against the scene's
 //! declared style constants — a gap, an offset — never against the layout's own

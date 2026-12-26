@@ -1,6 +1,6 @@
-//! **What the occlusion cull costs, and what it saves** —
-//! topic 43's rule that a rung is priced before it is
-//! called built.
+//! **What the occlusion cull costs, and what it saves** — the render-standards
+//! plan's (`docs/rendering.md`) rule that work is priced before it is called
+//! built.
 //!
 //! Two scenes, each drawn through a renderer culling by occlusion and one that
 //! does not, interleaved a frame each per turn on one device — `area_light.rs`'s

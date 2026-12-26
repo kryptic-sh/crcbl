@@ -260,14 +260,15 @@ pub(super) fn bloom_sun() -> crcbl_render::DirectionalLight {
 
 /// The render stack [`Scene::Bloom`] draws through, as a file would hold it.
 ///
-/// **The fixture composes its camera layer from RON**, which is the shape
-/// topic 48's camera layer asks for and the reason
-/// `crcbl_render::stack` exists: what a view asks for is data, so the thing a
-/// golden is blessed from can be read rather than recompiled. Written out here
-/// rather than loaded from a path because a fixture that reached the filesystem
-/// would be a golden whose result depended on the working directory — the text
-/// is the file, and `bloom_stack_is_the_default_stack_plus_the_lens` is what
-/// holds it to the set this frame was blessed with.
+/// **The fixture composes its camera layer from RON**, which is the shape the
+/// camera layer of the post-processing plan (`docs/rendering.md`) asks for and
+/// the reason `crcbl_render::stack` exists: what a view asks for is data, so
+/// the thing a golden is blessed from can be read rather than recompiled.
+/// Written out here rather than loaded from a path because a fixture that
+/// reached the filesystem would be a golden whose result depended on the
+/// working directory — the text is the file, and
+/// `bloom_stack_is_the_default_stack_plus_the_lens` is what holds it to the set
+/// this frame was blessed with.
 ///
 /// **The default stack plus the lens, not every effect.** Every-effect here
 /// would add the froxel volume and auto-exposure to this fixture, which is a
@@ -801,12 +802,11 @@ pub(super) fn open_bloom(
     // insertion and still holds the pool slot every other scene
     // gives it.
     let mut renderer = forward_renderer(device, queue, format, &bloom_scene(), path)?;
-    // **The one fixture that asks for the lens**, and the one that
-    // asks for it from a file. `RenderEffects::DEFAULT_STACK` leaves
-    // bloom out — a view that has declared no render stack has
-    // declared no lens — so this is the camera-stack layer being
-    // exercised as topic 18 describes it, RON and all, and it is
-    // what keeps every other golden in the tree untouched.
+    // **The one fixture that asks for the lens**, and the one that asks for it
+    // from a file. `RenderEffects::DEFAULT_STACK` leaves bloom out — a view
+    // that has declared no render stack has declared no lens — so this is the
+    // camera-stack layer being exercised, RON and all, and it is what keeps
+    // every other golden in the tree untouched.
     //
     // `set_camera_stack` moves that layer alone: the other three
     // stay where `ForwardRenderer::new` left them, which is where

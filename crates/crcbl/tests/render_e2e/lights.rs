@@ -76,8 +76,8 @@ const SPOT_PENUMBRA_MIN: usize = 12;
 /// fails this rather than any single direction's own claims.
 const SPOT_ROUNDNESS: usize = 3;
 
-/// The dunes patch — topic 25's cluster DAG — on the backend
-/// `CRCBL_GPU` names, against the reference in `tests/golden/`.
+/// The dunes patch — the LOD plan's (`docs/rendering.md`) cluster DAG — on the
+/// backend `CRCBL_GPU` names, against the reference in `tests/golden/`.
 ///
 /// **This is the scene that says a device with no amplification stage can draw
 /// a DAG at all.** Every other resident is a flat mesh, so
@@ -93,8 +93,8 @@ const SPOT_ROUNDNESS: usize = 3;
 /// the levels differ across the surface and the silhouette does not, so the
 /// golden holds for both. `crcbl-vk`'s
 /// `the_two_geometry_paths_agree_about_how_fine_the_dunes_patch_is` is where
-/// that claim is made in numbers instead of in pixels.
-/// Topic 44's light list, drawn.
+/// that claim is made in numbers instead of in pixels. The lighting plan's
+/// (`docs/rendering.md`) light list, drawn.
 ///
 /// The same geometry as the cube scene under three coloured point lights and a
 /// sun turned right down, so the two goldens differ in the light list alone.
@@ -185,8 +185,8 @@ fn the_lights_scene_draws_the_same_frame_on_every_geometry_path() {
     );
 }
 
-/// Topic 44's **spot** light, drawn — the one light
-/// kind in the list that had no rendered pixel anywhere in the tree.
+/// The **spot** light, drawn — the one light kind in the list that had no
+/// rendered pixel anywhere in the tree.
 ///
 /// `crcbl_render::Light::row`'s unit tests already pin the conversion, including
 /// the clamp that widens a caller's angles rather than inverting them, and

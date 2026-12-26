@@ -1,6 +1,5 @@
-//! [`Scene::UiTextInput`]: UI rung 7's single-line
-//! text input, drawn, held to its golden and to relations read off the frame
-//! itself.
+//! [`Scene::UiTextInput`]: the UI's single-line text input, drawn, held to its
+//! golden and to relations read off the frame itself.
 //!
 //! Every claim measures pixels against the colours and lengths the scene and
 //! `default.css` are written from, and the bitmap font's fixed advance —

@@ -107,8 +107,7 @@ impl SharedSettings {
 /// renderer or the mixer a write has to reach. It holds the stack — through a
 /// [`SharedSettings`], so the game's settings screen is editing the same one —
 /// and a [`Deferred`] — see that type. `Loop::new` builds one and the frame
-/// drains it; that is debug-console slice 5, recorded in
-/// `docs/tooling.md`.
+/// drains it; the debug console's write path (`docs/tooling.md`).
 #[derive(Debug, Default)]
 pub struct ConsoleHost {
     pub(super) stack: SharedSettings,

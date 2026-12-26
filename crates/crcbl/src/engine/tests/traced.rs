@@ -270,8 +270,8 @@ fn the_counters_row_moves_with_the_frame_and_trails_it_by_one() {
 ///
 /// The zero is the failure this is written against: a `None` sampled as `0`
 /// is indistinguishable in a trace from a frame that genuinely drew nothing,
-/// which is topic 40's "counters that lie by omission" in
-/// the one place a consumer would never think to check.
+/// which is a counter that lies by omission, in the one place a consumer would
+/// never think to check.
 #[test]
 fn a_traced_frame_samples_the_counters_it_has_and_omits_the_ones_it_does_not() {
     in_a_traced_process(

@@ -76,11 +76,11 @@ const PENUMBRA_LEVELS: u8 = 32;
 /// **The filter the console selects reaches the picture**, measured across the
 /// one part of the frame where two filters can disagree.
 ///
-/// Topic 45's ladder has three rungs and until
-/// `r_shadow_filter` existed only the top one was compiled. A selector that
-/// wrote its mode into a lane nothing read, or a shader arm that fell through
-/// to the filter that ships, would leave every frame identical — and no golden
-/// could see it, because the frame it draws is the one that was blessed.
+/// The shadows plan's (`docs/rendering.md`) filter ladder has three rungs and
+/// until `r_shadow_filter` existed only the top one was compiled. A selector
+/// that wrote its mode into a lane nothing read, or a shader arm that fell
+/// through to the filter that ships, would leave every frame identical — and no
+/// golden could see it, because the frame it draws is the one that was blessed.
 ///
 /// **The penumbra is where the claim lives.** A 3×3 box reaches one texel and
 /// the shipping filter reaches two to eight, so a fully lit or fully shadowed

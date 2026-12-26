@@ -1,10 +1,11 @@
 //! The motion-vector pass, read back through the debug view that encodes it.
 //!
-//! Topic 43 §9's subtraction: where a fragment is now,
-//! minus where it was last frame, in texture coordinates. Two things feed it and
-//! both belong to the renderer rather than to a caller — `GpuInstance`'s
-//! previous transform, which `crates/crcbl-render/src/instance_pool.rs` fills,
-//! and `FrameUniforms::previous_view_proj`, which
+//! The render-standards plan's (`docs/rendering.md`) motion vectors are a
+//! subtraction: where a fragment is now, minus where it was last frame, in
+//! texture coordinates. Two things feed it and both belong to the renderer
+//! rather than to a caller — `GpuInstance`'s previous transform, which
+//! `crates/crcbl-render/src/instance_pool.rs` fills, and
+//! `FrameUniforms::previous_view_proj`, which
 //! `crates/crcbl-render/src/forward.rs` advances — so nothing here writes either
 //! and every test below is about what the engine did on its own.
 //!

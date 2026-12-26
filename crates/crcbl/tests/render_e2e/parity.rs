@@ -42,11 +42,11 @@ fn the_cube_scene_draws_the_same_frame_on_every_geometry_path() {
 /// The dunes patch on both geometry paths — see
 /// [`draw_scene_on_every_geometry_path`].
 ///
-/// **This is the two granularities of topic 25 compared in
-/// pixels.** The mesh arm descends the cluster DAG per cluster in its
-/// amplification stage and the lesser arm takes a uniform cut per instance in
-/// the cull pass; both are asserted here to produce the *same frame*, byte for
-/// byte.
+/// **This is the two granularities of the LOD plan (`docs/rendering.md`)
+/// compared in pixels.** The mesh arm descends the cluster DAG per cluster in
+/// its amplification stage and the lesser arm takes a uniform cut per instance
+/// in the cull pass; both are asserted here to produce the *same frame*, byte
+/// for byte.
 ///
 /// That is a real claim rather than a tautology, and it is one this scene's
 /// camera and budget make available: at a one-pixel budget from two units off
@@ -376,13 +376,14 @@ fn draw_scene_under_device_feature_requests(
 /// **The culling counters reach the CPU on whichever backend drew the frame**,
 /// several frames after the frame they are about.
 ///
-/// This is topic 40's item 8 checked on the backend
-/// `CRCBL_GPU` names — and the point of running it here rather than only in
-/// `crcbl-vk`'s suite is **wgpu**, whose readback is asynchronous by nature:
-/// `map_async` resolves on a later turn of the event loop and only inside a
-/// poll, so a ring that works against Vulkan's always-mapped allocation says
-/// nothing about a browser's. `crcbl_render::cull_stats`' poll shape is what has
-/// to hold on both, and the frame loop below never waits for it.
+/// This is the profiling plan's (`docs/tooling.md`) culling statistics, read
+/// back from the GPU and checked on the backend `CRCBL_GPU` names — and the
+/// point of running it here rather than only in `crcbl-vk`'s suite is **wgpu**,
+/// whose readback is asynchronous by nature: `map_async` resolves on a later
+/// turn of the event loop and only inside a poll, so a ring that works against
+/// Vulkan's always-mapped allocation says nothing about a browser's.
+/// `crcbl_render::cull_stats`' poll shape is what has to hold on both, and the
+/// frame loop below never waits for it.
 ///
 /// # What this asserts, and what it deliberately leaves to `crcbl-vk`
 ///

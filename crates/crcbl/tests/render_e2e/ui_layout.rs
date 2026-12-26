@@ -1,6 +1,5 @@
-//! [`Scene::UiLayout`]: UI rung 8a's outliner, tabs and
-//! dockable splitter layout, drawn, held to its golden and to relations read
-//! off the frame itself.
+//! [`Scene::UiLayout`]: the UI's outliner, tabs and dockable splitter layout,
+//! drawn, held to its golden and to relations read off the frame itself.
 //!
 //! Every claim measures pixels against the colours and lengths the scene and
 //! `default.css` are written from — never against a widget's own state or the

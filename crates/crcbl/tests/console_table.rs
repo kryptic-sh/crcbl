@@ -1,10 +1,10 @@
 //! This crate's console table, held to this crate's source.
 //!
-//! Debug-console decision 2's second half, written here exactly as
-//! `crates/crcbl-core/tests/console_table.rs` writes it: a command declared
-//! beside the behaviour it drives is only reachable once it is in the crate's
-//! one list, and nothing but this makes the list keep up. Forgetting it is then
-//! a red test rather than a command that quietly does not exist.
+//! Debug-console decision 2's (`docs/tooling.md`) second half, written here
+//! exactly as `crates/crcbl-core/tests/console_table.rs` writes it: a command
+//! declared beside the behaviour it drives is only reachable once it is in the
+//! crate's one list, and nothing but this makes the list keep up. Forgetting it
+//! is then a red test rather than a command that quietly does not exist.
 
 /// **Every `concommand!` and `convar!` in `crates/crcbl/src` is in
 /// [`crcbl::console_table`].**

@@ -1,7 +1,7 @@
 //! [`Scene::UiWidgets`](super::Scene::UiWidgets)'s content: the widget set —
-//! UI rung 7 — every widget on one page, styled by the
-//! engine's `default.css` and driven by a scripted pointer and pad, so that
-//! what the widgets promise can be read back off the frame.
+//! every widget on one page, styled by the engine's `default.css` and driven by
+//! a scripted pointer and pad, so that what the widgets promise can be read
+//! back off the frame.
 //!
 //! # The layout, and what each part of it is for
 //!

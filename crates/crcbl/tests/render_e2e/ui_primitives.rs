@@ -1,6 +1,5 @@
-//! [`Scene::UiPrimitives`]: UI rung 1's draw-list
-//! primitives, held to their golden and to one relation per primitive read off
-//! the frame itself.
+//! [`Scene::UiPrimitives`]: the UI's draw-list primitives, held to their golden
+//! and to one relation per primitive read off the frame itself.
 //!
 //! A file of its own rather than more of `render_e2e.rs`, which is the largest
 //! test in the crate; every helper it reads is that file's or

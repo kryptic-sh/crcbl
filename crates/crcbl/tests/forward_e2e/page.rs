@@ -1,13 +1,12 @@
 //! The base-colour page's mip chain, read back level by level.
 //!
-//! Topic 43's filtering rung: every layer of the page
-//! goes up with the chain `crcbl::render::mip` builds on the host, one copy per
-//! level. A picture cannot show it — a trilinear fetch blends whatever the
-//! levels hold — so this copies each level of the page's image into a buffer
-//! and compares the bytes with the host's own chain. An upload that wrote every
-//! level into mip 0, skipped the lower ones, or read a level from the wrong
-//! staging offset lands different bytes in one of them and no golden would ever
-//! have said so.
+//! Texture filtering: every layer of the page goes up with the chain
+//! `crcbl::render::mip` builds on the host, one copy per level. A picture
+//! cannot show it — a trilinear fetch blends whatever the levels hold — so this
+//! copies each level of the page's image into a buffer and compares the bytes
+//! with the host's own chain. An upload that wrote every level into mip 0,
+//! skipped the lower ones, or read a level from the wrong staging offset lands
+//! different bytes in one of them and no golden would ever have said so.
 
 use crate::harness::{Headless, poisoned};
 use crcbl::hal::{

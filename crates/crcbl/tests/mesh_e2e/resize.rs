@@ -26,7 +26,7 @@ use crcbl::render::{ForwardRenderer, PassKind, Projection, RenderGraph, Transien
 /// * **Every render pass renders at the size that was just configured**, which
 ///   is the graph deriving its render area from the attachments rather than from
 ///   anything remembered. The shadow pass is the one exception and is asserted
-///   as one: topic 18's atlas is a quality setting, so a resize must leave its
+///   as one: the shadow atlas is a quality setting, so a resize must leave its
 ///   extent alone — and an atlas re-created at the swapchain's size would still
 ///   render and still pass every golden.
 /// * **The pool converges rather than accumulating** one set of targets per size

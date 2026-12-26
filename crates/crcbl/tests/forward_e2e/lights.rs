@@ -1,4 +1,4 @@
-//! Topic 44's light list, on whichever backend
+//! The lighting plan's (`docs/rendering.md`) light list, on whichever backend
 //! `CRCBL_GPU` names.
 //!
 //! Two things a golden image cannot say, and this module exists for both:

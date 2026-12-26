@@ -108,10 +108,10 @@ const SSR_STEP_HALF: u32 = 10;
 /// merely fades down the band scores zero and only the alternation counts.
 ///
 /// The frame this was set against measures 2.8 with the kernel as it stands and
-/// 17.7 with the kernel cut down to its centre tap — which is the same composite
-/// with no filter in it, and is the picture the slice before this one drew. At
-/// the review extent the same pair reads 3.5 against 13.2. This sits between
-/// them with room on both sides at either extent.
+/// 17.7 with the kernel cut down to its centre tap — which is the same
+/// composite with no filter in it, and is the picture the pass drew before it
+/// had a blur. At the review extent the same pair reads 3.5 against 13.2. This
+/// sits between them with room on both sides at either extent.
 const SSR_STEP_LIMIT: f32 = 8.0;
 
 #[test]
@@ -230,9 +230,9 @@ const ROUGH_SKY_BELOW_CEILING: f32 = 35.0;
 /// **The sky is the environment a missed ray falls back to**, and it is read
 /// along the ray rather than applied as a constant.
 ///
-/// Topic 43 §8 ranks a sky above scenery for exactly
-/// this: the environment SSR falls back to and the ambient a metal needs are
-/// one term. The ambient half landed first; this is the reflection half.
+/// A sky is more than scenery: the environment SSR falls back to and the
+/// ambient a metal needs are one term. The ambient half landed first;
+/// this is the reflection half.
 ///
 /// **The comparison is between the pass being on and off, not between two
 /// skies.** A sky lights the ambient term as well, and this floor's normal

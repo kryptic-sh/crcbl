@@ -1,10 +1,10 @@
 //! The shadowed point light.
 //!
-//! Topic 45's first decision, six tiles: one light, six atlas
-//! tiles, and a face picked per fragment out of the direction to the light. The
-//! scene is `crcbl::screenshot`'s `Scene::PointShadow` in every number that
-//! matters, so a failure here and a moved golden there are the same failure seen
-//! twice.
+//! The shadows plan's (`docs/rendering.md`) first decision, six tiles: one
+//! light, six atlas tiles, and a face picked per fragment out of the direction
+//! to the light. The scene is `crcbl::screenshot`'s `Scene::PointShadow` in
+//! every number that matters, so a failure here and a moved golden there are
+//! the same failure seen twice.
 //!
 //! What this module adds that the golden cannot is the **atlas**: which of the six
 //! tiles were rendered into and which was not. A frame drawn through five correct

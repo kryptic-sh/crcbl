@@ -1,11 +1,11 @@
 //! The auto-exposure histogram, read out of the buffer the frame left it in and
 //! checked bin by bin against `crcbl_shaders::exposure` on the host.
 //!
-//! Topic 43 §6's rung is two things — a histogram of
-//! the finished frame and a reduce that turns it into one number — and a
-//! picture cannot tell them apart. A histogram that binned the wrong texels and
-//! a reduce that read the wrong window compose to *an* exposure, and the frame
-//! it draws is a perfectly plausible one. So this module splits them: it copies
+//! Auto-exposure (`docs/rendering.md`) is two things — a histogram of the
+//! finished frame and a reduce that turns it into one number — and a picture
+//! cannot tell them apart. A histogram that binned the wrong texels and a
+//! reduce that read the wrong window compose to *an* exposure, and the frame it
+//! draws is a perfectly plausible one. So this module splits them: it copies
 //! the bins back and rebuilds them from the same `Rgba16Float` target the
 //! shader read, then copies the measured exposure back and compares it against
 //! [`measure`] fed the bins the GPU actually produced.

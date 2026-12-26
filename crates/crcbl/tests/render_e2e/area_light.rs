@@ -138,8 +138,8 @@ const AREA_ACROSS_TOLERANCE: f32 = 1.08;
 /// by `24.8` levels.
 const AREA_FILL_LIT_FLOOR: f32 = 10.0;
 
-/// Topic 44's **rectangular area light**, drawn — and the
-/// first frame in the tree with a fill light in it;
+/// The lighting plan's (`docs/rendering.md`) **rectangular area light**, drawn
+/// — and the first frame in the tree with a fill light in it;
 /// [`the_fill_light_scene_draws_two_gleams_of_four_and_matches_its_golden`] is
 /// the same claim on the two punctual kinds.
 ///
@@ -360,8 +360,7 @@ const FILL_MIRROR_TOLERANCE: f32 = 1.08;
 /// by `20.6`, lavapipe by `10.6` and `20.7`. Half the smaller.
 const FILL_LIT_FLOOR: f32 = 5.0;
 
-/// Topic 44's **fill flag on a point light and on a spot**,
-/// drawn.
+/// The **fill flag on a point light and on a spot**, drawn.
 ///
 /// The golden is half of the evidence and cannot be the other half: four
 /// punctual lights over a floor draw four pools whether or not any of them is a

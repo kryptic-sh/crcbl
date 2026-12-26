@@ -521,8 +521,8 @@ pub(super) struct Run {
     /// **Every pass is bracketed separately**, unlike the single bracket this
     /// suite carried when there was one variable: the slice count is paid for
     /// inside `ssao` and a second blur is a whole extra full-screen read and
-    /// write, and a reader deciding whether a tier can afford the rung needs the
-    /// two prices apart. See `crcbl_render::ssao`'s header.
+    /// write, and a reader deciding whether a tier can afford those counts
+    /// needs the two prices apart. See `crcbl_render::ssao`'s header.
     timings: Vec<(String, u64)>,
 }
 

@@ -1,8 +1,8 @@
 //! [`Scene::UiInspector`](super::Scene::UiInspector)'s content: the
-//! reflection-driven property inspector of UI rung 8,
-//! over a component with one field of every shape a row is drawn for, styled by
-//! the engine's `default.css` and driven by a scripted pointer and pad so that
-//! what the panel promises can be read back off the frame.
+//! reflection-driven property inspector over a component with one field of
+//! every shape a row is drawn for, styled by the engine's `default.css` and
+//! driven by a scripted pointer and pad so that what the panel promises can be
+//! read back off the frame.
 //!
 //! A scene of its own rather than more of `ui_layout`: that page is already two
 //! dock panes of outliner and tabs at this extent, and every one of its claims

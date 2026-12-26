@@ -1,12 +1,12 @@
-//! The quality tiers of topic 39's tier table, as the
-//! `[engine.video]` keys they are made of.
+//! The quality tiers of the capabilities plan's (`docs/backends.md`) tier
+//! table, as the `[engine.video]` keys they are made of.
 //!
 //! # A preset is a writer, and it is a command rather than a key
 //!
-//! The plan's own decision is that "a preset is a writer, not a reader":
-//! selecting one writes every individual key it covers, and the effect
-//! resolution order never sees the preset at all. That is what keeps it from
-//! becoming a fifth layer with its own precedence question.
+//! A preset is a command that writes keys: selecting one writes every
+//! individual key it covers, and the effect resolution order never sees the
+//! preset at all. That is what keeps it from becoming a fifth layer with its
+//! own precedence question.
 //!
 //! So it is a [`ConCommand`](crcbl_console::ConCommand) and **not** a
 //! [`CatalogueKey`](super::CatalogueKey): a key would have to hold a value, and
@@ -44,15 +44,14 @@
 //! a tier can reach**, and that is the shape of the road rather than a gap in
 //! this module. `crcbl_render::shadow::cadence`'s `r_shadow_cadence` and
 //! `r_shadow_faces`, and `crcbl_render::ssao`'s `r_ssao_slices` and
-//! `r_ssao_blur_passes`, are process globals a renderer reads once a frame;
-//! the player's file is what a preset writes, and
-//! topic 39 is explicit that a preset is "a layer of keys
-//! and not a second mechanism". So each of those reaches a tier in two steps
-//! and in this order: a catalogue key in [`super::catalogue`] with a reader
-//! that drives the variable — the road `RENDER_SCALE_KEY` already takes to
-//! `ForwardRenderer::set_render_scale` — and then a row in the tier table
-//! naming what each column spends. Neither exists, and the second is the one
-//! that needs a measurement rather than code.
+//! `r_ssao_blur_passes`, are process globals a renderer reads once a frame; the
+//! player's file is what a preset writes, and the plan is explicit that a
+//! preset only writes keys and is no mechanism of its own. So each of those
+//! reaches a tier in two steps and in this order: a catalogue key in
+//! [`super::catalogue`] with a reader that drives the variable — the road
+//! `RENDER_SCALE_KEY` already takes to `ForwardRenderer::set_render_scale` —
+//! and then a row in the tier table naming what each column spends. Neither
+//! exists, and the second is the one that needs a measurement rather than code.
 //!
 //! `shadow_filter` and the three SSAO keys are the exceptions that landed: their
 //! settings readers drive `r_shadow_filter`, `r_ssao_slices`,
@@ -129,11 +128,11 @@ const _: () = assert!(
      reordered, and a quality tier would write the wrong effect key"
 );
 
-/// One column of topic 39's tier table.
+/// One column of the tier table.
 ///
-/// `ultra` is deliberately absent: the plan's catalogue row names five words,
-/// and the table has four columns. A tier with no column would be a name with
-/// no values behind it.
+/// `ultra` is deliberately absent: the table has four columns
+/// (`docs/backends.md`). A tier with no column would be a name with no values
+/// behind it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum QualityPreset {
     /// The column below the browser tier: every covered key at or near its
@@ -202,17 +201,17 @@ impl QualityPreset {
                 ssao_slices: 2,
                 ssao_blur_passes: 1,
                 ssao_bent_normals: false,
-                // "Contact shadows off", topic 45's low-tier clear.
+                // Contact shadows off, the shadows plan's (`docs/rendering.md`)
+                // low-tier clear.
                 contact_shadows: false,
                 ssr_resolution: 0.5,
                 anisotropic_filtering: 2.0,
             },
-            // "Render scale 1.0 | Volumetric fog on, half-res froxels" — the
-            // half-res froxel grid is its own unbuilt rung, so the switch is all
-            // this column can say. The AA cell says CMAA2 and CMAA2 is what it
-            // gets: the antialiasing ladder's eighth decision put it and
-            // SMAA 1x in one tier (`docs/rendering.md`), and the slice that built it retired SMAA in
-            // the same change.
+            // Render scale 1.0 and volumetric fog on, with half-res froxels:
+            // the half-res froxel grid is unbuilt, so the switch is all this
+            // column can say. The AA cell says CMAA2 and CMAA2 is what it gets:
+            // the antialiasing ladder's eighth decision put it and SMAA 1x in
+            // one tier (`docs/rendering.md`), and building CMAA2 retired SMAA.
             Self::Medium => QualityValues {
                 render_scale: 1.0,
                 antialiasing: Antialiasing::Cmaa2,
@@ -967,8 +966,8 @@ mod tests {
 
     /// **A word that is not a tier is refused and writes nothing.**
     ///
-    /// `ultra` by name: the plan's catalogue row names it and the tier table has
-    /// no column for it, so it is the word a person is most likely to try.
+    /// `ultra` by name: the tier table has no column for it, so it is the word
+    /// a person is most likely to try.
     #[test]
     fn a_word_that_is_not_a_tier_is_refused_and_the_stack_is_untouched() {
         let registry = registry();

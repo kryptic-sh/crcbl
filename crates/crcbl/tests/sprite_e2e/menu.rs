@@ -1,4 +1,4 @@
-//! Slice 14's shared menu, drawn.
+//! The shared menu, drawn.
 //!
 //! `crcbl_ui::menu` asserts the layout to the pixel and `crcbl::render::menu`
 //! asserts the quads to the float, both with no device in the room. Neither can
