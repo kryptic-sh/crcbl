@@ -1,5 +1,6 @@
 //! The ambient-occlusion, bloom, antialiasing and reflection fixtures.
 
+use super::build::forward_renderer;
 use super::*;
 
 /// How far apart [`Scene::Ao`]'s two facing walls stand, in world units.
@@ -730,4 +731,104 @@ fn ssr_sun() -> crcbl_render::DirectionalLight {
         direction: glam::Vec3::new(0.0, bright.direction.y, bright.direction.z).normalize(),
         ..bright
     }
+}
+
+/// Builds [`Scene::Ao`]: the open box and its parked cube.
+pub(super) fn open_ao(
+    device: &dyn Device,
+    queue: QueueHandle,
+    format: Format,
+    path: crate::hal::GeometryPath,
+) -> Result<SceneState, OffscreenError> {
+    // The open box alone, and the cube parked out of frame — see
+    // `ao_parked_cube`. Every other resident stays off for
+    // `Scene::Spot`'s reason: what this frame is about is one
+    // concave corner and the flat floor beside it.
+    let mut renderer =
+        forward_renderer(device, queue, format, &crate::render::scene::demo(), path)?;
+    place_cube(&mut renderer, ao_parked_cube());
+    place(&mut renderer, DEMO_OPEN_BOX, DEMO_UNTINTED, ao_box());
+    Ok(SceneState::Forward {
+        camera: ao_camera(),
+        light: ao_sun(),
+        renderer,
+    })
+}
+
+/// Builds [`Scene::Ssr`]: the pyramid and its reflected floor.
+pub(super) fn open_ssr(
+    device: &dyn Device,
+    queue: QueueHandle,
+    format: Format,
+    path: crate::hal::GeometryPath,
+) -> Result<SceneState, OffscreenError> {
+    // The whole of it is in `ssr_forward`, on `Scene::Aa`'s terms
+    // below: `tests/render_e2e.rs` builds the same scene through
+    // that function under three different skies, because what the
+    // sky adds to a reflection is only recognisable against the
+    // same frame without it.
+    Ok(ssr_forward_on(
+        device,
+        queue,
+        format,
+        crcbl_render::Sky::NONE,
+        RenderEffects::DEFAULT_STACK,
+        &crate::render::scene::demo(),
+        DEMO_TINTED,
+        glam::Mat4::IDENTITY,
+        path,
+    )?
+    .into())
+}
+
+/// Builds [`Scene::Bloom`]: the floor and its emitter under the RON stack.
+pub(super) fn open_bloom(
+    device: &dyn Device,
+    queue: QueueHandle,
+    format: Format,
+    path: crate::hal::GeometryPath,
+) -> Result<SceneState, OffscreenError> {
+    // The floor every other overhead fixture stands on, and the
+    // emitter laid on it — see `bloom_emitter`. Nothing else is in
+    // frame, for `Scene::Spot`'s reason: what this frame is about is
+    // one bright patch and the flat floor its halo spreads over.
+    //
+    // **The cube is placed as the floor rather than parked**, which
+    // is why there is no `place_cube` call: it is still the first
+    // insertion and still holds the pool slot every other scene
+    // gives it.
+    let mut renderer = forward_renderer(device, queue, format, &bloom_scene(), path)?;
+    // **The one fixture that asks for the lens**, and the one that
+    // asks for it from a file. `RenderEffects::DEFAULT_STACK` leaves
+    // bloom out — a view that has declared no render stack has
+    // declared no lens — so this is the camera-stack layer being
+    // exercised as topic 18 describes it, RON and all, and it is
+    // what keeps every other golden in the tree untouched.
+    //
+    // `set_camera_stack` moves that layer alone: the other three
+    // stay where `ForwardRenderer::new` left them, which is where
+    // the `EffectRequest::default()` this used to write put them.
+    // See `BLOOM_STACK_RON` for what the stack says and why.
+    renderer.set_camera_stack(&bloom_stack());
+    place(&mut renderer, DEMO_CUBE, DEMO_UNTINTED, spot_floor());
+    place(&mut renderer, DEMO_CUBE, BLOOM_EMITTER, bloom_emitter());
+    Ok(SceneState::Forward {
+        camera: bloom_camera(),
+        light: bloom_sun(),
+        renderer,
+    })
+}
+
+/// Builds [`Scene::Aa`]: the antialiasing slab under the default stack.
+pub(super) fn open_aa(
+    device: &dyn Device,
+    queue: QueueHandle,
+    format: Format,
+    path: crate::hal::GeometryPath,
+) -> Result<SceneState, OffscreenError> {
+    // The whole of it is in `aa_forward`, because
+    // `tests/render_e2e.rs` builds the same scene through that
+    // function with a different effect set — see its doc for why the
+    // comparison cannot be made against a golden.
+    Ok(aa_forward_on_path(device, queue, format, RenderEffects::DEFAULT_STACK, path)?.into())
 }

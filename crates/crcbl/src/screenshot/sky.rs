@@ -1,5 +1,6 @@
 //! The atmosphere, sun-disc, mirror and sky-ambient fixtures.
 
+use super::build::forward_renderer;
 use super::*;
 
 /// The three suns [`atmosphere_forward`] draws its sky under.
@@ -604,5 +605,83 @@ pub fn sky_ambient_wall_forward(
     Ok(ForwardScene {
         camera: sky_ambient_wall_camera(),
         ..sky_ambient_forward(device, queue, format, atmosphere)?
+    })
+}
+
+/// Builds [`Scene::AtmosphereMirror`]: the plate reflecting the atmosphere.
+pub(super) fn open_atmosphere_mirror(
+    device: &dyn Device,
+    queue: QueueHandle,
+    format: Format,
+    path: crate::hal::GeometryPath,
+) -> Result<SceneState, OffscreenError> {
+    // The floor, and nothing else in the frame — see the variant.
+    // It is a plate of its own rather than the demo cube, for the
+    // reason `atmosphere_mirror_mesh` gives: that cube's faces
+    // carry vertex colours and a green mirror is not what this
+    // fixture is predicting.
+    let mut renderer = forward_renderer(device, queue, format, &atmosphere_mirror_scene(), path)?;
+    // **The reflection pair and nothing else.** Shadows have no
+    // caster and no lit surface to fall on; the occlusion pass
+    // scales an ambient term a conductor does not have; the
+    // antialiasing resolve would filter the very gradient the
+    // bands measure. Each of those is a term the host would have
+    // to model to predict a floor pixel, and none of them is what
+    // this frame is about.
+    renderer.set_effect_request(EffectRequest {
+        camera: RenderEffects::REFLECTIONS,
+        ..EffectRequest::default()
+    });
+    renderer.set_atmosphere(Some(atmosphere_mirror_sky()));
+    // Authored at its final size, so the instance carries the
+    // identity: a plate whose corners are already world-space is
+    // one fewer transform between the fixture and the host's own
+    // prediction of a reflected ray.
+    place(
+        &mut renderer,
+        ATMOSPHERE_MIRROR_MESH,
+        ATMOSPHERE_MIRROR_MATERIAL,
+        glam::Mat4::IDENTITY,
+    );
+    Ok(SceneState::Forward {
+        camera: atmosphere_mirror_camera(),
+        light: atmosphere_mirror_sun(),
+        renderer,
+    })
+}
+
+/// Builds [`Scene::GradientMirror`]: the same plate reflecting the gradient sky.
+pub(super) fn open_gradient_mirror(
+    device: &dyn Device,
+    queue: QueueHandle,
+    format: Format,
+    path: crate::hal::GeometryPath,
+) -> Result<SceneState, OffscreenError> {
+    // The arm above with `set_sky` in place of `set_atmosphere`,
+    // and everything else shared: the same plate, the same camera,
+    // the same effect request. What differs between the two
+    // goldens is therefore which sky the reflection pass read, and
+    // that is the whole of what this fixture is for.
+    //
+    // `atmosphere_mirror_sun` is reused because it contributes
+    // nothing to either frame — its colour and its ambient are
+    // both zero — so the direction it names is the only thing it
+    // carries, and no pixel here can observe it.
+    let mut renderer = forward_renderer(device, queue, format, &atmosphere_mirror_scene(), path)?;
+    renderer.set_effect_request(EffectRequest {
+        camera: RenderEffects::REFLECTIONS,
+        ..EffectRequest::default()
+    });
+    renderer.set_sky(gradient_mirror_sky());
+    place(
+        &mut renderer,
+        ATMOSPHERE_MIRROR_MESH,
+        ATMOSPHERE_MIRROR_MATERIAL,
+        glam::Mat4::IDENTITY,
+    );
+    Ok(SceneState::Forward {
+        camera: atmosphere_mirror_camera(),
+        light: atmosphere_mirror_sun(),
+        renderer,
     })
 }

@@ -40,7 +40,7 @@ use crate::hal::{Device, Format, GeometryPath, QueueHandle};
 use crate::render::scene::SceneDesc;
 use crate::render::{Camera, ForwardRenderer, Medium, Projection, WaterBody};
 
-use super::{ForwardScene, OffscreenError, place, plate_mesh};
+use super::{ForwardScene, OffscreenError, SceneState, place, plate_mesh};
 
 /// The height of the water's surface, in world units.
 pub const STILL_POOL_LEVEL: f32 = 0.0;
@@ -328,6 +328,16 @@ pub(super) fn still_pool_forward_on_path(
         sun: still_pool_sun(),
         renderer: Box::new(renderer),
     })
+}
+
+/// Builds [`Scene::StillPool`](super::Scene::StillPool): the basin with its post under its sun.
+pub(super) fn open(
+    device: &dyn Device,
+    queue: QueueHandle,
+    format: Format,
+    path: GeometryPath,
+) -> Result<SceneState, OffscreenError> {
+    Ok(still_pool_forward_on_path(device, queue, format, &[still_pool_body()], path)?.into())
 }
 
 #[cfg(test)]

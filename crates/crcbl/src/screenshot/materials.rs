@@ -1,5 +1,6 @@
 //! Material fixtures: [`Scene::AlphaMask`] and [`Scene::DoubleSided`].
 
+use super::build::forward_renderer;
 use super::*;
 
 /// [`Scene::AlphaMask`]'s page layer, in the description `alpha_mask_scene`
@@ -7,7 +8,7 @@ use super::*;
 ///
 /// The demo scene's one layer and this one after it, so
 /// `crcbl_render::scene::CHECKER_LAYER` keeps the index it has always had —
-/// [`AREA_FLOOR`]'s arrangement, one page along.
+/// [`AREA_FLOOR`](super::lights::AREA_FLOOR)'s arrangement, one page along.
 const ALPHA_MASK_LAYER: u32 = 1;
 
 /// [`ALPHA_MASK_LAYER`]: one column of texels at alpha `0x00` and one at
@@ -215,7 +216,7 @@ pub(super) fn alpha_plate() -> glam::Mat4 {
 const ALPHA_CAMERA_UP: f32 = 2.4;
 
 /// The camera [`Scene::AlphaMask`] is drawn with: straight down at the floor, on
-/// [`spot_camera`]'s terms exactly.
+/// [`spot_camera`](super::lights::spot_camera)'s terms exactly.
 ///
 /// Overhead so the floor is a plane at a known scale and a pixel maps to a floor
 /// position by a division — which is what lets the assertions name the band the
@@ -599,9 +600,11 @@ pub(super) fn double_sun() -> crcbl_render::DirectionalLight {
 /// [`Scene::DoubleSided`]'s scene: the engine's own, with the quad mesh and the
 /// three material rows appended.
 ///
-/// A description of its own on [`specular_aa_scene`]'s terms — this fixture
-/// needs a mesh and materials the demo scene has not got — and the two quad rows
-/// differ in one flags word, which is what the frame is a comparison of.
+/// A description of its own on
+/// [`specular_aa_scene`](super::specular::specular_aa_scene)'s terms — this
+/// fixture needs a mesh and materials the demo scene has not got — and the two
+/// quad rows differ in one flags word, which is what the frame is a comparison
+/// of.
 pub(super) fn double_sided_scene() -> crate::render::scene::SceneDesc<'static> {
     use crate::shaders::mesh::GpuMaterial;
 
@@ -789,5 +792,66 @@ pub fn double_bounce_forward(
         camera: bounce_camera(),
         sun: bounce_sun(),
         renderer: Box::new(renderer),
+    })
+}
+
+/// Builds [`Scene::AlphaMask`]: the floor with an alpha-masked plate over it.
+pub(super) fn open_alpha_mask(
+    device: &dyn Device,
+    queue: QueueHandle,
+    format: Format,
+    path: crate::hal::GeometryPath,
+) -> Result<SceneState, OffscreenError> {
+    // **The floor first, and the plate over it.** The cube is
+    // placed rather than parked, so it is still the first insertion
+    // and still holds the pool slot every other forward scene gives
+    // it — see `place`, where insertion order is argued — and it is
+    // placed through the grey row `alpha_mask_scene` appends for it
+    // rather than through `DEMO_UNTINTED`, which is why there is no
+    // `place_cube` call.
+    //
+    // The plate is the second and last: nothing else is in the
+    // frame, for `Scene::Spot`'s reason and one sharper. Two of this
+    // scene's three claims are read off bands of *floor* — one seen
+    // through the hole, one in the shadow's hole — and any other
+    // object standing on that floor is something a band could be
+    // measuring instead.
+    let mut renderer = forward_renderer(device, queue, format, &alpha_mask_scene(), path)?;
+    place(&mut renderer, DEMO_CUBE, ALPHA_FLOOR, alpha_floor());
+    place(&mut renderer, DEMO_CUBE, ALPHA_PLATE, alpha_plate());
+    Ok(SceneState::Forward {
+        camera: alpha_camera(),
+        light: alpha_sun(),
+        renderer,
+    })
+}
+
+/// Builds [`Scene::DoubleSided`]: the floor with three double-sided quads over it.
+pub(super) fn open_double_sided(
+    device: &dyn Device,
+    queue: QueueHandle,
+    format: Format,
+    path: crate::hal::GeometryPath,
+) -> Result<SceneState, OffscreenError> {
+    // **The floor first, and the three quads over it**, on
+    // `Scene::AlphaMask`'s terms exactly: the cube is placed rather
+    // than parked so it holds the pool slot every forward scene
+    // gives it, and through the grey row `double_sided_scene`
+    // appends for it rather than through `DEMO_UNTINTED`.
+    //
+    // Nothing else is in the frame. Four of this scene's bands are
+    // read off *floor* — one where a culled quad is not, one of open
+    // lit floor, and two inside shadows — and any other object
+    // standing on that floor is something a band could be measuring
+    // instead.
+    let mut renderer = forward_renderer(device, queue, format, &double_sided_scene(), path)?;
+    place(&mut renderer, DEMO_CUBE, DOUBLE_FLOOR, double_floor());
+    for (material, model) in double_sided_quads() {
+        place(&mut renderer, DOUBLE_QUAD_MESH, material, model);
+    }
+    Ok(SceneState::Forward {
+        camera: double_camera(),
+        light: double_sun(),
+        renderer,
     })
 }

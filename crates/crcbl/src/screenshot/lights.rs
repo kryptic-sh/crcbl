@@ -1,5 +1,6 @@
 //! The scene lights, suns, and spot, point, area and fill light fixtures.
 
+use super::build::forward_renderer;
 use super::*;
 
 /// How far in front of the geometry [`Scene::Lights`] hangs its point lights.
@@ -607,8 +608,8 @@ pub(super) fn area_camera() -> Camera {
 /// The sun [`Scene::AreaLight`] and [`Scene::FillLight`] run under: **straight
 /// down**, and barely there.
 ///
-/// Both halves are load-bearing, on [`ao_sun`]'s terms and for a second reason
-/// of this scene's own.
+/// Both halves are load-bearing, on [`ao_sun`](super::screen_space::ao_sun)'s
+/// terms and for a second reason of this scene's own.
 ///
 /// * **Straight down** — a directional light along the view axis over a flat
 ///   floor contributes the same diffuse everywhere and a specular term that
@@ -799,4 +800,185 @@ pub(super) fn fill_light_pairs() -> [crcbl_render::Light; 4] {
         fill_spot(-FILL_LIGHT_AT, false),
         fill_spot(FILL_LIGHT_AT, true),
     ]
+}
+
+/// Builds [`Scene::Lights`]: the cube scene's geometry under three point lights.
+pub(super) fn open_lights(
+    device: &dyn Device,
+    queue: QueueHandle,
+    format: Format,
+    path: crate::hal::GeometryPath,
+) -> Result<SceneState, OffscreenError> {
+    // The cube scene's geometry exactly, so the two goldens differ
+    // in their light lists and in nothing else.
+    let mut renderer =
+        forward_renderer(device, queue, format, &crate::render::scene::demo(), path)?;
+    place_cube(&mut renderer, ForwardRenderer::spin(0.0));
+    place_pyramids(&mut renderer);
+    renderer.set_lights(&scene_lights());
+    Ok(SceneState::Forward {
+        camera: Camera::default().with_projection(Projection::Perspective {
+            fov_y: std::f32::consts::FRAC_PI_3,
+            near: 0.01,
+        }),
+        light: dim_sun(),
+        renderer,
+    })
+}
+
+/// Builds [`Scene::Spot`]: one cone of light on a flat floor.
+pub(super) fn open_spot(
+    device: &dyn Device,
+    queue: QueueHandle,
+    format: Format,
+    path: crate::hal::GeometryPath,
+) -> Result<SceneState, OffscreenError> {
+    // **The cube alone, and it is the floor.** Every other resident
+    // stays off: a pyramid beside the pool would be a second lit
+    // shape in a frame whose whole content is meant to be one cone
+    // on one flat surface.
+    let mut renderer =
+        forward_renderer(device, queue, format, &crate::render::scene::demo(), path)?;
+    place_cube(&mut renderer, spot_floor());
+    renderer.set_lights(&[spot_light()]);
+    Ok(SceneState::Forward {
+        camera: spot_camera(),
+        light: spot_sun(),
+        renderer,
+    })
+}
+
+/// Builds [`Scene::SpotShadow`]: the spot floor with a caster in the light.
+pub(super) fn open_spot_shadow(
+    device: &dyn Device,
+    queue: QueueHandle,
+    format: Format,
+    path: crate::hal::GeometryPath,
+) -> Result<SceneState, OffscreenError> {
+    // The spot scene's floor exactly, with one thing added: the
+    // pyramid, standing in the light. Everything else that differs
+    // — the camera, the light's tilt — is what makes the shadow
+    // separable from its caster, and `Scene::SpotShadow` is where
+    // that is argued.
+    let mut renderer =
+        forward_renderer(device, queue, format, &crate::render::scene::demo(), path)?;
+    place_cube(&mut renderer, spot_floor());
+    place(
+        &mut renderer,
+        DEMO_PYRAMID,
+        DEMO_UNTINTED,
+        spot_shadow_caster(),
+    );
+    renderer.set_lights(&[spot_shadow_light()]);
+    Ok(SceneState::Forward {
+        camera: spot_shadow_camera(),
+        light: spot_sun(),
+        renderer,
+    })
+}
+
+/// Builds [`Scene::PointShadow`]: the spot floor with casters on two sides.
+pub(super) fn open_point_shadow(
+    device: &dyn Device,
+    queue: QueueHandle,
+    format: Format,
+    path: crate::hal::GeometryPath,
+) -> Result<SceneState, OffscreenError> {
+    // The spot-shadow scene's floor, with **two** casters on
+    // different sides of the light: one out along `+X` and one out
+    // along `-Z`, so their shadows fall across two different faces
+    // of the light's map. One caster would prove a point light casts
+    // *a* shadow, which is what a single working face already does.
+    let mut renderer =
+        forward_renderer(device, queue, format, &crate::render::scene::demo(), path)?;
+    place_cube(&mut renderer, spot_floor());
+    place(
+        &mut renderer,
+        DEMO_PYRAMID,
+        DEMO_UNTINTED,
+        point_shadow_caster(glam::Vec3::new(POINT_CASTER_AT, 0.0, 0.0)),
+    );
+    place(
+        &mut renderer,
+        DEMO_PYRAMID,
+        DEMO_TINTED,
+        point_shadow_caster(glam::Vec3::new(0.0, 0.0, -POINT_CASTER_AT)),
+    );
+    renderer.set_lights(&[point_shadow_light()]);
+    Ok(SceneState::Forward {
+        camera: point_shadow_camera(),
+        light: spot_sun(),
+        renderer,
+    })
+}
+
+/// Builds [`Scene::AreaLight`]: a dark glossy floor under two strip lights.
+pub(super) fn open_area_light(
+    device: &dyn Device,
+    queue: QueueHandle,
+    format: Format,
+    path: crate::hal::GeometryPath,
+) -> Result<SceneState, OffscreenError> {
+    // **The floor alone, and it is the cube.** Nothing stands on it,
+    // for `Scene::Spot`'s reason and one sharper: an area light's
+    // whole difference from a point light is the *shape* of its
+    // highlight, and a second object in the frame is something a
+    // reader — or an assertion — can take that shape off instead.
+    // The cube is placed rather than parked, so it is still the
+    // first insertion and still holds the pool slot every other
+    // forward scene gives it, and it is placed through the dark
+    // glossy row `area_scene` appends for it.
+    let mut renderer = forward_renderer(device, queue, format, &area_scene(), path)?;
+    place(&mut renderer, DEMO_CUBE, AREA_FLOOR, spot_floor());
+    // **The reflection pair, refused**, on `Scene::Probes`' terms
+    // and with a sharper exposure: this floor carries
+    // `PYRAMID_ROUGHNESS`, which is under `ssr.slang`'s cutoff, so a
+    // march over the depth buffer would write into exactly the
+    // pixels the highlight is measured in. It would also put this
+    // scene in `tests/render_e2e.rs`'s `path_lsb_channels` budget
+    // for a term the scene is not about — with the pair refused, the
+    // two geometry paths draw this frame byte for byte.
+    renderer.set_effect_request(EffectRequest {
+        programmatic: EffectOverride::none().force(RenderEffects::REFLECTIONS, Some(false)),
+        ..EffectRequest::default()
+    });
+    renderer.set_lights(&area_strips());
+    Ok(SceneState::Forward {
+        camera: area_camera(),
+        light: area_sun(),
+        renderer,
+    })
+}
+
+/// Builds [`Scene::FillLight`]: the area-light floor under the fill pairs.
+pub(super) fn open_fill_light(
+    device: &dyn Device,
+    queue: QueueHandle,
+    format: Format,
+    path: crate::hal::GeometryPath,
+) -> Result<SceneState, OffscreenError> {
+    // `Scene::AreaLight`'s floor, placed the same way and through
+    // the same row, and one more reason of this scene's own for the
+    // floor being the only thing in it: a fill light is refused a
+    // shadow tile and its lit twin is handed one, so a caster here
+    // would put a shadow on one half of the mirror and nothing on
+    // the other, and the difference the bands measure would be a
+    // shadow wearing the fill flag's name.
+    let mut renderer = forward_renderer(device, queue, format, &area_scene(), path)?;
+    place(&mut renderer, DEMO_CUBE, AREA_FLOOR, spot_floor());
+    // **The reflection pair, refused**, on `Scene::AreaLight`'s
+    // terms exactly: this is that floor and it carries that
+    // roughness, which is under `ssr.slang`'s cutoff, so a march
+    // over the depth buffer would write into the pixels the
+    // highlights are measured in.
+    renderer.set_effect_request(EffectRequest {
+        programmatic: EffectOverride::none().force(RenderEffects::REFLECTIONS, Some(false)),
+        ..EffectRequest::default()
+    });
+    renderer.set_lights(&fill_light_pairs());
+    Ok(SceneState::Forward {
+        camera: area_camera(),
+        light: area_sun(),
+        renderer,
+    })
 }

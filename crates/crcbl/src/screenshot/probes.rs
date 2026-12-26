@@ -1,5 +1,6 @@
 //! The probe grid, leak and bounce fixtures.
 
+use super::build::forward_renderer;
 use super::*;
 
 mod volumes;
@@ -95,7 +96,8 @@ const PROBE_SURROUND: f32 = 0.035;
 /// [`PROBE_ROOM_HEIGHT`] × [`PROBE_ROOM_DEPTH`] and lifted so its floor is the
 /// plane `y = 0`.
 ///
-/// [`ao_box`]'s transform for [`ao_box`]'s reason, including why a non-uniform
+/// [`ao_box`](super::screen_space::ao_box)'s transform for
+/// [`ao_box`](super::screen_space::ao_box)'s reason, including why a non-uniform
 /// scale is safe on this mesh alone. The floor being exactly `y = 0` is what
 /// lets `tests/render_e2e.rs` name a band's world position without
 /// reconstructing anything.
@@ -110,7 +112,7 @@ pub(super) fn probe_room() -> glam::Mat4 {
 
 /// The camera [`Scene::Probes`] is drawn with: straight down at the floor.
 ///
-/// [`ao_camera`]'s view, and the band placement rests on it for that function's
+/// [`ao_camera`](super::screen_space::ao_camera)'s view, and the band placement rests on it for that function's
 /// reason and one of this scene's own: looking down `-Y` at a plane `y = 0` maps
 /// world to pixels **linearly**, so the inverse `tests/render_e2e.rs` needs to
 /// evaluate the mirror at a pixel is a division rather than an unprojection.
@@ -737,4 +739,43 @@ pub(super) fn probe_scene() -> crate::render::scene::SceneDesc<'static> {
     scene.capacities.probes = probes.volume.total();
     scene.probes = probes;
     scene
+}
+
+/// Builds [`Scene::Probes`]: the probe room alone under its own grid.
+pub(super) fn open(
+    device: &dyn Device,
+    queue: QueueHandle,
+    format: Format,
+    path: crate::hal::GeometryPath,
+) -> Result<SceneState, OffscreenError> {
+    // **The only scene here built from a description of its own**,
+    // and the only thing that differs from `scene::demo`'s is the
+    // probe grid — see `probe_scene`. The room is the open box and
+    // nothing else: no cube, parked or otherwise, because a second
+    // object standing on this floor is a second thing occluding the
+    // bands that are the measurement.
+    let mut renderer = forward_renderer(device, queue, format, &probe_scene(), path)?;
+    // The fixture's measured pixels are diffuse probe irradiance.
+    // Reflections now evaluate rough surfaces too, so refuse their
+    // pair here rather than letting specular contaminate the Rust
+    // mirror comparison below.
+    renderer.set_effect_request(EffectRequest {
+        programmatic: EffectOverride::none().force(RenderEffects::REFLECTIONS, Some(false)),
+        ..EffectRequest::default()
+    });
+    place(&mut renderer, DEMO_OPEN_BOX, DEMO_UNTINTED, probe_room());
+    // The room is placed, so the probes can record it — see
+    // `ForwardRenderer::capture_probe_visibility`, which is a call
+    // rather than part of `with_scene` because a description has no
+    // instances in it. Both probes stand in open air above this
+    // floor and neither is behind anything, so what the capture buys
+    // *here* is that the fixture exercises the read at all; the
+    // leak it exists to stop is checked where geometry stands
+    // between a probe and a surface.
+    renderer.capture_probe_visibility(device, queue)?;
+    Ok(SceneState::Forward {
+        camera: probe_camera(),
+        light: probe_sun(),
+        renderer,
+    })
 }

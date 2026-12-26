@@ -1,5 +1,6 @@
 //! [`Scene::SpecularAa`]'s corrugated plate: the specular-antialiasing fixture.
 
+use super::build::forward_renderer;
 use super::*;
 
 /// How many quad strips [`Scene::SpecularAa`] cuts the corrugated half of its
@@ -130,7 +131,7 @@ const SPECULAR_SWING: f32 = 0.436_332_3;
 /// Which way [`Scene::SpecularAa`]'s sun stands, in radians from straight up,
 /// tilted in the `x` plane alone.
 ///
-/// No `z` component, on [`alpha_sun`]'s terms: the corrugation runs across `x`,
+/// No `z` component, on [`alpha_sun`](super::materials::alpha_sun)'s terms: the corrugation runs across `x`,
 /// so a sun with a `z` component would make the mirror condition a function of
 /// the row as well as the column and no band could be read as one population.
 const SPECULAR_SUN_TILT: f32 = 0.436_332_3;
@@ -407,10 +408,11 @@ pub(super) fn specular_plate_mesh() -> crate::render::scene::MeshDesc<'static> {
 /// [`Scene::SpecularAa`]'s scene: the engine's own, with the plate and its
 /// conductor row appended.
 ///
-/// A description of its own on [`alpha_mask_scene`]'s terms — this fixture
-/// needs a mesh and a material the demo scene has not got — and it is the only
-/// description in this module that appends a **mesh**, because it is the only
-/// fixture whose subject is a vertex normal.
+/// A description of its own on
+/// [`alpha_mask_scene`](super::materials::alpha_mask_scene)'s terms — this
+/// fixture needs a mesh and a material the demo scene has not got — and it is
+/// the only description in this module that appends a **mesh**, because it is
+/// the only fixture whose subject is a vertex normal.
 pub(super) fn specular_aa_scene() -> crate::render::scene::SceneDesc<'static> {
     let mut scene = crate::render::scene::demo();
     scene.meshes.push(specular_plate_mesh());
@@ -473,4 +475,37 @@ pub(super) fn specular_sun() -> crcbl_render::DirectionalLight {
         color: glam::Vec3::splat(SPECULAR_SUN_LEVEL),
         ..crcbl_render::DirectionalLight::default()
     }
+}
+
+/// Builds [`Scene::SpecularAa`]: the corrugated plate under its tilted sun.
+pub(super) fn open(
+    device: &dyn Device,
+    queue: QueueHandle,
+    format: Format,
+    path: crate::hal::GeometryPath,
+) -> Result<SceneState, OffscreenError> {
+    let mut renderer = forward_renderer(device, queue, format, &specular_aa_scene(), path)?;
+    // **Nothing marches over this frame.** The plate is smoother
+    // than `ssr.slang`'s cutoff, so a screen-space reflection pass
+    // would compose its own answer into both bands — and what the
+    // bands are evidence about is one lobe evaluated in one stage.
+    renderer.set_effect_request(EffectRequest {
+        programmatic: EffectOverride::none().force(RenderEffects::REFLECTIONS, Some(false)),
+        ..EffectRequest::default()
+    });
+    // The plate alone: nothing else may stand in a band, and there
+    // is no floor for its shadow to fall on either — a caster over
+    // an empty frame is the whole scene, which is what leaves the
+    // margin either side of the plate readable as background.
+    place(
+        &mut renderer,
+        SPECULAR_PLATE_MESH,
+        SPECULAR_MATERIAL,
+        specular_plate(),
+    );
+    Ok(SceneState::Forward {
+        camera: specular_camera(),
+        light: specular_sun(),
+        renderer,
+    })
 }

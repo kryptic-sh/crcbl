@@ -38,7 +38,7 @@ use crate::render::{
     Projection,
 };
 
-use super::{ForwardScene, OffscreenError};
+use super::{ForwardScene, OffscreenError, SceneState};
 
 /// Frames along [`occluders_camera`]'s path.
 pub const OCCLUDERS_PATH_FRAMES: usize = 32;
@@ -234,4 +234,18 @@ pub fn occluders_forward_on_path(
         },
         walker,
     })
+}
+
+/// Builds [`Scene::Occluders`](super::Scene::Occluders): the golden frame on the walker's path, culled.
+pub(super) fn open(
+    device: &dyn Device,
+    queue: QueueHandle,
+    format: Format,
+    path: GeometryPath,
+) -> Result<SceneState, OffscreenError> {
+    Ok(
+        occluders_forward_on_path(device, queue, format, path, OCCLUDERS_CULLING)?
+            .scene
+            .into(),
+    )
 }

@@ -5,6 +5,7 @@ use super::*;
 mod readback;
 
 pub use readback::PendingReadback;
+pub(super) use readback::SCENE_CLEAR;
 #[cfg(not(target_arch = "wasm32"))]
 pub use readback::channel_order;
 

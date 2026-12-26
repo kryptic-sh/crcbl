@@ -145,3 +145,39 @@ pub(super) fn ui_draw_list(extent: (u32, u32)) -> DrawList {
     );
     list
 }
+
+/// Builds [`Scene::Sprite`]: the four sprites over two sheets.
+pub(super) fn open(
+    device: &dyn Device,
+    queue: QueueHandle,
+    format: Format,
+) -> Result<SceneState, OffscreenError> {
+    let mut renderer = Box::new(SpriteRenderer::new(device, queue, format)?);
+    let mut register = |label, width, height, pixels| {
+        renderer.register_sheet(
+            device,
+            &SheetDesc {
+                label,
+                width,
+                height,
+                // Pixel art's sampler, and the branch of
+                // `sprite.slang` a game actually ships on.
+                sample: SampleMode::Pixel,
+                pixels,
+            },
+        )
+    };
+    let sheets = match (
+        register("screenshot sheet A", 4, 2, &SPRITE_SHEET_A),
+        register("screenshot sheet B", 2, 2, &SPRITE_SHEET_B),
+    ) {
+        (Ok(a), Ok(b)) => [a, b],
+        // Whichever failed, the renderer owns everything that did
+        // upload and gives it back here rather than at drop.
+        (Err(error), _) | (Ok(_), Err(error)) => {
+            renderer.destroy(device);
+            return Err(OffscreenError::Hal(error));
+        }
+    };
+    Ok(SceneState::Sprite { renderer, sheets })
+}

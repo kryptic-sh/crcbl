@@ -12,7 +12,7 @@ use super::*;
 /// where `src * a + dst * (1 - a)` and `src * a` agree, so a premultiplication
 /// mistake would be invisible in exactly the frame meant to reveal it. Same
 /// value, and the same reasoning, as `crcbl-vk`'s sprite suite.
-const SCENE_CLEAR: [f32; 4] = [0.10, 0.20, 0.35, 1.0];
+pub(super) const SCENE_CLEAR: [f32; 4] = [0.10, 0.20, 0.35, 1.0];
 
 /// One frame read back: its `(width, height)` and its tightly packed bytes, in
 /// [`OffscreenSetup::format`]'s channel order.
@@ -214,73 +214,9 @@ impl OffscreenSetup {
 
         // ---- render the frame through the graph ----
 
-        let compiled = {
-            let mut graph = RenderGraph::new(self.queue);
-            // The same swapchain import for every scene: what differs between
-            // them is which passes are hung off it, not how it is presented.
-            let target = graph.import_image(
-                "swapchain",
-                ForwardRenderer::present_target(acquired.image, acquired.view, self.format, extent),
-            );
-            match &mut self.scene {
-                SceneState::Forward {
-                    camera,
-                    light,
-                    renderer,
-                } => {
-                    renderer.begin_frame(device, camera, light, extent)?;
-                    let _hdr = renderer.add_passes(&mut graph, &self.pool, target, extent);
-                }
-                SceneState::Sprite { renderer, sheets } => {
-                    let sprites = sprite_scene(*sheets);
-                    let aspect = extent.0 as f32 / extent.1 as f32;
-                    renderer.begin_frame(
-                        device,
-                        &sprites,
-                        sprite_camera().view_projection(aspect),
-                        extent,
-                    )?;
-                    // Both of the passes below load rather than clear, so the
-                    // scene supplies the background they composite onto.
-                    graph
-                        .add_render_pass("scene background")
-                        .clear_color(target, SCENE_CLEAR)
-                        .execute(|_| {});
-                    renderer.add_pass(&mut graph, target);
-                }
-                SceneState::Ui {
-                    renderer,
-                    atlas,
-                    content,
-                } => {
-                    let list = match content {
-                        UiContent::Widgets => ui_draw_list(extent),
-                        UiContent::Primitives(images) => ui_primitives_draw_list(extent, images),
-                        UiContent::Tree => ui_tree_draw_list(extent),
-                        UiContent::Style => ui_style_draw_list(extent),
-                        #[cfg(feature = "parsed-font")]
-                        UiContent::Text => ui_text_draw_list(extent),
-                        UiContent::Focus => ui_focus_draw_list(extent),
-                        UiContent::WidgetSet => ui_widgets_draw_list(extent),
-                        UiContent::TextInput => ui_text_input_draw_list(extent),
-                        UiContent::Layout => ui_layout_draw_list(extent),
-                        UiContent::Inspector => ui_inspector_draw_list(extent),
-                    };
-                    // `scale` is 1.0 because every size in the draw list is
-                    // already this frame's pixels; a second multiplier is a
-                    // second thing that can disagree with it.
-                    renderer.begin_frame(device, &list, atlas, 1.0)?;
-                    graph
-                        .add_render_pass("scene background")
-                        .clear_color(target, SCENE_CLEAR)
-                        .execute(|_| {});
-                    // `ui_draw_list` never cuts the list, so the frame is the
-                    // one `ui-composite` pass it has always been.
-                    renderer.add_passes(&mut graph, target, extent);
-                }
-            }
-            graph.compile(&self.pool)?
-        };
+        let compiled =
+            self.scene
+                .record_graph(device, self.queue, self.format, &self.pool, acquired)?;
 
         let mut encoder = device.create_command_encoder(&CommandEncoderDesc {
             label: Some("screenshot frame"),

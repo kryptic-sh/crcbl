@@ -93,43 +93,25 @@ use crate::render::{
 };
 use crate::ui::draw_list::DrawList;
 
-use lights::{
-    AREA_FLOOR, POINT_CASTER_AT, area_camera, area_scene, area_strips, area_sun, dim_sun,
-    fill_light_pairs, point_shadow_camera, point_shadow_caster, point_shadow_light, scene_lights,
-    spot_camera, spot_floor, spot_light, spot_shadow_camera, spot_shadow_caster, spot_shadow_light,
-    spot_sun,
-};
-use materials::{
-    ALPHA_FLOOR, ALPHA_PLATE, DOUBLE_FLOOR, DOUBLE_QUAD_MESH, alpha_camera, alpha_floor,
-    alpha_mask_scene, alpha_plate, alpha_sun, double_camera, double_floor, double_sided_quads,
-    double_sided_scene, double_sun,
-};
+use lights::spot_floor;
+use offscreen::SCENE_CLEAR;
 #[cfg(test)]
 use offscreen::{OpenPhase, RING_IMAGES, builtin_scene_build};
 use probes::{
     BOUNCE_PANEL_GAIN, LEAK_ROOM_HEIGHT, LEAK_ROOM_WIDTH, PROBE_ROOM_DEPTH, PROBE_ROOM_HEIGHT,
-    bounce_camera, bounce_sun, leak_room, probe_camera, probe_room, probe_scene, probe_sun,
+    bounce_camera, bounce_sun, leak_room, probe_camera, probe_room, probe_sun,
 };
-use screen_space::{
-    BLOOM_EMITTER, aa_forward_on_path, ao_box, ao_camera, ao_parked_cube, ao_sun, bloom_camera,
-    bloom_emitter, bloom_scene, bloom_stack, bloom_sun, ssr_forward_on,
-};
-use sky::{
-    ATMOSPHERE_MIRROR_MATERIAL, ATMOSPHERE_MIRROR_MESH, atmosphere_mirror_scene,
-    atmosphere_mirror_sun, gradient_mirror_sky,
-};
+#[cfg(test)]
+use screen_space::bloom_stack;
+use specular::SPECULAR_ALIGNMENT_SLACK;
 #[cfg(test)]
 use specular::{
     SPECULAR_ALIGNED_PIXELS_PER_UNIT, SPECULAR_STRIP_PITCH, SPECULAR_STRIPS,
     SPECULAR_STRIPS_PER_CLUSTER, specular_plate_mesh,
 };
-use specular::{
-    SPECULAR_ALIGNMENT_SLACK, SPECULAR_MATERIAL, SPECULAR_PLATE_MESH, specular_aa_scene,
-    specular_camera, specular_plate, specular_sun,
-};
 #[cfg(test)]
 use sprite_scene::{SPRITE_HALF_HEIGHT, SPRITE_ORDER, SPRITE_RECTS};
-use sprite_scene::{SPRITE_SHEET_A, SPRITE_SHEET_B, sprite_camera, sprite_scene, ui_draw_list};
+use sprite_scene::{sprite_camera, sprite_scene, ui_draw_list};
 
 mod aerial;
 mod build;
