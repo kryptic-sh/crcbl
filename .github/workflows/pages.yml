@@ -169,6 +169,14 @@ jobs:
       - name: Exercise the command-stream replayer
         run: node web/tools/gpu-replay.mjs
 
+      # Ahead of the build, which would fetch it itself: this way the files come
+      # from the cache, and are saved whether or not the build then passes.
+      - name: Fetch the viewer's browser shelf
+        timeout-minutes: 10
+        uses: ./.github/actions/viewer-shelf
+        with:
+          web: 'true'
+
       # Builds each wasm-ready sample, assembles `target/site`, and runs two
       # checks against every artifact it produced.
       # They are the real gate, and they are what makes this job worth running

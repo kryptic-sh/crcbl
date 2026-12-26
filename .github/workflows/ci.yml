@@ -152,7 +152,7 @@ jobs:
           packages:
             libasound2-dev libxkbcommon0 libfontconfig1 fontconfig
             fonts-dejavu-core
-      # THE VIEWER'S MODEL SHELF, and this is the only job that fetches it.
+      # THE VIEWER'S MODEL SHELF, whole.
       #
       # `apps/viewer` ships a shelf of Khronos CC0 models — about 138 MB, of
       # which only Suzanne is committed, because a repository with no LFS is not
@@ -164,15 +164,15 @@ jobs:
       # without this step both would pass on every runner without ever asking
       # their question. This is where they ask it.
       #
-      # Only here. The `macos` and `windows` jobs run the same tests and take
-      # the skip: the fetch is 138 MB and the thing it would prove — that a
-      # pinned upstream commit still serves the files this repository hashed,
-      # and that they still import as they were blessed to — is not a
-      # per-platform claim. `web/build.sh` fetches the browser subset for
-      # itself, so the Pages build and the browser gates need nothing here.
+      # The only job that fetches all of it. The `macos` and `windows` jobs run
+      # the same tests and take the skip: the fetch is 138 MB and the thing it
+      # would prove — that a pinned upstream commit still serves the files this
+      # repository hashed, and that they still import as they were blessed to —
+      # is not a per-platform claim. A job that builds the demo site takes the
+      # browser subset alone, through the same action.
       - name: Fetch the viewer's model shelf
         timeout-minutes: 10
-        run: ./tools/fetch-shelf.sh
+        uses: ./.github/actions/viewer-shelf
       # `!cancelled()`, because a failed download above says nothing about the
       # code: the checks still run, and that step's failure still fails the job.
       - id: checks
@@ -1073,6 +1073,13 @@ jobs:
           echo "Xvfb: $(command -v Xvfb)"
       - name: Drive the Web Worker spawn backend in a real browser
         run: ./web/run-jobs-e2e.sh
+      # Horde's gate builds the whole site, which carries the viewer's browser
+      # shelf. Fetched here first, so it comes from the cache.
+      - name: Fetch the viewer's browser shelf
+        timeout-minutes: 10
+        uses: ./.github/actions/viewer-shelf
+        with:
+          web: 'true'
       # P5B's last exit criterion, and the reason this job pays for a second
       # threaded build rather than living somewhere else: it wants the whole
       # `--threads` site, not the one example the step above drives. Sharing the

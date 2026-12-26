@@ -253,7 +253,6 @@ deletes its file and its line.
 - [Coverage gates one workspace floor, not per-crate floors](ci-per-crate-coverage-floors.md)
 - [Scope PR CI runs to the jobs a change needs](ci-scope-pr-runs.md)
 - [Shared release actions: what is left to switch](ci-shared-release-actions.md)
-- [The shelf fetch can fail the `linux` job by itself](ci-shelf-fetch-network-failure.md)
 - [CI's Vulkan layer no longer sees hazards between submissions](ci-vulkan-cross-submission-reach.md)
 - [Windows lavapipe compares no crcbl golden](ci-windows-lavapipe-goldens.md)
 - [Published crates: `crcbl new`'s dependency and missing READMEs](crates-io-follow-ups.md)
@@ -287,6 +286,7 @@ deletes its file and its line.
 - [Towers: balance, map checks, presentation and the dev camera](towers-play-gaps.md)
 - [Tumble: the rooms and checks not built](tumble-unbuilt-scope.md)
 - [Viewer: three exit criteria unmet](viewer-exit-criteria.md)
+- [Shelf leftovers: the `shasum` branch and the sample gate](viewer-shelf-leftovers.md)
 - [Viewer: skinning, grid, slider and debug-view leftovers](viewer-slice-leftovers.md)
 
 ## Tooling and docs

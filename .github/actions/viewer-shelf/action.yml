@@ -1,0 +1,57 @@
+name: Fetch the viewer's model shelf, from the cache when it holds it
+description: >-
+  Runs `tools/fetch-shelf.sh` over a cached `apps/viewer/assets/shelf`, and
+  saves the cache on main once the script has verified every file. Callers set
+  `timeout-minutes`, which a composite step cannot.
+
+inputs:
+  web:
+    description: '`true` fetches the browser subset alone.'
+    default: 'false'
+
+runs:
+  using: composite
+  steps:
+    # Keyed on the file list, so only a changed list or an evicted entry
+    # downloads anything. The browser subset has a key of its own, which covers
+    # the script as well, since that is what names the subset. Suzanne is left
+    # out of the entry: it is committed, so it needs no caching, and a restore
+    # should not write over tracked files. The `/*` is what lets the exclusion
+    # apply.
+    - id: cache
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          apps/viewer/assets/shelf/*
+          !apps/viewer/assets/shelf/Suzanne
+        key:
+          viewer-shelf-${{ inputs.web == 'true' && format('web-{0}',
+          hashFiles('apps/viewer/assets/shelf.sha256', 'tools/fetch-shelf.sh'))
+          || hashFiles('apps/viewer/assets/shelf.sha256') }}
+    # Run on a hit too: it checks every hash and fetches again whatever does not
+    # match. `--web` also copies the subset into the directory it is given, which
+    # nothing here reads; a later `web/build.sh` finds the files already in the
+    # shelf.
+    - shell: bash
+      env:
+        WEB: ${{ inputs.web }}
+      run: |
+        set -euo pipefail
+        if [ "$WEB" = "true" ]; then
+          ./tools/fetch-shelf.sh --web "$RUNNER_TEMP/viewer-shelf-web"
+        else
+          ./tools/fetch-shelf.sh
+        fi
+    # A step of its own rather than a post-job save, which would skip it when a
+    # later check fails. A failed fetch skips it, so a partial shelf is never
+    # saved, and only main saves, as with the `rust-cache` steps in the
+    # workflows.
+    - if:
+        github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit !=
+        'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          apps/viewer/assets/shelf/*
+          !apps/viewer/assets/shelf/Suzanne
+        key: ${{ steps.cache.outputs.cache-primary-key }}
