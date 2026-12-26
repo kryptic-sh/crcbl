@@ -281,6 +281,8 @@ All are proved by CI unless said otherwise.
 - **G4: do the shared positions differ on Metal?** (Mac for the depth half,
   Metal 3 for the mesh half.) On a real device, compare what the vertex and mesh
   stages compute, and the depth pass's positions against the forward pass's.
+  This is the Metal part of
+  [position invariance](../backlog/rendering-position-invariance.md).
 - **G5 (optional): mask a mesh pipeline's bindings.** It binds with
   `BindingMask::all()`, since `crcbl_mtl::binding` has no object or mesh mask.
   Why the debug layer once named buffers 3, 4 and 5 and not 1 and 2 is also

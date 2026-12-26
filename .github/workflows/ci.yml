@@ -3069,7 +3069,7 @@ jobs:
     # have grown since: on 2026-09-28 the mesh step took 911 s, the render step
     # 886 s and the forward step 364 s, the job 31 to 42 minutes, and one run on
     # main crossed the old 45-minute cap. The render, forward and mesh steps now
-    # run the layer on `assert`; `docs/backlog/gpu-metal-leftovers.md` covers
+    # run the layer on `assert`; `docs/plan/71-metal.md` covers
     # the steps still on `nslog`, and `docs/backlog/ci-speed.md` the growth.
     #
     # **The forward-pass and lit-mesh suites run in `mtl-e2e-mesh`, beside this
