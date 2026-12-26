@@ -3637,9 +3637,9 @@ in it.
 
 It is now `the_query_slice_refuses_for_the_device_or_builds_the_object`, which
 asserts **both** arms against what the device reports rather than asserting an
-absence: a machine carrying the counter set must build the object, one without
-it must refuse naming `counterSets`. That shape cannot rot the same way, because
-implementing something does not falsify it.
+absence: a device reporting the query's feature must build the object, one
+without it must refuse naming the feature. That shape cannot rot the same way,
+because implementing something does not falsify it.
 
 **The general lesson, which cost three red runs to learn:** a test whose subject
 is "this is not implemented yet" is a test that fails on success, and it runs

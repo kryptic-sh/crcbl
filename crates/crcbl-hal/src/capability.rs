@@ -755,15 +755,15 @@ pub struct Divergence {
 /// every one at or past the GPU-written count with no instances turns a
 /// count-limited draw into `max_draw_count` ordinary indirect draws. The
 /// capability is answered through [`Support::granted`] now, so this is the
-/// sentence a device that withheld
+/// sentence a device without
 /// [`Features::DRAW_INDIRECT_COUNT`](crate::Features::DRAW_INDIRECT_COUNT)
-/// would carry — which, the gate being unconditional, is a device somebody
-/// deliberately reverted the slice for.
+/// carries. Every Metal adapter offers the flag, so that is a device opened
+/// without asking for it.
 pub const METAL_NO_DRAW_INDIRECT_COUNT: &str = "this device reports no DRAW_INDIRECT_COUNT. \
      crcbl-mtl's count-limited draw is a compute kernel that packs the argument structures and \
      zeroes the instance count of every one at or past the GPU-written count, followed by \
-     max_draw_count ordinary indirect draws — so the flag is unconditional on Metal and a device \
-     without it is one the slice was switched off for at crcbl_mtl::adapter's features_of";
+     max_draw_count ordinary indirect draws. Every Metal adapter offers the flag, and a device has \
+     it only where it was asked for";
 
 /// The browser's answer for [`Capability::UpdateBindGroup`], in the parity
 /// record and in `crcbl-webgpu`'s own declaration alike.

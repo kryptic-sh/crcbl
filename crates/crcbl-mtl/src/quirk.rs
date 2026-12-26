@@ -1,12 +1,13 @@
-//! What a device does that Metal will not answer a query for.
+//! What a device cannot do or was not granted, refused before Metal is asked.
 //!
-//! Everything here keys on `MTLDevice::name`, which is **not** a capability
-//! query and is not treated as one. A quirk earns a place in this module only
-//! when a measurement on a real device contradicts a guarantee the API makes
-//! unconditionally, and the entry has to say what was measured, on which device,
-//! and what every other device does — otherwise the next reader has a name match
-//! with no evidence behind it and no way to tell whether it still applies.
-//! `crate::adapter`'s `device_type_of` declines to report
+//! Some of that Metal will not answer a query for. Such a quirk keys on
+//! `MTLDevice::name`, which is **not** a capability query and is not treated as
+//! one. A quirk earns a place in this module only when a measurement on a real
+//! device contradicts a guarantee the API makes unconditionally, and the entry
+//! has to say what was measured, on which device, and what every other device
+//! does — otherwise the next reader has a name match with no evidence behind it
+//! and no way to tell whether it still applies. `crate::adapter`'s
+//! `device_type_of` declines to report
 //! [`DeviceType::Virtual`](crcbl_hal::DeviceType::Virtual) from the same string
 //! for the mirror-image reason: a name is evidence about one machine, never a
 //! device class.
@@ -22,6 +23,12 @@
 //! call anyway has moved the lie somewhere harder to see. So the adapter's
 //! decision and the pipeline's refusal are one module, and neither can be
 //! changed without the other being in view.
+//!
+//! A flag may also be clear because the caller did not ask for the feature.
+//! Metal enables nothing, so that grant is held by a refusal or not at all, and
+//! a refusal here names the flag the device lacks without saying why.
+//! [`check_mesh_support`] is the one check that asks the hardware and the OS
+//! instead.
 //!
 //! # Plain Rust, so every host runs it
 //!
@@ -73,11 +80,12 @@ pub(crate) fn honours_depth_clamp(device_name: &str) -> bool {
 /// The check `create_graphics_pipeline` makes before it puts
 /// [`PrimitiveState::depth_clamp`] on an `MTLDepthClipMode`.
 ///
-/// The second half of [`honours_depth_clamp`]: a device that withheld
-/// [`Features::DEPTH_CLAMP`] must see the request refused rather than quietly
-/// encoded, both because `crcbl_hal::pipeline` says a backend without the
-/// feature refuses the state, and because the agnostic seam suite holds a
-/// declared refusal to actually refusing.
+/// The second half of [`honours_depth_clamp`]: a device without
+/// [`Features::DEPTH_CLAMP`], withheld by the quirk or not asked for, must see
+/// the request refused rather than quietly encoded, both because
+/// `crcbl_hal::pipeline` says a backend without the feature refuses the state,
+/// and because the agnostic seam suite holds a declared refusal to actually
+/// refusing.
 ///
 /// # Errors
 ///
@@ -93,9 +101,7 @@ pub(crate) fn check_depth_clamp(
     if primitive.depth_clamp && !features.contains(Features::DEPTH_CLAMP) {
         return Err(HalError::Unsupported {
             backend: BackendKind::Metal,
-            what: "depth clamping on a device without DEPTH_CLAMP: this backend withholds the flag \
-                   from a paravirtual GPU, whose MTLDepthClipMode::Clamp was measured to discard \
-                   the primitive anyway",
+            what: "depth clamping on a device without DEPTH_CLAMP",
         });
     }
     Ok(())
@@ -321,6 +327,18 @@ mod tests {
         }
     }
 
+    /// A flag is clear on hardware that lacks the feature and on a device that
+    /// did not ask for it, so a grant refusal stops at the flag: any reason
+    /// after it would be false for one of the two.
+    #[track_caller]
+    fn assert_ends_at_the_flag(error: &HalError, flag: &str) {
+        let expected = format!("on a device without {flag}");
+        assert!(
+            matches!(error, HalError::Unsupported { what, .. } if what.ends_with(&expected)),
+            "{error} does not end with {expected:?}"
+        );
+    }
+
     /// Both directions, because a check that refuses everything would pass a
     /// test that only asked about the refusal.
     #[test]
@@ -342,6 +360,7 @@ mod tests {
             "the refusal came back as {error}, and a caller branching on \
              HalError::Unsupported to pick a fallback would miss it"
         );
+        assert_ends_at_the_flag(&error, "DEPTH_CLAMP");
     }
 
     /// Both directions, for the clamp test's reason.
@@ -359,6 +378,7 @@ mod tests {
             matches!(error, HalError::Unsupported { backend, .. } if backend == BackendKind::Metal),
             "{error}"
         );
+        assert_ends_at_the_flag(&error, "POLYGON_MODE_LINE");
     }
 
     /// Each stage is refused exactly where its own flag is clear, and the
@@ -374,10 +394,7 @@ mod tests {
             (true, Features::MESH_SHADER, "TASK_SHADER"),
         ] {
             let error = check_mesh_stages(task, features).expect_err("a stage is not granted");
-            assert!(
-                matches!(error, HalError::Unsupported { what, .. } if what.ends_with(expected)),
-                "task={task}, {features:?}: {error}"
-            );
+            assert_ends_at_the_flag(&error, expected);
         }
     }
 }

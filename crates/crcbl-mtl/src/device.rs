@@ -91,14 +91,13 @@ use crate::instance::{AdapterRecord, InstanceInner, next_owner_id};
 /// documented as taking a value in `1...16` and Metal raises outside it — which
 /// is why it is a constant here and why
 /// [`Limits::max_sampler_anisotropy`](crcbl_hal::Limits::max_sampler_anisotropy)
-/// reports it unconditionally.
+/// reports it wherever `SAMPLER_ANISOTROPY` is granted.
 pub(crate) const MAX_SAMPLER_ANISOTROPY: f32 = 16.0;
 
 /// Why a [`QueryKind::Timestamp`] set is refused on a device that has one.
 ///
-/// One constant per kind, because [`Device::supports`] and
-/// [`Device::create_query_set`] must not drift: the declaration and the refusal
-/// are the same claim, and this crate has had them disagree before.
+/// [`Device::supports`] and [`Device::create_query_set`] are gated on the same
+/// flag, and only `supports` says what the flag takes.
 ///
 /// **This is now a device answer rather than a blanket one.** The set is built
 /// where the device can carry it — an `MTLCounterSampleBuffer` over
@@ -116,17 +115,15 @@ pub(crate) const MAX_SAMPLER_ANISOTROPY: f32 = 16.0;
 /// The Mac this backend's CI runs on withholds both — `counterSets=0` and
 /// `AtStageBoundary=false`, measured by `crate::adapter`'s
 /// `a_device_reports_its_counter_sampling_gpu_families_and_timestamp_correlation`
-/// — so this is what it reports, and every path degrades rather than lying.
-const NO_TIMESTAMP_COUNTER_SET: &str = "this device advertises no MTLCommonCounterSetTimestamp in \
-     MTLDevice::counterSets, or no counter sampling at a stage boundary, so no \
-     MTLCounterSampleBuffer could be created for it and a render or compute pass could not be told \
-     to sample one. crcbl_mtl::adapter withholds Features::TIMESTAMP_QUERY from such a device. The \
-     occlusion kind is a plain MTLBuffer and is served on every Mac";
+/// — so this is what it reports, and every path degrades rather than lying. A
+/// device also lacks the flag where its caller did not ask for it, so the
+/// refusal names the flag and gives no reason.
+const WITHOUT_TIMESTAMP_QUERY: &str = "timestamp queries on a device without TIMESTAMP_QUERY";
 
 /// Why a [`QueryKind::PipelineStatistics`] set is refused on a device that has
 /// one.
 ///
-/// The sibling of [`NO_TIMESTAMP_COUNTER_SET`], and **one term shorter on
+/// The sibling of [`WITHOUT_TIMESTAMP_QUERY`], and **one term shorter on
 /// purpose**: this kind is gated on the counter set alone. Nothing in
 /// [`crcbl_hal::CommandEncoder`] can cause a statistics query to be *sampled* —
 /// [`PassTimestampWrites`](crcbl_hal::PassTimestampWrites) names timestamps and
@@ -134,10 +131,8 @@ const NO_TIMESTAMP_COUNTER_SET: &str = "this device advertises no MTLCommonCount
 /// `supportsCounterSampling:` on this kind's behalf, and gating it on an answer
 /// nothing reads would be a check that decides nothing. [`Device::supports`]
 /// says what the capability does and does not claim.
-const NO_STATISTIC_COUNTER_SET: &str = "this device advertises no MTLCommonCounterSetStatistic in \
-     MTLDevice::counterSets, so no MTLCounterSampleBuffer could be created for it. \
-     crcbl_mtl::adapter withholds Features::PIPELINE_STATISTICS_QUERY from such a device. The \
-     occlusion kind is a plain MTLBuffer and is served on every Mac";
+const WITHOUT_PIPELINE_STATISTICS_QUERY: &str =
+    "pipeline-statistics queries on a device without PIPELINE_STATISTICS_QUERY";
 
 /// Why [`Device::query_results`] will not read a statistics set.
 ///
@@ -1106,7 +1101,8 @@ impl MetalDevice {
     /// # Errors
     ///
     /// [`HalError::Unsupported`] carrying `missing` when this device does not
-    /// report `feature` or does not advertise the counter set, and
+    /// report `feature`, or saying the counter set is gone when the device
+    /// reports it and no longer advertises the set, and
     /// [`HalError::OutOfDeviceMemory`] or [`HalError::Backend`] for a creation
     /// Metal refused — it answers `MTLCounterSampleBufferError::OutOfMemory`
     /// separately from the two that mean the descriptor or the driver was at
@@ -1126,7 +1122,10 @@ impl MetalDevice {
         // now. It is a refusal rather than an `expect` because that would be a
         // panic on a device answer.
         let Some(set) = crate::adapter::counter_set(&self.inner.raw, desc.kind) else {
-            return Err(unsupported(missing));
+            return Err(unsupported(
+                "MTLDevice::counterSets no longer lists the counter set this device's query \
+                 feature was reported from",
+            ));
         };
 
         let descriptor = MTLCounterSampleBufferDescriptor::new();
@@ -1640,10 +1639,10 @@ impl Device for MetalDevice {
     ///   owed here; the reason says which.
     /// * **No device here can do it, and another might.** The counter-sampled
     ///   queries are built, and whether a given device can run them is its own
-    ///   answer to `counterSets` and `supportsCounterSampling:` — so those two
-    ///   go through `gated` and the only Mac this backend runs on takes
-    ///   [`Support::NotOnThisDevice`], which names the device rather than
-    ///   claiming Metal or this crate cannot.
+    ///   answer to `counterSets` and `supportsCounterSampling:` and whether the
+    ///   caller asked for the feature — so those two go through `gated` and the
+    ///   only Mac this backend runs on takes [`Support::NotOnThisDevice`], which
+    ///   names the device rather than claiming Metal or this crate cannot.
     ///
     /// Exhaustive with no wildcard arm, and `deny`-ed as such: a capability
     /// added to the enum must be answered here.
@@ -1676,7 +1675,8 @@ impl Device for MetalDevice {
             // encoder opens and leaves every structure past the count with no
             // instances, and `crcbl_mtl::command`'s `indirect_count` issues the
             // draws. The flag is `crate::adapter`'s to decide and is on for
-            // every device; the shared sentence is what
+            // every adapter, so only a device that did not ask for it lacks it;
+            // the shared sentence is what
             // `command`'s refusal reports too, so the two cannot drift.
             Capability::DrawIndirectCount => gated(
                 Features::DRAW_INDIRECT_COUNT,
@@ -1689,19 +1689,22 @@ impl Device for MetalDevice {
             // gate. Paravirtual devices remain NotOnThisDevice, not a backend gap.
             Capability::MeshShading => gated(
                 Features::MESH_SHADER,
-                "mesh shading requires a Metal 3 device on macOS 13 or later",
+                "this device reports no MESH_SHADER, which takes asking for it on a Metal 3 \
+                 device on macOS 13 or later",
             ),
             Capability::TaskShaderStage => gated(
                 Features::TASK_SHADER,
-                "the object/task stage requires a Metal 3 device on macOS 13 or later",
+                "this device reports no TASK_SHADER, which takes asking for it on a Metal 3 \
+                 device on macOS 13 or later",
             ),
             Capability::UpdateBindGroup => Support::Yes,
             // `create_pipeline_layout` places the block at the buffer index the
             // committed MSL puts it at — one past every binding, which
             // `crcbl_mtl::argument` derives — and `push_constants` sends it with
             // `setBytes:length:atIndex:` or its vertex/fragment twins.
-            // `setBytes:` is on every Metal encoder, so the gate below never
-            // fires: it is the flag's own arm, not a device question.
+            // `setBytes:` is on every Metal encoder, so every adapter has the
+            // flag and the gate below fires only on a device that did not ask
+            // for it.
             Capability::PushConstants => gated(
                 Features::PUSH_CONSTANTS,
                 "this device reports no PUSH_CONSTANTS",
@@ -1715,9 +1718,9 @@ impl Device for MetalDevice {
             // reads the flag off.
             Capability::BindlessDescriptorArray => gated(
                 Features::DESCRIPTOR_INDEXING,
-                "this device reports no DESCRIPTOR_INDEXING; crcbl_mtl::adapter reports it \
-                 for any device that responds to MTLBuffer::gpuAddress, which is the value the \
-                 argument-buffer table is filled with",
+                "this device reports no DESCRIPTOR_INDEXING, which takes asking for it on \
+                 macOS 13 or later, where MTLBuffer::gpuAddress, the value the argument-buffer \
+                 table is filled with, arrives",
             ),
             Capability::StorageImageBinding => Support::Yes,
             Capability::PolygonModeLine => gated(
@@ -1730,9 +1733,9 @@ impl Device for MetalDevice {
             // off that device and `create_graphics_pipeline` refuses the state.
             Capability::DepthClamp => gated(
                 Features::DEPTH_CLAMP,
-                "this device reports no DEPTH_CLAMP; crcbl_mtl::quirk withholds it from a \
-                 paravirtual GPU, which was measured to accept MTLDepthClipMode::Clamp and clip \
-                 the primitive anyway",
+                "this device reports no DEPTH_CLAMP, which takes asking for it on a device that \
+                 honours it: crcbl_mtl::quirk withholds it from a paravirtual GPU, which was \
+                 measured to accept MTLDepthClipMode::Clamp and clip the primitive anyway",
             ),
             Capability::SamplerAnisotropy => gated(
                 Features::SAMPLER_ANISOTROPY,
@@ -1757,8 +1760,7 @@ impl Device for MetalDevice {
             // `sampleBufferAttachments` with the seam's two indices, and
             // `query_results` resolves it and converts to nanoseconds. The gate
             // is the device's, and it is two questions rather than one — see
-            // `crate::adapter`'s `features_of`, and `NO_TIMESTAMP_COUNTER_SET`
-            // for the sentence a refusal carries.
+            // `crate::adapter`'s `features_of`.
             //
             // **No device has executed any of it.** That is what
             // `crcbl_hal::DIVERGENCES` still carries a row for, and it is not
@@ -1769,7 +1771,7 @@ impl Device for MetalDevice {
             // there.
             Capability::TimestampQuery => gated(
                 Features::TIMESTAMP_QUERY,
-                "this device reports no TIMESTAMP_QUERY; crcbl_mtl::adapter reports it for a \
+                "this device reports no TIMESTAMP_QUERY, which takes asking for it on a \
                  device that advertises MTLCommonCounterSetTimestamp in MTLDevice::counterSets \
                  and answers supportsCounterSampling: at a stage boundary, which is where a pass \
                  descriptor's sampleBufferAttachments take their samples",
@@ -1791,8 +1793,8 @@ impl Device for MetalDevice {
             // refuses the identical read in the identical words.
             Capability::PipelineStatisticsQuery => gated(
                 Features::PIPELINE_STATISTICS_QUERY,
-                "this device reports no PIPELINE_STATISTICS_QUERY; crcbl_mtl::adapter reports it \
-                 for a device that advertises MTLCommonCounterSetStatistic in \
+                "this device reports no PIPELINE_STATISTICS_QUERY, which takes asking for it on \
+                 a device that advertises MTLCommonCounterSetStatistic in \
                  MTLDevice::counterSets",
             ),
             // The trait's refusing `Device::gpu_clock` is this backend's: see
@@ -2667,13 +2669,13 @@ impl Device for MetalDevice {
             QueryKind::Timestamp => QuerySetRaw::Counters(self.new_counter_sample_buffer(
                 desc,
                 Features::TIMESTAMP_QUERY,
-                NO_TIMESTAMP_COUNTER_SET,
+                WITHOUT_TIMESTAMP_QUERY,
             )?),
             QueryKind::PipelineStatistics => {
                 QuerySetRaw::Counters(self.new_counter_sample_buffer(
                     desc,
                     Features::PIPELINE_STATISTICS_QUERY,
-                    NO_STATISTIC_COUNTER_SET,
+                    WITHOUT_PIPELINE_STATISTICS_QUERY,
                 )?)
             }
         };
@@ -6112,8 +6114,8 @@ using namespace metal;\n\
     /// the whole claim. `QueryKind::Timestamp` and `QueryKind::PipelineStatistics`
     /// depend on what `MTLDevice::counterSets` carries, so the two arms are
     /// asserted against what this device actually reports rather than one of
-    /// them being assumed — a machine with the counter set must build the object,
-    /// and a machine without it must refuse naming the set it lacks. CI's
+    /// them being assumed — a device reporting the kind's feature must build the
+    /// object, and one without it must refuse naming that feature. CI's
     /// `Apple Paravirtual device` reports `counterSets=0` and takes the second
     /// arm; a Metal 3 Mac takes the first, and neither is a skip.
     #[test]
@@ -6122,12 +6124,18 @@ using namespace metal;\n\
         let (_instance, device) = open_device();
         let features = device.caps().features;
 
-        for (what, kind, flag) in [
-            ("timestamp", QueryKind::Timestamp, Features::TIMESTAMP_QUERY),
+        for (what, kind, flag, refusal) in [
+            (
+                "timestamp",
+                QueryKind::Timestamp,
+                Features::TIMESTAMP_QUERY,
+                "on a device without TIMESTAMP_QUERY",
+            ),
             (
                 "pipeline-statistics",
                 QueryKind::PipelineStatistics,
                 Features::PIPELINE_STATISTICS_QUERY,
+                "on a device without PIPELINE_STATISTICS_QUERY",
             ),
         ] {
             let made = device.create_query_set(&QuerySetDesc {
@@ -6150,8 +6158,8 @@ using namespace metal;\n\
                 );
                 let text = error.to_string();
                 assert!(
-                    text.contains("counterSets"),
-                    "{what}: a device refusal must name what the device lacks: {text}"
+                    text.ends_with(refusal),
+                    "{what}: {text} does not end with {refusal:?}"
                 );
             }
         }
