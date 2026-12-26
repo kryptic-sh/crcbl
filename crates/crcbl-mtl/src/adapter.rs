@@ -640,7 +640,7 @@ fn features_of(device: &ProtocolObject<dyn MTLDevice>, name: &str) -> Features {
 /// is not spent by the bind groups too. What a bind group can exhaust is the
 /// one argument-table *entry* the block needs, which
 /// `crcbl_mtl::argument`'s `plan` refuses by name at layout creation.
-fn limits_of(device: &ProtocolObject<dyn MTLDevice>, features: Features) -> Limits {
+pub(crate) fn limits_of(device: &ProtocolObject<dyn MTLDevice>, features: Features) -> Limits {
     let floor = Limits::minimum();
     let threads = device.maxThreadsPerThreadgroup();
     let max_buffer = to_u64(device.maxBufferLength());

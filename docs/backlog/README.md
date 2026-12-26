@@ -106,7 +106,7 @@ deletes its file and its line.
 - [D3D12 on hardware: what is unsettled](gpu-d3d12-hardware-gaps.md)
 - [D3D12 is held against a golden only, never a live render](gpu-dx12-golden-only.md)
 - [Lost devices: what is unchecked](gpu-lost-device-gaps.md)
-- [Metal: presented sRGB, granted features and untested command replay](gpu-metal-leftovers.md)
+- [Metal: presented sRGB and untested command replay](gpu-metal-leftovers.md)
 - [Backend parity: the rows `REVIEWED_BLOCKERS` still lists](gpu-parity-blockers.md)
 - [Timestamp reads: what the dx12 and vk fixes left open](gpu-query-readback-gaps.md)
 - [HAL seam: contracts that are unstated or that no test observes](gpu-seam-coverage-gaps.md)

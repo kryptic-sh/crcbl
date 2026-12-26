@@ -417,12 +417,15 @@ pub(crate) mod tests {
     /// and asks for the rest optionally, so it opens here too — see
     /// `the_default_device_desc_opens_and_the_rest_degrades` below. This helper
     /// requires nothing at all, which is what the tests below are checking.
+    ///
+    /// Every feature is asked for, optionally: a device is granted only what it
+    /// was asked for, and the hardware suite is about all the adapter has.
     pub(crate) fn desc(adapter: AdapterId) -> DeviceDesc<'static> {
         DeviceDesc {
             label: Some("crcbl-mtl test device"),
             adapter,
             required_features: Features::empty(),
-            optional_features: Features::empty(),
+            optional_features: Features::all(),
             compatible_surface: None,
         }
     }
@@ -596,6 +599,8 @@ pub(crate) mod tests {
     #[test]
     #[ignore = "needs a real Metal device; run tests/run-mtl-e2e.sh"]
     fn the_default_device_desc_opens_and_the_rest_degrades() {
+        use crcbl_hal::Device as _;
+
         let instance = open();
         let adapters = instance.adapters();
         assert!(!adapters.is_empty(), "nothing to check");
@@ -634,10 +639,38 @@ pub(crate) mod tests {
             caps.features
         );
 
-        // Metal preserves adapter capabilities when opening a device. Mesh and
-        // task share the hardware/OS gate; otherwise indirect count remains the
-        // strongest reported geometry path, including on Paravirtual devices.
+        // The headless default does not ask for the mesh stages, so it is not
+        // granted them even on an adapter that has them, and indirect count is
+        // the strongest geometry path left.
         let mesh_stages = Features::MESH_SHADER | Features::TASK_SHADER;
+        assert!(
+            !caps.features.intersects(mesh_stages),
+            "{:?}",
+            caps.features
+        );
+        assert_eq!(caps.geometry_path(), GeometryPath::IndirectCount);
+        assert_eq!(
+            caps.binding_model(),
+            if bindless {
+                BindingModel::Bindless
+            } else {
+                BindingModel::ArrayPages
+            },
+            "the binding model is derived from DESCRIPTOR_INDEXING, so the two cannot disagree \
+             unless one of them stopped being read"
+        );
+        assert_eq!(caps.lighting_path(), LightingPath::Rasterised);
+
+        // Asked for, the two stages are the adapter's answer. They share the
+        // hardware/OS gate; otherwise indirect count stays the strongest path,
+        // including on Paravirtual devices.
+        let device = instance
+            .open_device(&DeviceDesc {
+                optional_features: Features::GPU_DRIVEN | mesh_stages,
+                ..DeviceDesc::for_adapter(adapters[0].id)
+            })
+            .expect("the mesh stages are optional");
+        let caps = device.caps();
         let offered = instance
             .adapter_caps(adapters[0].id)
             .expect("a listed adapter describes itself");
@@ -664,17 +697,6 @@ pub(crate) mod tests {
                 GeometryPath::IndirectCount
             }
         );
-        assert_eq!(
-            caps.binding_model(),
-            if bindless {
-                BindingModel::Bindless
-            } else {
-                BindingModel::ArrayPages
-            },
-            "the binding model is derived from DESCRIPTOR_INDEXING, so the two cannot disagree \
-             unless one of them stopped being read"
-        );
-        assert_eq!(caps.lighting_path(), LightingPath::Rasterised);
     }
 
     /// An out-of-range adapter is a distinct contract from a feature gap, and
