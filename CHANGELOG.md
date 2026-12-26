@@ -87,6 +87,17 @@ effect, test-only and docs-only changes, CI repairs — is deliberately left out
   and `import_gltf` still imports it: a caller that must not calls the new
   `GltfScene::require_supported`.
 
+### Fixed
+
+- **`crcbl-mtl`: a device is granted only the features it was asked for.** It
+  used to report everything its adapter has, so a caller that declined one, the
+  task stage for example, found it on and took it. `Device::caps` now reports
+  the request's share of the adapter's features with the limits narrowed to
+  match, as the Vulkan and D3D12 backends do; name a feature in `DeviceDesc` to
+  use it on Metal. An anisotropic sampler, a `PolygonMode::Line` pipeline or a
+  mesh pipeline on a device not granted the feature is refused with
+  `HalError::Unsupported`.
+
 ## [0.23.0] - 2026-12-23
 
 ### Added

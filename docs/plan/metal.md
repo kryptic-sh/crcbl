@@ -206,12 +206,6 @@ All are proved by CI unless said otherwise.
 - **H3: fail on objects alive at teardown** (Any). `run-mtl-e2e.sh` only warns;
   the Vulkan and browser runners fail
   ([CI gaps](../backlog/ci-gaps-cron-apt-scripts.md)).
-- **H4: grant only what was asked** (Any). `MetalDevice::open` reports its
-  adapter's features and limits whole, where Vulkan and D3D12 grant what
-  `DeviceDesc::granted` names and narrow the limits to it. Fix it and add a test
-  like D3D12's `a_d3d12_device_reports_only_what_it_asked_for`. The seam suite
-  then stops taking the anisotropy ceiling from `caps().features` instead of
-  `caps().limits`. After N8.
 - **H5: show a GPU-side wait orders two submissions** (Any; the paravirtual
   device may not be able to). The one test shows that a wait does not wedge the
   queue and that a host signal opens it. After N8.

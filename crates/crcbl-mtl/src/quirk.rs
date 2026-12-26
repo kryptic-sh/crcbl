@@ -31,7 +31,7 @@
 //! `crate::present` is the crate's other module of that shape and its docs argue
 //! the split.
 
-use crcbl_hal::{BackendKind, Features, HalError, PrimitiveState};
+use crcbl_hal::{BackendKind, Features, HalError, PolygonMode, PrimitiveState};
 
 /// Whether a device called `device_name` honours `MTLDepthClipMode::Clamp`.
 ///
@@ -99,6 +99,50 @@ pub(crate) fn check_depth_clamp(
         });
     }
     Ok(())
+}
+
+/// Refuses a wireframe pipeline on a device that was not granted
+/// [`Features::POLYGON_MODE_LINE`]: `setTriangleFillMode:` would draw it on any
+/// Mac, on a device whose caps say it cannot.
+///
+/// # Errors
+///
+/// [`HalError::Unsupported`], for `check_depth_clamp`'s reason.
+pub(crate) fn check_polygon_mode(
+    primitive: PrimitiveState,
+    features: Features,
+) -> Result<(), HalError> {
+    if primitive.polygon_mode == PolygonMode::Line
+        && !features.contains(Features::POLYGON_MODE_LINE)
+    {
+        return Err(HalError::Unsupported {
+            backend: BackendKind::Metal,
+            what: "PolygonMode::Line on a device without POLYGON_MODE_LINE",
+        });
+    }
+    Ok(())
+}
+
+/// Refuses a mesh pipeline on a device that was not granted
+/// [`Features::MESH_SHADER`], and one with a `task` stage on a device that was
+/// not granted [`Features::TASK_SHADER`]. [`check_mesh_support`] asks what the
+/// hardware and the OS can do; this asks what the caller took.
+///
+/// # Errors
+///
+/// [`HalError::Unsupported`], for `check_depth_clamp`'s reason.
+pub(crate) fn check_mesh_stages(task: bool, features: Features) -> Result<(), HalError> {
+    let what = if !features.contains(Features::MESH_SHADER) {
+        "mesh shading on a device without MESH_SHADER"
+    } else if task && !features.contains(Features::TASK_SHADER) {
+        "a task stage on a device without TASK_SHADER"
+    } else {
+        return Ok(());
+    };
+    Err(HalError::Unsupported {
+        backend: BackendKind::Metal,
+        what,
+    })
 }
 
 /// The macOS major version `MTLMeshRenderPipelineDescriptor` and
@@ -298,5 +342,42 @@ mod tests {
             "the refusal came back as {error}, and a caller branching on \
              HalError::Unsupported to pick a fallback would miss it"
         );
+    }
+
+    /// Both directions, for the clamp test's reason.
+    #[test]
+    fn a_wireframe_pipeline_is_refused_exactly_where_the_flag_is_clear() {
+        let lines = PrimitiveState {
+            polygon_mode: PolygonMode::Line,
+            ..PrimitiveState::default()
+        };
+        check_polygon_mode(lines, Features::POLYGON_MODE_LINE).expect("the flag is granted");
+        check_polygon_mode(PrimitiveState::default(), Features::empty())
+            .expect("a filled pipeline needs no feature");
+        let error = check_polygon_mode(lines, Features::empty()).expect_err("no flag, no lines");
+        assert!(
+            matches!(error, HalError::Unsupported { backend, .. } if backend == BackendKind::Metal),
+            "{error}"
+        );
+    }
+
+    /// Each stage is refused exactly where its own flag is clear, and the
+    /// refusal names that flag.
+    #[test]
+    fn a_mesh_pipeline_is_refused_exactly_where_a_stage_it_names_is_not_granted() {
+        let both = Features::MESH_SHADER | Features::TASK_SHADER;
+        check_mesh_stages(true, both).expect("both stages are granted");
+        check_mesh_stages(false, Features::MESH_SHADER).expect("no task stage, no task flag");
+        for (task, features, expected) in [
+            (false, Features::empty(), "MESH_SHADER"),
+            (true, Features::empty(), "MESH_SHADER"),
+            (true, Features::MESH_SHADER, "TASK_SHADER"),
+        ] {
+            let error = check_mesh_stages(task, features).expect_err("a stage is not granted");
+            assert!(
+                matches!(error, HalError::Unsupported { what, .. } if what.ends_with(expected)),
+                "task={task}, {features:?}: {error}"
+            );
+        }
     }
 }

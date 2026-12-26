@@ -911,16 +911,21 @@ impl MetalDevice {
         // depth/stencil state binds it and nil is not an alternative here.
         let default_depth_stencil = crate::pipeline::default_depth_stencil_state(&raw)?;
 
-        // **Metal has no `pEnabledFeatures`.** A `VkDevice` reports only what
-        // was switched on at creation, so `crcbl-vk` intersects the adapter's
-        // features with what the caller asked for. An `MTLDevice` can do
-        // whatever the adapter answered, always — there is nothing to enable
-        // and nothing to leave off — so `caps` is the adapter's caps verbatim.
-        // `required_features` was checked in `open_device` before this call;
-        // `optional_features` is satisfied by construction, which is exactly
-        // what `DeviceDesc::optional_features` documents ("check `Device::caps`
-        // afterwards to find out").
-        let caps = record.caps;
+        // **Metal has no `pEnabledFeatures`, and grants only what was asked all
+        // the same.** An `MTLDevice` can do whatever the adapter answered,
+        // always, but a caller that declines a feature has to find it off: a
+        // renderer opened without the task stage takes it wherever the caps
+        // report it. So this device reports what `crcbl-vk`'s and `crcbl-dx12`'s
+        // do, the adapter's features intersected with the request
+        // (`DeviceDesc::granted`), with the limits narrowed to match.
+        // `required_features` was checked in `open_device` before this call.
+        let caps = {
+            let features = desc.granted(record.caps.features);
+            DeviceCaps {
+                features,
+                limits: crate::adapter::limits_of(&raw, features),
+            }
+        };
         let id = next_owner_id();
         // Before anything can be sampled, so the window a timestamp is scaled
         // against is the whole life of the device.
@@ -2427,6 +2432,19 @@ impl Device for MetalDevice {
                 "anisotropy {} is below 1.0, which is the value that disables it",
                 desc.anisotropy
             )));
+        }
+        // Before the ceiling, which is 1.0 without the feature: a capability
+        // refusal is the variant a caller matches on to take the fallback.
+        if desc.anisotropy > 1.0
+            && !self
+                .inner
+                .caps
+                .features
+                .contains(Features::SAMPLER_ANISOTROPY)
+        {
+            return Err(unsupported(
+                "anisotropic sampling on a device without SAMPLER_ANISOTROPY",
+            ));
         }
         if desc.anisotropy > cap {
             return Err(HalError::InvalidDescriptor(format!(
@@ -5546,9 +5564,8 @@ using namespace metal;\n\
         );
     }
 
-    /// `caps` is the adapter's caps: Metal enables nothing and disables
-    /// nothing, so a device that reported less than its adapter would be
-    /// lying about hardware it can use.
+    /// A device asked for every feature reports its adapter's caps whole:
+    /// Metal enables nothing, so there is nothing for opening it to lose.
     #[test]
     #[ignore = "needs a real Metal device; run tests/run-mtl-e2e.sh"]
     fn metal_device_caps_match_the_adapter_they_came_from() {
@@ -5563,6 +5580,48 @@ using namespace metal;\n\
             .expect("a listed adapter describes itself");
         assert_eq!(device.caps().features, offered.features);
         assert_eq!(device.caps().limits, offered.limits);
+    }
+
+    /// A device is granted only what it asked for, though Metal enables
+    /// nothing: asked for timestamps or compute alone it reports that alone,
+    /// with the limits of a device that has nothing else, and asked for nothing
+    /// it reports nothing.
+    #[test]
+    #[ignore = "needs a real Metal device; run tests/run-mtl-e2e.sh"]
+    fn a_metal_device_reports_only_what_it_asked_for() {
+        let instance = open_instance();
+        let adapter = instance.adapters()[0].id;
+        let offered = instance
+            .adapter_caps(adapter)
+            .expect("a listed adapter describes itself");
+        for asked in [
+            Features::TIMESTAMP_QUERY,
+            Features::COMPUTE,
+            Features::empty(),
+        ] {
+            let device = instance
+                .open_device(&DeviceDesc {
+                    optional_features: asked,
+                    ..device_desc(adapter)
+                })
+                .expect("a Metal device opens with no required features");
+            // Intersected, because a paravirtual device has no timestamps.
+            let granted = asked & offered.features;
+            let caps = device.caps();
+            assert_eq!(caps.features, granted);
+            assert_eq!(
+                caps.limits,
+                crate::adapter::limits_of(&device.inner.raw, granted)
+            );
+            assert_ne!(
+                caps.limits.max_push_constant_size, offered.limits.max_push_constant_size,
+                "push constants were not asked for, so their limit is the floor's"
+            );
+            assert_eq!(
+                caps.limits.max_storage_buffer_range, offered.limits.max_storage_buffer_range,
+                "a limit no feature gates is still the adapter's"
+            );
+        }
     }
 
     /// A buffer of every memory location creates and destroys, and a destroyed

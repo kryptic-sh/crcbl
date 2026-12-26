@@ -428,6 +428,7 @@ impl MetalDevice {
         // `MTLDepthClipMode::Clamp` anyway has moved the untruth from the
         // adapter to the encoder, where nothing observes it.
         crate::quirk::check_depth_clamp(desc.primitive, self.inner.caps.features)?;
+        crate::quirk::check_polygon_mode(desc.primitive, self.inner.caps.features)?;
         let samples = raster_sample_count(&desc.multisample);
 
         let descriptor = MTLRenderPipelineDescriptor::new();
@@ -542,12 +543,14 @@ impl MetalDevice {
                 .operatingSystemVersion()
                 .majorVersion as i64,
         )?;
+        crate::quirk::check_mesh_stages(desc.task.is_some(), self.inner.caps.features)?;
         // The half of the workgroup-size check that needs no device. The other
         // half is against the built pipeline's own ceilings, below.
         desc.check_workgroup_sizes()?;
         self.check_pipeline_layout(desc.layout)?;
         self.check_color_targets(desc.fragment.is_some(), desc.color_targets)?;
         crate::quirk::check_depth_clamp(desc.primitive, self.inner.caps.features)?;
+        crate::quirk::check_polygon_mode(desc.primitive, self.inner.caps.features)?;
         let samples = raster_sample_count(&desc.multisample);
 
         let descriptor = MTLMeshRenderPipelineDescriptor::new();
