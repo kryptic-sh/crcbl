@@ -1,7 +1,7 @@
 # File splits: Native GPU
 
-**Status:** planned 2026-12-23, on the owner's request. Nothing is done. The
-frame, the sizes and the checks every area shares are in
+**Status:** planned 2026-12-23, on the owner's request. N1 is done; the later
+slices are not. The frame, the sizes and the checks every area shares are in
 [62-file-splits.md](62-file-splits.md).
 
 The area is `crcbl-hal`, `crcbl-vk`, `crcbl-mtl`, `crcbl-dx12`, `crcbl-dcomp`
@@ -35,7 +35,7 @@ corrected.
 | `crates/crcbl-vk/src/device.rs`       |      4,632 |   118 | modules, `handle.rs` (N4, N21)   |
 | `crates/crcbl-mtl/src/device.rs`      |      3,400 | 4,453 | tests out, modules (N7, N8, N23) |
 | `crates/crcbl-mtl/src/command.rs`     |      3,517 |   224 | modules (N11)                    |
-| `crates/crcbl-hal/src/null/mod.rs`    |      3,434 |     0 | `null.rs`, modules (N1)          |
+| `crates/crcbl-hal/src/null.rs`        |      3,434 |     0 | pre-split size; modules (N1)     |
 | `crates/crcbl-dx12/src/command.rs`    |      3,266 |    37 | modules (N10)                    |
 | `crates/crcbl-vk/src/command.rs`      |      1,954 |    75 | modules (N9)                     |
 | `crates/crcbl-hal/src/null/record.rs` |      1,725 |   332 | three modules (N3)               |

@@ -1,8 +1,8 @@
 # 62 — Files into modules
 
-**Status:** planned 2026-12-23, on the owner's request. Nothing is done, and
-nothing starts until the owner says so. The rules are in `AGENTS.md`: "File
-size", "Finding a seam", "Splitting is a move", "Naming" and "Rust".
+**Status:** planned 2026-12-23, on the owner's request. In progress: areas 63 to
+65 are done, and slice N1 of 66. The rules are in `AGENTS.md`: "File size",
+"Finding a seam", "Splitting is a move", "Naming" and "Rust".
 
 The work is too large for one writer, so it is planned area by area. This file
 is the frame: what is measured, how the areas are ordered, and what holds for
@@ -133,7 +133,7 @@ functions and names are there.
 | `crates/crcbl-vk/src/device.rs`                    |      4,632 |    118 | Native GPU | modules, `handle.rs` (N4, N21)        |
 | `crates/crcbl-mtl/src/device.rs`                   |      3,400 |  4,453 | Native GPU | tests out, modules (N7, N8, N23)      |
 | `crates/crcbl-mtl/src/command.rs`                  |      3,517 |    224 | Native GPU | modules (N11)                         |
-| `crates/crcbl-hal/src/null/mod.rs`                 |      3,434 |      0 | Native GPU | `null.rs`, modules (N1)               |
+| `crates/crcbl-hal/src/null.rs`                     |      3,434 |      0 | Native GPU | pre-split size; modules (N1)          |
 | `crates/crcbl-dx12/src/command.rs`                 |      3,266 |     37 | Native GPU | modules (N10)                         |
 | `crates/crcbl-vk/src/command.rs`                   |      1,954 |     75 | Native GPU | modules (N9)                          |
 | `crates/crcbl-hal/src/null/record.rs`              |      1,725 |    332 | Native GPU | three modules (N3)                    |
@@ -404,8 +404,8 @@ branch gets that verdict before it lands.
 
 Each area file lists its own. For the whole work:
 
-1. **Start when, and in what order?** Recommended: the order above, WebGPU
-   first.
+1. **Start when, and in what order?** The owner started the splits on
+   2026-12-24, in the order above, WebGPU first.
 2. **The lints: with the splits or after?** Recommended: after, as one change,
    so that no move carries lint fixes.
 3. **Refuse the old environment names?** Recommended: `SITE_DIR` and

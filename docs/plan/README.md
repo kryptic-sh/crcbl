@@ -101,16 +101,17 @@ build order: 53 comes before ray tracing, and 62 orders the splits. Samples have
 
 ## File splits
 
-- [62 Files into modules: frame](62-file-splits.md): not started; waits for the
-  owner
+- [62 Files into modules: frame](62-file-splits.md): in progress; areas 63 to 65
+  done
 - 63 Splits: WebGPU: done
 - 64 Splits: render: done
 - 65 Splits: engine: done
-- [66 Splits: native GPU](66-file-splits-native-gpu.md): not started; waits for
-  the owner
-- [67 Splits: shell](67-file-splits-shell.md): not started; waits for the owner
-- [68 Splits: libraries](68-file-splits-libraries.md): not started; waits for
-  the owner
-- [69 Splits: apps](69-file-splits-apps.md): not started; waits for the owner
-- [70 Splits: web and CI](70-file-splits-web-and-ci.md): not started; waits for
-  the owner
+- [66 Splits: native GPU](66-file-splits-native-gpu.md): in progress; N1 done
+- [67 Splits: shell](67-file-splits-shell.md): not started; next in plan 62's
+  order; owner decisions open in the plan
+- [68 Splits: libraries](68-file-splits-libraries.md): not started; queued in
+  plan 62's order; owner decisions open in the plan
+- [69 Splits: apps](69-file-splits-apps.md): not started; queued in plan 62's
+  order; owner decisions open in the plan
+- [70 Splits: web and CI](70-file-splits-web-and-ci.md): not started; queued in
+  plan 62's order; owner decisions open in the plan

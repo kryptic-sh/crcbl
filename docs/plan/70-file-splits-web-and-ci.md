@@ -1,8 +1,8 @@
 # 70 — Files into modules: Web and CI
 
-**Status:** planned 2026-12-23, on the owner's request. Nothing is done, and
-nothing starts until the owner says so. The frame, the sizes and the checks
-every area shares are in [62-file-splits.md](62-file-splits.md).
+**Status:** planned 2026-12-23, on the owner's request. Nothing is done; it is
+queued in plan 62's order. The frame, the sizes and the checks every area shares
+are in [62-file-splits.md](62-file-splits.md).
 
 The area is the rest of `web/`, `.github/` and the rest of `tools/`. The WebGPU
 files under `web/` are plan 63's. It is small. One test driver needs splitting,

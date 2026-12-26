@@ -9,7 +9,6 @@ deletes its file and its line.
 - [Publish secrets: the `release` environment or the organisation](ci-publish-secrets-environment.md)
 - [CI speed: two calls that trade coverage or process](ci-speed-calls.md)
 - [New dependencies asked for, one answer each](dependency-calls.md)
-- [Start the file splits, or hold them](file-splits-go-ahead.md)
 - [crcbl-image: what `Limits` counts, and JPEG block smoothing](image-limits-and-smoothing-calls.md)
 - [crcbl-image without external crates: plan 61's decisions](image-plan-61-decisions.md)
 - [Local gate runs fill the disk](local-gate-fills-the-disk.md)
@@ -31,7 +30,6 @@ deletes its file and its line.
 
 ## Next
 
-- [Parked branch: Plan 66 (Native GPU file splits)](parked-plan-66-native-gpu.md)
 - [Plan files lose their numbers](plan-names-without-numbers.md)
 - [D3D12 does not refuse features it was not granted, and CI cannot see it](gpu-d3d12-withheld-features.md)
 - [Speed up CI: Pages sets the push cycle](ci-speed.md)
