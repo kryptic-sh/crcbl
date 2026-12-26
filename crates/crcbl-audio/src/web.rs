@@ -1,4 +1,4 @@
-//! AudioWorklet output for the browser (P5.5).
+//! AudioWorklet output for the browser.
 //!
 //! The browser owns the pull. An `AudioWorkletProcessor` is called on the
 //! audio thread once per render quantum and asks this module for a block of
@@ -8,11 +8,11 @@
 //!
 //! # Why there is no `SharedArrayBuffer`
 //!
-//! Stage 10's 2026-07-27 design review settled this (recorded in
-//! `docs/browser.md`): GitHub Pages cannot set the COOP/COEP headers that
-//! `SharedArrayBuffer` requires, so the deploy target has none — and an
-//! AudioWorklet feed built on an SAB ring buffer would work on a dev server
-//! and be silent on the site the phase gate names.
+//! The browser plan's 2026-07-27 correction (`docs/browser.md`) settled this:
+//! GitHub Pages cannot set the COOP/COEP headers that `SharedArrayBuffer`
+//! requires, so the deploy target has none — and an AudioWorklet feed built on
+//! an SAB ring buffer would work on a dev server and be silent on the site that
+//! is deployed.
 //!
 //! The design that needs no shared memory is the one where **the audio thread
 //! and the wasm instance are the same thread**: an `AudioWorkletGlobalScope`
@@ -51,11 +51,11 @@
 //!
 //! # The JS↔wasm contract
 //!
-//! Everything below is the JS shim slice's half of the job. Symbols are
-//! exported from the wasm module by these exact names, with
-//! `#[unsafe(no_mangle)]` applied **only** on `wasm32` — a native binary that
-//! links the engine does not export `__crcbl_web_*`, which was a review finding
-//! against `crcbl-shell`'s equivalent module.
+//! Everything below is what the JS shim works to. Symbols are exported from the
+//! wasm module by these exact names, with `#[unsafe(no_mangle)]` applied
+//! **only** on `wasm32` — a native binary that links the engine does not export
+//! `__crcbl_web_*`, which was a review finding against `crcbl-shell`'s
+//! equivalent module.
 //!
 //! ## Exports
 //!

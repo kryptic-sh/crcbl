@@ -7,12 +7,12 @@
 //!                                            └─ CRCBL_BLESS=1: overwrite the reference
 //! ```
 //!
-//! The testing plan (topic 12; its standing rules are in
-//! `docs/process.md`) scheduled this for P1 — "lavapipe render e2e +
-//! golden-image tooling (`--bless`)" — and specified the shape: "`crcbl
-//! screenshot` output vs checked-in references; compare with per-pixel
-//! tolerance + SSIM-style metric (rasterizers differ slightly); regenerate via
-//! `--bless` flag; diffs uploaded as CI artifacts on failure."
+//! The testing plan (its standing rules are in `docs/process.md`) asked for
+//! lavapipe render tests and golden-image tooling, and specified the shape:
+//! `crcbl screenshot` output against checked-in references, "compare with
+//! per-pixel tolerance + SSIM-style metric (rasterizers differ slightly)", a
+//! `--bless` step to regenerate them, and diffs uploaded as CI artifacts on
+//! failure.
 //!
 //! # Two rasterisers is the requirement, not an accident
 //!
@@ -24,9 +24,9 @@
 //!
 //! ## What the two actually differ by
 //!
-//! Measured on P1.2's triangle — 256×192, `Rgba8UnormSrgb`, the same committed
-//! SPIR-V, reference blessed on radv (AMD RX 7900 XTX, Mesa 26.1.5) and
-//! compared against lavapipe (LLVMpipe, LLVM 22.1.8):
+//! Measured on the first triangle — 256×192, `Rgba8UnormSrgb`, the same
+//! committed SPIR-V, reference blessed on radv (AMD RX 7900 XTX, Mesa 26.1.5)
+//! and compared against lavapipe (LLVMpipe, LLVM 22.1.8):
 //!
 //! | | value |
 //! | --- | --- |
@@ -51,12 +51,12 @@
 //! percent of pixels to be arbitrarily wrong" — would have been calibrated
 //! against the wrong quantity entirely.
 //!
-//! ## P1.3 re-measured it against the HDR path, and the percentage exploded
+//! ## The HDR path re-measured it, and the percentage exploded
 //!
-//! The same comparison on P1.3's lit-mesh frame — which renders to
-//! `Rgba16Float`, samples that, tonemaps it and *then* hits the sRGB swapchain:
+//! The same comparison on the lit-mesh frame — which renders to `Rgba16Float`,
+//! samples that, tonemaps it and *then* hits the sRGB swapchain:
 //!
-//! | | triangle (P1.2) | lit mesh (P1.3) |
+//! | | triangle | lit mesh |
 //! | --- | --- | --- |
 //! | pixels differing at all | 1 882 — **3.83%** | 44 908 — **91.37%** |
 //! | max per-channel delta | **1** | **1** |
@@ -108,7 +108,7 @@
 //!   and, as `compare`'s tests pin, still comfortably strict enough to reject a
 //!   triangle shifted by six pixels.
 //!
-//! ## P5.12 re-measured it across *backends*, and the same shape held
+//! ## Re-measured across *backends*, the same shape held
 //!
 //! The cross-backend gate of the day sent one frame through `crcbl-vk` and one
 //! through the since-deleted `crcbl-wgpu` and compared the two. (Its heir is
@@ -130,14 +130,14 @@
 //! | RMSE | 0.4612 |
 //! | block SSIM | 0.999898 |
 //!
-//! That is the P1.3 row again, from a different direction: nearly everything
-//! differs, everything differs by exactly one level, and nothing at all exceeds
-//! a delta of 2. **Two backends on one driver are bit-exact; two drivers are one
-//! level apart whichever backend asked.** The variable is the driver, not the
-//! backend — which is the useful thing to know about a seam, and it is why
-//! [`Tolerance::RASTERISER`] is reused for the cross-backend gate rather than a
-//! second, looser constant being invented for it. A tolerance calibrated per
-//! comparison is a tolerance nobody can defend.
+//! That is the lit-mesh row again, from a different direction: nearly
+//! everything differs, everything differs by exactly one level, and nothing at
+//! all exceeds a delta of 2. **Two backends on one driver are bit-exact; two
+//! drivers are one level apart whichever backend asked.** The variable is the
+//! driver, not the backend — which is the useful thing to know about a seam,
+//! and it is why [`Tolerance::RASTERISER`] is reused for the cross-backend gate
+//! rather than a second, looser constant being invented for it. A tolerance
+//! calibrated per comparison is a tolerance nobody can defend.
 //!
 //! A tolerance this permissive is only a gate if the frame it is applied to is a
 //! picture, which is what [`Image::distinct_colors`] is for: two blank frames

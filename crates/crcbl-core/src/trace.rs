@@ -1,12 +1,12 @@
 //! CPU spans and counters: where a frame's time went, and on which thread.
 //!
-//! Topic 40's span API — "a scoped CPU span with a static
-//! name, opened and closed by RAII, nesting freely; the frame is the outermost",
-//! and counters as "spans' siblings: a named `u64` sampled per frame". The GPU
-//! half already exists as `crcbl_render::timing`'s per-pass timestamps; this is
-//! the CPU half it was always meant to sit beside, and it lives here for the
-//! reason [`log`](crate::log) and [`time`](crate::time) do: every crate that has
-//! to open a span already depends on this one.
+//! The span API of the profiling plan (`docs/tooling.md`): a scoped CPU span
+//! with a static name, opened and closed by RAII and nesting freely, the frame
+//! outermost, and counters beside them, each a named `u64` sampled per frame.
+//! The GPU half already exists as `crcbl_render::timing`'s per-pass timestamps;
+//! this is the CPU half it was always meant to sit beside, and it lives here
+//! for the reason [`log`](crate::log) and [`time`](crate::time) do: every crate
+//! that has to open a span already depends on this one.
 //!
 //! ```
 //! use crcbl_core::trace;
@@ -27,9 +27,9 @@
 //!
 //! # Always compiled, gated at runtime
 //!
-//! The plan's decision, and its reasoning: "a profiler you must rebuild to use
-//! is one nobody turns on mid-investigation, and a build that changes what it
-//! measures is the classic way to measure the wrong thing." So [`span`] and
+//! The plan's decision, and its reasoning: "A profiler you have to rebuild to
+//! use is one nobody turns on mid-investigation, and a build that changes what
+//! it measures is the classic way to measure the wrong thing." So [`span`] and
 //! [`counter`] are compiled into every build and cost **one relaxed atomic
 //! load** — [`is_enabled`] — when the gate is off. Nothing else runs: no
 //! timestamp is read, no lock is taken, and the [`Span`] returned remembers that
@@ -139,7 +139,7 @@
 //! nanoseconds is worse than no trace, and the gate starts off, so a browser
 //! build that never enables it never reads the clock at all. A browser clock
 //! means `performance.now()` through a dependency this crate does not have, and
-//! that is the browser slice's decision to take.
+//! that is a decision for whoever adds browser tracing.
 //!
 //! # Reentrancy
 //!
@@ -242,8 +242,8 @@ pub const DEFAULT_ENABLED: bool = false;
 ///
 /// Call once at start-up, beside [`init_logging`](crate::log::init_logging) —
 /// it is the same kind of thing, and the reason it exists at all is that
-/// [`set_enabled`] is a code change and the plan's "always compiled, runtime
-/// gated" decision exists to avoid needing one.
+/// [`set_enabled`] is a code change and the plan's decision that spans are
+/// always compiled and gated at runtime exists to avoid needing one.
 ///
 /// `1`, `true`, `on` and `yes` turn it on; `0`, `false`, `off` and `no` turn it
 /// off. Case and surrounding space do not matter.

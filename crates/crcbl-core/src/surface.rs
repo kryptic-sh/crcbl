@@ -74,16 +74,16 @@ use core::ptr::NonNull;
 ///
 /// | Variant | Shell backend | Vulkan entry point |
 /// | --- | --- | --- |
-/// | [`Wayland`](Self::Wayland) | Wayland (P0) | `vkCreateWaylandSurfaceKHR` |
-/// | [`Xcb`](Self::Xcb) | X11 (P0) | `vkCreateXcbSurfaceKHR` |
-/// | [`Web`](Self::Web) | canvas (P5) | — (WebGPU `GPUCanvasContext`) |
-/// | [`Win32`](Self::Win32) | Win32 (P14) | `vkCreateWin32SurfaceKHR` |
-/// | [`AppKit`](Self::AppKit) | AppKit (P14) | `vkCreateMetalSurfaceEXT` |
+/// | [`Wayland`](Self::Wayland) | Wayland | `vkCreateWaylandSurfaceKHR` |
+/// | [`Xcb`](Self::Xcb) | X11 | `vkCreateXcbSurfaceKHR` |
+/// | [`Web`](Self::Web) | canvas | — (WebGPU `GPUCanvasContext`) |
+/// | [`Win32`](Self::Win32) | Win32 | `vkCreateWin32SurfaceKHR` |
+/// | [`AppKit`](Self::AppKit) | AppKit | `vkCreateMetalSurfaceEXT` |
 /// | [`Offscreen`](Self::Offscreen) | `HeadlessShell` | — (image ring, no WSI) |
 ///
-/// Xlib is absent on purpose: topic 15 links `libxcb`, not `libX11`, so no
-/// shell backend can produce an `Xlib` target and a variant nobody constructs
-/// is a variant every backend still has to handle.
+/// Xlib is absent on purpose: the windowing plan (`docs/backends.md`) links
+/// `libxcb`, not `libX11`, so no shell backend can produce an `Xlib` target and
+/// a variant nobody constructs is a variant every backend still has to handle.
 ///
 /// # Transparency travels here
 ///
@@ -105,8 +105,8 @@ use core::ptr::NonNull;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum SurfaceTarget {
     /// Wayland: `wl_display*` + `wl_surface*`, as returned by
-    /// `libwayland-client` (topic 15's WSI-ABI exception — the driver calls
-    /// libwayland functions on these).
+    /// `libwayland-client` (the windowing plan's WSI-ABI exception — the driver
+    /// calls libwayland functions on these).
     Wayland {
         /// `struct wl_display *`.
         display: NonNull<c_void>,
@@ -180,9 +180,10 @@ pub enum SurfaceTarget {
     },
     /// Web: an integer key into the shell's JS-side canvas registry.
     ///
-    /// Topic 15 specifies a hand-rolled JS shim rather than `wasm-bindgen`, so
-    /// the canvas is identified by a number the shim assigns — no string
-    /// allocation crosses the wasm boundary, and this variant stays `Copy`.
+    /// The windowing plan (`docs/backends.md`) specifies a hand-rolled JS shim
+    /// rather than `wasm-bindgen`, so the canvas is identified by a number the
+    /// shim assigns — no string allocation crosses the wasm boundary, and this
+    /// variant stays `Copy`.
     Web {
         /// Registry key handed out by the shell's JS shim.
         canvas_id: u32,
@@ -190,12 +191,11 @@ pub enum SurfaceTarget {
     /// No window at all: render into a backend-managed image ring and read
     /// back.
     ///
-    /// `HeadlessShell` (topic 15) and `crcbl screenshot` (topic 11) need a
-    /// target to hand the HAL even though there is nothing to present to.
-    /// Backends implement this as a swapchain-shaped rotation of offscreen
-    /// images, which is what makes the P1 golden-image e2e run through the
-    /// *same* acquire/present code path as a real window instead of a
-    /// second, less-tested one.
+    /// `HeadlessShell` and `crcbl screenshot` need a target to hand the HAL
+    /// even though there is nothing to present to. Backends implement this as a
+    /// swapchain-shaped rotation of offscreen images, which is what makes the
+    /// golden-image e2e run through the *same* acquire/present code path as a
+    /// real window instead of a second, less-tested one.
     ///
     /// # It deliberately carries no size
     ///

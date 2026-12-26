@@ -15,9 +15,10 @@
 //! rules are a fact about the platform and the run, not about what is kept.
 //!
 //! **TOML, the settings file's format**, so a player who opens their config
-//! directory meets one grammar rather than two. Topic 14 had named RON for
-//! profiles; nothing in this crate parses RON, and the reason it gave — that
-//! binds are structured data — is met by a TOML table of arrays.
+//! directory meets one grammar rather than two. The persistence plan
+//! (`docs/simulation.md`) had named RON for profiles; nothing in this crate
+//! parses RON, and the reason it gave — that binds are structured data — is met
+//! by a TOML table of arrays.
 //!
 //! ```toml
 //! version = 1

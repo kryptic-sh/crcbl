@@ -43,12 +43,12 @@
 //! # The device lists are presentation
 //!
 //! An action's bindings are one flat list, and nothing downstream can tell
-//! which binding spoke (`docs/simulation.md`, _What the deleted 19-input
-//! plan left behind_). The four lists are only how a file groups them: they are
-//! flattened into [`ActionDecl::bindings`] in the fixed order
-//! [`DEVICE_LISTS`] gives — keyboard, mouse, gamepad, touch — whatever order
-//! the file writes the fields in. A binding in a list that is not its device's
-//! is refused by name, so a key cannot hide under `gamepad`.
+//! which binding spoke (`docs/simulation.md`, _What the deleted input plan left
+//! behind_). The four lists are only how a file groups them: they are flattened
+//! into [`ActionDecl::bindings`] in the fixed order [`DEVICE_LISTS`] gives —
+//! keyboard, mouse, gamepad, touch — whatever order the file writes the fields
+//! in. A binding in a list that is not its device's is refused by name, so a
+//! key cannot hide under `gamepad`.
 //!
 //! # Defaults, not the player's choices
 //!

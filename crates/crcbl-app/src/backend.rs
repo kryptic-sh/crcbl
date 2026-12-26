@@ -2,11 +2,11 @@
 //!
 //! # Why the registry lives here
 //!
-//! This crate's manifest used to say `crcbl-vk` "is deliberately absent and
-//! stays absent", citing topic 11's rule (now in `docs/tooling.md`) that
-//! **a sample linking `crcbl-vk` directly** is an architecture regression. P1.1
-//! is the slice that had to resolve that, and the resolution is the one
-//! `crcbl-shell` already uses for window-system backends:
+//! This crate's manifest once kept `crcbl-vk` out on purpose, citing the CLI
+//! plan's rule (now in `docs/tooling.md`) that **a sample linking `crcbl-vk`
+//! directly** is an architecture regression. Drawing a sample through Vulkan
+//! had to resolve that, and the resolution is the one `crcbl-shell` already
+//! uses for window-system backends:
 //!
 //! * The rule protects *consumers*: nothing above the seam may name a backend,
 //!   because that turns a runtime choice into a compile-time one and puts a
@@ -19,10 +19,9 @@
 //!   one a game reaches through the `crcbl` umbrella, which re-exports this
 //!   module as `crcbl::backend`, and the one a UI-only program names itself.
 //!
-//! The alternative — putting it in `crcbl-render` — is better and is where this
-//! should move once that crate exists (P1.3). It is not a reason to make
-//! `apps/sandbox` depend on `crcbl-vk` in the meantime, which is the thing the
-//! rule actually forbids.
+//! `crcbl-render` is no better a home for it: that crate names no backend on
+//! purpose. Nor is any of this a reason to make `apps/sandbox` depend on
+//! `crcbl-vk`, which is the thing the rule actually forbids.
 //!
 //! # Selection is explicit, never a silent fallback
 //!
@@ -139,10 +138,10 @@ pub enum GpuBackend {
     /// `crcbl-vk` — Vulkan 1.3 through `ash`.
     Vulkan,
     /// `crcbl-mtl` — Metal through `objc2-metal`, and the only path to a GPU on
-    /// macOS (P14).
+    /// macOS.
     Metal,
     /// `crcbl-dx12` — Direct3D 12 through `windows-rs`, Windows' second path to
-    /// a GPU beside [`Vulkan`](Self::Vulkan) (P14).
+    /// a GPU beside [`Vulkan`](Self::Vulkan).
     Dx12,
     /// `crcbl-hal`'s recording no-op backend. Renders nothing; never selected
     /// automatically.
@@ -934,7 +933,7 @@ mod tests {
         );
     }
 
-    /// The tripwire for every backend slice: adding a registration must be a
+    /// The tripwire for every new backend: adding a registration must be a
     /// deliberate edit here too. And the rule that matters — a game must never
     /// silently render nothing because a driver was missing.
     #[test]

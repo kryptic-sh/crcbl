@@ -5,13 +5,12 @@
 //!
 //! The shell-boundary rule in `docs/backends.md` puts "input event
 //! normalisation into engine types" in `crcbl-core::input`, and the input
-//! design (`docs/simulation.md`, _What the deleted 19-input plan left
-//! behind_) explains why: the action layer (`crcbl-input`, P2), the profile
-//! store (topic 14, where user rebinds are serialized), the UI (glyph hints),
-//! and the editor all have to *name* a key. If [`KeyCode`] lived in the
-//! windowing crate, the save-game crate would depend on a windowing library to
-//! spell `Space`, and a headless `crcbl sim` replay would link a shell it never
-//! opens.
+//! design (`docs/simulation.md`, _What the deleted input plan left behind_)
+//! explains why: the action layer (`crcbl-input`), the profile store (where
+//! user rebinds are serialized), the UI (glyph hints), and the editor all have
+//! to *name* a key. If [`KeyCode`] lived in the windowing crate, the save-game
+//! crate would depend on a windowing library to spell `Space`, and a headless
+//! `crcbl sim` replay would link a shell it never opens.
 //!
 //! The split is therefore:
 //!
@@ -53,12 +52,12 @@
 //! # `Keysym` is the X11/XKB namespace
 //!
 //! [`Keysym`] holds an X11 keysym value, which is what `xkbcommon` produces.
-//! This is a decision, not an accident: two of the five planned shell backends
-//! (Wayland and X11 — the only two that exist at P0) produce these natively,
-//! and the other three need a translation table whatever namespace we pick.
-//! Inventing an engine-specific symbol enum would mean *three* tables instead of
-//! two plus a well-documented, stable, externally-specified numbering that
-//! already covers every keyboard symbol anyone has ever shipped.
+//! This is a decision, not an accident: the Wayland and X11 shell backends
+//! produce these natively, and the others need a translation table whatever
+//! namespace we pick. Inventing an engine-specific symbol enum would mean a
+//! table for every backend, those two included, and giving up a
+//! well-documented, stable, externally-specified numbering that already covers
+//! every keyboard symbol anyone has ever shipped.
 
 use core::fmt;
 

@@ -102,9 +102,10 @@ bitflags::bitflags! {
         /// position, unaccelerated and unclamped by the screen edge.
         ///
         /// This is what a first-person camera must read;
-        /// the windowing rules make raw motion a P0 feature, not an
-        /// afterthought, on the grounds that an esports-grade engine cannot
-        /// derive aim from clamped absolute positions. Without this bit,
+        /// the windowing rules (`docs/backends.md`) make raw motion a required
+        /// feature, not an afterthought, on the grounds that an esports-grade
+        /// engine cannot derive aim from clamped absolute positions. Without
+        /// this bit,
         /// [`ShellEvent::PointerMotion`](crate::ShellEvent::PointerMotion)
         /// carries `raw_delta: None` and the camera has to difference absolute
         /// positions — which is wrong at the screen edge and wrong under
@@ -171,8 +172,8 @@ bitflags::bitflags! {
         ///
         /// **Wayland cannot do either** — a client is not told where it is and
         /// cannot ask to be moved. Anything that wants to restore a window's
-        /// position across sessions (the editor, topic 14's settings store)
-        /// must check this bit and degrade to "the compositor decides".
+        /// position across sessions (the editor, the settings store) must check
+        /// this bit and degrade to "the compositor decides".
         const WINDOW_POSITION = 1 << 10;
 
         /// The window system draws the title bar and borders.

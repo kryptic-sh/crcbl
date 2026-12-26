@@ -2,9 +2,9 @@
 //! speed.
 //!
 //! The blending step of the animation evaluation stack (recorded in
-//! `docs/simulation.md`, _What the deleted 17-animation plan left
-//! behind_), and the one `docs/plan/sample/puppet.md`'s milestone 2 is the
-//! consumer of: "client blend tree (1D locomotion by speed, crossfades)".
+//! `docs/simulation.md`, _What the deleted animation plan left behind_), and
+//! the one `docs/plan/sample/puppet.md`'s milestone 2 is the consumer of:
+//! "client blend tree (1D locomotion by speed, crossfades)".
 //!
 //! ```text
 //! Pose  ─┐

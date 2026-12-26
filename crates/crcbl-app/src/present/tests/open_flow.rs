@@ -76,8 +76,8 @@ fn a_presenter_can_be_opened_by_polling_instead_of_blocking() {
         .expect("teardown is in the seam's stated order");
 }
 
-/// The start of topic 39's downgrade line, exactly as
-/// [`PendingPresenter::poll`] writes it.
+/// The start of the capabilities plan's (`docs/backends.md`) downgrade line,
+/// exactly as [`PendingPresenter::poll`] writes it.
 const DOWNGRADE_LINE: &str = "hal: this device does not have";
 
 /// **A presenter retires frames on a timeline without being asked to.** A
@@ -103,10 +103,10 @@ fn a_presenter_asks_for_the_timeline_it_retires_frames_on() {
 
 /// **The downgrade line is an assertion target, not decoration.**
 ///
-/// Topic 39 makes it the engine's only evidence that a
-/// device refused an optional feature. Nothing but this test reads it, so
-/// without it a refactor could delete the `log::info!` in
-/// [`PendingPresenter::poll`] and leave the suite green.
+/// The capabilities plan makes it the engine's only evidence that a device
+/// refused an optional feature. Nothing but this test reads it, so without it a
+/// refactor could delete the `log::info!` in [`PendingPresenter::poll`] and
+/// leave the suite green.
 #[test]
 fn a_device_that_grants_less_says_so() {
     use crcbl_hal::null::NullInstance;

@@ -231,12 +231,13 @@ impl PendingPresenter {
                         return Ok(None);
                     }
                     crcbl_hal::DeviceRequestState::Ready(device) => {
-                        // Topic 39's one downgrade line, said here rather than
-                        // at adapter selection because this is the first point
-                        // that knows what the device actually *granted* — an
-                        // adapter's report is only what it could have given.
-                        // Nothing is logged when it granted the lot, and that
-                        // silence is the useful half: it tells a reader that
+                        // The capabilities plan's (`docs/backends.md`) one
+                        // downgrade line, said here rather than at adapter
+                        // selection because this is the first point that knows
+                        // what the device actually *granted* — an adapter's
+                        // report is only what it could have given. Nothing is
+                        // logged when it granted the lot, and that silence is
+                        // the useful half: it tells a reader that
                         // `IndirectPerBatch` was the device's ceiling rather
                         // than something the descriptor never asked for.
                         let absent = crcbl_hal::downgrades(self.optional_features, &device.caps());

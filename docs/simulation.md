@@ -518,8 +518,8 @@ What it left unbuilt is in the audio items of `docs/backlog/`:
 [`AudioEvent`](backlog/audio-event-has-no-bus.md) and
 [the constructed maths](backlog/phys-constructed-maths.md).
 
-Code comments still cite the plan as "topic 13" and by rule, section and slice.
-Those resolve here:
+Code comments cite it as the audio plan and by rule number. Those rules, and the
+plan's sections and slices, resolve here:
 
 | Citation                                          | What it specified                                                                               |
 | ------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
@@ -687,7 +687,8 @@ What it left unbuilt is in [saves](backlog/save-format-and-verbs-gaps.md),
 [rebinding](backlog/input-inspector-and-rebind-tools.md) and
 [accessibility settings](backlog/ui-accessibility-settings.md).
 
-Code comments still cite the plan as "topic 14". Those resolve here:
+Code comments cite it as the persistence plan and by catalogue rule. Those
+rules, and the plan's other sections, resolve here:
 
 | Citation                                 | What it specified                                                                  |
 | ---------------------------------------- | ---------------------------------------------------------------------------------- |

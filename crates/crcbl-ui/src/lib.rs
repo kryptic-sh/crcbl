@@ -17,10 +17,10 @@
 //!      │
 //! Element tree ([`tree`])      ←  blocks, spans and the widget set
 //!      │
-//! Widgets (Label, Button, …)   ←  this slice (P4-b)
+//! Widgets (Label, Button, …)
 //!      │
 //!      ▼
-//! DrawList + FontAtlas         ←  first slice (P4-a)
+//! DrawList + FontAtlas
 //!   + ImageAtlas                ←  textured quads, rounded rects, clips
 //!      │
 //!      ▼
@@ -49,8 +49,8 @@
 //! The draw list is the only interface between the UI and the renderer. The
 //! render backend takes a [`DrawList`] and emits GPU draw calls.
 //!
-//! The design's rules are in `docs/tooling.md` (_What the deleted
-//! 07-ui-debug plan left behind_), and what is unbuilt in `docs/backlog/`.
+//! The design's rules are in `docs/tooling.md` (_What the deleted ui-debug plan
+//! left behind_), and what is unbuilt in `docs/backlog/`.
 
 pub mod budget;
 pub mod console;

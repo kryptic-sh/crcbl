@@ -449,12 +449,12 @@ fn the_factory_selects_a_backend_at_runtime() {
 
     // **Asking for a backend this build does not have is an honest error**
     // rather than a silent fallback onto something else. That property used to
-    // be asserted against whichever backend had not landed yet — X11 until
-    // P0.6, Win32 until P5C's Windows slice, AppKit until its macOS one — and
-    // after that every variant is registered *somewhere*, so there is no fourth
-    // candidate to promote. Which backends are absent is a fact about the
-    // platform, so that is what this names. (`Headless` and `Web` are
-    // registered on every target and so are never in this list.)
+    // be asserted against whichever backend had not landed yet — X11, then
+    // Win32, then AppKit, each until its backend landed — and after that every
+    // variant is registered *somewhere*, so there is no fourth candidate to
+    // promote. Which backends are absent is a fact about the platform, so that
+    // is what this names. (`Headless` and `Web` are registered on every target
+    // and so are never in this list.)
     let absent: &[ShellBackend] = if cfg!(desktop_unix) {
         &[ShellBackend::Win32, ShellBackend::AppKit]
     } else if cfg!(target_os = "windows") {
@@ -525,7 +525,8 @@ fn the_factory_selects_a_backend_at_runtime() {
 }
 
 /// Timestamps survive the trip across the seam intact and on one clock — the
-/// property the P2 pattern evaluator and topic 26's prediction both need.
+/// property the input pattern evaluator and client prediction
+/// (`docs/plan/prediction.md`) both need.
 #[test]
 fn input_timestamps_are_the_window_systems_not_the_frames() {
     let mut headless = HeadlessShell::new();
@@ -633,7 +634,7 @@ fn the_event_order_is_the_order_it_was_scripted_in() {
 /// A swapchain cannot be created before the window system has configured the
 /// window, and the seam makes that a type-level fact rather than a convention.
 ///
-/// This is the P1 bring-up path, written the way `crcbl-render` will write it.
+/// This is the renderer's bring-up path, written the way a renderer writes it.
 #[test]
 fn a_swapchain_cannot_be_created_before_the_first_configure() {
     /// Stands in for `Device::create_swapchain`, which needs an extent.

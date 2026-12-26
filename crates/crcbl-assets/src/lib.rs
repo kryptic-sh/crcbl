@@ -1,15 +1,15 @@
 //! Asset identity, load state, and the IO seam underneath both.
 //!
-//! This is step 2 of stage 6 (`docs/tooling.md`): names for assets
-//! ([`AssetId`]), a place to put them while they load ([`AssetRegistry`]), and
-//! the one trait every byte an asset is made of arrives through
-//! ([`AssetSource`], with [`DirSource`] as the native implementation). Nothing
-//! here knows what an asset *is* — bytes in, bytes out. Decoding (glTF, PNG,
-//! WAV) is step 3 and lands in the crates that own those formats.
+//! This is the asset layer of the assets plan (`docs/tooling.md`): names for
+//! assets ([`AssetId`]), a place to put them while they load
+//! ([`AssetRegistry`]), and the one trait every byte an asset is made of
+//! arrives through ([`AssetSource`], with [`DirSource`] as the native
+//! implementation). Nothing here knows what an asset *is* — bytes in, bytes
+//! out. Decoding (glTF, PNG, WAV) lands in the crates that own those formats.
 //!
-//! And step 5's watcher: `watch` (native only — a browser has no file to look
-//! at) polls a set of paths and reports each once its change has settled,
-//! which is what hot reload is built on. It reads no bytes either.
+//! And the watcher: `watch` (native only — a browser has no file to look at)
+//! polls a set of paths and reports each once its change has settled, which is
+//! what hot reload is built on. It reads no bytes either.
 //!
 //! # Why a crate of its own
 //!
@@ -81,20 +81,20 @@ use crcbl_store::web::canonical_key;
 /// # Where the bits come from, and where they will come from
 ///
 /// Today: [`AssetId::from_path`], the leading 16 bytes of the SHA-256 of the
-/// canonical key. That is the "path hashing" stage 6's corrections (recorded in
-/// `docs/tooling.md`) keep as a lookup convenience — deliberately *not*
-/// the long-term identity scheme, because renaming a file changes its id and
-/// silently orphans every reference to it.
+/// canonical key. That is the hash of the path that the assets plan's
+/// corrections (recorded in `docs/tooling.md`) keep as a lookup convenience —
+/// deliberately *not* the long-term identity scheme, because renaming a file
+/// changes its id and silently orphans every reference to it.
 ///
 /// The corrected model there gives every asset a sidecar meta file carrying a
 /// random 128-bit GUID, created on first import and committed. The importer
-/// (step 3) writes no sidecar yet, so nothing can produce such a GUID here.
-/// What this type does is make it a drop-in when it arrives: the id is 128 bits
-/// wide *because* a GUID is, and [`AssetId::from_bits`] is how one read out of
-/// a sidecar becomes an `AssetId` without the type changing shape.
+/// writes no sidecar yet, so nothing can produce such a GUID here. What this
+/// type does is make it a drop-in when it arrives: the id is 128 bits wide
+/// *because* a GUID is, and [`AssetId::from_bits`] is how one read out of a
+/// sidecar becomes an `AssetId` without the type changing shape.
 ///
 /// [`AssetId::to_bits`] is the other half: an id has to survive being written
-/// into a scene chunk and read back, which is what step 4 does with it.
+/// into a scene chunk and read back.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct AssetId(u128);
 

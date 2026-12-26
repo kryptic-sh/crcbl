@@ -2,8 +2,8 @@
 //! GPU elapsed includes scheduling gaps and contention, not just active work;
 //! the larger-span classification is a diagnostic, not a throughput guarantee.
 //!
-//! Topic 40's first debug-panel row, and the reason it is
-//! first: "'GPU-bound' is the first question and nothing answers it today". The
+//! The first debug-panel row of the profiling plan (`docs/tooling.md`), first
+//! because whether a frame is GPU-bound is the first question to ask of it. The
 //! two numbers come from opposite ends of the engine — the CPU one from the
 //! frame span `crcbl_core::trace` records, the GPU one from
 //! `crcbl_render::timing`'s per-pass timestamps — and neither of those knows
@@ -15,9 +15,9 @@
 //!
 //! The GPU report is **frames latent by design** — a ring of query sets resolved
 //! only when a slot comes back round, so the newest GPU number is about a frame a
-//! few frames ago, and topic 40 is explicit that no consumer
-//! "fixes" that by stalling. So a row pairing *this* frame's CPU cost with *this*
-//! frame's GPU cost would be stating something it cannot know.
+//! few frames ago, and that plan is explicit that no consumer may stall to fix
+//! that. So a row pairing *this* frame's CPU cost with *this* frame's GPU cost
+//! would be stating something it cannot know.
 //!
 //! What it shows instead is two **distributions**: p50 and p95 over a rolling
 //! window of [`DEFAULT_FRAME_WINDOW`] frames each. A window that long is not

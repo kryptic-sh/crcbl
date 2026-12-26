@@ -19,14 +19,14 @@
 //!
 //! # The split the design gives it
 //!
-//! `docs/simulation.md` (_What the deleted 17-animation plan left
-//! behind_): **the server runs animation logic and samples no pose curves.**
-//! Ticks, transition decisions, normalised clip time, root-motion extraction
-//! and events are the server's; turning curves into a pose is the client's.
-//! That is the line between [`Machine::step`] and [`Machine::root_velocity`] on
-//! one side — which read clip *durations* and the root joint's one translation
-//! channel, and nothing else — and [`Sampler`] on the other, which is the only
-//! thing here that samples a whole pose.
+//! `docs/simulation.md` (_What the deleted animation plan left behind_): **the
+//! server runs animation logic and samples no pose curves.** Ticks, transition
+//! decisions, normalised clip time, root-motion extraction and events are the
+//! server's; turning curves into a pose is the client's. That is the line
+//! between [`Machine::step`] and [`Machine::root_velocity`] on one side — which
+//! read clip *durations* and the root joint's one translation channel, and
+//! nothing else — and [`Sampler`] on the other, which is the only thing here
+//! that samples a whole pose.
 //!
 //! # Deterministic, unlike the rest of this crate
 //!

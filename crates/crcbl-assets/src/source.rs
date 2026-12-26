@@ -32,10 +32,10 @@
 //! ```
 //!
 //! — because `FetchSource::read` already canonicalises the key, already
-//! enqueues on a miss, and already answers `Pending`. It is not written here
-//! because stage 10 owns the browser asset path and a wrapper with no consumer
-//! is a wrapper nobody has checked; the point is that the trait does not stand
-//! in its way.
+//! enqueues on a miss, and already answers `Pending`. It is not written here:
+//! `apps/viewer`'s `shelf.rs` writes it for itself
+//! (`docs/backlog/assets-registry-and-ids.md`). The point is that the trait
+//! does not stand in its way.
 //!
 //! # Why the trait exists at all, given `StorageSource`
 //!

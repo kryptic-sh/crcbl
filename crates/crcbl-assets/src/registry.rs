@@ -2,13 +2,14 @@
 //!
 //! # The states, and the one that is not here
 //!
-//! Stage 6's asset model listed `Unloaded → Loading → Ready | Failed`.
-//! Three of those four exist here, and a fourth the model did not name:
-//! `Reloading`. `Unloaded` does not, because nothing can observe it: an asset
-//! nobody has requested has no entry, and an entry whose last reference is
-//! released is removed. "Not in the registry" is `None` from
-//! [`AssetRegistry::get`], not a state a handle can be in — and a state that no
-//! value ever holds is a match arm every caller writes and no test can reach.
+//! The asset model of the assets plan (`docs/tooling.md`) listed
+//! `Unloaded → Loading → Ready | Failed`. Three of those four exist here, and a
+//! fourth the model did not name: `Reloading`. `Unloaded` does not, because
+//! nothing can observe it: an asset nobody has requested has no entry, and an
+//! entry whose last reference is released is removed. "Not in the registry" is
+//! `None` from [`AssetRegistry::get`], not a state a handle can be in — and a
+//! state that no value ever holds is a match arm every caller writes and no
+//! test can reach.
 //!
 //! **A reload does not bring it back either.** The model expected a hot reload
 //! to turn a `Ready` entry back into one with no bytes. It keeps them instead:
@@ -60,9 +61,9 @@
 //! [`request`](AssetRegistry::request) deduplicates by [`AssetId`], so two
 //! callers naming one asset get one entry, one load and one handle.
 //! [`release`](AssetRegistry::release) decrements, and the entry is dropped at
-//! zero — reloading or not. That is the plan's "refcounted release"; the GPU
-//! half of it is the consumer's, because the device copy is the consumer's and
-//! this crate decodes and uploads nothing.
+//! zero — reloading or not. That is the plan's refcounted release; the GPU half
+//! of it is the consumer's, because the device copy is the consumer's and this
+//! crate decodes and uploads nothing.
 
 use core::fmt;
 use std::collections::HashMap;
@@ -83,9 +84,9 @@ use crate::{AssetId, AssetSource};
 /// asset lands in the slot next.
 ///
 /// There is no type parameter yet. The plan writes `AssetHandle<T>`, and `T`
-/// will be `Mesh`, `Texture`, `AudioClip` — types that arrive with the
-/// importers in step 3. A phantom parameter with exactly one instantiation
-/// would be a type-safety claim nothing checks.
+/// will be `Mesh`, `Texture`, `AudioClip` — types that belong to the crates
+/// that decode them. A phantom parameter with exactly one instantiation would
+/// be a type-safety claim nothing checks.
 pub type AssetHandle = Handle<Asset>;
 
 /// Where an asset is in its load.

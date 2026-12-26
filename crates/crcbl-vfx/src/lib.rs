@@ -17,14 +17,14 @@
 //! ParticleSystem   effects over a pool, stepped at a fixed rate
 //! ```
 //!
-//! # What this slice deliberately does not have
+//! # What is deliberately not here
 //!
-//! No renderer, and no shader. `docs/plan/particles.md`'s mesh particles
-//! "inject transforms into the stage 3 instance path", so an effect reaches the
-//! screen as ordinary instances and rides the culling and draw generation that
-//! already exist — `apps/sparks` is the consumer that does it. Billboards,
-//! flipbooks, soft particles, ribbons, depth collision and sorting are all
-//! later slices with their own passes.
+//! No renderer, and no shader. `docs/plan/particles.md`'s mesh particles put
+//! their transforms into the instance path, so an effect reaches the screen as
+//! ordinary instances and rides the culling and draw generation that already
+//! exist — `apps/sparks` is the consumer that does it. Billboards, flipbooks,
+//! soft particles, ribbons, depth collision and sorting are all later slices
+//! with their own passes.
 //!
 //! No asset format either: an effect is a value, and the RON schema, the bake
 //! and the hot reload are one slice with the authoring workbench that drives

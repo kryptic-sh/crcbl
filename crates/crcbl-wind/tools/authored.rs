@@ -3,9 +3,9 @@
 //! `crates/crcbl-wind/assets/direction.png` and `intensity.png` are not
 //! hand-painted and are not photographs of anything: they are this file, run
 //! once. `docs/plan/wind.md`'s decision 1 has both layers "authored or
-//! cooked from terrain", and there is no terrain in this rung to cook from, so
-//! the pair is cooked from a description instead — a valley that channels the
-//! wind along it, and a sheltered hollow where the air is still.
+//! cooked from terrain", and there is no terrain to cook from, so the pair is
+//! cooked from a description instead — a valley that channels the wind along
+//! it, and a sheltered hollow where the air is still.
 //!
 //! An artifact with no producer beside it is one nobody can regenerate, which
 //! is why this exists rather than two opaque PNGs. It is shared by two callers:
@@ -15,8 +15,8 @@
 //!
 //! # No transcendental, for a reason that is not the shading rule
 //!
-//! Nothing here reaches a pixel, so topic 44's rule does not
-//! bind a cook tool. What binds it is that the test comparing the committed
+//! Nothing here reaches a pixel, so the shading rule (`docs/rendering.md`) does
+//! not bind a cook tool. What binds it is that the test comparing the committed
 //! bytes against this function runs on Linux, macOS and Windows, and `sin` on
 //! those three is three implementations that differ in the last place. A single
 //! last-place difference lands on a rounding boundary sooner or later over five

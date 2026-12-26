@@ -1,5 +1,5 @@
 //! Noticing that files on disk have been written again: the engine's polled
-//! watch, stage 6's task 5 watcher.
+//! watch, the watcher of the assets plan (`docs/tooling.md`).
 //!
 //! [`PolledWatch`] holds a set of paths and what each looked like when it was
 //! last offered. [`PolledWatch::poll`] looks at them at most once per

@@ -32,21 +32,20 @@
 //!                                          glyph(id, control) ──▶ the button's PNG
 //! ```
 //!
-//! The design's rules and the slice table this crate's docs cite by number
-//! are in `docs/backends.md` (_What the deleted 42-steam plan left
-//! behind_). What exists now is slices 1, 1b, 3a, 3b, 4, 5, 6, 7b, 7c, 9, 10, 11, 12, 14 and 15's inventory half: the library is
-//! found and opened at runtime, Steam is initialised with a version
-//! handshake, the callback pipe is drained by manual dispatch into a queue of
-//! `SteamEvent`s, the local player's identity, the machine's basics and the
-//! friends list — names, states, avatars, rich presence — are read,
-//! asynchronous calls are typed tokens redeemed after the pump, lobbies are
-//! created, joined, invited to and left, peers connect over Steam P2P as a
-//! `crcbl_net::Transport`, files are kept in Steam Cloud as a
-//! `crcbl_store::StorageSource`, voice is captured and decoded to PCM,
-//! achievements, stats and leaderboards are read and written, controllers
-//! arrive through Steam Input as the same gamepad events every pad backend
-//! reports, with their buttons' glyphs, the Deck's on-screen keyboards hand
-//! back typed text, screenshots are written to the player's library and
+//! The design's rules are in `docs/backends.md` (_What the deleted steam plan
+//! left behind_), with the table that resolves the slice numbers this crate's
+//! other docs cite. What exists now: the library is found and opened at
+//! runtime, Steam is initialised with a version handshake, the callback pipe is
+//! drained by manual dispatch into a queue of `SteamEvent`s, the local player's
+//! identity, the machine's basics and the friends list — names, states,
+//! avatars, rich presence — are read, asynchronous calls are typed tokens
+//! redeemed after the pump, lobbies are created, joined, invited to and left,
+//! peers connect over Steam P2P as a `crcbl_net::Transport`, files are kept in
+//! Steam Cloud as a `crcbl_store::StorageSource`, voice is captured and decoded
+//! to PCM, achievements, stats and leaderboards are read and written,
+//! controllers arrive through Steam Input as the same gamepad events every pad
+//! backend reports, with their buttons' glyphs, the Deck's on-screen keyboards
+//! hand back typed text, screenshots are written to the player's library and
 //! moments marked on Steam's game recording, ownership, DLC, betas and Remote
 //! Play sessions are read, tickets prove a player to a peer or a service,
 //! Workshop items are found, subscribed to, installed, made and updated, the

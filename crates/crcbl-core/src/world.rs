@@ -6,9 +6,9 @@
 //! sanctioned way to reach `Vec3` is [`WorldPos::relative_to`], which produces
 //! a *camera-relative* render-space vector; see its docs.
 //!
-//! This lands in stage 1, long before physics, because retrofitting galaxy-
-//! scale coordinates into an engine that assumed `Vec3` is a rewrite of every
-//! system that touches a position.
+//! This landed long before physics, because retrofitting galaxy-scale
+//! coordinates into an engine that assumed `Vec3` is a rewrite of every system
+//! that touches a position.
 
 use core::fmt;
 use core::ops::{Add, AddAssign, Sub, SubAssign};

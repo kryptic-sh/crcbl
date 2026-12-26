@@ -602,7 +602,7 @@ phases, `crcbl_core::stats`' percentiles, `crcbl_render::timing` and
 2026-08-13 are further down this file; this section holds the rest of what
 binds.
 
-Code comments still cite the plan as "topic 40" and by the number of a **missing
+Code comments cite it as the profiling plan and by the number of a **missing
 piece** in its original list of eight. The numbering is kept so each citation
 resolves:
 

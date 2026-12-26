@@ -349,11 +349,11 @@ fn probe_adapters<'a>(
     surface: SurfaceHandle,
     candidates: &[&'a crcbl_hal::AdapterInfo],
 ) -> Probe<'a> {
-    // **Adapter selection is surface-aware, and has to be.** P1.1 found a
-    // discrete radv GPU that enumerates first, is Tier A, and *cannot
-    // present to an Xvfb window* — while the software rasteriser behind it
-    // can. An `Err` here means "not this one", not "give up". A pin narrows
-    // the walk to one adapter, so there it does mean "give up".
+    // **Adapter selection is surface-aware, and has to be.** Running on real
+    // hardware found a discrete radv GPU that enumerates first and *cannot
+    // present to an Xvfb window* — while the software rasteriser behind it can.
+    // An `Err` here means "not this one", not "give up". A pin narrows the walk
+    // to one adapter, so there it does mean "give up".
     //
     // A transparent window narrows it again: an adapter whose surface
     // offers no premultiplied alpha cannot present it as it was made, so

@@ -19,8 +19,8 @@
 //! ```
 //!
 //! Simulation advances in exact, identical steps regardless of frame rate;
-//! rendering runs as fast as it can and interpolates. The split is here in
-//! stage 1 because it is nearly impossible to retrofit into a loop that grew
+//! rendering runs as fast as it can and interpolates. The split was made from
+//! the start because it is nearly impossible to retrofit into a loop that grew
 //! around `dt = last_frame_time`.
 //!
 //! # Determinism
@@ -188,8 +188,8 @@ impl TimeSource for ManualTime {
 /// > [`ManualTime`]'s zero in a deterministic one.
 ///
 /// That makes `event.time` and `clock.render_dt()` live on one timeline, which
-/// is what the P2 input pipeline needs to age an input against the tick it
-/// belongs to, and what topic 26's client prediction needs to compute
+/// is what the input pipeline needs to age an input against the tick it belongs
+/// to, and what client prediction (`docs/plan/prediction.md`) needs to compute
 /// input-to-photon latency.
 ///
 /// # What backends have to do about it

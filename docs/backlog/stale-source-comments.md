@@ -83,8 +83,6 @@ comments in `mesh.slang` and `grass.slang` name it.
   meant.
 - The sweep for counted claims covered `apps/` and the CLI, not counts of
   crates, trait impls and enum variants.
-- `crcbl-assets`' `source.rs` says the fetch adapter has no consumer;
-  `apps/viewer`'s `shelf.rs` writes and uses it.
 - `null_pixel.slang` cites a D3D12 mesh-shading entry of `docs/backlog.md`; the
   record is in [the backends notes](../backends.md).
 - `crates/crcbl-dx12/src/device/tests/refusals.rs` still speaks of
@@ -139,3 +137,8 @@ comments in `mesh.slang` and `grass.slang` name it.
 - `crcbl-scene`'s `cluster_dag.rs` says of the chain builder that nothing has
   been moved onto the DAG yet. `resolve_lod` builds its generated levels from
   the DAG.
+- `crcbl-shaders`' `mesh/instance.rs` heads a section "One of the five fields is
+  reserved"; `GpuInstance` has more fields.
+- Not a comment: `crcbl build --help` (`BUILD_USAGE` in `crcbl-cli`'s
+  `args/project.rs`) says `wasm` is planned; the target shipped, and the verb
+  refuses it and points at `web/build.sh`.

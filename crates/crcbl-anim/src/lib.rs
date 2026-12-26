@@ -3,7 +3,7 @@
 //! the animation-to-physics handoff.
 //!
 //! The animation evaluation stack recorded in `docs/simulation.md` (_What
-//! the deleted 17-animation plan left behind_) — its clip-sampling step, the
+//! the deleted animation plan left behind_) — its clip-sampling step, the
 //! palette the stack ends at, and the blending above them; two-bone IK
 //! ([`ik`]), the one post op a caller has asked for, by EW, whose character rig
 //! is to place its hands with it; and the state machine ([`machine`]) with its

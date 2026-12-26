@@ -6,12 +6,12 @@
 //! Every input-bearing variant carries an [`EventTime`]. This is not
 //! decoration: the input design makes the pattern evaluator a pure function
 //! over timestamped edges (`docs/simulation.md`) — tap versus hold versus
-//! double-tap are *defined* by inter-event durations — and topic 26's client
-//! prediction needs input-to-photon latency, which is a subtraction between an
-//! event timestamp and a present timestamp. Neither works if the timestamp is
-//! the moment the engine got around to draining the queue: a 20 ms frame
-//! quantizes every duration to 20 ms and makes a fast double-tap
-//! indistinguishable from a slow one.
+//! double-tap are *defined* by inter-event durations — and client prediction
+//! (`docs/plan/prediction.md`) needs input-to-photon latency, which is a
+//! subtraction between an event timestamp and a present timestamp. Neither
+//! works if the timestamp is the moment the engine got around to draining the
+//! queue: a 20 ms frame quantizes every duration to 20 ms and makes a fast
+//! double-tap indistinguishable from a slow one.
 //!
 //! So the timestamp is the **window system's**, rebased onto the engine's
 //! monotonic clock. [`EventTime`]'s own documentation states the epoch and
@@ -141,8 +141,8 @@ pub enum ShellEvent {
     /// A consumer **must** treat focus loss as "every key is now up": no
     /// platform delivers releases for keys held when focus leaves, and a game
     /// that does not clear its key state walks into a wall until the player
-    /// taps the key again. The action layer (P2) does this centrally; raw
-    /// consumers do it themselves.
+    /// taps the key again. The action layer (`crcbl-input`) does this
+    /// centrally; raw consumers do it themselves.
     Focus {
         /// Which window.
         window: WindowId,
@@ -653,7 +653,7 @@ impl ShellEvent {
     /// Whether this event feeds the input pipeline rather than the window
     /// lifecycle.
     ///
-    /// The P2 action layer subscribes to exactly this subset.
+    /// The action layer subscribes to exactly this subset.
     #[inline]
     #[must_use]
     pub const fn is_input(&self) -> bool {

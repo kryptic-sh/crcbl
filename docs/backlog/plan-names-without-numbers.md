@@ -35,11 +35,12 @@ as "breakout (01)". `$P` is `\b(plan|topic|stage|sample)s?[ -]+[0-9]{1,2}\b` and
 
 - Outside `docs/` and the shaders,
   `git grep -niE "$P" -- . ':!docs' ':!CHANGELOG.md' ':!AGENTS.md' ':!tools/check-doc-citations.sh' ':!crates/crcbl-shaders/shaders'`
-  gives 366 lines, and `$S` with the same paths 40. Either matches in 205 files.
-- Lines matching either, by crate: `crcbl-shaders` (its Rust) 102, `crcbl-hal`
-  53, `crcbl-vk` 44, `crcbl-cli` 30, `apps/lantern` 25, `apps/sundial` 23,
-  `crcbl-core` 12, `apps/quarry` 12, `apps/shard` 10, and under ten each in the
-  rest of `crates/`, `apps/`, `web/`, `tools/`, `.github/` and `Cargo.toml`.
+  gives 207 lines, and `$S` with the same paths 25. Either matches in 114 files.
+- Lines matching either, by crate: `crcbl-hal` 53, `crcbl-vk` 44, `apps/lantern`
+  25, `apps/sundial` 23, `apps/quarry` 12, `apps/shard` 10, and under ten each
+  in the rest of `apps/`, `web/`, `tools/`, `.github/`, `Cargo.toml`,
+  `crcbl-mtl` and `crcbl-dx12`. The other library crates have no plan number
+  left: what still matches in them is arithmetic such as `sample - 0.5`.
 - Shaders, `git grep -niE "$P" -- crates/crcbl-shaders/shaders` gives 116 lines
   and `$S` gives 1; either matches in 24 files.
 
@@ -65,7 +66,14 @@ messages (`mesh_e2e`'s `area_light.rs`, `debug_draw.rs` and `depth_only.rs`,
 `\bP[0-9]+(\.[0-9]+)?[A-C]?\b|\b[Rr]ows? \([a-g]\)|\b[Mm]ilestones?\b|\brung [0-9] adds\b|\b[Ss]lices? [0-9]`.
 It over-counts too: a milestone or a `P` and a number can mean something else.
 
-- `git grep -nE "$I"` with the same paths as above gives 755 lines, and
+The other library crates keep slice ids in files that cited no plan number,
+mostly `crcbl-shell`'s backends and tests, and in `crcbl-cli`, `crcbl-steam` and
+`crcbl-store`. In the files already reworded, the puppet sample plan's open
+milestone, `P5` as test data in `crcbl-cli` and "slice 0", a froxel slice, still
+match. `crcbl-shaders` has an assertion message naming "the priority rung"
+(`mesh/tests/layouts.rs`).
+
+- `git grep -nE "$I"` with the same paths as above gives 702 lines, and
   `git grep -nE "$I" -- crates/crcbl-shaders/shaders` gives 14.
 
 Rules for the crates still to do:

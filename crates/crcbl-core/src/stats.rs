@@ -1,12 +1,13 @@
 //! Nearest-rank percentiles, and the sample count below which one is a lie.
 //!
-//! Topic 40 decides that a benchmark and a debug row alike
-//! report p50, p95, p99 and max and never a mean, because "frame time is a tail
-//! problem — a mean hides exactly the stutter a player notices". This module is
-//! the arithmetic behind that decision, in one place: `crcbl_ui::budget`'s
-//! rolling window of frame costs and `crcbl bench`'s per-iteration samples ask
-//! the same question of different numbers, and a second copy of the rank
-//! calculation is a second chance for the off-by-one it exists to avoid.
+//! The profiling plan (`docs/tooling.md`) decides that a benchmark and a debug
+//! row alike report p50, p95, p99 and max and never a mean, because frame time
+//! is a tail problem and a mean hides exactly the stutter a player notices.
+//! This module is the arithmetic behind that decision, in one place:
+//! `crcbl_ui::budget`'s rolling window of frame costs and `crcbl bench`'s
+//! per-iteration samples ask the same question of different numbers, and a
+//! second copy of the rank calculation is a second chance for the off-by-one it
+//! exists to avoid.
 //!
 //! It lives here for the reason [`trace`](mod@crate::trace) does — the facility
 //! every other crate reaches for and none of them owns.

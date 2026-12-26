@@ -14,7 +14,8 @@ use crcbl_core::{PlayerId, TickId};
 pub struct Hello {
     /// Protocol version — bump on breaking wire changes.
     pub protocol_version: u32,
-    /// Combined hash of the engine + game build (modules — topic 16).
+    /// Combined hash of the engine + game build (modules —
+    /// `docs/plan/wasm-modules.md`).
     pub engine_build_id: u64,
     /// Hash of every replicated component schema.
     /// A mismatch means the client was built against different definitions

@@ -35,14 +35,14 @@
 //!
 //! # Why holding an update back loses nothing
 //!
-//! The ack-baseline rule in `docs/simulation.md` (_What the deleted
-//! 23-netcode plan left behind_) does the work: every snapshot is a diff
-//! against what the client has acknowledged, and a value the client does not
-//! hold still differs from its baseline, so it is included again next tick.
-//! An update held back is exactly that case. What makes it hold is the
-//! baseline the server retains — [`Fitted::baseline_after`], never the full
-//! state — because retaining the full state would record the held-back
-//! update as delivered, and the next diff would call it unchanged.
+//! The ack-baseline rule in `docs/simulation.md` (_What the deleted netcode
+//! plan left behind_) does the work: every snapshot is a diff against what the
+//! client has acknowledged, and a value the client does not hold still differs
+//! from its baseline, so it is included again next tick. An update held back is
+//! exactly that case. What makes it hold is the baseline the server retains —
+//! [`Fitted::baseline_after`], never the full state — because retaining the
+//! full state would record the held-back update as delivered, and the next diff
+//! would call it unchanged.
 //!
 //! * **A held-back change is never read as unchanged or removed.** It simply
 //!   is not in the delta; the client keeps its old value, and the retained

@@ -12,33 +12,32 @@
 //! | **L0** | Queries + kinematics: ray/segment/sweep/overlap, trigger volumes, character controller | Current |
 //! | **L1** | Forces + ballistics + orbits: gravity, drag, thrust, integrators, Kepler propagation | Current |
 //! | **CCD** | Swept collision: TOI, motion-inflated broadphase | Current |
-//! | **L2** | Contact solver: sequential impulses, warm starting, islands, sleep, sweeps | Rungs 1–4 |
-//! | **L3** | Joints in the same solver: distance, revolute, prismatic, weld, spherical | Rung 5 |
+//! | **L2** | Contact solver: sequential impulses, warm starting, islands, sleep, sweeps | Current |
+//! | **L3** | Joints in the same solver: distance, revolute, prismatic, weld, spherical | Current |
 //!
 //! L1 today is the force pipeline and one integrator: [`GravityForce`],
 //! [`DragForce`], [`DampingForce`] and [`ThrustForce`] feed
 //! [`SemiImplicitEuler`] through [`ForceProvider`]. The integrator turns bodies
 //! as well as moving them — torque, an inertia tensor from [`MassProperties`],
 //! the gyroscopic term by the implicit midpoint rule, and the quaternion turned
-//! to match — which is contact-solver rung 0 (`docs/simulation.md`). This
-//! crate's `clippy.toml` refuses the platform's transcendental functions: the
-//! sine and cosine it constructs are `crcbl_core::trig`'s, and the three
-//! platform calls still standing — `AtmosphericDrag`'s exponential, the sphere
-//! of influence's power and the Kepler solution's Stumpff functions — each say
-//! why where they are made.
-//! [`SurfaceMaterial`] carries each body's friction and restitution.
+//! to match (the contact solver section of `docs/simulation.md`). This crate's
+//! `clippy.toml` refuses the platform's transcendental functions: the sine and
+//! cosine it constructs are `crcbl_core::trig`'s, and the three platform calls
+//! still standing — `AtmosphericDrag`'s exponential, the sphere of influence's
+//! power and the Kepler solution's Stumpff functions — each say why where they
+//! are made. [`SurfaceMaterial`] carries each body's friction and restitution.
 //!
-//! L2 is contact-solver rungs 1 to 3, in [`contact`]: a
-//! system made with [`PhysicsSystem::with_contacts`] collides spheres,
-//! capsules and boxes through split broadphase trees, analytic manifolds, a
-//! cached separating axis test with clipping for box pairs, and a substepped
-//! soft solver with warm starting by feature id, centroid and twist friction,
-//! speculative contacts and a restitution pass, and raises a
-//! [`KineticContact`] for each hard impact. Still bodies gather into
-//! persistent islands that sleep, costing nothing until something wakes them.
-//! [`Joint`]s are rung 5: constraints in the same solver, with limits,
-//! motors and breaking, and a body can ask for more substeps for its group
-//! with [`PhysicsSystem::set_substeps`]. Convex hulls are a later rung.
+//! L2 is the contact solver, in [`contact`]: a system made with
+//! [`PhysicsSystem::with_contacts`] collides spheres, capsules and boxes
+//! through split broadphase trees, analytic manifolds, a cached separating axis
+//! test with clipping for box pairs, and a substepped soft solver with warm
+//! starting by feature id, centroid and twist friction, speculative contacts
+//! and a restitution pass, and raises a [`KineticContact`] for each hard
+//! impact. Still bodies gather into persistent islands that sleep, costing
+//! nothing until something wakes them. [`Joint`]s are L3: constraints in the
+//! same solver, with limits, motors and breaking, and a body can ask for more
+//! substeps for its group with [`PhysicsSystem::set_substeps`]. Convex hulls
+//! are not built.
 //!
 //! [`Atmosphere`] and its
 //! quadratic [`AtmosphericDrag`] have landed, the [`Frames`] hierarchy carries
@@ -68,7 +67,7 @@
 //! only at the render boundary via `crcbl_core::WorldPos::relative_to`.
 //!
 //! The design's rules are in `docs/simulation.md`, under "What the deleted
-//! 05-physics plan left behind"; what is still owed is in `docs/backlog/`.
+//! physics plan left behind"; what is still owed is in `docs/backlog/`.
 
 pub mod atmosphere;
 pub mod broadphase;
