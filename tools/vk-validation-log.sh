@@ -36,8 +36,9 @@
 # the Vulkan plan's exit criteria (`docs/backends.md`) said. The messenger only
 # ever subscribes to those two severities, so there is no informational chatter
 # to filter out. The pattern names the level, the module and the callback's own
-# `vk <kind>:` prefix — the teardown leak warning comes from `crcbl_vk::device`
-# and is a different question, asked separately by each harness.
+# `vk <kind>:` prefix — the teardown leak warning comes from
+# `crcbl_vk::device::teardown` and is a different question, asked separately by
+# each harness.
 #
 # # And the same two questions for dx12
 #

@@ -11515,8 +11515,8 @@ try {
 
     // `crcbl-vk`'s teardown warning, asked of the browser side.
     //
-    // `crates/crcbl-vk/src/device.rs`'s `Drop for DeviceInner` names every
-    // object a caller never destroyed, by kind and count, and the vk e2e
+    // `crates/crcbl-vk/src/device/teardown.rs`'s `Drop for DeviceInner` names
+    // every object a caller never destroyed, by kind and count, and the vk e2e
     // runners fail on that line rather than logging it. `crcbl-dx12` and
     // `crcbl-mtl` carry the same warning. `crcbl-webgpu` has none — but the
     // browser side of it is a handle table like any other, one per kind, and an

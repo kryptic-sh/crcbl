@@ -112,9 +112,10 @@ run_check "${WORK}/warning.log" "the sandbox"
 check "a warning is rejected" 1 "$RC"
 
 # --- 5. the teardown leak warning is a different question -------------------
-# It comes from `crcbl_vk::device`, and each harness asks it separately. A
-# pattern that matched the module loosely would fail this run here instead, and
-# the harness's own leak check would then never be the thing that spoke.
+# It comes from `crcbl_vk::device::teardown`, and each harness asks it
+# separately. A pattern that matched the module loosely would fail this run here
+# instead, and the harness's own leak check would then never be the thing that
+# spoke.
 {
     echo "$ENABLED"
     echo '[   0.9000s WARN  crcbl_vk::device] crcbl-vk: 3 object(s) still alive at device teardown'

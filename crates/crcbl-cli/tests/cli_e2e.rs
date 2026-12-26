@@ -108,7 +108,7 @@ fn validating(command: &mut Command) -> &mut Command {
 /// The complaint lines the debug messenger wrote, in order.
 ///
 /// The level *and* the module *and* the callback's own `vk <kind>:` prefix,
-/// which is what keeps `crcbl_vk::device`'s teardown warning — a different
+/// which is what keeps `crcbl_vk::device::teardown`'s warning — a different
 /// question, asked elsewhere — out of this one. Errors and warnings both, which
 /// is where `crcbl-vk`'s own `ValidationReport::assert_clean` draws the line;
 /// the messenger subscribes to no other severity, so there is nothing else to
