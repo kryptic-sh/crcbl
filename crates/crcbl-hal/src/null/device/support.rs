@@ -84,7 +84,7 @@ impl NullDevice {
             // recorder refuses the kind whatever it was granted, because what
             // is missing is a verb on `CommandEncoder` rather than a feature on
             // a device. See `crate::NO_OCCLUSION_QUERY_VERB`, and
-            // `create_query_set` in `device`, which refuses the same set.
+            // `create_query_set` in `queries`, which refuses the same set.
             Capability::OcclusionQuery => Support::No(crate::NO_OCCLUSION_QUERY_VERB),
             Capability::PipelineStatisticsQuery => gated(
                 Features::PIPELINE_STATISTICS_QUERY,
