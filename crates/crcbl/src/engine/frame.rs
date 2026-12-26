@@ -2,6 +2,42 @@
 
 use super::*;
 
+/// The loop's own panels as they stood **before** this frame's pump.
+///
+/// Read before the pump on purpose: a key a player presses is aimed at the
+/// panel that was on screen when they pressed it. The console's and the focus
+/// steps read the live state instead where a panel the pump opens has to be
+/// built and drawn on this frame.
+#[derive(Clone, Copy, Debug)]
+struct FrameSnapshot {
+    /// Whether the confirm prompt was showing.
+    prompting: bool,
+    /// Whether the game was capturing input, the console closed.
+    capturing: bool,
+    /// Whether a panel was showing and taking input.
+    menu_input: bool,
+    /// Whether the debug console was open.
+    console_showing: bool,
+}
+
+/// What the pump's batch hands the steps after it.
+#[derive(Clone, Copy, Debug)]
+struct FramePump {
+    /// The widget id the keyboard committed, for the menu routing.
+    from_keyboard: Option<crcbl_ui::WidgetId>,
+    /// Whether the Steam overlay opened — a focus loss.
+    overlay_opened: bool,
+}
+
+/// What the tick step hands the draw.
+#[derive(Clone, Copy, Debug)]
+struct TickOutcome {
+    /// How many ticks ran this frame.
+    ran: u64,
+    /// One tick's length in seconds, as [`FrameInfo`] reports it.
+    tick_dt: f64,
+}
+
 impl<S: Shell + ?Sized, G: HostedGame> Loop<S, G> {
     /// One frame: pump, route, tick the simulation to catch up with the clock,
     /// draw, present.
@@ -97,6 +133,66 @@ impl<S: Shell + ?Sized, G: HostedGame> Loop<S, G> {
         let _frame = crcbl_core::trace::span(crate::perf::FRAME_SPAN);
         let input = crcbl_core::trace::span(crate::perf::INPUT_SPAN);
 
+        let (snapshot, mut pending) = self.frame_snapshot();
+        let pumped = self.pump_frame(snapshot, &mut pending);
+        let mut ui_pointer = crcbl_ui::PointerInput::default();
+        if let Some(exit) = self.route_input(
+            snapshot,
+            &mut pending,
+            pumped.from_keyboard,
+            &mut ui_pointer,
+        )? {
+            return Ok(Flow::Stop(exit));
+        }
+        if let Some(exit) = self.console_frame(&mut pending, ui_pointer)? {
+            return Ok(Flow::Stop(exit));
+        }
+        self.focus_and_pause(&pending, pumped.overlay_opened);
+        if let Some(exit) = self.window_lifecycle(&pending)? {
+            return Ok(Flow::Stop(exit));
+        }
+        drop(input);
+
+        // The one call in the frame that sleeps, and the reason it has a span of
+        // its own: the limiter holds the loop back, and time spent held back is
+        // not time the CPU spent on the frame.
+        let pace = crcbl_core::trace::span(crate::perf::PACE_SPAN);
+        let now = self.clock_source.advance();
+        drop(pace);
+        self.frame_timing(now);
+
+        // A paused frame keeps the clock and throws the ticks away, which is
+        // `run_ticks`'s whole job; its docs carry the argument for why.
+        let tick = crcbl_core::trace::span(crate::perf::TICK_SPAN);
+        let ticked = self.tick_frame();
+        drop(tick);
+        self.ticks += ticked.ran;
+
+        let draw = crcbl_core::trace::span(crate::perf::DRAW_SPAN);
+        self.draw_frame(ticked);
+        drop(draw);
+
+        // After `draw_menu`, which is where the game was told whether a panel is
+        // up, so a frame that opened one frees the pointer on that frame rather
+        // than one later. Outside the draw span, because a shell round trip is
+        // not time the frame spent drawing.
+        self.reconcile_pointer_mode();
+        self.reconcile_cursor();
+
+        if let Some(exit) = self.present_frame()? {
+            return Ok(Flow::Stop(exit));
+        }
+        Ok(Flow::Continue)
+    }
+
+    /// Takes the loop's own panel state before this frame's pump, and starts the
+    /// batch from where the pointer was left.
+    ///
+    /// The four panel flags are read **before** the pump on purpose: a key the
+    /// player presses is aimed at the panel that was on screen when they pressed
+    /// it, and a toggle the batch carries is applied after the pump rather than
+    /// mid-pump.
+    fn frame_snapshot(&mut self) -> (FrameSnapshot, Pending) {
         // **One scale for the loop's own UI across the whole frame**, so the
         // hit tests below and the drawing after the overlay cut agree about
         // where every rectangle is. A console write to `ui_scale` in this
@@ -114,7 +210,6 @@ impl<S: Shell + ?Sized, G: HostedGame> Loop<S, G> {
         if let Some(actions) = self.game.actions() {
             actions.set_tracing(self.debug.is_visible());
         }
-        let game = &mut self.game;
         // **Last frame's menu, deliberately.** The pump runs before this
         // frame's state is known, and the menu the player is pressing keys at
         // is the one that was on screen when they pressed them. The confirm
@@ -126,13 +221,36 @@ impl<S: Shell + ?Sized, G: HostedGame> Loop<S, G> {
         // a panel can be on screen and still take no input — see
         // `HostedGame::captures_input` — so the input half of every check
         // below reads `menu_input` rather than `showing`.
-        let capturing = game_captures(&*game, self.console.is_open());
+        let capturing = game_captures(&self.game, self.console.is_open());
         let menu_input = showing && !capturing;
         pending.pause_key_is_games = capturing;
         // **Last frame's console, for `showing`'s reason.** The panel the player
         // is typing at is the one that was on screen when they typed, and the
         // toggle this batch carries is applied below rather than mid-pump.
         let console_showing = self.console.is_open();
+        (
+            FrameSnapshot {
+                prompting,
+                capturing,
+                menu_input,
+                console_showing,
+            },
+            pending,
+        )
+    }
+
+    /// Pumps the shell, Steam and the pads, and records the batch on the loop.
+    ///
+    /// Returns the keyboard's committed widget for the menu routing and whether
+    /// the Steam overlay opened.
+    fn pump_frame(&mut self, snapshot: FrameSnapshot, pending: &mut Pending) -> FramePump {
+        let FrameSnapshot {
+            prompting,
+            capturing,
+            menu_input,
+            console_showing,
+        } = snapshot;
+        let game = &mut self.game;
         // Last frame's answer, for `showing`'s reason once more: the pump reads
         // the edits a key makes, and whether the field was taking them is a
         // fact about the tree that was on screen when the key was pressed.
@@ -261,6 +379,34 @@ impl<S: Shell + ?Sized, G: HostedGame> Loop<S, G> {
         pending.toggle_pause |= !capturing && (menu.pause || (menu.back && self.paused));
         let from_keyboard = menu.activated;
         self.events += pending.count;
+        FramePump {
+            from_keyboard,
+            overlay_opened,
+        }
+    }
+
+    /// Routes this frame's pointer, contacts, buttons, wheel and drops, and hands
+    /// the game's pending frame limit and setting change on.
+    ///
+    /// Also fills `resolved_pointer` with the pointer in the logical pixels the
+    /// loop's own UI is laid out in, which the console's frame is drawn against.
+    ///
+    /// # Errors
+    ///
+    /// [`LoopError`] if applying a menu action failed.
+    fn route_input(
+        &mut self,
+        snapshot: FrameSnapshot,
+        pending: &mut Pending,
+        from_keyboard: Option<crcbl_ui::WidgetId>,
+        resolved_pointer: &mut crcbl_ui::PointerInput,
+    ) -> Result<Option<ExitReason>, LoopError<G::Error>> {
+        let FrameSnapshot {
+            prompting,
+            menu_input,
+            console_showing,
+            ..
+        } = snapshot;
         // Hit-tested against **this** frame's layout, which is why the pointer
         // is resolved here and not inside the pump: the rectangles depend on the
         // framebuffer's size, and a click checked against last frame's would
@@ -270,13 +416,14 @@ impl<S: Shell + ?Sized, G: HostedGame> Loop<S, G> {
         // and a game told it moved to where it already was would treat a resting
         // cursor as the player asking for something every frame.
         let pointer_moved = pending.pointer != self.pointer.at();
-        let pointer_input = self.pointer.resolve(&pending);
+        let pointer_input = self.pointer.resolve(pending);
         // The same pointer in the logical pixels the loop's own UI is laid out
         // in, which is what every hit test against it below is made with.
         let ui_pointer = crcbl_ui::PointerInput {
             pos: pointer_input.pos / self.ui_scale,
             ..pointer_input
         };
+        *resolved_pointer = ui_pointer;
         // **A press that began before the panel did is not the panel's.**
         //
         // `UiState` latches a button while the pointer is *down* over it, so a
@@ -481,6 +628,24 @@ impl<S: Shell + ?Sized, G: HostedGame> Loop<S, G> {
             self.propose(&key, &value);
         }
 
+        Ok(None)
+    }
+
+    /// Applies the console's takeover for this batch, toggles and draws the
+    /// console, and drains the asks it recorded.
+    ///
+    /// Answers [`ExitReason::Quit`] when the console's `quit` command asked the
+    /// run to end.
+    ///
+    /// # Errors
+    ///
+    /// No fallible work in this step; the result matches the steps that can end
+    /// the loop.
+    fn console_frame(
+        &mut self,
+        pending: &mut Pending,
+        ui_pointer: crcbl_ui::PointerInput,
+    ) -> Result<Option<ExitReason>, LoopError<G::Error>> {
         // **The console's takeover, and the held-key repair beside it.** A game
         // told a key is down and never told it came up walks south for the rest
         // of the run — the repair `MenuPump::observe` documents for a menu
@@ -554,9 +719,15 @@ impl<S: Shell + ?Sized, G: HostedGame> Loop<S, G> {
         self.drain_profile_capture();
         self.apply_debug_view();
         if self.console.host_mut().engine_mut().take_quit() {
-            return Ok(Flow::Stop(ExitReason::Quit));
+            return Ok(Some(ExitReason::Quit));
         }
 
+        Ok(None)
+    }
+
+    /// Toggles the debug overlay, discharges a focus loss, applies the pause, and
+    /// keeps the loop's UI contexts stacked as the panels were left.
+    fn focus_and_pause(&mut self, pending: &Pending, overlay_opened: bool) {
         if pending.toggle_debug_overlay {
             self.debug.toggle();
         }
@@ -659,6 +830,21 @@ impl<S: Shell + ?Sized, G: HostedGame> Loop<S, G> {
         }
         crate::input::text::sync(&mut self.menu_actions, self.console.is_editing())
             .expect("the loop's map declares the text context and nothing pushes over it");
+    }
+
+    /// Applies fullscreen and the mode check, then the window's own news:
+    /// destruction, a close request, and a resize.
+    ///
+    /// The fullscreen toggle runs before the destroyed check, so a batch that
+    /// carries both still writes the mode the key asked for.
+    ///
+    /// # Errors
+    ///
+    /// [`LoopError`] if a close reply or the resize was refused.
+    fn window_lifecycle(
+        &mut self,
+        pending: &Pending,
+    ) -> Result<Option<ExitReason>, LoopError<G::Error>> {
         if pending.toggle_fullscreen {
             self.toggle_display_mode();
         }
@@ -667,23 +853,23 @@ impl<S: Shell + ?Sized, G: HostedGame> Loop<S, G> {
         self.mode.check(self.shell.as_ref(), self.window);
 
         if pending.destroyed {
-            return Ok(Flow::Stop(ExitReason::WindowDestroyed));
+            return Ok(Some(ExitReason::WindowDestroyed));
         }
         if pending.close_requested {
             accept_close(self.shell.as_mut(), self.window)?;
-            return Ok(Flow::Stop(ExitReason::CloseRequested));
+            return Ok(Some(ExitReason::CloseRequested));
         }
         if let Some(size) = pending.resized {
             self.gpu.resize((size.width, size.height))?;
         }
-        drop(input);
 
-        // The one call in the frame that sleeps, and the reason it has a span of
-        // its own: the limiter holds the loop back, and time spent held back is
-        // not time the CPU spent on the frame.
-        let pace = crcbl_core::trace::span(crate::perf::PACE_SPAN);
-        let now = self.clock_source.advance();
-        drop(pace);
+        Ok(None)
+    }
+
+    /// Records the frame time just measured: feeds `now` to the frame clock,
+    /// ticks the confirm countdown, records the debug frame, and tells the
+    /// console how fast the run is going.
+    fn frame_timing(&mut self, now: Duration) {
         self.frame_clock.update(now);
         // On the frame time just measured, which is what makes a countdown a
         // test can step and a held-back loop holds.
@@ -704,19 +890,24 @@ impl<S: Shell + ?Sized, G: HostedGame> Loop<S, G> {
             },
             render_secs * 1000.0,
         );
-        // A paused frame keeps the clock and throws the ticks away, which is
-        // `run_ticks`'s whole job; its docs carry the argument for why.
-        let tick = crcbl_core::trace::span(crate::perf::TICK_SPAN);
+    }
+
+    /// Runs the ticks this frame owes and reports what ran and one tick's
+    /// duration for the draw.
+    fn tick_frame(&mut self) -> TickOutcome {
         let tick_dt = self.frame_clock.tick_dt_secs();
         let game = &mut self.game;
         let gpu = &mut self.gpu;
         let ran = run_ticks(&mut self.frame_clock, self.paused, || {
             game.tick(gpu, tick_dt)
         });
-        drop(tick);
-        self.ticks += ran;
+        TickOutcome { ran, tick_dt }
+    }
 
-        let draw = crcbl_core::trace::span(crate::perf::DRAW_SPAN);
+    /// Draws this frame: the game's list, then the menu, the debug overlay and the
+    /// console over it.
+    fn draw_frame(&mut self, tick: TickOutcome) {
+        let TickOutcome { ran, tick_dt } = tick;
         // `alpha` is read after the tick loop, never before: before, the
         // accumulator may still hold whole ticks.
         let info = FrameInfo {
@@ -754,15 +945,16 @@ impl<S: Shell + ?Sized, G: HostedGame> Loop<S, G> {
         self.console_button
             .render(&mut self.draw_list, self.gpu.atlas());
         self.gpu.take_draw_list(&mut self.draw_list);
-        drop(draw);
+    }
 
-        // After `draw_menu`, which is where the game was told whether a panel is
-        // up, so a frame that opened one frees the pointer on that frame rather
-        // than one later. Outside the draw span, because a shell round trip is
-        // not time the frame spent drawing.
-        self.reconcile_pointer_mode();
-        self.reconcile_cursor();
-
+    /// Presents the frame unless it is held, samples the GPU counters, and
+    /// records the outcome in the frame budget.
+    ///
+    /// # Errors
+    ///
+    /// [`LoopError`] if the frame request, the present or the budget check
+    /// failed.
+    fn present_frame(&mut self) -> Result<Option<ExitReason>, LoopError<G::Error>> {
         // **Only the present waits for the window system.** Everything above
         // — the input, the ticks, the draw lists — ran as it does on any
         // frame; a held frame hands the bundle nothing to present and the
@@ -800,7 +992,7 @@ impl<S: Shell + ?Sized, G: HostedGame> Loop<S, G> {
         };
 
         self.budget.record(outcome)?;
-        Ok(Flow::Continue)
+        Ok(None)
     }
 
     /// Polls [`HostedGame::pointer_mode`] and tells the shell when the answer

@@ -422,3 +422,75 @@ fn a_contact_on_the_panels_background_leaves_the_buttons_pressable() {
         "a finger resting off the buttons held the panel's press slot",
     );
 }
+
+/// **Focus lost with several contacts held cancels every one of them and drops
+/// the menu's latched press**, not only the primary finger.
+///
+/// One finger holds the emulated pointer, one holds the start panel's `PLAY`
+/// button and one rests off the panel; the focus loss is the only event in the
+/// frame, and the game owes a cancel for each finger where it was last seen.
+#[test]
+fn focus_loss_with_several_contacts_held_cancels_them_all_and_drops_the_menus_press() {
+    use crcbl_core::input::{ContactId, TouchPhase};
+    let mut engine = with_a_menu();
+    let window = engine.window();
+    let extent = engine.gpu().extent();
+    let play = menu_button(&engine);
+
+    // The first contact is the one the platform emulates the pointer with, so
+    // the second is the finger the menu hears.
+    primary_finger(&mut engine, 1, TouchPhase::Began, glam::Vec2::new(8.0, 8.0));
+    finger(&mut engine, 2, TouchPhase::Began, play);
+    finger(
+        &mut engine,
+        3,
+        TouchPhase::Began,
+        glam::Vec2::new(320.0, 300.0),
+    );
+    assert!(
+        engine.menus.press_captured(),
+        "the finger on PLAY did not latch the menu's button"
+    );
+    assert!(
+        !engine.game().served,
+        "pressing PLAY fired it before the finger lifted"
+    );
+    let before = engine.game().touches.len();
+
+    engine
+        .shell_mut()
+        .set_focus(window, false)
+        .expect("the window is live");
+    engine.frame().expect("the fake never fails");
+
+    assert_eq!(
+        &engine.game().touches[before..],
+        &[
+            TouchUpdate {
+                contact: ContactId(1),
+                phase: TouchPhase::Cancelled,
+                at: normalised(glam::Vec2::new(8.0, 8.0), extent),
+            },
+            TouchUpdate {
+                contact: ContactId(2),
+                phase: TouchPhase::Cancelled,
+                at: normalised(play, extent),
+            },
+            TouchUpdate {
+                contact: ContactId(3),
+                phase: TouchPhase::Cancelled,
+                at: normalised(glam::Vec2::new(320.0, 300.0), extent),
+            },
+        ],
+        "focus loss did not cancel every held contact where it was last seen",
+    );
+    assert!(engine.is_paused(), "the focus loss did not pause");
+    assert!(
+        !engine.menus.press_captured(),
+        "the menu kept the press its cancelled finger was holding"
+    );
+    assert!(
+        !engine.game().served,
+        "the cancelled finger still fired PLAY"
+    );
+}

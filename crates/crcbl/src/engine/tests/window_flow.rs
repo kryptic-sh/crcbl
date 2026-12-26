@@ -298,3 +298,64 @@ fn a_resize_observed_by_the_loop_reaches_the_swapchain() {
 
     assert_eq!(engine.extent(), (320, 200));
 }
+
+/// **A window destroyed and a close requested in one pump ends as destroyed**,
+/// because destruction is the one that leaves no window to answer.
+#[test]
+fn a_destroyed_and_close_requested_batch_ends_as_window_destroyed() {
+    let mut engine = hosted(None);
+    let window = engine.window();
+    engine.frame().expect("the fake never fails");
+
+    engine
+        .shell_mut()
+        .request_close(window)
+        .expect("the window is live");
+    engine
+        .shell_mut()
+        .destroy_window(window)
+        .expect("the window is live");
+    let flow = engine.frame().expect("the fake never fails");
+    assert_eq!(
+        flow,
+        Flow::Stop(ExitReason::WindowDestroyed),
+        "the destroyed check must win over the close request in the same batch"
+    );
+}
+
+/// **A fullscreen key and a destroyed window in one pump ends as destroyed,
+/// with the mode the key asked for written through the fallback path.**
+///
+/// The toggle runs before the destroyed check, so the key's display mode still
+/// reaches the settings stack; a window that is gone makes the settings stage
+/// answer `Unsupported`, which is the fallback that writes the value.
+#[test]
+fn a_fullscreen_key_and_a_destroyed_window_in_one_pump_ends_as_destroyed() {
+    let mut engine = hosted(None);
+    let window = engine.window();
+    engine.frame().expect("the fake never fails");
+
+    engine
+        .shell_mut()
+        .key(window, FULLSCREEN_KEY, crcbl_shell::ButtonState::Pressed)
+        .expect("the window is live");
+    engine
+        .shell_mut()
+        .destroy_window(window)
+        .expect("the window is live");
+    let flow = engine.frame().expect("the fake never fails");
+    assert_eq!(
+        flow,
+        Flow::Stop(ExitReason::WindowDestroyed),
+        "the fullscreen key did not end the run as a destroyed window"
+    );
+    assert_eq!(
+        crate::settings::display_mode(&engine.console.host_mut().stack()),
+        Some(DisplayMode::Borderless { monitor: None }),
+        "the fullscreen key did not run before the destroyed check"
+    );
+    assert!(
+        !engine.confirm.is_showing(),
+        "a mode a dead window cannot honour left a prompt waiting"
+    );
+}
