@@ -11,12 +11,11 @@
 //! # Why the line is here
 //!
 //! Everything on this side is either sized by what one camera sees or carries
-//! one camera's history from a frame to the next. Topic 25's
-//! hysteresis lives in [`DrawGen::group_state`], so two cameras sharing one
-//! generator would each undo the other's cut. Auto-exposure reads the previous
-//! slot's measurement, and [`View::previous_view_projection`] is where the
-//! motion vectors come from. Every one of those is wrong the moment a second
-//! camera writes it.
+//! one camera's history from a frame to the next. LOD's hysteresis lives in
+//! [`DrawGen::group_state`], so two cameras sharing one generator would each
+//! undo the other's cut. Auto-exposure reads the previous slot's measurement,
+//! and [`View::previous_view_projection`] is where the motion vectors come
+//! from. Every one of those is wrong the moment a second camera writes it.
 //!
 //! Nothing on the other side is. An instance is where it is whoever looks at
 //! it, and the shadow atlas is drawn once for the frame.
@@ -85,7 +84,7 @@ pub(super) struct ViewInputs<'a> {
     /// [`SceneDesc::capacities`]' instance and light counts.
     pub(super) instance_capacity: u32,
     pub(super) light_capacity: u32,
-    /// §3.5's clusters, on the mesh path only.
+    /// The meshlet clusters, on the mesh path only.
     pub(super) clusters: Option<&'a ClusterPool>,
     /// [`DrawGenDesc::task_lanes`] for this view's generator: the task chunk
     /// where the mesh tail runs behind the amplification stage, zero
@@ -189,10 +188,10 @@ pub(super) struct View {
     /// host-side without re-deriving it from the camera.
     ///
     /// Pixels per unit, the budget a group starts expanding over, and the budget
-    /// it is held down to — topic 25's hysteresis, and
-    /// [`LOD_HOLD_RATIO`] is what puts the third below the second.
+    /// it is held down to — LOD's hysteresis, and [`LOD_HOLD_RATIO`] is what
+    /// puts the third below the second.
     pub(super) lod_params: [f32; 3],
-    /// Topic 18's light list and froxel grid, and the compute pass between them.
+    /// The light list and froxel grid, and the compute pass between them.
     pub(super) lights: LightGrid,
     /// This frame's froxel grid, as [`begin_frame`](ForwardRenderer::begin_frame)
     /// decided it from the viewport and the camera.
@@ -310,39 +309,36 @@ pub(super) struct View {
     /// identity or a zero here would put every pixel of the first frame in
     /// motion.
     pub(super) previous_view_projection: Option<Mat4>,
-    /// Topic 46's occlusion pair — see [`crate::ssao`]. Built with the view
-    /// where [`ViewInputs::expected`] holds [`RenderEffects::AMBIENT_OCCLUSION`]
-    /// — the default stack does — and otherwise by the first frame that draws
-    /// it; kept either way — see [`View::build_passes`].
+    /// The occlusion pair — see [`crate::ssao`]. Built with the view where
+    /// [`ViewInputs::expected`] holds [`RenderEffects::AMBIENT_OCCLUSION`] —
+    /// the default stack does — and otherwise by the first frame that draws it;
+    /// kept either way — see [`View::build_passes`].
     pub(super) ssao: Option<Ssao>,
-    /// Topic 45's contact-shadow march — see
-    /// [`crate::contact_shadows`]. Built on [`View::ssao`]'s terms for
-    /// [`RenderEffects::CONTACT_SHADOWS`]: with the view where the expected
-    /// stack holds it — the default does not — and otherwise by the first
-    /// frame that draws it.
+    /// The contact-shadow march — see [`crate::contact_shadows`]. Built on
+    /// [`View::ssao`]'s terms for [`RenderEffects::CONTACT_SHADOWS`]: with the
+    /// view where the expected stack holds it — the default does not — and
+    /// otherwise by the first frame that draws it.
     pub(super) contact_shadows: Option<ContactShadows>,
-    /// Topic 47's depth pyramid, which the reflection
-    /// march climbs — see [`crate::hiz`]. Built on [`View::ssao`]'s terms for
+    /// The depth pyramid, which the reflection march climbs — see
+    /// [`crate::hiz`]. Built on [`View::ssao`]'s terms for
     /// [`RenderEffects::REFLECTIONS`] — the default stack holds it — because
     /// the march is its only reader, unlike [`View::ssr`]'s, which water
     /// reads too.
     pub(super) hiz: Option<Hiz>,
-    /// Topic 03 §3.3's farthest-depth pyramid,
-    /// which the occlusion cull reads — see [`crate::occlusion_cull`].
+    /// The farthest-depth pyramid, which the occlusion cull reads — see
+    /// [`crate::occlusion_cull`].
     pub(super) occlusion_pyramid: OcclusionPyramid,
-    /// Topic 47's reflection march — see
-    /// [`crate::ssr`].
+    /// The reflection march — see [`crate::ssr`].
     pub(super) ssr: Ssr,
     /// The froxel volume and its composite — see
     /// [`crate::volumetric`].
     pub(super) volumetric: Volumetric,
-    /// Topic 43 §6's auto-exposure — see
-    /// [`crate::exposure`]. Named for what it owns rather than for the value:
-    /// [`ForwardRenderer::exposure`] is the number a caller set.
+    /// The auto-exposure — see [`crate::exposure`]. Named for what it owns
+    /// rather than for the value: [`ForwardRenderer::exposure`] is the number a
+    /// caller set.
     pub(super) auto_exposure: Exposure,
-    /// Topic 48's bloom chain — see [`crate::bloom`]. Built on
-    /// [`View::ssao`]'s terms for [`RenderEffects::BLOOM`], which the default
-    /// stack leaves out.
+    /// The bloom chain — see [`crate::bloom`]. Built on [`View::ssao`]'s terms
+    /// for [`RenderEffects::BLOOM`], which the default stack leaves out.
     pub(super) bloom: Option<Bloom>,
     /// The cheap antialiasing tier — see
     /// [`crate::fxaa`]. Built on [`View::ssao`]'s terms for the frames that
@@ -361,18 +357,17 @@ pub(super) struct View {
     /// its target, and otherwise by the first frame that is — none at a
     /// [`render_scale`](ForwardRenderer::render_scale) of `1.0`.
     pub(super) upscale: Option<Upscale>,
-    /// Topic 43 §8's background pass — see
-    /// [`crate::sky_pass`]. It draws on no frame whose sky is [`Sky::NONE`],
-    /// which is every frame until a caller calls
-    /// [`set_sky`](ForwardRenderer::set_sky).
+    /// The sky's background pass — see [`crate::sky_pass`]. It draws on no
+    /// frame whose sky is [`Sky::NONE`], which is every frame until a caller
+    /// calls [`set_sky`](ForwardRenderer::set_sky).
     pub(super) sky_pass: SkyPass,
-    /// `docs/plan/55-water.md`'s surface passes — see [`crate::water`]. They
+    /// `docs/plan/water.md`'s surface passes — see [`crate::water`]. They
     /// draw on no frame with no bodies, which is every frame until a caller
     /// calls [`set_water`](ForwardRenderer::set_water), so they are built by
     /// the first frame that has a body and kept from then on — see
     /// [`View::build_content`].
     pub(super) water: Option<Water>,
-    /// `docs/plan/57-grass.md`'s three passes — see [`crate::grass`]. They run
+    /// `docs/plan/grass.md`'s three passes — see [`crate::grass`]. They run
     /// on no frame with no field, which is every frame until a caller calls
     /// [`set_grass`](ForwardRenderer::set_grass), and are built on
     /// [`View::water`]'s terms.

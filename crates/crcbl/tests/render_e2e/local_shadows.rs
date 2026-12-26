@@ -139,8 +139,8 @@ const POINT_SHADOW_BAND: (u32, u32) = (6, 6);
 /// has the same value in both.
 const POINT_SHADOW_RATIO: f32 = 1.5;
 
-/// Topic 45's **shadowed spot**, drawn — the first
-/// light in this engine other than the sun that occludes.
+/// The shadows plan's (`docs/rendering.md`) **shadowed spot**, drawn — the
+/// first light in this engine other than the sun that occludes.
 ///
 /// The golden is not the evidence and cannot be: a spot whose shadow lookup
 /// always returned "lit" draws [`Scene::SpotShadow`] as an evenly lit pool with a
@@ -229,8 +229,8 @@ fn the_caster_darkens_the_floor_behind_it_and_not_beside_it(image: &Image) {
     );
 }
 
-/// Topic 45's **shadowed point light**, drawn — one
-/// light occluding in two directions at once.
+/// The **shadowed point light**, drawn — one light occluding in two directions
+/// at once.
 ///
 /// The golden is not the evidence and cannot be, on
 /// [`the_spot_shadow_scene_draws_its_shadow_and_matches_its_golden`]'s terms and

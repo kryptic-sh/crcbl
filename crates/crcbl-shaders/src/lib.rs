@@ -100,7 +100,7 @@
 //!
 //! What is *not* here is stage 3's tier permutation axis.
 //! The triangle does not vary by tier, and a permutation system with one
-//! permutation would be a guess at the shape `37-materials.md` owns.
+//! permutation would be a guess at the shape `material-authoring.md` owns.
 //!
 //! # A push constant costs the WGSL target
 //!

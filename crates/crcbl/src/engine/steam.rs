@@ -1,6 +1,6 @@
-//! The loop's Steam limb (Steamworks slice 8): Steam pumped once
-//! a frame, its overlay treated as a focus loss, its events handed to the
-//! game, and Steam Input as the loop's pad source.
+//! The loop's Steam limb: Steam pumped once a frame, its overlay treated as a
+//! focus loss, its events handed to the game, and Steam Input as the loop's pad
+//! source.
 //!
 //! **The game owns [`Steam`](crcbl_steam::Steam), and lends it** through
 //! [`HostedGame::steam`] — as it lends its action map through

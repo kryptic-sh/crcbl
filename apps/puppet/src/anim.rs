@@ -11,7 +11,7 @@
 //!                        └─▶ footstep events, counted     Sampler ─▶ Palette ─▶ skinning
 //! ```
 //!
-//! `docs/plan/sample/09-puppet.md`'s milestone 2: idle, run and jump through
+//! `docs/plan/sample/puppet.md`'s milestone 2: idle, run and jump through
 //! [`crcbl::anim::machine`], with the footsteps its run state's event track
 //! carries. The asset is `assets/anim/character.ron`, compiled in so a browser
 //! build and a test read the same file; the clips it names are [`rig`]'s.

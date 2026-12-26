@@ -128,8 +128,7 @@
 //! **That is a deliberate refusal of a tier split.** A push constant would
 //! deliver the same eight bytes with one indirection fewer, and **WebGPU has no
 //! push constants at all** — so it would have made this pass the smallest
-//! possible instance of stage 3's old Tier A / Tier B
-//! axis, chosen from
+//! possible instance of the old Tier A / Tier B axis, chosen from
 //! [`Features::PUSH_CONSTANTS`](crcbl_hal::Features::PUSH_CONSTANTS). It did,
 //! until 2026-08: there was a `ConstantDelivery` enum here, two branches through
 //! every layout and buffer this file creates, and — because one Slang entry
@@ -146,8 +145,8 @@
 //! a push constant. A dynamic offset buys one buffer sliced per draw; this pass
 //! has exactly one draw per frame and already owns one bind group per frame in
 //! flight, so the offset would always be zero and the only thing it would add is
-//! a way to get it wrong. P7's per-bucket constants are where that vocabulary
-//! earns its keep, and the layout here does not foreclose it — `dynamic: false`
+//! a way to get it wrong. Per-bucket constants are where that vocabulary earns
+//! its keep, and the layout here does not foreclose it — `dynamic: false`
 //! becomes `dynamic: true` and the offset joins the `bind_group` call.
 //!
 //! `wgsl/ui.wgsl` declares `@binding(3) @group(0) var<uniform> constants_0`,

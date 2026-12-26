@@ -26,14 +26,14 @@
 //! integer sector index and the small part as an offset below `2^20` m, where
 //! the spacing is a fraction of a nanometre — so the crossing is exact and
 //! [`Frames::convert`] round-trips bit for bit. That is what
-//! `06-orbit.md`'s "no visible seam or jitter" asks for, and
+//! `orbit.md`'s "no visible seam or jitter" asks for, and
 //! `a_crossing_far_from_the_origin_keeps_millimetres` is what measures it: a
 //! millimetre held 10^15 m from the root, which a plain `f64` metre coordinate
 //! cannot represent at all.
 //!
 //! # What drove it
 //!
-//! `docs/plan/sample/06-orbit.md` milestone 3 — the moon transfer, which is an
+//! `docs/plan/sample/orbit.md` milestone 3 — the moon transfer, which is an
 //! SOI transition and a sector crossing at once.
 
 use crcbl_core::WorldPos;
@@ -712,7 +712,7 @@ mod tests {
     ///
     /// The state that comes out the other side of a hand-over, read back in the
     /// root, is the state that went in — so nothing accelerates, teleports or
-    /// jitters at the boundary, which is what `06-orbit.md` means by an
+    /// jitters at the boundary, which is what `orbit.md` means by an
     /// invisible crossing.
     #[test]
     fn a_transition_leaves_the_physical_state_untouched() {

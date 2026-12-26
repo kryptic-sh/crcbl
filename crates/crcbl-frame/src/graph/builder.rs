@@ -326,7 +326,7 @@ impl<'g, 'a> PassBuilder<'g, 'a> {
     /// Runs this pass on a queue other than the graph's default.
     ///
     /// Nothing in the MVP does — uploads share the graphics+compute queue, as
-    /// stage 2's corrections state rather than assume.
+    /// the Vulkan backend plan (`docs/backends.md`) states rather than assumes.
     /// It exists because the *barrier model* has to represent queue-family
     /// acquire/release from the start, and it does: a resource whose last user
     /// was on another queue gets a release/acquire pair rather than a plain

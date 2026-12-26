@@ -1,9 +1,8 @@
 //! What one frame's passes actually recorded: draws, instances, triangles.
 //!
-//! Topic 40's seventh missing piece — "Counters are
-//! piecemeal. `SceneStats`, `visible_count` and each sample's own rows exist;
-//! there is no one place a frame's draw count, instance count, cluster count or
-//! triangle count is reported." This is that one place, and it lives beside
+//! The profiling plan (`docs/tooling.md`) listed scattered counters among the
+//! pieces missing: `SceneStats`, `visible_count` and each sample's own rows
+//! reported separately. This is that one place, and it lives beside
 //! [`crate::timing`] for the reason `FrameTimings` does: the overlay is not
 //! allowed to know a render pass exists, so the module is contributed by the
 //! system it reports on.
@@ -29,13 +28,12 @@
 //! [`FrameCounters::plus`] propagates that: a frame holding one indirect pass
 //! has no honest total for either counter, so the sum is `None` however many
 //! direct passes it also holds. A counter that silently dropped the indirect
-//! pass's share would be topic 40's "counters that lie by
-//! omission" written down.
+//! pass's share would be a counter that lies by omission.
 //!
 //! # Instances drawn comes back off the GPU, a few frames late
 //!
 //! [`drawn`](FrameCounters::drawn) is a number on the GPU-driven path now, and
-//! it is the plan's culling win: `cull.slang`'s survivor count, copied out of
+//! it is the culling win: `cull.slang`'s survivor count, copied out of
 //! `DrawGen::visible_count` by a pass
 //! the render graph schedules and read off `crcbl_render::cull_stats`'s delayed ring.
 //! **It is about an older frame than everything beside it**, and
@@ -84,8 +82,8 @@ pub struct FrameCounters {
     ///
     /// Always known, on every geometry path: an indirect call is still a call
     /// the CPU wrote into the command buffer. On the GPU-driven path this is
-    /// the number topic 03 §3.3 is about — one
-    /// per bucket, independent of what the scene holds.
+    /// the number GPU-driven culling is about — one per bucket, independent of
+    /// what the scene holds.
     pub draws: u64,
     /// Instances the frame submitted to be drawn or culled.
     ///
@@ -96,9 +94,9 @@ pub struct FrameCounters {
     /// Instances the recorded draws actually cover, or [`None`] where nothing
     /// counted them.
     ///
-    /// The pair with [`instances`](Self::instances) is the plan's "instances
-    /// submitted vs drawn". Where a pass culls nothing the two are equal and
-    /// deliberately so — that is the true answer, not a placeholder.
+    /// The pair with [`instances`](Self::instances) is instances submitted
+    /// against instances drawn. Where a pass culls nothing the two are equal
+    /// and deliberately so — that is the true answer, not a placeholder.
     ///
     /// On the GPU-driven path this is what the cull kept, off
     /// `crcbl_render::cull_stats`'s ring, and therefore a number about the frame

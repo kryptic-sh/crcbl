@@ -8,8 +8,8 @@ PowerShell is handed the `.sh` file and the step passes without a test. It was
 found in the log of pull request 102's run, where it ended in under a second
 with no test output.
 
-**D3D12 would fail it**, read from `crates/crcbl-dx12/src/device.rs` and not
-run:
+**D3D12 would fail it**, read from the `pipelines`, `resources` and `queries`
+modules under `crates/crcbl-dx12/src/device/`, and not run:
 
 - `PolygonMode::Line` and depth-clamp pipelines are built without looking at the
   granted features.
@@ -35,6 +35,3 @@ To do, in one change:
   `create_semaphore` ("held to it by the same step on its own CI job").
 - Add a guard so that the next step handing a script to PowerShell cannot pass
   silently. This is the only one in any workflow today.
-
-Order: after N5 and N6 of [plan 66](../plan/66-file-splits-native-gpu.md), which
-split that file and go ahead of the Vulkan slices when a D3D12 fix is waiting.

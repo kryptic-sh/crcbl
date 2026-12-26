@@ -1,4 +1,4 @@
-//! `docs/plan/56-wind.md`'s **CPU–GPU agreement**: "the GPU sample read back at
+//! `docs/plan/wind.md`'s **CPU–GPU agreement**: "the GPU sample read back at
 //! fixed points against the CPU sample, within a stated tolerance, on every
 //! backend".
 //!
@@ -224,8 +224,8 @@ impl WindProbe {
     ///
     /// **Two bind groups, because the wind is one of them.** Set 0 is decision
     /// 6's bind group — the uniform block, the two layers and a sampler — and
-    /// is what a consumer at a later rung binds unchanged. Set 1 is this
-    /// probe's own list of points and the answers it takes back.
+    /// is what a later consumer binds unchanged. Set 1 is this probe's own list
+    /// of points and the answers it takes back.
     fn new(headless: &Headless, field: &WindField, layers: &Layers, points: &[DVec3]) -> Self {
         let device = headless.device.as_ref();
         let count = u32::try_from(points.len()).expect("a probe list this side of four billion");

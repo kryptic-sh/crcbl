@@ -1,5 +1,5 @@
-//! **A held shadow atlas, on a device** — topic 45's
-//! static-caching rung, where its failure would actually be seen.
+//! **A held shadow atlas, on a device** — the shadows plan's
+//! (`docs/rendering.md`) held atlas, where its failure would actually be seen.
 //!
 //! A frame whose lights and casters have not moved does not draw the shadow
 //! atlas again: it samples the maps an earlier frame left in the image. What
@@ -265,7 +265,7 @@ fn a_cached_atlas_draws_the_frame_it_would_have_drawn() {
     // Two more frames from the renderer under test, with nothing changed.
     //
     // **Two, because the first of them still redraws**, and that is a property
-    // of the instance pool rather than of this rung: `InstancePool`'s
+    // of the instance pool rather than of the atlas cache: `InstancePool`'s
     // carry-forward puts a moved record's `previous_transform` back at rest on
     // the frame *after* the move, which is a write, and a write is a change the
     // atlas's record cannot tell from any other. See
@@ -371,11 +371,11 @@ const CADENCE_FRAMES: usize = 12;
 /// **A frame that kept a tile draws the map it redrew, and the tile it kept
 /// stays kept.**
 ///
-/// Topic 45's cadence rung, on a device, and the half no host
-/// test can reach. A frame that holds a map cannot clear the attachment — the
-/// only clear this seam has covers the whole image — so it **loads** it and
-/// resets each tile it redraws with a primitive of its own. Two ways that goes
-/// wrong, and both draw a plausible picture:
+/// The shadows plan's cadence, on a device, and the half no host test can
+/// reach. A frame that holds a map cannot clear the attachment — the only clear
+/// this seam has covers the whole image — so it **loads** it and resets each
+/// tile it redraws with a primitive of its own. Two ways that goes wrong, and
+/// both draw a plausible picture:
 ///
 /// * **The tile is not reset.** The map keeps the previous frame's depths, and
 ///   under reversed-Z a caster that has walked away is still the nearest thing

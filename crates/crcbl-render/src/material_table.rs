@@ -8,23 +8,21 @@
 //!  remove(device, handle) ──▶ frees the slot ──▶ the row is cleared to black
 //! ```
 //!
-//! Topic 03 §3.2: "Material table (SSBO) …
-//! Material id indexes the table". [`crcbl_shaders::mesh::GpuInstance::material`]
-//! is that id and [`crcbl_shaders::mesh::GpuMaterial`] is that row — the layout
-//! lives in the crate that owns `mesh.slang`, because it is a contract with the
-//! shader.
+//! `docs/rendering.md` has a material table that the material id indexes.
+//! [`crcbl_shaders::mesh::GpuInstance::material`] is that id and
+//! [`crcbl_shaders::mesh::GpuMaterial`] is that row — the layout lives in the
+//! crate that owns `mesh.slang`, because it is a contract with the shader.
 //!
 //! # The factors and one texture, which is an [`ArrayPages`] layer
 //!
-//! §3.2's sentence is "the table holds texture indices + factors", and a row
-//! now holds both: [`GpuMaterial::base_color`] and
-//! [`GpuMaterial::base_color_texture`]. The second is a **layer** of the one
-//! `Texture2DArray` `mesh.slang` binds — an [`ArrayPages`] page — and not a
+//! A row holds both factors and a texture index: [`GpuMaterial::base_color`]
+//! and [`GpuMaterial::base_color_texture`]. The second is a **layer** of the
+//! one `Texture2DArray` `mesh.slang` binds — an [`ArrayPages`] page — and not a
 //! [`BindingModel::Bindless`] descriptor slot, which is the binding-model
 //! decision this table used to be waiting on. A layer index needs nothing of a
-//! device; a descriptor array needs `DESCRIPTOR_INDEXING`, which `crcbl-mtl`
-//! withdraws. So one column serves every backend, and this table does not have
-//! to know which model the device it is bound on selected.
+//! device; a descriptor array needs `DESCRIPTOR_INDEXING`, which not every
+//! device reports. So one column serves every backend, and this table does not
+//! have to know which model the device it is bound on selected.
 //!
 //! **This type does not own the page.** It stores an index and nothing else:
 //! which image the layers live in, how many there are and which page kind they
@@ -37,7 +35,7 @@
 //! reaching [`MaterialTable::insert`] has already been through that.
 //!
 //! Still absent, and still deliberately: every other texture slot a material
-//! could have — normal, metallic-roughness, emissive. `docs/plan/37-materials.md`
+//! could have — normal, metallic-roughness, emissive. `docs/plan/material-authoring.md`
 //! owns the shape a real material takes. The page's mip chain is [`crate::mip`]'s
 //! and goes up with the page, and the sampler reads it trilinear.
 //!
@@ -64,11 +62,12 @@
 //! user and one that only wants `write_buffer`.
 //!
 //! The cost is stated rather than hidden: **rewriting a material while a frame
-//! is in flight is a read-after-write hazard across submissions**, the one
-//! stage 2 called its headline risk. So
-//! [`MaterialTable::set`] is a start-up call, like [`crate::mesh_pool::MeshPool::upload`]
-//! and [`crate::texture::upload_texture`] beside it. An animated material is
-//! what makes this a ring, and on that day the coalescing in
+//! is in flight is a read-after-write hazard across submissions**, the one the
+//! Vulkan backend plan (`docs/backends.md`) called its headline risk. So
+//! [`MaterialTable::set`] is a start-up call, like
+//! [`crate::mesh_pool::MeshPool::upload`] and
+//! [`crate::texture::upload_texture`] beside it. An animated material is what
+//! makes this a ring, and on that day the coalescing in
 //! [`crate::instance_pool`] is worth sharing because there would be two callers
 //! that need it.
 //!
@@ -683,12 +682,12 @@ mod tests {
     /// **A row's texture layer reaches the device, and two rows can differ in
     /// nothing else.**
     ///
-    /// §3.2's "texture indices + factors", from the table's side: the number a
-    /// shader reads to pick a page layer is the number a caller inserted, at
-    /// the offset the row's layout puts it. Two materials with an identical
-    /// factor and different layers are what the rendered observable rests on,
-    /// so they are checked here to be two different rows rather than one value
-    /// written twice.
+    /// Texture indices and factors, from the table's side: the number a shader
+    /// reads to pick a page layer is the number a caller inserted, at the
+    /// offset the row's layout puts it. Two materials with an identical factor
+    /// and different layers are what the rendered observable rests on, so they
+    /// are checked here to be two different rows rather than one value written
+    /// twice.
     #[test]
     fn a_rows_texture_layer_is_written_beside_its_factor() {
         let (recorder, device) = open();

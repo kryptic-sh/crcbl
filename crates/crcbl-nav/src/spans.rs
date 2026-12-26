@@ -19,7 +19,7 @@
 //!
 //! # The rung toward the navmesh
 //!
-//! This is the voxel stage of `docs/plan/24-navigation.md` in miniature: a probe
+//! This is the voxel stage of `docs/plan/navigation.md` in miniature: a probe
 //! of the collision world supplies each column's floors, the agent's limits are
 //! data, and clearance is eroded by the agent's radius when the grid is built
 //! rather than when it is asked. It came from EW, built along those lines and

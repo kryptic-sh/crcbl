@@ -5,7 +5,8 @@
 //! it was blessed; what it could not do is make two faces of different colours
 //! differ in brightness by the factor the Lambert term predicts. And an `Rgba8`
 //! scene target would tonemap to the same picture while carrying nothing above
-//! 1.0 — which is the whole of what P1's HDR correction asked for.
+//! 1.0 — which is the whole of what the Vulkan backend plan's
+//! (`docs/backends.md`) HDR requirement asked for.
 //!
 //! Both need the linear values the shader wrote rather than the sRGB encoding of
 //! them, so this is the only module in the suite that asks
@@ -124,8 +125,8 @@ fn cube_frame_with(curve: TonemapCurve, exposure: f32) -> (crcbl_golden::Image, 
     (image, HdrTarget(hdr))
 }
 
-/// Milestone 4, measured rather than eyeballed: the directional light produces a
-/// real gradient across the cube's faces.
+/// Measured rather than eyeballed: the directional light produces a real
+/// gradient across the cube's faces.
 ///
 /// A shader that returned the vertex colour unchanged would draw a perfectly
 /// good cube and pass a golden image the day it was blessed. What it could not
@@ -174,7 +175,7 @@ fn the_directional_light_actually_shades_the_mesh() {
     assert!(dimmest > 0.0, "the ambient term must lift the unlit faces");
 }
 
-/// **HDR from P1 is real**, not a format enum.
+/// **HDR from the first lit mesh is real**, not a format enum.
 ///
 /// `docs/rendering.md`'s post-stack order contract asks for an
 /// `Rgba16Float` scene target and a tonemap from the start. This reads the
@@ -733,8 +734,8 @@ fn the_froxel_volume_is_exactly_the_identity_at_zero_density() {
 
 /// **The froxel volume integrates the same medium the closed form does.**
 ///
-/// Rung 1a of the froxel ladder (`docs/rendering.md`) has no light loop in it, so the
-/// column it integrates is algebraically the exponential `mesh.slang`
+/// The froxel column on its own (`docs/rendering.md`) has no light loop in it,
+/// so the column it integrates is algebraically the exponential `mesh.slang`
 /// composites: a single-scattering albedo of one against an isotropic
 /// environment. The two frames therefore have to agree — and this is the only
 /// thing that says the buffer, the two dispatches, the prefix scan and the
@@ -746,8 +747,8 @@ fn the_froxel_volume_is_exactly_the_identity_at_zero_density() {
 /// a pixel elsewhere in the tile looks along a slightly longer or shorter one.
 /// At this fixture's extent the grid is four tiles by three, which is about as
 /// coarse as it ever gets — [`FROXEL_TRACKS`] is what that measures out to, and
-/// it is measured rather than chosen. Rung 3's filtered lookup is what shrinks
-/// it; see `docs/backlog/rendering-volumetric-gaps.md`.
+/// it is measured rather than chosen. A filtered, depth-aware lookup, unbuilt,
+/// is what would shrink it; see `docs/backlog/rendering-volumetric-gaps.md`.
 ///
 /// The relation is checked on the *transmittance* rather than on the radiance,
 /// for `doubling_the_fog_density_squares_the_transmittance`'s reason: green is
@@ -1002,8 +1003,8 @@ const LAMP_GLOW_FLOOR: f32 = 0.02;
 
 /// **A lamp in the medium glows, and only where the lamp is.**
 ///
-/// The froxel ladder's rung 2 seen from the frame: the same scene
-/// with the medium's punctual coefficient at zero and at a value, so the only
+/// The froxel column's punctual lights seen from the frame: the same scene with
+/// the medium's punctual coefficient at zero and at a value, so the only
 /// difference between the two frames is whether the froxel column reads the
 /// froxel's light list. Three claims, and each rules out a different way of
 /// being wrong:
@@ -1140,8 +1141,8 @@ fn an_isotropic_medium_scatters_the_sun_the_same_way_whichever_way_it_points() {
 
 /// **A forward lobe makes looking into the sun bright and looking away flat.**
 ///
-/// What anyone means by a shaft, in the one form this rung can state: the sun is
-/// put along the camera's own forward axis and then reversed, so every
+/// What anyone means by a shaft, in the one form this test can state: the sun
+/// is put along the camera's own forward axis and then reversed, so every
 /// background texel's scattering angle flips from near zero to near `pi`. A
 /// forward-scattering medium has to brighten in the first and not the second, at
 /// **every** background texel rather than on average — a term that brightened the
@@ -1228,11 +1229,10 @@ fn shafted_hdr(fog: Fog, shadows: bool) -> HdrTarget {
 
 /// **The medium behind an occluder goes dark, and only the sun goes with it.**
 ///
-/// The observable that separates a real shaft from a uniform glow, and the one
-/// the froxel ladder (`docs/rendering.md`) names as rung 1b-ii's: the same scene, the same
-/// medium and the same sun, drawn once with the cascades on and once with them
-/// off, so the **only** difference between the two frames is whether a froxel
-/// is allowed to see what is standing in front of it.
+/// The observable that separates a real shaft from a uniform glow: the same
+/// scene, the same medium and the same sun, drawn once with the cascades on and
+/// once with them off, so the **only** difference between the two frames is
+/// whether a froxel is allowed to see what is standing in front of it.
 ///
 /// Three claims, and each rules out a different way of being wrong:
 ///
@@ -1820,10 +1820,10 @@ fn sky_camera_looking_up(projection: Projection) -> crcbl::render::Camera {
 /// **The background is the gradient the ray through it sees**, evaluated on the
 /// host and compared texel by texel, from a camera aimed at each hemisphere.
 ///
-/// Topic 43 §8's second half. The sky already reached
-/// the ambient term and the reflection fallback; what this asks is whether the
-/// pass that *draws* it puts the right radiance at the right pixel. Every part
-/// of `sky.slang` is load-bearing for that: the unprojection, the view rotation,
+/// The sky's second half (`docs/rendering.md`). The sky already reached the
+/// ambient term and the reflection fallback; what this asks is whether the pass
+/// that *draws* it puts the right radiance at the right pixel. Every part of
+/// `sky.slang` is load-bearing for that: the unprojection, the view rotation,
 /// the clamp, the cubic and which band sits at which end.
 ///
 /// **Which texels are background comes out of a normals-view frame** of the same

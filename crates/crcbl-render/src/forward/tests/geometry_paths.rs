@@ -576,8 +576,8 @@ fn exact_geometry_path_builds_supported_tails_and_refuses_missing_features_witho
 /// Metal, whose API has multi-draw-indirect and no count buffer — reads each
 /// bucket's one argument structure unconditionally. Same buckets, same
 /// arguments, same block: the tail is the only thing that moves, which is
-/// what topic 03 means by "the lesser path is
-/// a constraint on data layout, not a separate renderer".
+/// what `docs/rendering.md` means by "the lesser path is a constraint on data
+/// layout, not a separate renderer".
 ///
 /// Both presets are run here rather than only the one this machine has,
 /// because the arm a device never selects is the arm nothing tests.
@@ -817,8 +817,8 @@ fn the_mesh_layout_declares_the_same_bindings_with_and_without_a_task_stage() {
     );
 }
 
-/// **`Features::TASK_SHADER` is what decides whether §3.5's per-cluster cull
-/// is built, and a device without it still draws.**
+/// **`Features::TASK_SHADER` is what decides whether the per-cluster cull is
+/// built, and a device without it still draws.**
 ///
 /// The two capabilities are separate, and the adapter above offers both — so
 /// asking for one and not the other is a device state a real driver has and

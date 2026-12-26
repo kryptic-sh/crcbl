@@ -1,7 +1,7 @@
 //! Coming to rest: the settled pose a server sends and a client takes, and
 //! the budget that settles ragdolls a game cannot afford to keep simulating.
 //!
-//! `docs/plan/35-ragdolls.md` has the server settle a corpse and broadcast
+//! `docs/plan/ragdolls.md` has the server settle a corpse and broadcast
 //! its final pose, so every client shows the same body in the same place.
 //! [`SettledPose`] is that pose on the wire — each body's transform in the
 //! physics crate's quantized replication form — and [`Ragdoll::settle_to`]

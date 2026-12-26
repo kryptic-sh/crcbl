@@ -1,4 +1,4 @@
-//! **The no-dupe property** — `docs/plan/34-inventory.md`'s headline test.
+//! **The no-dupe property** — `docs/plan/inventory.md`'s headline test.
 //!
 //! Thousands of seeded command streams, from several players at once, against
 //! their rigs, their equipment slots, a crate and the ground they share, and

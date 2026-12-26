@@ -2,7 +2,8 @@
 
 2026-09-17
 
-Decisions are in [the simulation notes](../simulation.md) (the 36-contact-solver
+Decisions are in [the simulation notes](../simulation.md) (the
+[contact solver](../simulation.md#what-the-deleted-contact-solver-plan-left-behind-2026-09-24)
 record); `contact/mod.rs`'s "What is not done yet" is the code's list.
 
 - Contacts are opt-in (`PhysicsSystem::with_contacts`); defaulting them changes

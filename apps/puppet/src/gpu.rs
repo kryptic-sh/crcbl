@@ -11,7 +11,7 @@
 //!
 //! # Shadows are on because nothing turns them off
 //!
-//! `docs/plan/sample/09-puppet.md`'s milestone 1 asks for the map "with shadows
+//! `docs/plan/sample/puppet.md`'s milestone 1 asks for the map "with shadows
 //! already on", and that is what a renderer nobody hands an
 //! [`EffectRequest`](crcbl::render::EffectRequest) draws:
 //! [`RenderEffects::DEFAULT_STACK`](crcbl::render::RenderEffects) is every

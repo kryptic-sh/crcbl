@@ -22,7 +22,7 @@
 //!
 //! # What drove it
 //!
-//! `docs/plan/sample/06-orbit.md` — the atmosphere has to be *felt* on the way
+//! `docs/plan/sample/orbit.md` — the atmosphere has to be *felt* on the way
 //! up and on the way down, and its exit criteria ask for terminal velocity
 //! within 1% of the formula for a given `Cd`, `A` and `ρ`. It is also what tells
 //! an on-rails propagator that it has to hand back to live integration: above
@@ -59,7 +59,7 @@ pub struct Atmosphere {
     /// ever — which is both wrong to feel and fatal to an on-rails propagator,
     /// because a conic that is being perturbed is not a conic. A body above
     /// this is in vacuum and can be propagated analytically; a body below it
-    /// has to be integrated. That is the handoff `06-orbit.md` calls the
+    /// has to be integrated. That is the handoff `orbit.md` calls the
     /// bubble, and this is the boundary it is drawn on.
     pub ceiling: f64,
 }
@@ -327,7 +327,7 @@ mod tests {
         );
     }
 
-    /// **The exit criterion from `docs/plan/sample/06-orbit.md`, measured:**
+    /// **The exit criterion from `docs/plan/sample/orbit.md`, measured:**
     /// terminal velocity within 1% of `√(2mg / ρ·Cd·A)`.
     ///
     /// Nothing in this module knows that formula. The body is dropped with

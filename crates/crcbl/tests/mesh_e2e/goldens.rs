@@ -1,6 +1,6 @@
-//! Milestones 3, 4 and 5, against four checked-in references: the depth-tested
-//! lit cube, the orthographic camera, a second mesh at a non-zero base vertex,
-//! and a mesh of several clusters.
+//! The first rendering goldens, against four checked-in references: the
+//! depth-tested lit cube, the orthographic camera, a second mesh at a non-zero
+//! base vertex, and a mesh of several clusters.
 //!
 //! Every test here opens the device with `Features::GPU_DRIVEN` and nothing
 //! else, so it runs on whichever geometry path the adapter reports. That is the
@@ -57,8 +57,8 @@ fn teardown(headless: Headless, renderer: ForwardRenderer, mut pool: TransientPo
     headless.finish();
 }
 
-/// Milestones 3 and 4: a depth-tested, lit, spinning cube drawn through the
-/// render graph, against a checked-in reference.
+/// A depth-tested, lit, spinning cube drawn through the render graph, against a
+/// checked-in reference.
 #[test]
 #[ignore = "needs a real GPU; run crates/crcbl/tests/run-mesh-e2e.sh"]
 fn a_lit_mesh_through_the_graph_matches_its_golden_image() {
@@ -94,8 +94,7 @@ fn a_lit_mesh_through_the_graph_matches_its_golden_image() {
     );
 }
 
-/// Milestone 5: the orthographic camera is a **projection-matrix swap and
-/// nothing else**.
+/// The orthographic camera is a **projection-matrix swap and nothing else**.
 ///
 /// The assertion is in two halves, and both matter. The golden proves the
 /// orthographic frame is the one that was reviewed; comparing it against the
@@ -170,9 +169,9 @@ fn two_mesh_camera() -> crcbl::render::Camera {
     camera
 }
 
-/// Topic 03 §3.1's pool, drawn with **two**
-/// residents in it — which is the first frame in which a base vertex means
-/// anything at all.
+/// The GPU-driven rendering plan's (`docs/rendering.md`) geometry pool, drawn
+/// with **two** residents in it — which is the first frame in which a base
+/// vertex means anything at all.
 ///
 /// The pyramid is the pool's second mesh, so it is at a non-zero
 /// `MeshRange::base_vertex`. The assertions below are what make it evidence
@@ -273,11 +272,11 @@ fn leading_channel_texels(image: &crcbl_golden::Image, channel: usize, margin: u
 /// **A mesh of several clusters draws one face per cluster**, on whichever path
 /// this adapter selects.
 ///
-/// Topic 03 §3.5's unit of work is a cluster, and
-/// until this frame no rendered frame had more than one of them per mesh: the
-/// cube is 24 vertices and the pyramid 16, against a bound of 64. So a geometry
-/// path that ignored [`Meshlet::vertex_offset`] and [`Meshlet::triangle_offset`]
-/// *within* a mesh drew a correct picture of both, and
+/// The meshlet path's unit of work is a cluster, and until this frame no
+/// rendered frame had more than one of them per mesh: the cube is 24 vertices
+/// and the pyramid 16, against a bound of 64. So a geometry path that ignored
+/// [`Meshlet::vertex_offset`] and [`Meshlet::triangle_offset`] *within* a mesh
+/// drew a correct picture of both, and
 /// `crcbl::shaders::meshlet::open_box_clusters` is the geometry that stops that
 /// being true — five clusters, one per face, four of them at offsets that are
 /// not zero.

@@ -106,11 +106,12 @@ const COLUMN_FOG: Fog = Fog {
 /// Both stand inside the frustum's near half, where the slices are short enough
 /// that a radius of a unit or two spans several of them — a light out among the
 /// far slices is missed at their midpoints, which `volumetric_punctual` says is
-/// the rung's limit rather than this fixture's. The point light sits between
-/// the eye and the cube; the spot hangs above the scene and points down, so its
-/// cone closes inside its own radius and the froxels around it split into lit,
-/// penumbral and dark — which is what makes `spot_cone` load-bearing here.
-/// Three distinct colours, so a channel swapped in the sum fails.
+/// the froxel column's limit rather than this fixture's. The point light sits
+/// between the eye and the cube; the spot hangs above the scene and points
+/// down, so its cone closes inside its own radius and the froxels around it
+/// split into lit, penumbral and dark — which is what makes `spot_cone`
+/// load-bearing here. Three distinct colours, so a channel swapped in the sum
+/// fails.
 fn column_lights() -> [Light; 2] {
     [
         Light::Point(PointLight {
@@ -649,14 +650,14 @@ const GLOW_RELATIVE: f32 = 1e-3;
 
 /// **The glow lanes hold the froxel's list walked at its slice midpoint.**
 ///
-/// The froxel ladder's rung 2 (`docs/rendering.md`), checked where it happens: the
-/// scatter pass sums the punctual lights in a froxel's cluster list — falloff,
-/// cone and phase — at the slab's midpoint, and writes the sum to the buffer
-/// beside the column. The host walks every light in the scene from the same
-/// point and demands the same number, which says three things at once: that
-/// the arithmetic is `mesh.slang`'s, that the phase function is evaluated
-/// against the slab's own direction, and that the clustering pass listed every
-/// light in every froxel it reaches.
+/// The volumetrics plan's punctual lights (`docs/rendering.md`), checked where
+/// they happen: the scatter pass sums the punctual lights in a froxel's cluster
+/// list — falloff, cone and phase — at the slab's midpoint, and writes the sum
+/// to the buffer beside the column. The host walks every light in the scene
+/// from the same point and demands the same number, which says three things at
+/// once: that the arithmetic is `mesh.slang`'s, that the phase function is
+/// evaluated against the slab's own direction, and that the clustering pass
+/// listed every light in every froxel it reaches.
 ///
 /// Three things have to hold for it to be evidence rather than arithmetic:
 /// some froxels glow and some are exactly dark (the radius window is a real

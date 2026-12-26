@@ -3,7 +3,7 @@
 2026-10-06
 
 `crcbl_ui::grid_drag` drags on all four devices; its module docs hold the
-decisions and [plan 34](../plan/34-inventory.md) the unbuilt list.
+decisions and the [inventory](../plan/inventory.md) plan the unbuilt list.
 
 - **Not built:** auto-scroll at a scrolling grid's edge (a carry cursor moved
   outside a `GridWindow` lands unseen), multi-select and cross-window drags,

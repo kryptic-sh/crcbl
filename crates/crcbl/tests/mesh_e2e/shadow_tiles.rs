@@ -1,12 +1,12 @@
-//! **A light the atlas demoted, rendered** — topic 45's
-//! priority rung, on a device.
+//! **A light the atlas demoted, rendered** — the shadows plan's
+//! (`docs/rendering.md`) coverage priority, on a device.
 //!
 //! Two spot lights stand over one floor. `crcbl_render::shadow`'s `coverage` is
 //! how much of the frame's height a light's shadow map covers on screen, and
 //! the second light's map covers a fraction of what the first's does — so the
 //! allocator hands it a **quarter of a root cell's side** where the first gets
-//! the whole of it. Nothing in this tree asked for a sub-cell tile before this
-//! rung, so nothing had ever rendered into one.
+//! the whole of it. Nothing in this tree asked for a sub-cell tile before the
+//! coverage priority, so nothing had ever rendered into one.
 //!
 //! # What is asked here, and what is asked without a device
 //!
@@ -322,7 +322,7 @@ fn median_below(sorted: &[f32], value: f32) -> bool {
 /// **A floor swept from the frame rather than a guess.** The correctly biased
 /// frame encloses 537 on radv and 537 on lavapipe, and the same frame with
 /// `tile_texels` spelled as its own reciprocal — a divisor that grows with the
-/// map instead of shrinking, which is the over-bias end of this rung — encloses
+/// map instead of shrinking, which is the over-bias end of the scale — encloses
 /// 207 on radv. The shipped floor is between the two at about the geometric
 /// mean: 1.6× under what a correct frame draws and 1.6× over what that failure
 /// leaves.
@@ -387,8 +387,9 @@ fn enclosed_dark(pool: &[(u32, u32, f32)]) -> usize {
 /// Three claims, and each fails on its own:
 ///
 /// * **The sides.** One light's map is a whole [`TILE`] and the other's is a
-///   quarter of that side. A rung that computed a level and never spent it would
-///   leave both at [`TILE`], and every other assertion here would still pass.
+///   quarter of that side. A ranking that computed a level and never spent it
+///   would leave both at [`TILE`], and every other assertion here would still
+///   pass.
 /// * **No acne on the demoted light.** Its pool is measured for pixels sitting
 ///   more than [`SPECKLE_LUMA`] below their own neighbourhood, which is a
 ///   receiver shadowing itself in its own map. Denominating the bias in a whole
@@ -523,7 +524,7 @@ const PRICE_REACH: f32 = 6.0;
 ///
 /// **The lights and the geometry are identical between the two**, and only the
 /// eye moves: coverage is a light's map over its distance to the eye, so the
-/// same rig at four times the distance is the same rig one ladder rung — two
+/// same rig at four times the distance is the same rig one ladder step — two
 /// levels — further down. Changing the lights instead would change what each
 /// one's cull admits, and the measurement would be of two different draws.
 const PRICE_EYES: [f32; 2] = [22.0, 88.0];
@@ -559,11 +560,11 @@ struct PricedShadowPass {
 /// One half of a price: where the camera stands, and what cadence the renderer
 /// is pinned to while it draws.
 ///
-/// **Two knobs and one rig**, because there are two rungs to price off the same
-/// field of dunes: the priority rung moves the eye and leaves the cadence alone,
-/// and the cadence rung leaves the eye alone and moves the budget. Both halves
-/// are drawn on alternating frames of one run, which is what makes the numbers
-/// comparable — see [`shadow_pass_prices`].
+/// **Two knobs and one rig**, because there are two features to price off the
+/// same field of dunes: the coverage priority moves the eye and leaves the
+/// cadence alone, and the cadence leaves the eye alone and moves the budget.
+/// Both halves are drawn on alternating frames of one run, which is what makes
+/// the numbers comparable — see [`shadow_pass_prices`].
 #[derive(Clone, Copy, Debug)]
 struct PriceArm {
     /// How far back the camera stands — [`price_camera`]'s argument.
@@ -801,8 +802,8 @@ fn shadow_pass_prices(
     }
 }
 
-/// **The rung's price**: what the shadow pass costs with four lights at whole
-/// root cells against the same four lights demoted two levels.
+/// **The demotion's price**: what the shadow pass costs with four lights at
+/// whole root cells against the same four lights demoted two levels.
 ///
 /// Prints rather than asserts a duration, on `area_light.rs`'s and
 /// `depth_only.rs`'s terms — a millisecond figure is a property of the machine
@@ -885,9 +886,8 @@ fn a_demoted_rig_costs_no_more_in_the_shadow_pass_than_a_whole_cell_one() {
 /// measurement.
 const PRICE_BUDGET: u32 = 2;
 
-/// **The cadence rung's price**: what the shadow pass costs with every map
-/// redrawn every frame against the same rig under a budget of
-/// [`PRICE_BUDGET`] tiles.
+/// **The cadence's price**: what the shadow pass costs with every map redrawn
+/// every frame against the same rig under a budget of [`PRICE_BUDGET`] tiles.
 ///
 /// Prints rather than asserts a duration, on
 /// [`a_demoted_rig_costs_no_more_in_the_shadow_pass_than_a_whole_cell_one`]'s
@@ -902,8 +902,8 @@ const PRICE_BUDGET: u32 = 2;
 /// tile-clear triangle per tile it does redraw.
 ///
 /// The budget is asserted to have **bound**: without that the two arms are two
-/// measurements of one thing, which is the failure this rung's price is most
-/// likely to have.
+/// measurements of one thing, which is the failure this price is most likely to
+/// have.
 #[test]
 #[ignore = "needs a real GPU; run crates/crcbl/tests/run-mesh-e2e.sh"]
 fn a_budgeted_frame_costs_less_in_the_shadow_pass_than_an_unbudgeted_one() {

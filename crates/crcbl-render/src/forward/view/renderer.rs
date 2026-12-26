@@ -5,7 +5,7 @@ use super::*;
 
 /// # Views
 ///
-/// `docs/plan/29-fp-rendering.md`'s second camera: a view draws the scene this
+/// `docs/plan/first-person-rendering.md`'s second camera: a view draws the scene this
 /// renderer already holds, through a camera of its own, into a target of its
 /// own — and shares every pool, page, probe and shadow map with the primary
 /// camera rather than building them again.

@@ -8,7 +8,7 @@ use crate::mesh_scene::MESH_EXTENT;
 
 /// **The cascades were rendered into, not merely allocated.**
 ///
-/// The single assertion this whole slice can otherwise hide behind. Under
+/// The single assertion this whole module can otherwise hide behind. Under
 /// reversed-Z the atlas is cleared to [`crcbl::hal::depth::CLEAR`] = `0.0`, and a
 /// caster writes a depth above it — so a tile that is entirely zero is a cascade
 /// whose cull rejected everything, whose draws were never recorded, or whose
@@ -136,12 +136,12 @@ fn a_wall_darkens_the_floor_it_stands_on_and_the_sun_decides_which_half() {
 // The cascade debug overlay
 // ---------------------------------------------------------------------------
 //
-// Topic 45's eighth decision made the cascade switch a **band**
-// rather than a step, and until `DebugView::Cascades` existed nothing in this
-// workspace could show where that band falls. The overlay multiplies the shaded
-// picture by `crcbl::shaders::mesh::CASCADE_TINTS` of the cascade each sun-lit
-// fragment read, mixing the two tints across the band by the same weight the
-// visibility itself was mixed with.
+// The shadows plan's (`docs/rendering.md`) eighth decision made the cascade
+// switch a **band** rather than a step, and until `DebugView::Cascades` existed
+// nothing in this workspace could show where that band falls. The overlay
+// multiplies the shaded picture by `crcbl::shaders::mesh::CASCADE_TINTS` of the
+// cascade each sun-lit fragment read, mixing the two tints across the band by
+// the same weight the visibility itself was mixed with.
 //
 // The scene is one flat pavement seen obliquely, and nothing else: no caster, so
 // the whole of it is lit and the only thing that varies along it is the cascade
@@ -331,12 +331,12 @@ const PAVEMENT_FLATNESS_LEVELS: f32 = 4.0;
 /// **The cascade view tints each pixel by the cascade its sun shadow came from,
 /// and the band between two cascades is the blend of their two tints.**
 ///
-/// The claim topic 45's eighth decision has had no observer
-/// for: the switch is a band, and a band is only a band if the picture across it
-/// is a mixture rather than a step. Three readings, placed from
-/// `Cascades::far[0]` rather than found by looking — well inside the near
-/// cascade, half way through the band, and past it in the far cascade — have to
-/// come out in that order, and the middle one strictly between its neighbours.
+/// The claim the shadows plan's eighth decision has had no observer for: the
+/// switch is a band, and a band is only a band if the picture across it is a
+/// mixture rather than a step. Three readings, placed from `Cascades::far[0]`
+/// rather than found by looking — well inside the near cascade, half way
+/// through the band, and past it in the far cascade — have to come out in that
+/// order, and the middle one strictly between its neighbours.
 ///
 /// **Anti-vacuity, three ways.** The two tints have to differ, or every reading
 /// is the same colour and the ordering is noise; the middle reading has to be

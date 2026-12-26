@@ -10,12 +10,11 @@
 //!                                  scene depth (tested, never written)
 //! ```
 //!
-//! The UI's debug item 5 (`docs/tooling.md`) is what this is, and
-//! topic 43's foundations block is where it was
-//! scheduled: the layer the four owed views —
-//! topic 45's cascade overlay and atlas view,
-//! topic 25's cluster bounds and the light list's
-//! reach — are drawn through.
+//! The UI's debug item 5 (`docs/tooling.md`) is what this is, and the
+//! render-standards plan's foundations block (`docs/rendering.md`) is where it
+//! was scheduled: the layer the four owed views — the shadows' cascade overlay
+//! and atlas view, LOD's cluster bounds and the light list's reach — are drawn
+//! through.
 //!
 //! **World-anchored text is not here**, and it is not deferred silently: text
 //! needs a glyph atlas and a rasteriser seam, `crcbl_ui::text::FontAtlas` and
@@ -37,11 +36,11 @@
 //! # Pre-tonemap, in HDR
 //!
 //! The rule was fixed before the layer existed (`docs/rendering.md`,
-//! _What the deleted 18-render-features plan left behind_): debug overlays
-//! render before the tonemap, in HDR, since they are in the world; UI-space
-//! panels do not. So a colour appended here is linear radiance and is exposed
-//! and tonemapped like geometry — which is what makes a debug line read as
-//! *being in the scene* rather than painted over it, and it is the opposite of
+//! _What the deleted render-features plan left behind_): debug overlays render
+//! before the tonemap, in HDR, since they are in the world; UI-space panels do
+//! not. So a colour appended here is linear radiance and is exposed and
+//! tonemapped like geometry — which is what makes a debug line read as *being
+//! in the scene* rather than painted over it, and it is the opposite of
 //! [`crate::grid`]'s decision, whose own header says why reference chrome goes
 //! the other way.
 //!

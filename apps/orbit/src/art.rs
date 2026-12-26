@@ -8,7 +8,7 @@
 //!                                       crate::page draws them ◀─────────┘
 //! ```
 //!
-//! Sample rule 11's `.crpix` for this sample, which `06-orbit.md`'s Scope asks
+//! Sample rule 11's `.crpix` for this sample, which `orbit.md`'s Scope asks
 //! for by name: the bodies and the rocket's trajectory are the map's own
 //! geometry, and the 2D layer over them is sprites. Every frame is found **by
 //! name** — the names are the constants below — so a sheet's order is the

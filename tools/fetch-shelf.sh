@@ -49,6 +49,13 @@ WEB_MODELS="Suzanne Avocado WaterBottle"
 LIST="$REPO/apps/viewer/assets/shelf.sha256"
 SHELF="${CRCBL_SHELF:-$REPO/apps/viewer/assets/shelf}"
 
+# How long a run may spend on downloads that fail. The failure that reaches it
+# ends the run, so an upstream that is down costs a bounded wait and names the
+# files it failed on, rather than a step killed by CI's `timeout-minutes`. Time
+# spent on a download that succeeds does not count, so a slow link uses none of
+# it.
+RETRY_BUDGET_SECS=240
+
 CHECK_ONLY=0
 WEB_DIR=""
 while [ "$#" -gt 0 ]; do
@@ -112,6 +119,7 @@ wanted() {
 fetched=0
 verified=0
 failed=0
+failed_secs=0
 
 while read -r want path; do
   [ -n "$path" ] || continue
@@ -141,10 +149,24 @@ while read -r want path; do
   # interrupted run leaves nothing a later `--check` would call corrupt. `-f`
   # so an HTTP error is a non-zero exit rather than an error page written to
   # the file.
-  if ! curl -sSfL --retry 3 --retry-delay 2 -o "$target.part" "$UPSTREAM/$path"; then
+  #
+  # `--retry-all-errors` because plain `--retry` does not retry a reset
+  # connection. No `--retry-delay`, which leaves curl's doubling backoff to
+  # outlast a short outage. `--speed-limit` turns a stalled transfer into a
+  # failure that is retried. No `--max-time`, which would cut off a large file on
+  # a slow link that is still delivering it.
+  started=$SECONDS
+  if ! curl -sSfL --retry 6 --retry-all-errors --retry-max-time 90 \
+    --connect-timeout 20 --speed-limit 1024 --speed-time 30 \
+    -o "$target.part" "$UPSTREAM/$path"; then
     echo "crcbl fetch-shelf: $path could not be downloaded" >&2
     rm -f "$target.part"
     failed=$((failed + 1))
+    failed_secs=$((failed_secs + SECONDS - started))
+    if [ "$failed_secs" -ge "$RETRY_BUDGET_SECS" ]; then
+      echo "crcbl fetch-shelf: out of retry time; the files after it were not tried" >&2
+      break
+    fi
     continue
   fi
   got="$(sha256_of "$target.part")"
@@ -161,9 +183,11 @@ while read -r want path; do
 done < "$LIST"
 
 if [ "$failed" != "0" ]; then
-  echo "crcbl fetch-shelf: $failed file(s) are missing or do not match" >&2
   if [ "$CHECK_ONLY" = "1" ]; then
+    echo "crcbl fetch-shelf: $failed file(s) are missing or do not match" >&2
     echo "    ./tools/fetch-shelf.sh   # to fetch them" >&2
+  else
+    echo "crcbl fetch-shelf: $failed file(s) could not be fetched or did not match" >&2
   fi
   exit 1
 fi

@@ -291,21 +291,21 @@ pub enum OffscreenError {
 impl OffscreenSetup {
     /// What [`Self::request`] asks the device for, optionally.
     ///
-    /// [`Features::MESH_SHADER`] is in here because
-    /// topic 03 §3.5 makes the mesh path the
-    /// **primary** geometry path and a device is only on it if something asked:
-    /// the flag is not part of [`Features::GPU_DRIVEN`] — that bundle is the
-    /// data-layout axis, and folding a second selector into it would make it a
-    /// tier again — so it has to be named beside it. Every scene here draws
-    /// identically on either path, which `tests/render_e2e.rs` checks by drawing
-    /// each supported tail through [`Self::request_on_path`].
+    /// [`Features::MESH_SHADER`] is in here because the GPU-driven rendering
+    /// plan (`docs/rendering.md`) makes the mesh path the **primary** geometry
+    /// path and a device is only on it if something asked: the flag is not part
+    /// of [`Features::GPU_DRIVEN`] — that bundle is the data-layout axis, and
+    /// folding a second selector into it would make it a tier again — so it has
+    /// to be named beside it. Every scene here draws identically on either
+    /// path, which `tests/render_e2e.rs` checks by drawing each supported tail
+    /// through [`Self::request_on_path`].
     ///
     /// Optional, never required: a device without any of these opens and draws
     /// the same picture through a lesser tail.
     pub const OPTIONAL_FEATURES: Features = Features::GPU_DRIVEN
         .union(Features::MESH_SHADER)
         // **Not implied by `MESH_SHADER`**, and asked for separately because
-        // `ForwardRenderer` builds §3.5's amplification stage only where the
+        // `ForwardRenderer` builds the amplification stage only where the
         // device has one — and without it `mesh_cluster.slang`'s un-amplified
         // `meshMain` emits every cluster of every level, which
         // [`Scene::Dunes`]' hierarchy cannot survive. A mesh adapter that has it

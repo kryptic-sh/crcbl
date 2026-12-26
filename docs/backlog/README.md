@@ -9,9 +9,8 @@ deletes its file and its line.
 - [Publish secrets: the `release` environment or the organisation](ci-publish-secrets-environment.md)
 - [CI speed: two calls that trade coverage or process](ci-speed-calls.md)
 - [New dependencies asked for, one answer each](dependency-calls.md)
-- [Start the file splits, or hold them](file-splits-go-ahead.md)
 - [crcbl-image: what `Limits` counts, and JPEG block smoothing](image-limits-and-smoothing-calls.md)
-- [crcbl-image without external crates: plan 61's decisions](image-plan-61-decisions.md)
+- [crcbl-image without external crates: the decisions](image-without-crates-decisions.md)
 - [Local gate runs fill the disk](local-gate-fills-the-disk.md)
 - [Platform scope: iOS, web Caps Lock, AppKit seams, the emoji golden](platform-scope-calls.md)
 - [A held weapon reads as glass under reflections: how a game keeps it out](rendering-held-instances-in-reflections.md)
@@ -28,11 +27,11 @@ deletes its file and its line.
 - [The published site has no social preview image](web-social-preview-image.md)
 - [Should the published demos show the debug overlay?](web-demo-debug-overlay-default.md)
 - [`curve25519-dalek` 5.1.0 does not build on its avx512 backend](dependency-curve25519-avx512.md)
+- [The plan list is not in build order](plan-list-build-order.md)
 
 ## Next
 
-- [Parked branch: Plan 66 (Native GPU file splits)](parked-plan-66-native-gpu.md)
-- [Plan files lose their numbers](plan-names-without-numbers.md)
+- [Code comments still cite plans by number](plan-names-without-numbers.md)
 - [D3D12 does not refuse features it was not granted, and CI cannot see it](gpu-d3d12-withheld-features.md)
 - [Speed up CI: Pages sets the push cycle](ci-speed.md)
 - [lyr and pikr: standing requests and what is left](lyr-pikr-open-needs.md)
@@ -42,7 +41,7 @@ deletes its file and its line.
 - [Engine features no game can build on yet](engine-missing-genre-features.md)
 - [Frame graph: unchecked imports and a ledger that only grows](frame-transient-pool-ledger-growth.md)
 - [Grass: what the built rungs left](grass-gaps.md)
-- [Particles: the GPU-resident system of plan 20](particles-gpu-system.md)
+- [Particles: the GPU-resident system](particles-gpu-system.md)
 - [GPU passes: unpriced candidates](perf-candidates-gpu.md)
 - [Renderer preparation: unpriced candidates](perf-candidates-renderer.md)
 - [Performance work: unmeasured and unexplained](perf-port-unmeasured.md)
@@ -255,7 +254,6 @@ deletes its file and its line.
 - [Coverage gates one workspace floor, not per-crate floors](ci-per-crate-coverage-floors.md)
 - [Scope PR CI runs to the jobs a change needs](ci-scope-pr-runs.md)
 - [Shared release actions: what is left to switch](ci-shared-release-actions.md)
-- [The shelf fetch can fail the `linux` job by itself](ci-shelf-fetch-network-failure.md)
 - [CI's Vulkan layer no longer sees hazards between submissions](ci-vulkan-cross-submission-reach.md)
 - [Windows lavapipe compares no crcbl golden](ci-windows-lavapipe-goldens.md)
 - [Published crates: `crcbl new`'s dependency and missing READMEs](crates-io-follow-ups.md)
@@ -289,6 +287,7 @@ deletes its file and its line.
 - [Towers: balance, map checks, presentation and the dev camera](towers-play-gaps.md)
 - [Tumble: the rooms and checks not built](tumble-unbuilt-scope.md)
 - [Viewer: three exit criteria unmet](viewer-exit-criteria.md)
+- [Shelf leftovers: the `shasum` branch and the sample gate](viewer-shelf-leftovers.md)
 - [Viewer: skinning, grid, slider and debug-view leftovers](viewer-slice-leftovers.md)
 
 ## Tooling and docs

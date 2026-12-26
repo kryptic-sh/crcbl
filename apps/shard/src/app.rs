@@ -25,7 +25,7 @@
 //! bearing the camera is at; [`Shard::draw`] closes whatever gap is left between
 //! the camera's bearing and the one it was last asked for, and points it at
 //! wherever the tick left the character. That split is the seam
-//! `docs/plan/30-player-kit.md` draws — movement is a server system, the camera
+//! `docs/plan/player-kit.md` draws — movement is a server system, the camera
 //! is client presentation — and it is why a paused frame is still drawn from a
 //! camera that finishes its swing.
 //!
@@ -464,7 +464,7 @@ impl Shard {
     ///   rises on a kill and falls on a pickup, so a reader that missed both
     ///   would see it back where it started.
     /// * `geometry`, `binding`, `lighting` and `effects` — rule 12, and the claim
-    ///   `docs/plan/sample/15-shard.md` says matters here more than anywhere: a
+    ///   `docs/plan/sample/shard.md` says matters here more than anywhere: a
     ///   browser has no mesh stage, no bindless and no ray query, so these are the
     ///   fallback arms **by construction**, and this line is the only place
     ///   anything checks that they are the ones the frames took.
@@ -1089,7 +1089,7 @@ impl HostedGame for Shard {
     ///
     /// No network section: this sample runs over `InMemoryTransport` and has no
     /// connection to report on — milestone 1 ships no networking at all, which
-    /// `docs/plan/sample/15-shard.md` says in as many words. No audio section
+    /// `docs/plan/sample/shard.md` says in as many words. No audio section
     /// either; slice 1 plays nothing, and a section that said so would be a module
     /// with no system behind it. What it does have is the stage, whose every row
     /// is a number [`crcbl::phys`] produced, and the paths, which is rule 12.
@@ -1792,7 +1792,7 @@ mod tests {
 
     /// **A pointer drag moves an item between two cells of the panel.**
     ///
-    /// The claim `docs/plan/34-inventory.md`'s part 1 is about, made through
+    /// The claim `docs/plan/inventory.md`'s part 1 is about, made through
     /// `crcbl::ui::grid_drag`: press over one cell, release over another, and the item is where the pointer let go. The control is the
     /// cell it left — a panel that drew the item at the pointer without moving
     /// the placement would pass "it is there now" and fail "it is not there any

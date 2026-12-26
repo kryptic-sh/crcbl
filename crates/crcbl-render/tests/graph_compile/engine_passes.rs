@@ -15,7 +15,8 @@ use crcbl_render::transient::TransientPool;
 /// call site that quietly stopped passing its WGSL renders exactly the same on
 /// `crcbl-vk`, and only a backend that reads the WGSL — which needs a GPU, or a
 /// browser — would notice. That is precisely how the WGSL artifacts sat unused
-/// between P5.3 and P5.9. This runs with no ICD, no driver and no GPU.
+/// until `ShaderModuleDesc` had somewhere to carry them. This runs with no ICD,
+/// no driver and no GPU.
 ///
 /// # DXIL is a list, so a two-stage module offers it like any other format
 ///
@@ -103,8 +104,8 @@ fn the_engine_passes_offer_every_shader_artifact_they_have() {
 /// descriptor `crcbl-dx12` refuses — and refusing it is the good outcome, since
 /// the alternative is a lost device. It has cost the WARP leg twice: the
 /// draw-generation counters, which were host-visible so the CPU could zero them
-/// before the frame, and then topic 25's hysteresis state, which
-/// was host-visible so the CPU could zero it once at build.
+/// before the frame, and then the LOD hysteresis state, which was host-visible
+/// so the CPU could zero it once at build.
 ///
 /// # What this still adds now the seam refuses the class
 ///
@@ -233,9 +234,9 @@ fn nothing_the_draw_generation_lets_a_shader_write_is_host_visible() {
 /// what [`DrawGen`](crcbl_render::DrawGen) hands out. The cut-recording buffers
 /// are `ForwardRenderer`'s, written by `mesh_cluster.slang`'s amplification
 /// stage rather than by a compute pass, and there is one per frame for the
-/// colour pass plus one per (cascade, frame) for
-/// topic 25's shadow LOD bias — a set that grew with that slice and
-/// that the D3D12 refusal would meet as a lost device on WARP.
+/// colour pass plus one per (cascade, frame) for the shadow LOD bias — a set
+/// that grew with that slice and that the D3D12 refusal would meet as a lost
+/// device on WARP.
 ///
 /// The renderer only creates them where it has an amplification stage, so this
 /// asks the null backend for one: `NullInstance::gpu_driven` reports no mesh

@@ -2,7 +2,7 @@
 //! declares, in the layouts that shader declares — and the guards over the
 //! functions and blocks it copies from four other shaders.
 //!
-//! `docs/plan/55-water.md` rung 1's surface pass reads its own block, the
+//! `docs/plan/water.md` rung 1's surface pass reads its own block, the
 //! surface grid, one medium row per body, and three blocks that belong to other
 //! passes: `mesh.slang`'s frame block for the camera, the ambient, the sun's
 //! cascades and the analytic fog; `ssr.slang`'s for the probe volume and the sky
@@ -39,7 +39,7 @@ pub const MEDIUM_STRIDE: usize = 16 + 16;
 
 /// Schlick's reflectance at normal incidence for an air–water interface,
 /// matching `WATER_FRESNEL_F0` in `water.slang`: `((1.333 - 1) / (1.333 + 1))²`
-/// is `0.0204`, and `0.02` is the value the models `docs/plan/55-water.md`
+/// is `0.0204`, and `0.02` is the value the models `docs/plan/water.md`
 /// surveys use.
 pub const FRESNEL_F0: f32 = 0.02;
 
@@ -50,7 +50,7 @@ pub const ETA: f32 = 0.75;
 /// Metres of view ray under the surface at which the water is drawn whole,
 /// matching `WATER_SHORE_FADE` in `water.slang`. Thinner water fades toward the
 /// opaque frame behind it, which is the soft shoreline of
-/// `docs/plan/55-water.md`'s rung 1.
+/// `docs/plan/water.md`'s rung 1.
 pub const SHORE_FADE: f32 = 0.25;
 
 /// Metres a ray under the surface is taken to travel when the frame holds

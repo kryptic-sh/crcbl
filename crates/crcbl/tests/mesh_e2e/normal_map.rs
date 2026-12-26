@@ -1,5 +1,6 @@
-//! **Normal maps on a real device** — topic 43 §2's
-//! rungs 1 and 2, read back off the shaded frame rather than argued.
+//! **Normal maps on a real device** — the render-standards plan's
+//! (`docs/rendering.md`) tangent frame and normal page, read back off the
+//! shaded frame rather than argued.
 //!
 //! Every frame here is one flat quad in the `z = 0` plane, facing the camera,
 //! lit by a directional light and drawn through
@@ -15,13 +16,12 @@
 //! at the same texel:
 //!
 //! * a page that tilts every texel towards the sun against the neutral page —
-//!   the rung's whole point, and the only test here that would pass on a
-//!   renderer that sampled the page and ignored the frame;
+//!   the normal page's whole point, and the only test here that would pass on
+//!   a renderer that sampled the page and ignored the frame;
 //! * the same page under a **left-handed** tangent frame and a mirrored UV, which
-//!   is the case topic 43 §2 gives as the reason the
-//!   vertex route was chosen over the derivative one: the tilt has to land on
-//!   the other side, and a renderer that dropped the handedness would draw both
-//!   quads identically;
+//!   is the case that plan gives as the reason the vertex route was chosen over
+//!   the derivative one: the tilt has to land on the other side, and a renderer
+//!   that dropped the handedness would draw both quads identically;
 //! * an **unmarked** mesh, whose frame the fragment stage rebuilds out of
 //!   `ddx`/`ddy` — which must agree with the marked one to a tolerance this file
 //!   measures and states rather than guesses;
@@ -359,7 +359,7 @@ fn the_stand_in_frame_for_a_flat_quad_is_its_own_true_tangent() {
 ///
 /// # The off-by-one this file is the fixture for, and what catches it
 ///
-/// Every layer number here shifted down by one when row (d) stopped burning
+/// Every layer number here shifted down by one when the page stopped burning
 /// layer 0, and a producer that shifted its page and not its rows names a layer
 /// the page has not got. `ForwardRenderer::with_scene` refuses that before it
 /// creates a device object.
@@ -561,12 +561,11 @@ const PAGE_TILT_TOLERANCE: f32 = 2.0 / 255.0;
 
 /// **A left-handed tangent frame puts the tilt on the other side.**
 ///
-/// This is the reading topic 43 §2 chose the vertex
-/// route for. The mirrored quad carries the same page, the same normal and the
-/// same light; what differs is that its `u` runs along world `-X` and its
-/// bitangent is flipped, which is exactly what a mirrored UV shell of a
-/// character carries. The page's `+u` tilt therefore points **away** from the
-/// sun, and the quad stays dark.
+/// This is the reading the vertex route was chosen for. The mirrored quad
+/// carries the same page, the same normal and the same light; what differs is
+/// that its `u` runs along world `-X` and its bitangent is flipped, which is
+/// exactly what a mirrored UV shell of a character carries. The page's `+u`
+/// tilt therefore points **away** from the sun, and the quad stays dark.
 ///
 /// **A renderer that dropped the handedness draws both quads alike**, and that
 /// is the whole diagnostic: the two assertions below cannot both hold unless the

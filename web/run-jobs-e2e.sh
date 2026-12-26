@@ -36,7 +36,7 @@
 #   `web/tools/serve.mjs` sends the COOP/COEP pair by default and the threaded
 #   run needs it. GitHub Pages sends neither, so the origin every visitor to
 #   crcbl.kryptic.sh gets has no `SharedArrayBuffer` and the backend degrades
-#   onto `Inline`'s behaviour — which `docs/plan/21-jobs.md`'s first rung records
+#   onto `Inline`'s behaviour — which `docs/plan/jobs.md`'s first rung records
 #   as a supported configuration rather than a gap. So the page is driven a
 #   second time behind `serve.mjs --no-isolation`, and asserts there that the
 #   document is not isolated, that the threaded artifact is refused outright
@@ -247,7 +247,7 @@ fi
 # ---------------------------------------------------------------------------
 #
 # GitHub Pages sends no COOP/COEP, so a visitor to crcbl.kryptic.sh gets a
-# document with no `SharedArrayBuffer` at all. `docs/plan/21-jobs.md`'s first
+# document with no `SharedArrayBuffer` at all. `docs/plan/jobs.md`'s first
 # rung calls that a **supported configuration** rather than a gap — the seam
 # exists so that a page without shared memory still runs — and a supported
 # configuration nothing ever ran was itself the gap. Everything above this line

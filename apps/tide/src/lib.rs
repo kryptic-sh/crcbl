@@ -3,12 +3,12 @@
 //! A gallery of four scenes — open sea, coast, valley and courtyard — each built
 //! to show a kind of water, switched on a key, a pause row or a page button.
 //! **Not a game**: the water is the content.
-//! [`docs/plan/sample/21-tide.md`](https://github.com/kryptic-sh/crcbl/blob/main/docs/plan/sample/21-tide.md)
+//! [`docs/plan/sample/tide.md`](https://github.com/kryptic-sh/crcbl/blob/main/docs/plan/sample/tide.md)
 //! is the charter, and its non-goals are a hard cap.
 //!
 //! # What is here: milestone 1, the courtyard pool, still
 //!
-//! The rung of `docs/plan/55-water.md` that has landed is a **still** body, and
+//! The rung of `docs/plan/water.md` that has landed is a **still** body, and
 //! the courtyard is the scene built on it: a tiled pool with a deep end and a
 //! shallow end under a coping, drawn through `crcbl::render::ForwardRenderer`'s
 //! `set_water` with the surface refracting, absorbing, fading at its edges and
@@ -46,7 +46,7 @@
 //!
 //! Waves, the query and floating (milestone 2); the open sea, valley and coast
 //! (3, 4, 5); planar reflection (6); underwater (7); the ripple grid (8) and the
-//! fountain (9). Each is a rung of `docs/plan/55-water.md` that has not landed,
+//! fountain (9). Each is a rung of `docs/plan/water.md` that has not landed,
 //! and the charter's milestone list is where each is scoped.
 //!
 //! # One library, three front ends

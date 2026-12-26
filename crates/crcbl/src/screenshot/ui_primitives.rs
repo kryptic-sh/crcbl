@@ -1,6 +1,6 @@
-//! [`Scene::UiPrimitives`](super::Scene::UiPrimitives)'s content:
-//! UI rung 1's draw-list primitives, laid out so each
-//! one can be held to a relation read off its own pixels.
+//! [`Scene::UiPrimitives`](super::Scene::UiPrimitives)'s content: the UI's
+//! draw-list primitives, laid out so each one can be held to a relation read
+//! off its own pixels.
 //!
 //! A module of its own rather than more of `screenshot.rs`, which is already the
 //! largest file in this crate: the layout, the two pictures and the draw list

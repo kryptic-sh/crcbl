@@ -32,9 +32,9 @@ pub(super) struct ShadowState {
     /// [`set_shadow_view_tamper`](ForwardRenderer::set_shadow_view_tamper).
     /// [`None`] outside a test.
     pub(super) shadow_view_tamper: Option<fn(&mut mesh::FrameUniforms)>,
-    /// Topic 18's shadow atlas: one `D32Float` image holding
-    /// [`shadow::TILES`] square tiles in a fixed grid — the sun's cascades
-    /// first, then one per shadowed light.
+    /// The shadow atlas: one `D32Float` image holding [`shadow::TILES`] square
+    /// tiles in a fixed grid — the sun's cascades first, then one per shadowed
+    /// light.
     ///
     /// Owned here rather than created by the graph per frame, because its
     /// extent is a **quality setting and not a window size** — nothing about it
@@ -111,8 +111,8 @@ pub(super) struct ShadowState {
     /// `probe_gather.slang`'s own derivation.
     pub(super) sun_color: Vec3,
     /// One cull and draw-argument pass **per cascade and per shadowed light**,
-    /// which is topic 18's "one cull dispatch per cascade against the same
-    /// instance/geometry pools" with a shadowed light counting as a cascade does.
+    /// which is `docs/rendering.md`'s "one cull dispatch per cascade and per
+    /// shadowed light against the same pools".
     ///
     /// A whole [`DrawGen`] rather than just its cull half: the shadow pass emits
     /// the same indirect call the colour pass does, so it needs the same
@@ -303,11 +303,12 @@ pub(super) struct ShadowState {
 /// How many culls the shadow atlas needs: one per cascade and **one per shadowed
 /// light**, whatever kind of light it is.
 ///
-/// Topic 18's fourth decision, as a number. A point light's six faces share the
-/// light's sphere — which is what a cull tests against — so they share one
-/// [`DrawGen`] and its visible set, and the six draws differ in a matrix and a
-/// viewport. Six generators per light would be six copies of
-/// [`TileBuffers::group_state`], which is where the cost of one is written down.
+/// The shadows plan's (`docs/rendering.md`) fourth decision, as a number. A
+/// point light's six faces share the light's sphere — which is what a cull
+/// tests against — so they share one [`DrawGen`] and its visible set, and the
+/// six draws differ in a matrix and a viewport. Six generators per light would
+/// be six copies of [`TileBuffers::group_state`], which is where the cost of
+/// one is written down.
 pub(super) const SHADOW_CULLS: usize = shadow::CASCADES + shadow::LIGHT_SLOTS;
 
 /// How many shadow *views* there are: one per cascade, and one per face of every
@@ -471,7 +472,7 @@ pub(super) struct ShadowReads {
     /// The occlusion placeholder every cascade's group stands the real channel
     /// in for — [`ForwardRenderer::ambient_occlusion_placeholder`].
     pub(super) occlusion_placeholder: ImageId,
-    /// §3.2's and §2's pages, which the cascades name and never sample.
+    /// The material pages, which the cascades name and never sample.
     pub(super) pages: MaterialPages,
     /// The skinned vertex region, where a frame has one — the cascades pull the
     /// same geometry the colour pass does.
@@ -514,10 +515,9 @@ pub(super) struct TileBuffers {
 /// What the shadow pass a frame recorded would leave the image holding, held
 /// until the frame after can say whether its body ran.
 ///
-/// Topic 45's static-caching rung, per group: recording a pass
-/// is not drawing one, so nothing here is believed until
-/// [`ShadowState::shadow_pass_ran`] carries this [`ShadowCommit::id`] back
-/// out of the graph.
+/// The static-caching rung, per group: recording a pass is not drawing one, so
+/// nothing here is believed until [`ShadowState::shadow_pass_ran`] carries this
+/// [`ShadowCommit::id`] back out of the graph.
 #[derive(Clone, Debug)]
 pub(super) struct ShadowCommit {
     /// The [`ShadowState::shadow_pass_id`] the body publishes.
@@ -733,19 +733,18 @@ impl ForwardRenderer {
     ///
     /// # A cached atlas records nothing at all
     ///
-    /// Topic 45's static-caching rung. When
-    /// [`ForwardRenderer::shadow_atlas_cached`] says the image already holds
-    /// what this frame would draw, this adds **no cull and no pass**: the atlas
-    /// is imported so the passes that sample it have an edge to the resource,
-    /// and it keeps the contents an earlier frame left in it. That is why the
-    /// image is a persistent one with a tracked ledger entry rather than a
-    /// transient — nothing else in the frame can alias it, so what it holds is
-    /// what the last pass to write it wrote.
+    /// The static-caching rung. When [`ForwardRenderer::shadow_atlas_cached`]
+    /// says the image already holds what this frame would draw, this adds **no
+    /// cull and no pass**: the atlas is imported so the passes that sample it
+    /// have an edge to the resource, and it keeps the contents an earlier frame
+    /// left in it. That is why the image is a persistent one with a tracked
+    /// ledger entry rather than a transient — nothing else in the frame can
+    /// alias it, so what it holds is what the last pass to write it wrote.
     ///
     /// # Per group, and what pays for the tiles it keeps
     ///
-    /// Topic 45's cadence rung. A **group** — a cascade, or a
-    /// light slot's whole run of tiles — is redrawn or held on its own, and
+    /// The cadence rung. A **group** — a cascade, or a light slot's whole run
+    /// of tiles — is redrawn or held on its own, and
     /// [`ShadowState::shadow_group_redrawn`] is what says which. A frame
     /// that holds nothing clears the whole attachment, which is the recording
     /// that shipped before the rung; a frame that holds something **loads** the
@@ -950,8 +949,9 @@ impl ForwardRenderer {
             .collect();
 
         // One cull dispatch per cascade and per occupied slot, before the pass
-        // that draws from them — **not one per tile**, which is topic 18's
-        // fourth decision: a point light's six faces draw one visible set.
+        // that draws from them — **not one per tile**, which is the shadows
+        // plan's fourth decision: a point light's six faces draw one visible
+        // set.
         let cascades: Vec<usize> = if shadows {
             (0..shadow::CASCADES)
                 .filter(|cascade| self.shadow.shadow_group_redrawn[*cascade])
@@ -1210,12 +1210,13 @@ impl ForwardRenderer {
             // `ForwardRenderer::ambient_occlusion_placeholder`. Nothing samples
             // it here either: the depth-only pipeline has no fragment stage.
             .read_image(reads.occlusion_placeholder)
-            // And §3.2's page, which `mesh_layout` names in every group — a
-            // cascade's included. See `ForwardRenderer::base_color_page_import`
-            // for what the declaration buys a caller that writes the page.
+            // And the base-colour page, which `mesh_layout` names in every
+            // group — a cascade's included. See
+            // `ForwardRenderer::base_color_page_import` for what the
+            // declaration buys a caller that writes the page.
             .read_image(reads.pages.base_color)
-            // And §2's other three pages beside it, in those same groups and
-            // sampled by no cascade — see
+            // And the other three material pages beside it, in those same
+            // groups and sampled by no cascade — see
             // `ForwardRenderer::normal_page_import`.
             .read_image(reads.pages.normal)
             .read_image(reads.pages.mro)
@@ -1489,12 +1490,12 @@ impl ForwardRenderer {
     /// Which lights hold the atlas's light tiles this frame, and where each
     /// map was laid out.
     ///
-    /// **The observable topic 45's priority rung otherwise has
-    /// none for.** A map's *size* leaves no trace in the picture that a golden
-    /// can hold anyone to: a light demoted to a quarter of a cell draws a
-    /// slightly softer shadow, which is a perfectly plausible frame and one a
-    /// re-bless accepts. [`Selection::atlas_rect`](crate::shadow::Selection)
-    /// off this is what says which level the allocator actually handed out, and
+    /// **The observable the priority rung otherwise has none for.** A map's
+    /// *size* leaves no trace in the picture that a golden can hold anyone to:
+    /// a light demoted to a quarter of a cell draws a slightly softer shadow,
+    /// which is a perfectly plausible frame and one a re-bless accepts.
+    /// [`Selection::atlas_rect`](crate::shadow::Selection) off this is what
+    /// says which level the allocator actually handed out, and
     /// `crates/crcbl/tests/mesh_e2e/shadow_tiles.rs` is what reads it.
     ///
     /// Named for the selection's own subject rather than for its type, because
@@ -1507,11 +1508,11 @@ impl ForwardRenderer {
     /// Whether this frame took the shadow atlas as an earlier frame left it,
     /// rather than drawing it again.
     ///
-    /// Topic 45's static-caching rung, read back. True means
-    /// this frame recorded **no** shadow cull and no shadow pass, and every map
-    /// sampled through [`Self::shadow_lights`]'s rectangles is the one the last
-    /// frame that did draw put there — so a caller comparing two frames' pass
-    /// lists, draw counts or GPU timings has to know which of them redrew.
+    /// The static-caching rung, read back. True means this frame recorded
+    /// **no** shadow cull and no shadow pass, and every map sampled through
+    /// [`Self::shadow_lights`]'s rectangles is the one the last frame that did
+    /// draw put there — so a caller comparing two frames' pass lists, draw
+    /// counts or GPU timings has to know which of them redrew.
     ///
     /// Decided by [`Self::begin_frame`] out of everything each group of the
     /// atlas is a function of — see `ForwardRenderer::shadow_group_record` —
@@ -1530,11 +1531,11 @@ impl ForwardRenderer {
     /// Whether this frame redrew cascade `cascade`'s map, rather than keeping
     /// the one an earlier frame put there.
     ///
-    /// Topic 45's cadence rung, read back. **The observable
-    /// that rung otherwise has none for**: a held map draws a shadow lagging its
-    /// caster by a frame or two, which is a perfectly plausible picture and one
-    /// a golden accepts — so nothing but this distinguishes a cadence that is
-    /// working from one that is not running at all.
+    /// The cadence rung, read back. **The observable that rung otherwise has
+    /// none for**: a held map draws a shadow lagging its caster by a frame or
+    /// two, which is a perfectly plausible picture and one a golden accepts —
+    /// so nothing but this distinguishes a cadence that is working from one
+    /// that is not running at all.
     ///
     /// `false` for a `cascade` past [`shadow::CASCADES`] and before the first
     /// frame, which is the same answer for the same reason: no map was drawn
@@ -1586,10 +1587,10 @@ impl ForwardRenderer {
     /// Whether this frame ignored the cadence for at least one map because the
     /// region that map covers had moved out from under it.
     ///
-    /// Topic 45's "a moving light or camera cut resets it",
-    /// made precise: a map is *reset* rather than merely out of date when the
-    /// centre it is projected from has moved further than the map's own reach —
-    /// a light further than its own radius, or a cascade's eye further than the
+    /// The cadence rung's reset on a moving light or a camera cut, made
+    /// precise: a map is *reset* rather than merely out of date when the centre
+    /// it is projected from has moved further than the map's own reach — a
+    /// light further than its own radius, or a cascade's eye further than the
     /// sphere that cascade was fitted to. Holding such a map is not a shadow
     /// that lags; it is a shadow of somewhere else.
     ///
@@ -1735,17 +1736,17 @@ impl ForwardRenderer {
         let level_groups: &[level_select::LevelGroup] = &buckets.level_groups;
         let level_meshes: &[u32] = &buckets.level_meshes;
 
-        // §3.3's cull, once per cascade and once per shadowed light. Each gets
-        // its own `DrawGen` and therefore its own frustum, survivor list and
-        // indirect arguments — which is what "one cull dispatch per cascade
-        // against the same instance/geometry pools" means, and why the instance
-        // ring and the mesh table below are the same handles the camera's cull
-        // was given.
+        // The cull, once per cascade and once per shadowed light. Each gets its
+        // own `DrawGen` and therefore its own frustum, survivor list and
+        // indirect arguments — which is what "one cull dispatch per cascade and
+        // per shadowed light against the same pools" means, and why the
+        // instance ring and the mesh table below are the same handles the
+        // camera's cull was given.
         //
-        // **One per light rather than one per tile**, which is topic 18's fourth
-        // decision and what `SHADOW_CULLS` is: a point light's six faces cull
-        // against the light's sphere once and draw that one visible set through
-        // six matrices.
+        // **One per light rather than one per tile**, which is the shadows
+        // plan's fourth decision and what `SHADOW_CULLS` is: a point light's
+        // six faces cull against the light's sphere once and draw that one
+        // visible set through six matrices.
         //
         // **Built for every slot, including the ones no light may ever hold.** A
         // generator's buffers are sized by the instance capacity rather than by

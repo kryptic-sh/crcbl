@@ -1,5 +1,5 @@
-//! Which render effects a frame draws, and topic 39's four-layer order that
-//! decides it.
+//! Which render effects a frame draws, and the four-layer order that decides it
+//! (`docs/backends.md`).
 //!
 //! ```text
 //! camera stack (RON) declares what the view wants
@@ -11,9 +11,9 @@
 //!
 //! [`EffectRequest`] carries the first four — they are what a caller supplies
 //! — and [`EffectRequest::resolve`] applies the whole order in one place, which
-//! is the property topic 39 asks for by name. The renderer holds one request and
-//! one resolved set, and every pass it records reads the resolved set; nothing
-//! else in this crate branches on a layer.
+//! is the property the capability rules ask for by name. The renderer holds one
+//! request and one resolved set, and every pass it records reads the resolved
+//! set; nothing else in this crate branches on a layer.
 //!
 //! # The antialiasing rung is a choice, not a clamp
 //!
@@ -32,8 +32,8 @@
 //!   atlas, and the atlas keeps the reversed-Z clear the pass writes — which
 //!   every comparison against it reads as "fully lit".
 //! * [`RenderEffects::AMBIENT_OCCLUSION`] off records neither occlusion pass and
-//!   leaves the renderer's 1×1 white `R8Unorm` bound, which `mesh.slang`
-//!   multiplies its ambient term by.
+//!   leaves the renderer's 1×1 `Rgba8Unorm` placeholder bound, which
+//!   `mesh.slang` multiplies its ambient term by.
 //! * [`RenderEffects::REFLECTIONS`] off records neither reflection pass and
 //!   tonemaps the forward pass's own scene colour, which is bit-identical to the
 //!   frame before that pair existed.
@@ -43,8 +43,7 @@
 //!   It is off in [`RenderEffects::DEFAULT_STACK`], so that is the frame every
 //!   view in this workspace draws until one asks otherwise.
 //!
-//! Topic 18 specifies the first two mechanisms in writing and refuses the
-//! alternatives; the third is that document's own words about the march.
+//! `docs/rendering.md` gives the reasons for the ambient occlusion one.
 //!
 //! # What sets each layer today
 //!
@@ -56,8 +55,9 @@
 //! | [`EffectRequest::programmatic`] | game code | yes — [`ForwardRenderer::set_effect_request`] |
 //! | the device clamp | nothing yet — no [`crcbl_hal::DeviceCaps`] value reaches it | the clamp runs and its rule set is empty, which is a fact about these effects — see [`ForwardRenderer::device_effects`] |
 //!
-//! The camera row's source is the render-stack RON topic 18 describes, and it is
-//! [`crate::stack`]: a [`CameraStack`](crate::stack::CameraStack) is the file,
+//! The camera row's source is the render-stack RON `docs/rendering.md`
+//! describes, and it is [`crate::stack`]: a
+//! [`CameraStack`](crate::stack::CameraStack) is the file,
 //! [`compile`](crate::stack::CameraStack::compile) is what turns it into this
 //! field, and [`ForwardRenderer::set_camera_stack`] is what writes it without
 //! touching the three layers around it. `apps/lantern/assets/camera.ron` is the
@@ -82,7 +82,7 @@
 //! every sample and every `crcbl new` scaffold already opens before it builds a
 //! renderer, which is what makes the layer free rather than opt-in, and the
 //! read is infallible — a player with no settings file, and a platform that
-//! names no settings directory, both mean "the player has not asked for less".
+//! names no settings directory, both mean the player has not asked for less.
 //!
 //! **What a context reads is the player's answer, not a request.**
 //! `effect_request` returns this struct with
@@ -159,8 +159,8 @@ bitflags::bitflags! {
         /// reduce that turns it into one number, and the tonemap reading that
         /// number instead of the one a caller set.
         ///
-        /// Topic 43 §6's rung, and **the third bit
-        /// not in [`RenderEffects::DEFAULT_STACK`]**. The reason is
+        /// The auto-exposure rung, and **the third bit not in
+        /// [`RenderEffects::DEFAULT_STACK`]**. The reason is
         /// [`VOLUMETRIC_FOG`](Self::VOLUMETRIC_FOG)'s rather than
         /// [`BLOOM`](Self::BLOOM)'s: it does not add a term to the picture, it
         /// takes the exposure away from the caller and computes it from the
@@ -192,9 +192,9 @@ bitflags::bitflags! {
         /// geometry and text that is FXAA's known weakness, and costing what a
         /// frame's *edges* cost rather than what its pixels do.
         ///
-        /// **The two are never both run**, and that is what "a tier that is off
-        /// is a frame with fewer passes" means here — the FXAA bit may stay set
-        /// beside this one and is simply not recorded, because there is one
+        /// **The two are never both run**, and that is what a tier that is off
+        /// being a frame with fewer passes means here — the FXAA bit may stay
+        /// set beside this one and is simply not recorded, because there is one
         /// resolve slot and this fills it.
         /// [`ForwardRenderer::add_passes`] is where the choice is made, once,
         /// and `crate::cmaa2` is the pass group.
@@ -217,12 +217,13 @@ bitflags::bitflags! {
         /// direction through the depth prepass, whose `R8Unorm` channel scales
         /// the sun's shadow term.
         ///
-        /// Topic 45's 2026-08-30 decision, and the rung the
-        /// shadow ladder reached after the rotated disc: the sliver where a foot
-        /// meets the floor or a book meets a shelf is finer than any atlas
-        /// texel, so no bias and no filter can close it — a bias large enough to
-        /// stop acne is large enough to detach the contact. `crate::shadow` is
-        /// what the atlas answers for and `crate::contact_shadows` is the pass.
+        /// The shadows plan's (`docs/rendering.md`) 2026-08-30 decision, and
+        /// the rung the shadow ladder reached after the rotated disc: the
+        /// sliver where a foot meets the floor or a book meets a shelf is finer
+        /// than any atlas texel, so no bias and no filter can close it — a bias
+        /// large enough to stop acne is large enough to detach the contact.
+        /// `crate::shadow` is what the atlas answers for and
+        /// `crate::contact_shadows` is the pass.
         ///
         /// **A screen-space term, so it leaves no trace on a tile and stacks
         /// with every rung above it**: it neither reads the atlas nor writes it,
@@ -251,10 +252,9 @@ impl RenderEffects {
     /// each approximate light transport that is **physically present in the
     /// scene**, so a view that says nothing about them is a view asking for the
     /// most correct picture the device can draw. Bloom is a property of a
-    /// **lens** — topic 18 files it under the post stack, whose contents that
-    /// document says are "data-driven per camera (RON: which passes,
-    /// parameters)" — and a camera that has been given no stack has been given
-    /// no lens.
+    /// **lens**: it belongs to the post stack, which is per camera and a file
+    /// (`docs/rendering.md`) — and a camera that has been given no stack has
+    /// been given no lens.
     ///
     /// [`VOLUMETRIC_FOG`](Self::VOLUMETRIC_FOG) is out for a second reason: it
     /// does not add a term to the picture, it takes one away from the fragment
@@ -269,10 +269,10 @@ impl RenderEffects {
     /// player asks for by name when it wants the one pass instead of the
     /// three.
     /// [`CONTACT_SHADOWS`](Self::CONTACT_SHADOWS) is out for a fifth reason
-    /// that is not a reason at all: topic 45 decided it belongs
-    /// *here*, with the low preset clearing it, and it is parked outside only
-    /// until the re-bless its first frame forces is taken on its own. It is the
-    /// one member of this list that is expected to leave it.
+    /// that is not a reason at all: the shadows plan decided it belongs *here*,
+    /// with the low preset clearing it, and it is parked outside only until the
+    /// re-bless its first frame forces is taken on its own. It is the one
+    /// member of this list that is expected to leave it.
     ///
     /// So the default is the most correct picture, no lens and the higher
     /// antialiasing tier, and a view that wants otherwise asks for it: through
@@ -288,7 +288,7 @@ impl RenderEffects {
             .union(Self::VOLUMETRIC_FOG)
             .union(Self::AUTO_EXPOSURE)
             .union(Self::ANTIALIASING)
-            // **Parked, not decided.** Topic 45 puts
+            // **Parked, not decided.** The shadows plan puts
             // [`CONTACT_SHADOWS`](Self::CONTACT_SHADOWS) *in* this stack and has
             // the low preset clear it; it sits in this list because switching it
             // on moves every golden in the workspace at once, and that re-bless
@@ -474,8 +474,8 @@ impl Antialiasing {
 ///
 /// The third layer, and the only one that may move a decision **either way** —
 /// the two around it clamp downward. A game with its own quality logic drives
-/// this directly, which is the escape hatch topic 39 names
-/// `GpuContext::set_pacing` as the precedent for.
+/// this directly, which is the escape hatch `GpuContext::set_pacing` is the
+/// precedent for.
 ///
 /// The two sets are kept disjoint by construction: [`force`](Self::force) is the
 /// only way to write either, and it removes the bit from the other set. A
@@ -564,13 +564,13 @@ impl EffectOverride {
 pub struct EffectRequest {
     /// What this **view** needs, from its render stack.
     ///
-    /// Per camera because it is genuinely per view: topic 18's
-    /// render-to-texture security monitor and its planar reflection do not want
-    /// reflections of their own, and that is a property of the camera rather
-    /// than of the player's hardware.
+    /// Per camera because it is genuinely per view: a render-to-texture
+    /// security monitor and a planar reflection do not want reflections of
+    /// their own, and that is a property of the camera rather than of the
+    /// player's hardware.
     ///
     /// **A [`crate::stack::CameraStack`] is what a view writes it from**, which
-    /// is the render-stack RON topic 18 describes;
+    /// is the render-stack RON `docs/rendering.md` describes;
     /// [`ForwardRenderer::set_camera_stack`](crate::ForwardRenderer::set_camera_stack)
     /// is the one-layer setter. A renderer
     /// per view is what makes the layer real either way — see this module's
@@ -669,8 +669,8 @@ impl EffectRequest {
 mod tests {
     use super::*;
 
-    /// **The four layers apply in the order topic 39 writes them down**, and
-    /// each arm is the one that fails if two are swapped.
+    /// **The four layers apply in the order `docs/backends.md` writes them
+    /// down**, and each arm is the one that fails if two are swapped.
     ///
     /// Written as a table because the order is the whole point: an override
     /// applied before `[engine.video]` would be silently clamped away by a
@@ -928,8 +928,7 @@ mod tests {
             "a view that said nothing must not get a post pass"
         );
 
-        // The camera's own stack, which is the layer topic 18 puts the post
-        // stack in.
+        // The camera's own stack, which is the layer the post stack is in.
         let declared = EffectRequest {
             camera: RenderEffects::all(),
             ..EffectRequest::default()

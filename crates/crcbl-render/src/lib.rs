@@ -18,10 +18,10 @@
 //!
 //! # The one rule
 //!
-//! **No manual barriers outside the graph, ever** — stage 2
-//! §2.4, and it is the reason this crate exists rather than the frame loop
-//! living in each sample. Passes say what they read and write;
-//! [`graph::RenderGraph::compile`] works out the transitions, the layout
+//! **No manual barriers outside the graph, ever** — the Vulkan backend plan's
+//! rule (`docs/backends.md`), and it is the reason this crate exists rather
+//! than the frame loop living in each sample. Passes say what they read and
+//! write; [`graph::RenderGraph::compile`] works out the transitions, the layout
 //! changes, the transient aliasing and the final states, and
 //! [`graph::CompiledGraph::execute`] is the only code in the engine that calls
 //! [`pipeline_barrier`](crcbl_hal::CommandEncoder::pipeline_barrier) during a
@@ -61,10 +61,10 @@
 //!
 //! # Two tiers, one renderer
 //!
-//! Topic 03's rule is that **the lesser path (once "Tier B") is a
+//! `docs/rendering.md`'s rule is that **the lesser path (once "Tier B") is a
 //! constraint on data layout, not a separate renderer**, and no pass here reads
-//! a push constant. [`forward`]'s camera has been in a uniform buffer since P1
-//! for exactly that reason; [`sprite_pass`] followed it; and [`ui_pass`] — which
+//! a push constant. [`forward`]'s camera has been in a uniform buffer for
+//! exactly that reason; [`sprite_pass`] followed it; and [`ui_pass`] — which
 //! draws every sample's HUD, and which WebGPU's lack of push constants had made
 //! this crate's one permutation axis, with a `ConstantDelivery` enum and a
 //! second `.slang` — joined them in 2026-08.
@@ -74,27 +74,27 @@
 //! select between at device-open time. [`ui_pass`]'s own docs carry the trade in
 //! full, including what the split had cost.
 //!
-//! # What this crate is *not*, at P1
+//! # What this crate is *not*
 //!
-//! No backend registry (see below), no material *system*, no scene, no
-//! scheduler. [`material_table`] is §3.2's table and only that — a row of
+//! No backend registry (see below), no material *system*, no scene graph, no
+//! scheduler. [`material_table`] is the material table and only that — a row of
 //! factors and one base-colour texture layer that an instance's id selects; the
 //! authoring, templates, permutations and the other texture slots a material
-//! system means are `docs/plan/37-materials.md`'s and are not here.
+//! system means are `docs/plan/material-authoring.md`'s and are not here.
 //!
 //! The one thing on that list that has since moved whole is culling:
-//! [`cull`] is §3.3's frustum test and the CPU reference `cull.slang` is checked
+//! [`cull`] is the frustum test and the CPU reference `cull.slang` is checked
 //! against, [`draw_gen`] runs that shader and turns its survivors into indirect
 //! draw arguments, and [`forward`] draws from those rather than recording a draw
 //! per object. The graph is still a linear pass list with computed barriers,
-//! which is what §2.4's risk list asks for by name: "No multi-queue scheduling,
-//! no reordering. Resist."
+//! which is `docs/backends.md`'s rule: no multi-queue scheduling and no
+//! reordering.
 //!
 //! ## The registry deliberately did not move here
 //!
 //! `crcbl-vk`'s crate docs floated moving the GPU backend registry into this
-//! crate at P1.3. It did not move, because it would make `crcbl-render` depend
-//! on `crcbl-vk` — and `crcbl-vk`'s end-to-end suite depends on `crcbl-render`,
+//! crate. It did not move, because it would make `crcbl-render` depend on
+//! `crcbl-vk` — and `crcbl-vk`'s end-to-end suite depends on `crcbl-render`,
 //! since the only honest way to test a render graph against real Vulkan is to
 //! run the real graph. That is a dependency cycle through dev-dependencies:
 //! legal in Cargo, and a confusing thing to have created in exchange for moving
@@ -320,17 +320,16 @@ pub use volumetric::FroxelBuffers;
 /// how long a map may be held and how many may be redrawn at once are different
 /// purchases — and the shadow filter's two, `shadow::r_shadow_filter` and
 /// `shadow::r_shadow_split`, which are that module's answer to the occlusion
-/// chain's technique pair: which rung of topic 45's filter
-/// ladder runs, and the seam that puts it beside the one that ships — and the
-/// sun's two bias counts, `shadow::r_shadow_bias` and
-/// `shadow::r_shadow_normal_offset`, which are two variables for the reason
-/// topic 45's seventh decision gives: one moves the compared
-/// depth towards the light and the other moves the receiver sideways along its
-/// own normal, so acne and peter-panning are pulled by different numbers and a
-/// single knob could not show the pair moving against each other — and
-/// `ssr::r_ssr_resolution`, the share of the scene the reflection march runs
-/// at. `tests/console_table.rs` is
-/// what keeps this list in step with what the source actually declares.
+/// chain's technique pair: which rung of the shadow filter ladder runs, and the
+/// seam that puts it beside the one that ships — and the sun's two bias counts,
+/// `shadow::r_shadow_bias` and `shadow::r_shadow_normal_offset`, which are two
+/// variables for the reason the shadows plan's seventh decision gives: one
+/// moves the compared depth towards the light and the other moves the receiver
+/// sideways along its own normal, so acne and peter-panning are pulled by
+/// different numbers and a single knob could not show the pair moving against
+/// each other — and `ssr::r_ssr_resolution`, the share of the scene the
+/// reflection march runs at. `tests/console_table.rs` is what keeps this list
+/// in step with what the source actually declares.
 #[must_use]
 pub fn console_table() -> crcbl_console::Table {
     crcbl_console::table![

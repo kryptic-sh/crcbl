@@ -90,7 +90,7 @@ impl ForceProvider for GravityForce {
 ///
 /// # What drove it
 ///
-/// `docs/plan/sample/06-orbit.md` — a rocket that leaves the pad has to keep
+/// `docs/plan/sample/orbit.md` — a rocket that leaves the pad has to keep
 /// feeling the planet after the pad is out of sight.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct PointGravity {

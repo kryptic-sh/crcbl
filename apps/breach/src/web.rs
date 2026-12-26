@@ -33,7 +33,7 @@
 //! three bots already walking their patrols, and one of them already shooting
 //! at them: that map needs no warm-up because it is not empty.
 //!
-//! # This page is `docs/plan/sample/11-breach.md`'s milestone 0, and no more
+//! # This page is `docs/plan/sample/breach.md`'s milestone 0, and no more
 //!
 //! That doc's milestone 1 onward is a competitive shooter, and it says in as
 //! many words that a browser build of it would be a claim the platform cannot

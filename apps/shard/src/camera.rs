@@ -38,7 +38,7 @@
 //!
 //! # Isometric-**ish**, and the "ish" is a perspective divide
 //!
-//! `docs/plan/sample/15-shard.md` asks for a camera "isometric-ish but pulled
+//! `docs/plan/sample/shard.md` asks for a camera "isometric-ish but pulled
 //! closer than the genre's convention, so lighting and material detail stay
 //! legible". So:
 //!

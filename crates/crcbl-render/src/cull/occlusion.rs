@@ -8,13 +8,13 @@
 //!  instance box ──▶ project_box(view_proj) ──▶ ScreenBounds ─┴─▶ occluded
 //! ```
 //!
-//! Topic 03 §3.3's two-phase cull, on
-//! [`crate::cull`]'s terms: ordinary Rust, called by nothing in a frame, and
-//! there so a test can state the answer the GPU has to reach. Every function
-//! here is the shader's arithmetic in the shader's order, so a readback that
-//! disagrees is a bug in one of the two rather than a rounding difference —
-//! except at an exact boundary, where the four shader targets' own float
-//! contractions may land either side and a test places nothing.
+//! The two-phase cull, on [`crate::cull`]'s terms: ordinary Rust, called by
+//! nothing in a frame, and there so a test can state the answer the GPU has to
+//! reach. Every function here is the shader's arithmetic in the shader's order,
+//! so a readback that disagrees is a bug in one of the two rather than a
+//! rounding difference — except at an exact boundary, where the four shader
+//! targets' own float contractions may land either side and a test places
+//! nothing.
 //!
 //! # The pyramid holds the farthest depth, not the nearest
 //!

@@ -1,6 +1,6 @@
 //! A host whose world's schedule ticks on a `crcbl_jobs::Pool`: the state
 //! hash after every tick is the one the same host reaches with no pool, at any
-//! worker count — the server half of `docs/plan/21-jobs.md`'s determinism rule.
+//! worker count — the server half of `docs/plan/jobs.md`'s determinism rule.
 
 use std::hash::Hasher;
 

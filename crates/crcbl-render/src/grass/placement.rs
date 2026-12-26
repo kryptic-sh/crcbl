@@ -1,7 +1,7 @@
 //! The CPU copy of `grass_gen.slang`'s placement, and the question gameplay
 //! asks of it.
 //!
-//! `docs/plan/57-grass.md`'s decision 2 draws the line: "**Gameplay never reads
+//! `docs/plan/grass.md`'s decision 2 draws the line: "**Gameplay never reads
 //! animated grass.** … The CPU answers 'is this position in grass, and how tall'
 //! from the static maps; everything that moves is visual only." [`cover_at`] is
 //! that answer, and it reads the cover map and the blade table — never a blade,

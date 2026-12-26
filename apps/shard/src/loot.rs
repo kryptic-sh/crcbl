@@ -10,11 +10,11 @@
 //!
 //! Every rule about where an item fits, what a footprint is once it is turned
 //! and what a stack holds is [`crcbl::inventory`]'s —
-//! `docs/plan/34-inventory.md`'s part 2, which `apps/shard` is the first
+//! `docs/plan/inventory.md`'s part 2, which `apps/shard` is the first
 //! consumer of. What is this module's is the *content*: the item table, how big
 //! the character's own container is, which item a foe leaves, and how close a
 //! player has to be to take it. That split is
-//! `docs/plan/sample/15-shard.md`'s exit criterion — the kit used "without a
+//! `docs/plan/sample/shard.md`'s exit criterion — the kit used "without a
 //! single engine change made on its behalf" — and it is why nothing here
 //! reaches into the crate's internals.
 //!
@@ -96,7 +96,7 @@ pub const GRID_H: u8 = 4;
 /// It is a distance and nothing else: there is no line of sight on the pickup,
 /// so a stack on the far side of a doorpost within this radius can be taken
 /// through the stone. `docs/backlog/inventory-kit-gaps.md` carries that;
-/// `docs/plan/34-inventory.md` asks a server to validate reach and line of
+/// `docs/plan/inventory.md` asks a server to validate reach and line of
 /// sight.
 pub const LOOT_REACH_M: f64 = 2.5;
 

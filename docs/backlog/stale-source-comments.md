@@ -87,8 +87,16 @@ comments in `mesh.slang` and `grass.slang` name it.
   `apps/viewer`'s `shelf.rs` writes and uses it.
 - `null_pixel.slang` cites a D3D12 mesh-shading entry of `docs/backlog.md`; the
   record is in [the backends notes](../backends.md).
-- Not comments: two `#[ignore]` reasons in `crates/crcbl-dx12/src/device.rs`
-  name `docs/backlog.md` for the same record.
+- `crates/crcbl-dx12/src/device/tests/refusals.rs` still speaks of
+  `the_commands_this_backend_refuses_still_refuse_and_name_themselves`, which
+  eaeaf9a0 deleted with the buffer fill's value. "The test above asserts…"
+  refers to it, and the doc of
+  `a_query_set_and_a_semaphore_handle_refuse_as_unresolvable_not_as_unimplemented`
+  links it and says that the encoder still refuses a non-zero fill, though that
+  parameter is gone.
+- Not comments: two `#[ignore]` reasons in
+  `crates/crcbl-dx12/src/device/tests/`, one in `mesh.rs` and one in
+  `cluster.rs`, name `docs/backlog.md` for the same record.
 - `crcbl-hal/src/query.rs` says a backend without `TIMESTAMP_QUERY` returns
   zeros from `query_results`, which no caller can reach: `create_query_set`
   refuses, so there is no set to ask with.
@@ -111,3 +119,23 @@ comments in `mesh.slang` and `grass.slang` name it.
   [the debug layer](windows-graphics-tools.md). Assertion messages in
   `crcbl-vk`'s `vk_e2e` `mesh.rs` and `mesh_shader.rs` send a driver without
   mesh shaders there too; it belongs in [the backlog](README.md).
+- `GpuMaterial` has a column for each page kind, and comments still describe one
+  texture: `crcbl-render`'s `material_table.rs` (the "one texture" heading, the
+  "a texture index" sentence under it, and "Still absent" naming normal,
+  metallic-roughness and emissive) and `lib.rs` ("one base-colour texture
+  layer").
+- `crcbl-render`'s `forward/bindings.rs` and `scene.rs` say `crcbl-mtl`
+  withdraws `DESCRIPTOR_INDEXING`; it reports it again on macOS 13 and later.
+- `crcbl-render`'s `draw_gen.rs` names `CommandEncoder::fill_buffer` and says
+  `crcbl-dx12` refuses one. The method is `clear_buffer`, and `crcbl-dx12`
+  implements it. The old name is also in `crcbl-hal` (`capability.rs`, and the
+  doc links in `resource.rs` and `null/record/command.rs`), in `crcbl`'s tests
+  `draw_gen_e2e/cull.rs` (a doc link), `draw_gen_e2e/draw_gen.rs` and
+  `hal_seam_e2e.rs` (a doc link), in `crcbl-vk`'s `conv.rs` and in
+  `clear_counters.slang`.
+- `crcbl-scene`'s `lod_resolve.rs` ("This is resolution and nothing else") says
+  there is no `crcbl lod stats` and nothing calls it. `crcbl-cli`'s `lod_cmd.rs`
+  calls `resolve_lod`.
+- `crcbl-scene`'s `cluster_dag.rs` says of the chain builder that nothing has
+  been moved onto the DAG yet. `resolve_lod` builds its generated levels from
+  the DAG.

@@ -3,7 +3,7 @@
 // The boot sequence and the frame loop are `web/engine/demo.js`, shared with
 // every other demo. What is left here is the part that genuinely cannot be
 // shared: this sample's `__crcbl_shard_*` symbols, the two strings the status
-// bar shows, and the one reading `docs/plan/sample/15-shard.md` asks of this
+// bar shows, and the one reading `docs/plan/sample/shard.md` asks of this
 // sample and of no other — the peak wasm heap, argued for inside `bind`.
 //
 // The symbols are written out literally rather than built from the sample's
@@ -41,7 +41,7 @@ bootDemo({
   savedLabel: 'Character',
   bind: (ex) => {
     // **THE PEAK WASM HEAP, PRINTED BY THE PAGE ITSELF**, because
-    // `docs/plan/sample/15-shard.md`'s milestone 1 asks how close a browser
+    // `docs/plan/sample/shard.md`'s milestone 1 asks how close a browser
     // build of real 3D content comes to the wasm32 address-space ceiling, and
     // this is the sample it asks it of. A `WebAssembly.Memory` only ever grows,
     // so `memory.buffer.byteLength` read at any moment *is* the high-water mark

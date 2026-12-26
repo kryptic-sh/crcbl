@@ -1,6 +1,6 @@
 //! Orbit — the physics pillar's acceptance test, wearing a rocket costume.
 //!
-//! `docs/plan/sample/06-orbit.md`. Launch from a planet surface, punch through
+//! `docs/plan/sample/orbit.md`. Launch from a planet surface, punch through
 //! the atmosphere, reach a stable orbit, timewarp along it, and come back down.
 //! One planet, one moon, one rocket.
 //!
@@ -32,11 +32,11 @@
 //!
 //! # What is here so far
 //!
-//! `06-orbit.md`'s milestones 1 and 2: the ascent, the orbit and timewarp with
+//! `orbit.md`'s milestones 1 and 2: the ascent, the orbit and timewarp with
 //! its auto-drop, drawn as a map view over the flight instruments. The moon's
 //! frame exists and a ship that reached it would be handed over, but nothing
 //! flies there yet, and the bodies are drawn as a map rather than in 3D.
-//! `docs/plan/sample/06-orbit.md` records both.
+//! `docs/plan/sample/orbit.md` records both.
 
 pub mod app;
 mod args;

@@ -691,13 +691,13 @@ fn an_imported_gltf_draws_its_own_texture_where_its_own_hierarchy_puts_it() {
 /// **An imported `emissiveTexture` lights the half of the surface it covers and
 /// leaves the other half dark**, with every light in the frame off.
 ///
-/// The importer half of topic 43 §2's rung 3, on a
-/// device and through a real file: `crates/crcbl/tests/mesh_e2e/emissive_page.rs`
-/// already measures what the shader does with an emissive layer, and its layers
-/// are authored by hand into a `PageDesc`. What is unproven until here is that a
-/// `.glb`'s own `emissiveTexture` becomes that layer and that the row points at
-/// it — a conversion that dropped the image keeps `NO_PAGE`, whose texel is
-/// `1.0`, and would light **both** halves at the factor.
+/// The importer half of the emissive page, on a device and through a real file:
+/// `crates/crcbl/tests/mesh_e2e/emissive_page.rs` already measures what the
+/// shader does with an emissive layer, and its layers are authored by hand into
+/// a `PageDesc`. What is unproven until here is that a `.glb`'s own
+/// `emissiveTexture` becomes that layer and that the row points at it — a
+/// conversion that dropped the image keeps `NO_PAGE`, whose texel is `1.0`, and
+/// would light **both** halves at the factor.
 ///
 /// The sun is black and the ambient is zero, and the base colour is black
 /// besides, so the whole frame is the emission and nothing else. The passes
@@ -839,8 +839,8 @@ fn assert_quadrants(image: &Image, expected: &[((bool, bool), Hue)], when: &str)
 }
 
 /// **A texture reloaded between two frames is the whole of the next frame's
-/// texture**, and of every frame after it: stage 6's texture reload on a
-/// device.
+/// texture**, and of every frame after it: the assets and scenes plan's
+/// (`docs/tooling.md`) texture reload on a device.
 ///
 /// The pages come from `build_texture_pages` over a second document whose
 /// image moved every swatch — the viewer's own path for a texture saved again

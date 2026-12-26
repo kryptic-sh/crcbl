@@ -3,7 +3,7 @@
 //!
 //! The blending step of the animation evaluation stack (recorded in
 //! `docs/simulation.md`, _What the deleted 17-animation plan left
-//! behind_), and the one `docs/plan/sample/09-puppet.md`'s milestone 2 is the
+//! behind_), and the one `docs/plan/sample/puppet.md`'s milestone 2 is the
 //! consumer of: "client blend tree (1D locomotion by speed, crossfades)".
 //!
 //! ```text
@@ -178,7 +178,7 @@ impl std::error::Error for BlendSpaceError {}
 
 /// Clips placed along one axis, blended by where a value falls between them.
 ///
-/// The axis is the caller's: for `docs/plan/sample/09-puppet.md` it is the
+/// The axis is the caller's: for `docs/plan/sample/puppet.md` it is the
 /// character's measured ground speed in metres per second, with idle at 0, a
 /// walk at the walk speed and a run at the run speed. A character accelerating
 /// through the set passes smoothly across it because the weight between two

@@ -18,22 +18,23 @@
 //!
 //! # Scope
 //!
-//! Stage 2's ladder rungs 3–5, and nothing beyond:
+//! This pass began as rungs 3–5 of the ladder in `docs/backends.md`, and they
+//! still hold:
 //!
 //! * **3** — depth-tested spinning mesh, perspective camera in a uniform buffer.
-//! * **4** — one directional light (in `mesh.slang`). The rung's own wording is
-//!   "Lambert+Blinn"; what shipped is Lambert plus a Cook-Torrance GGX lobe over
-//!   a glTF metallic-roughness row, which is that rung's "real material model"
-//!   arriving early rather than a different rung.
+//! * **4** — one directional light (in `mesh.slang`). The rung asks for Lambert
+//!   plus Blinn; what shipped is Lambert plus a Cook-Torrance GGX lobe over a
+//!   glTF metallic-roughness row, which is the real material model arriving
+//!   early rather than a different rung.
 //! * **5** — orthographic mode, which is [`Camera::projection`] and *nothing
 //!   else*: no second pipeline, no branch in this file, no shader permutation.
 //!
-//! Explicitly not here: bindless at scale (P3), shadows and real post (P7),
-//! material authoring (topic 37), asset loading (P9). The mesh is a constant in
-//! `crcbl-shaders` because rung 3 says "hardcoded cube/sphere".
+//! Explicitly not here: bindless at scale, material authoring
+//! (`docs/plan/material-authoring.md`), asset loading. The meshes are the
+//! caller's [`scene::SceneDesc`]; [`scene::demo`]'s first is rung 3's cube.
 //!
-//! What *is* here since 2026-08 is [`crate::material_table`]: §3.2's material
-//! table, holding **both** halves of "texture indices + factors", with
+//! What *is* here since 2026-08 is [`crate::material_table`]: the material
+//! table, holding **both** texture indices and factors, with
 //! [`mesh::GpuInstance::material`] selecting a row. Three rows are resident and
 //! two of them exist to be seen: [`scene::DEMO_TINTED`] differs from the default
 //! row in its factor and its roughness, and [`scene::DEMO_TEXTURED`] in its
@@ -43,13 +44,13 @@
 //!
 //! The page is the texture side, and it is one `D2Array` image rather than an
 //! array of descriptors — `BindingModel::ArrayPages` rather than `Bindless`.
-//! That is the whole of the binding-model decision §3.2 leaves open, taken
-//! here because a layer index needs nothing of a device where a descriptor
-//! array needs `Features::DESCRIPTOR_INDEXING`, which `crcbl-mtl` withdraws. So
-//! there is one lookup, one layout and one artifact rather than a permutation,
-//! and a device that reports the feature runs the same declaration. What
-//! bindless buys later is capacity, not a second path — see [`crate::scene::PageDesc`]
-//! and the layout entry for binding 7.
+//! That is the whole of the binding-model decision the GPU-driven rendering
+//! plan left open, taken here because a layer index needs nothing of a device
+//! where a descriptor array needs `Features::DESCRIPTOR_INDEXING`, which not
+//! every device reports. So there is one lookup, one layout and one artifact
+//! rather than a permutation, and a device that reports the feature runs the
+//! same declaration. What bindless buys later is capacity, not a second path —
+//! see [`crate::scene::PageDesc`] and the layout entry for binding 7.
 //!
 //! What *was* on that list until 2026-08 is GPU culling and the indirect draw
 //! count, and both are here now: [`crate::draw_gen`] runs `cull.slang` and
@@ -59,13 +60,13 @@
 //!
 //! # The CPU records a fixed number of draws
 //!
-//! One per bucket, whatever the scene holds — topic 03's
-//! headline goal, "10 objects and 10,000 objects record roughly the same
-//! commands". Adding an object is an instance in the pool and nothing else;
-//! removing one is [`InstancePool::remove`] and nothing else. Neither changes a
-//! single command this file records, because what varies — how many instances a
-//! bucket draws, and which — is written by a compute pass into a buffer the
-//! draw reads.
+//! One per bucket, whatever the scene holds — the GPU-driven rendering plan's
+//! headline goal, "10 objects and 10,000 record roughly the same commands".
+//! Adding an object is an instance in the pool and nothing else; removing one
+//! is [`InstancePool::remove`] and nothing else. Neither changes a single
+//! command this file records, because what varies — how many instances a bucket
+//! draws, and which — is written by a compute pass into a buffer the draw
+//! reads.
 //!
 //! Which *call* those draws are is the one branch: [`GeometryPath::IndirectCount`]
 //! takes the count from GPU memory too, and [`GeometryPath::IndirectPerBatch`] —
@@ -75,8 +76,8 @@
 //!
 //! What *is* here, since 2026-08, is [`crate::mesh_pool`]: the cube is the first
 //! resident of the global vertex and index pools rather than owning two buffers
-//! of its own, so it is `{base_vertex, base_index, index_count}` like everything
-//! P7 will draw. Same geometry, different residence.
+//! of its own, so it is `{base_vertex, base_index, index_count}` like every
+//! mesh in the pool. Same geometry, different residence.
 //!
 //! And since the same month, [`crate::instance_pool`]: the cube's model matrix
 //! is a `GpuInstance` in a storage buffer rather than a field of the frame's
@@ -121,8 +122,8 @@
 //! pool's third resident is [`mesh::open_box_vertices`], five clusters of one
 //! flat face each, four of them at a `Meshlet::vertex_offset` that is not zero.
 //! It is [`crate::cluster_pool`]'s counterpart to what the pyramid is for
-//! [`crate::mesh_pool`], and it is what §3.5's per-cluster culling will need
-//! before a surviving-cluster count can mean anything.
+//! [`crate::mesh_pool`], and it is what per-cluster culling will need before a
+//! surviving-cluster count can mean anything.
 //!
 //! It arrives on the pyramid's terms exactly: resident from `new`, in the scene
 //! only when a caller places it, so no golden moved for it either.
@@ -132,10 +133,10 @@
 //! The camera spins, so the uniform block is rewritten every frame — and the
 //! previous frame may still be reading it. One buffer would be a
 //! read-after-write hazard *across* submissions, which is precisely what
-//! `CRCBL_VK_SYNC_VALIDATION=1` exists to find and precisely what
-//! stage 2 called its headline risk. So there
-//! is one uniform buffer and one bind group per frame in flight, and
-//! [`ForwardRenderer::begin_frame`] rotates them.
+//! `CRCBL_VK_SYNC_VALIDATION=1` exists to find and precisely what the Vulkan
+//! backend plan called its headline risk. So there is one uniform buffer and
+//! one bind group per frame in flight, and [`ForwardRenderer::begin_frame`]
+//! rotates them.
 
 use crcbl_hal::{
     BindGroupDesc, BindGroupEntry, BindGroupHandle, BindGroupLayoutDesc, BindGroupLayoutEntry,
@@ -331,7 +332,7 @@ pub(crate) const SCENE_DEPTH_FORMAT: Format = crate::targets::scene_depth((1, 1)
 /// which is why any is passed.
 pub(crate) const SCENE_COLOR_FORMAT: Format = crate::targets::scene_color((1, 1)).format;
 
-/// The format §3.2's base-colour page is created with.
+/// The format the base-colour page is created with.
 ///
 /// **`Rgba8UnormSrgb`, and that is the colour-space decision** — the argument
 /// for it is at the `upload_texture_mip_layers` call inside
@@ -341,25 +342,23 @@ pub(crate) const SCENE_COLOR_FORMAT: Format = crate::targets::scene_color((1, 1)
 /// picks the wrong aspects.
 const BASE_COLOR_PAGE_FORMAT: Format = Format::Rgba8UnormSrgb;
 
-/// The format topic 43 §2's **normal** page is
-/// created with.
+/// The format the **normal** page is created with.
 ///
-/// **`Rgba8Unorm`, and the missing `Srgb` is the whole decision.**
-/// Topic 44's rung 2 argues it: a base-colour texel is a
-/// colour and glTF defines it as sRGB-encoded, so the format above is what makes
-/// the sampler decode it; a normal texel is a *number* — three components of a
-/// direction, stored as `n * 0.5 + 0.5` — and pushing it through the sRGB
-/// transfer curve is wrong by a gamma. What that looks like is not an error but
-/// a surface that leans further off vertical than the author drew, which is why
-/// the mistake survives review everywhere it is made.
+/// **`Rgba8Unorm`, and the missing `Srgb` is the whole decision.** The lighting
+/// plan's rung 2 argues it: a base-colour texel is a colour and glTF defines it
+/// as sRGB-encoded, so the format above is what makes the sampler decode it; a
+/// normal texel is a *number* — three components of a direction, stored as `n *
+/// 0.5 + 0.5` — and pushing it through the sRGB transfer curve is wrong by a
+/// gamma. What that looks like is not an error but a surface that leans further
+/// off vertical than the author drew, which is why the mistake survives review
+/// everywhere it is made.
 ///
 /// `the_page_formats_split_colour_from_number` is the whole guard, and it is
 /// worth having because the four constants sit a few lines apart and the wrong
 /// one compiles.
 const NORMAL_PAGE_FORMAT: Format = Format::Rgba8Unorm;
 
-/// The format topic 43 §2's **metallic-roughness-
-/// occlusion** page is created with.
+/// The format the **metallic-roughness- occlusion** page is created with.
 ///
 /// **`Rgba8Unorm`, and the missing `Srgb` is the same decision
 /// [`NORMAL_PAGE_FORMAT`] argues.** An occlusion, a roughness and a metalness
@@ -374,8 +373,7 @@ const NORMAL_PAGE_FORMAT: Format = Format::Rgba8Unorm;
 /// search for which callers of a shared name meant which page.
 const MRO_PAGE_FORMAT: Format = Format::Rgba8Unorm;
 
-/// The format topic 43 §2's **emissive** page is
-/// created with.
+/// The format the **emissive** page is created with.
 ///
 /// **`Rgba8UnormSrgb`, and it is the base-colour page's decision rather than
 /// the normal page's.** An emissive texel is a colour: glTF 2.0 §3.9.4 defines
@@ -394,10 +392,10 @@ const EMISSIVE_PAGE_FORMAT: Format = Format::Rgba8UnormSrgb;
 /// every bind group of the mesh layout has to fill both page bindings whether or
 /// not the description carried either page — so a [`PageKind`] with no layers
 /// gets a 1×1 single-layer image in its own format instead of an `extent²` one
-/// nobody samples. That is the whole of what row (d) bought back:
-/// `apps/alcove`, `apps/sundial` and `apps/quarry` name no page at all, and
-/// every scene in the tree that has no normal map used to carry a full neutral
-/// layer and a third again for its chain.
+/// nobody samples. That is the whole of what it bought back: `apps/alcove`,
+/// `apps/sundial` and `apps/quarry` name no page at all, and every scene in the
+/// tree that has no normal map used to carry a full neutral layer and a third
+/// again for its chain.
 ///
 /// **Magenta, and it is never sampled for its value.** A material naming no page
 /// carries [`GpuMaterial::NO_PAGE`](mesh::GpuMaterial::NO_PAGE):
@@ -410,7 +408,7 @@ const EMISSIVE_PAGE_FORMAT: Format = Format::Rgba8UnormSrgb;
 const PAGE_PLACEHOLDER_TEXEL: [u8; 4] = [0xFF, 0x00, 0xFF, 0xFF];
 
 /// The format the motion-vector target is created with: two channels of half
-/// float, topic 43 §9's third colour attachment.
+/// float, the third colour attachment.
 ///
 /// **Named here rather than in [`crate::targets::motion`]**, on
 /// [`crate::graph`]'s other format-owning descriptions' terms: the description
@@ -471,9 +469,9 @@ const SKY_PREFILTER_SIZE_U32: u32 = sky_prefilter::PREFILTER_SIZE as u32;
 /// **`gba` are [`ssao::BENT_NORMAL_NONE`], which decodes to a zero-length
 /// direction** — the sentinel the occlusion chain writes wherever it has no
 /// bent direction to report, and which `mesh.slang`'s `bent_normal_at` answers
-/// with the fragment's own shading normal. So "no occlusion pass ran" and "no
-/// direction at this pixel" are one case with one answer, and a frame drawn
-/// with the effect off is the frame this renderer drew before the channel was
+/// with the fragment's own shading normal. So no occlusion pass ran and no
+/// direction at this pixel are one case with one answer, and a frame drawn with
+/// the effect off is the frame this renderer drew before the channel was
 /// widened. Encoding a direction here instead would tilt every ambient term in
 /// such a frame towards one world axis.
 const AMBIENT_OCCLUSION_NONE: [u8; 4] = [
@@ -534,12 +532,12 @@ const _: () = assert!(crcbl_hal::depth::CLEAR == crcbl_shaders::ssao::DEPTH_FAR)
 ///
 /// A flat mesh is one bucket either way. A DAG is one bucket on
 /// [`EmitTail::Mesh`]: a bucket is a mesh's run of clusters, and the point of
-/// topic 25's per-cluster selection is that one dispatch covers
-/// several levels at once, so the run is every level's clusters end to end and
-/// the bucket's mesh id is level 0's.
+/// per-cluster LOD selection is that one dispatch covers several levels at
+/// once, so the run is every level's clusters end to end and the bucket's mesh
+/// id is level 0's.
 ///
 /// On the two indirect tails a DAG is one bucket **per level**, because there
-/// the same plan takes a uniform cut and a level is drawn as an ordinary index
+/// LOD selection takes a uniform cut and a level is drawn as an ordinary index
 /// range: a DAG's levels are separate mesh table entries, `draw_gen.slang`
 /// selects one per instance, and a bucket is what an indexed draw of one index
 /// range *is*. See [`ForwardRenderer::level_buckets`].
@@ -572,9 +570,8 @@ const DEPTH_MODES: [u32; 4] = [
     mesh::GpuMaterial::ALPHA_MODE_MASK | mesh::GpuMaterial::DOUBLE_SIDED,
 ];
 
-/// The pixel budget topic 25's descent compares a group's projected
-/// error against, unless a caller sets another with
-/// [`ForwardRenderer::set_lod_error_budget`].
+/// The pixel budget the LOD descent compares a group's projected error against,
+/// unless a caller sets another with [`ForwardRenderer::set_lod_error_budget`].
 ///
 /// One pixel, because that is what the metric is *for*: a level's error is how
 /// far its simplification may have moved the surface, so a budget of a pixel is
@@ -605,8 +602,8 @@ const DRAW_CONSTANTS_BLOCK_BYTES: u64 =
     };
 
 /// How far below the budget an already-expanded group is held before it
-/// collapses again — topic 25's "switch-up and switch-down differ",
-/// as a fraction of [`LOD_ERROR_BUDGET`].
+/// collapses again — LOD's "switch-up and switch-down differ", as a fraction of
+/// [`LOD_ERROR_BUDGET`].
 ///
 /// A ratio and not an offset because the band has to scale with the budget: a
 /// fixed number of pixels is most of a one-pixel budget and none of a
@@ -619,13 +616,13 @@ const DRAW_CONSTANTS_BLOCK_BYTES: u64 =
 const LOD_HOLD_RATIO: f32 = 0.8;
 
 /// How much larger than the camera's the pixel budget a shadow cascade selects
-/// under is — topic 25's "**Shadow LOD bias**: shadow-pass culling
-/// selects +1/+2 coarser levels — casters are cheap where it never shows".
+/// under is: shadow passes draw coarser levels, because casters are cheap where
+/// it never shows (`docs/rendering.md`).
 ///
 /// # A budget factor, because a level is not a parameter of the rule
 ///
 /// The descent compares a group's projected error to a pixel budget; it never
-/// names a level. So "one or two levels coarser" is an *intent*, and the budget
+/// names a level. So one or two levels coarser is an *intent*, and the budget
 /// that produces it is the setting — and the two do not convert, because how far
 /// apart two levels' errors are is a property of the mesh. The committed dunes
 /// DAG is the demonstration: the step from one level's error to the next is
@@ -705,12 +702,12 @@ pub const MIN_RENDER_SCALE: f32 = 0.25;
 /// The anisotropy the base-colour page is sampled with where the device grants
 /// [`Features::SAMPLER_ANISOTROPY`].
 ///
-/// Eight, which is topic 43's filtering rung's
-/// default and the figure current engines default their own slider to: past it
-/// the footprint's long axis is already sampled finely enough that sixteen is
-/// invisible at a grazing angle and costs the same again in fetches. A device
-/// whose [`Limits::max_sampler_anisotropy`](crcbl_hal::Limits) is lower gets
-/// that limit instead — [`ForwardRenderer::anisotropy_for`] is the clamp — and a
+/// Eight, which is the filtering rung's default and the figure current engines
+/// default their own slider to: past it the footprint's long axis is already
+/// sampled finely enough that sixteen is invisible at a grazing angle and costs
+/// the same again in fetches. A device whose
+/// [`Limits::max_sampler_anisotropy`](crcbl_hal::Limits) is lower gets that
+/// limit instead — [`ForwardRenderer::anisotropy_for`] is the clamp — and a
 /// device without the feature gets one, which is the value that turns it off.
 pub const DEFAULT_ANISOTROPY: f32 = 8.0;
 
@@ -723,11 +720,10 @@ const FULLSCREEN_DRAWS: u64 = 1;
 /// How many full-screen passes a frame drawing `effects` at `extent` records:
 /// the tonemap, always, and each switched-on effect's passes beside it.
 ///
-/// **A function of the frame rather than a constant**, since
-/// topic 48's toggles: it was the tonemap alone, then
-/// five, and either written down is a number that stops matching the frame. The
-/// tonemap is the one that is not conditional — a frame has to reach the
-/// swapchain.
+/// **A function of the frame rather than a constant**, since the effect
+/// toggles: it was the tonemap alone, then five, and either written down is a
+/// number that stops matching the frame. The tonemap is the one that is not
+/// conditional — a frame has to reach the swapchain.
 ///
 /// **`extent` is here because the bloom chain's length depends on it** — see
 /// [`crate::bloom`] — where the two pairs above are the same two passes at every
@@ -901,7 +897,7 @@ impl PresentedSky {
 /// Everything here is decided by the primary camera and drawn once: the rows
 /// carry the shadow tiles the primary camera's selection handed out, and the
 /// cascades are fitted to its frustum. A secondary view samples the maps those
-/// passes drew — `docs/plan/29-fp-rendering.md`'s "shadow maps reused".
+/// passes drew — `docs/plan/first-person-rendering.md`'s "shadow maps reused".
 #[derive(Clone, Debug)]
 struct FrameScene {
     light: DirectionalLight,
@@ -1013,7 +1009,7 @@ pub struct ForwardRenderer {
     /// skinning.
     skinned_instances: Vec<SkinnedInstance>,
 
-    /// §3.2's material table, and the rows in it.
+    /// The material table, and the rows in it.
     ///
     /// One buffer shared by every frame's bind group, not a ring — see
     /// [`crate::material_table`], which is where that decision lives.
@@ -1026,7 +1022,7 @@ pub struct ForwardRenderer {
     /// by accident, which is a material and only *happens* to be the untinted
     /// one.
     material_ids: Vec<u32>,
-    /// Topic 50's irradiance grid, row by row.
+    /// The irradiance grid, row by row.
     ///
     /// One buffer shared by every frame's bind group, like the material table
     /// and for a stronger version of its reason: a probe is written when the
@@ -1042,12 +1038,12 @@ pub struct ForwardRenderer {
     /// grid of nothing, which is what a description with no probes leaves here
     /// and what makes the whole feature add zero.
     probe_volume: crcbl_shaders::probe::ProbeVolume,
-    /// §3.2's texture side: one `D2Array` image whose layers the material rows
+    /// The texture side: one `D2Array` image whose layers the material rows
     /// index. One page, bound once, for every material — see the module docs on
     /// why this is [`ArrayPages`](crcbl_hal::BindingModel::ArrayPages) and not
     /// a bindless descriptor array.
     base_color_page: UploadedTexture,
-    /// §2's second page: one `D2Array` image of tangent-space normals, whose
+    /// The second page: one `D2Array` image of tangent-space normals, whose
     /// layers [`GpuMaterial::normal_texture`](mesh::GpuMaterial::normal_texture)
     /// indexes.
     ///
@@ -1057,7 +1053,7 @@ pub struct ForwardRenderer {
     /// [`PageKind`] separately, so a 512² normal page beside a 2048²
     /// base-colour one is what the caller wrote and what this holds.
     normal_page: UploadedTexture,
-    /// §2's third page: one `D2Array` image of glTF's packed occlusion,
+    /// The third page: one `D2Array` image of glTF's packed occlusion,
     /// roughness and metallic, whose layers
     /// [`metallic_roughness_occlusion_texture`](mesh::GpuMaterial::metallic_roughness_occlusion_texture)
     /// indexes.
@@ -1066,7 +1062,7 @@ pub struct ForwardRenderer {
     /// same UV and the same sampler, and **created linear** — see
     /// [`MRO_PAGE_FORMAT`].
     mro_page: UploadedTexture,
-    /// §2's fourth page: one `D2Array` image of emitted radiance, whose layers
+    /// The fourth page: one `D2Array` image of emitted radiance, whose layers
     /// [`emissive_texture`](mesh::GpuMaterial::emissive_texture) indexes.
     ///
     /// The base-colour page's own shape at [`EMISSIVE_PAGE_BINDING`], and
@@ -1115,8 +1111,8 @@ pub struct ForwardRenderer {
     ///
     /// Kept rather than recomputed because the shadow pass's share is the number
     /// of **occupied** tiles, which [`ForwardRenderer::add_shadow_pass`] works
-    /// out from topic 45's tile allocation and nothing outside
-    /// it can restate without becoming the second copy that drifts.
+    /// out from the shadow tile allocation and nothing outside it can restate
+    /// without becoming the second copy that drifts.
     recorded_draws: u64,
     /// Which call the forward pass records — the device's [`GeometryPath`],
     /// resolved once.
@@ -1125,13 +1121,13 @@ pub struct ForwardRenderer {
     /// they record a call per bucket — [`EmitTail::range_limit`], resolved at
     /// build with [`emit`](Self::emit) and for its reason.
     range_limit: Option<u32>,
-    /// §3.5's clusters, and **only on [`EmitTail::Mesh`]**: the two indirect
-    /// tails draw the same geometry out of the index pool and read none of
-    /// this. `None` is therefore the ordinary state on most devices rather than
-    /// a failure, and it is also what makes a fall-through impossible — see
-    /// [`ForwardRenderer::geometry_path`].
+    /// The meshlet clusters, and **only on [`EmitTail::Mesh`]**: the two
+    /// indirect tails draw the same geometry out of the index pool and read
+    /// none of this. `None` is therefore the ordinary state on most devices
+    /// rather than a failure, and it is also what makes a fall-through
+    /// impossible — see [`ForwardRenderer::geometry_path`].
     clusters: Option<ClusterPool>,
-    /// Whether the mesh pipeline was built with §3.5's amplification stage in
+    /// Whether the mesh pipeline was built with the amplification stage in
     /// front of it — see [`ForwardRenderer::culls_clusters`], which is where
     /// what it means is written down.
     culls_clusters: bool,
@@ -1150,8 +1146,8 @@ pub struct ForwardRenderer {
     /// names a mesh's levels in the first of those runs. See
     /// [`ForwardRenderer::bucket_modes`].
     mesh_level_buckets: Vec<Vec<u32>>,
-    /// The pixel budget topic 25's descent compares a group's
-    /// projected error against. [`LOD_ERROR_BUDGET`] until
+    /// The pixel budget the LOD descent compares a group's projected error
+    /// against. [`LOD_ERROR_BUDGET`] until
     /// [`ForwardRenderer::set_lod_error_budget`] says otherwise.
     lod_error_budget: f32,
     /// How far below that an expanded group is held before it collapses again.
@@ -1373,9 +1369,8 @@ pub struct ForwardRenderer {
     /// [`ForwardRenderer::debug_view`].
     atlas_view: bool,
 
-    /// Where [`begin_frame`](ForwardRenderer::begin_frame) projects
-    /// topic 25's selection from, when that is not the camera's own
-    /// eye — see
+    /// Where [`begin_frame`](ForwardRenderer::begin_frame) projects the LOD
+    /// selection from, when that is not the camera's own eye — see
     /// [`set_frozen_selection_eye`](ForwardRenderer::set_frozen_selection_eye).
     ///
     /// **[`None`] is not a position, it is "follow the camera"**, and it is what
@@ -1391,7 +1386,7 @@ pub struct ForwardRenderer {
     /// exists for, so the two cannot be alternatives.
     frozen_selection_eye: Option<Vec3>,
 
-    /// Topic 18's shadow atlas state — see [`ShadowState`].
+    /// The shadow atlas state — see [`ShadowState`].
     shadow: ShadowState,
 
     /// The same two passes' pipeline for the buckets whose material mode cuts
@@ -1426,9 +1421,9 @@ pub struct ForwardRenderer {
     /// [`create_view`]: Self::create_view
     draw_pipelines: Arc<DrawGenPipelines>,
 
-    /// Topic 03 §3.6's one permitted readback: the camera cull's statistics, on
-    /// a delayed ring — see [`crate::cull_stats`], which is where the shape and
-    /// the latency are argued.
+    /// The one permitted readback: the camera cull's statistics, on a delayed
+    /// ring — see [`crate::cull_stats`], which is where the shape and the
+    /// latency are argued.
     ///
     /// **The camera's cull only.** [`ShadowState::shadow_draws`] each have a
     /// statistics buffer of their own and none of them is read: a cascade's
@@ -1471,9 +1466,9 @@ pub struct ForwardRenderer {
     /// needs a new pipeline, which is why it is remembered rather than assumed.
     target_format: Format,
 
-    /// A 1×1 `R8Unorm` image holding [`AMBIENT_OCCLUSION_NONE`], so a group of
-    /// the mesh layout can fill [`AMBIENT_OCCLUSION_BINDING`] without naming an
-    /// occlusion image that does not exist yet.
+    /// A 1×1 `Rgba8Unorm` image holding [`AMBIENT_OCCLUSION_NONE`], so a group
+    /// of the mesh layout can fill [`AMBIENT_OCCLUSION_BINDING`] without naming
+    /// an occlusion image that does not exist yet.
     ///
     /// [`ShadowState::shadow_placeholder`]'s argument, one binding along.
     /// The shadow pass and the depth prepass name it and never sample it — a
@@ -1483,8 +1478,8 @@ pub struct ForwardRenderer {
     /// the occlusion pair's blurred output instead.
     ///
     /// **It is white because that is the value that occludes nothing**, which is
-    /// what makes it an honest stand-in for "no occlusion was computed" rather
-    /// than decoration. That it *reads* as white is `mesh.slang`'s doing: the
+    /// what makes it an honest stand-in for no occlusion computed rather than
+    /// decoration. That it *reads* as white is `mesh.slang`'s doing: the
     /// binding is fetched with a `Load`, and a `Load` past a 1×1 image's one
     /// texel is zero on every backend, so the shader clamps the coordinate to the
     /// image's extent. See [`add_passes`](ForwardRenderer::add_passes).
@@ -1604,13 +1599,14 @@ pub struct ForwardRenderer {
     /// absolutely.
     ///
     /// **Every effect, and that is a fact about the effects rather than an
-    /// unfinished clamp.** Topic 18 says so of the occlusion pair in as many
-    /// words — "there is no device fact to gate on … inventing a capability that
-    /// is really a performance opinion is what topic 39 exists to prevent" — and
-    /// the reflection pair's module says it of itself. The shadow atlas is a
-    /// `D32Float` image and a depth-only pass, which is not something a device
-    /// that got this far can be missing either: one too small for the atlas
-    /// fails to *build* this renderer rather than degrading past it.
+    /// unfinished clamp.** `docs/rendering.md` says so of the occlusion pair —
+    /// there is no device fact to gate on, and inventing a capability that is
+    /// really a performance opinion is what the capability rules exist to
+    /// prevent — and the reflection pair's module says it of itself. The shadow
+    /// atlas is a `D32Float` image and a depth-only pass, which is not
+    /// something a device that got this far can be missing either: one too
+    /// small for the atlas fails to *build* this renderer rather than degrading
+    /// past it.
     ///
     /// So the clamp is real and its rule set is empty. The first rule arrives
     /// with the ray-traced variants of these same three effects, which
@@ -1663,7 +1659,7 @@ pub struct ForwardRenderer {
     /// instance each, so it joins the full-screen draws rather than the
     /// indirect ones.
     recorded_tile_clears: u64,
-    /// `docs/plan/55-water.md`'s bodies of water, meshed, and the ring of
+    /// `docs/plan/water.md`'s bodies of water, meshed, and the ring of
     /// buffers every view draws them from — see [`crate::water`]. Empty until
     /// [`set_water`](ForwardRenderer::set_water), and an empty set records no
     /// pass.
@@ -1672,7 +1668,7 @@ pub struct ForwardRenderer {
     /// recorded for the primary camera: one indexed draw per body, each of one
     /// instance, so they join the direct draws on the debug draw layer's terms.
     recorded_water_draws: u64,
-    /// `docs/plan/57-grass.md`'s field, its device resources and the ring of
+    /// `docs/plan/grass.md`'s field, its device resources and the ring of
     /// retirements a replaced one leaves — see [`crate::grass`]. Empty until
     /// [`set_grass`](ForwardRenderer::set_grass), and an empty field records no
     /// pass.

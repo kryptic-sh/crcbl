@@ -31,7 +31,7 @@
 //!
 //! # `--threads`, and what it proves
 //!
-//! `docs/plan/21-jobs.md`'s killer test is the same input at `--threads 1`,
+//! `docs/plan/jobs.md`'s killer test is the same input at `--threads 1`,
 //! `2` and `N` giving the same state hash. So the world is handed a [`Pool`]
 //! of `--threads - 1` workers ([`World::set_pool`]) and its schedule ticks each
 //! stage across it. The world gives that something to get wrong: [`Swarm`]
@@ -477,7 +477,7 @@ mod tests {
     }
 
     /// **The killer test**: one seed at one, two and eight threads gives the
-    /// same state hash after every tick — `docs/plan/21-jobs.md`'s
+    /// same state hash after every tick — `docs/plan/jobs.md`'s
     /// determinism rule, over a world whose schedule runs a stage of several
     /// systems across the pool and keeps [`Herd`] after [`Swarm`].
     #[test]

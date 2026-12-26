@@ -590,9 +590,9 @@ pub(crate) fn emissive_textured_glb() -> Vec<u8> {
     glb(&json, Some(&bin))
 }
 
-/// **The three slots rung 3 added arrive on the seam the other two ride**,
-/// each naming the image the document named and each leaving the row's page
-/// column at `NO_PAGE` for the page builder.
+/// **The normal, metallic-roughness-occlusion and emissive slots arrive on the
+/// seam the base colour rides**, each naming the image the document named and
+/// each leaving the row's page column at `NO_PAGE` for the page builder.
 ///
 /// One image from two slots is the case that matters: glTF's convention is
 /// that `occlusionTexture` and `metallicRoughnessTexture` name the *same*
@@ -634,9 +634,8 @@ fn a_material_naming_a_packed_map_reports_it_from_both_slots_and_points_no_page(
 
 /// **`emissiveTexture` arrives beside the factor, not instead of it.**
 ///
-/// The two are one product — topic 43 §2's rung 3
-/// — and they split across the seam: the factor is a number and rides the
-/// row, the image is a page layer and rides beside it.
+/// The two are one product and they split across the seam: the factor is a
+/// number and rides the row, the image is a page layer and rides beside it.
 ///
 /// # Sabotage
 ///
@@ -895,11 +894,10 @@ fn a_double_sided_material_carries_the_bit_and_a_single_sided_one_does_not() {
 }
 
 /// **`BLEND` is recorded as `OPAQUE`, and that is the decision rather than
-/// an oversight.** This renderer builds no blended pipeline at all —
-/// topic 43 §3 — so no bit could honour it, and
-/// reading it as `MASK` would punch a hard-edged hole through a surface the
-/// author asked to fade. The warning is what keeps the loss visible, so it
-/// is asserted beside the row.
+/// an oversight.** This renderer builds no blended pipeline at all, so no bit
+/// could honour it, and reading it as `MASK` would punch a hard-edged hole
+/// through a surface the author asked to fade. The warning is what keeps the
+/// loss visible, so it is asserted beside the row.
 #[test]
 fn a_blend_material_is_recorded_opaque_and_named_in_a_warning() {
     let json = material_with(r#""alphaMode": "BLEND""#);
@@ -1513,8 +1511,8 @@ fn an_emissive_material_imports_the_factor_times_the_strength() {
     );
 }
 
-/// Stage 6's import rule (`docs/tooling.md`): unsupported features
-/// log and skip rather than failing the load.
+/// The assets and scenes plan's import rule (`docs/tooling.md`): unsupported
+/// features log and skip rather than failing the load.
 #[test]
 fn a_primitive_that_is_not_a_triangle_list_is_skipped_and_the_rest_still_loads() {
     let json = replacing(

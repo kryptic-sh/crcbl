@@ -3,12 +3,12 @@
 2026-09-24
 
 The rules are in [the simulation notes](../simulation.md) (_What the deleted
-13-audio plan left behind_).
+audio plan left behind_).
 
 - **No limiter on master**, and so no mix snapshots (named sets of bus gains
   interpolated over time, which is what ducking is). A soft knee on master
   first; ducking is a modulation of bus gains and needs no routing graph.
-  Waiting on it: [plan 32](../plan/32-voip.md)'s ducking slice,
+  Waiting on it: the [voice](../plan/voip.md) plan's ducking slice,
   `dynamic_range = "night"` (the limiter driven harder) and the overlay's
   limiter meter.
 - **Four `[engine.audio]` keys have no reader**, and none may join the catalogue

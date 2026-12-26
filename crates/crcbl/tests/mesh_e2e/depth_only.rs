@@ -1,10 +1,10 @@
 //! **What the depth-only passes cost**, now that they fetch stream 0 of the
 //! vertex pool and nothing else.
 //!
-//! Topic 43 §2 split a vertex into a twelve-byte
-//! position region and a twenty-byte attribute region so that the passes which
-//! want a clip position and no more could stop reading the whole record.
-//! `mesh.slang`'s `depthVertexMain` is what spends that split, and
+//! The render-standards plan (`docs/rendering.md`) split a vertex into a
+//! twelve-byte position region and a twenty-byte attribute region so that the
+//! passes which want a clip position and no more could stop reading the whole
+//! record. `mesh.slang`'s `depthVertexMain` is what spends that split, and
 //! `crcbl_render::forward`'s depth pipeline — the shadow atlas's and the depth
 //! prepass's, one pipeline driven with two frame blocks — is what names it.
 //!
@@ -41,11 +41,11 @@
 //! measured beside the field below and printed beside it, so a share of a frame
 //! quoted off the loaded row can be read against the floor it stands on.
 //!
-//! # The mesh-shader path is not priced here and does not take this rung
+//! # The mesh-shader path is not priced here and does not take the split
 //!
 //! A device with a mesh stage draws these same tiles through
 //! `mesh_cluster.slang`'s `meshMain`, which reads a whole vertex; the depth-only
-//! mesh stage is its own rung. The fixture explicitly selects
+//! mesh stage is separate work. The fixture explicitly selects
 //! [`GeometryPath::IndirectPerBatch`](crcbl::hal::GeometryPath), so the price
 //! remains about `depthVertexMain` even on a device that supports mesh stages.
 
@@ -200,7 +200,7 @@ fn depth_pass_prices(extent: (u32, u32), frames: usize) -> Option<[Priced; PRICE
     // **What is being priced, asked of the renderer rather than assumed.** A
     // mesh-shader path draws these same tiles through `mesh_cluster.slang`,
     // which reads a whole vertex, so a number measured there would be a number
-    // about a rung this one has not reached. Assert the renderer honoured the
+    // about a path the split has not reached. Assert the renderer honoured the
     // explicit raster path, independently of the device capability preference.
     assert_eq!(
         field.geometry_path(),
@@ -315,7 +315,7 @@ fn depth_pass_prices(extent: (u32, u32), frames: usize) -> Option<[Priced; PRICE
     prices
 }
 
-/// **The rung's price**: what the shadow atlas and the depth prepass cost
+/// **The split's price**: what the shadow atlas and the depth prepass cost
 /// beside the shaded pass over the same geometry, with all three fetching their
 /// vertices out of the split pool.
 ///

@@ -332,8 +332,8 @@ fn predicted_drawn_channel(
 /// A mirror under an atmosphere reflects the **sky-view LUT**, not the three
 /// bands that stand in for it.
 ///
-/// Topic 43 §8's reflection half, and the fixture is
-/// arranged so that the two answers are distinguishable in one frame:
+/// The sky's reflection half (`docs/rendering.md`), and the fixture is arranged
+/// so that the two answers are distinguishable in one frame:
 /// [`Scene::AtmosphereMirror`] looks level across a metallic floor with the sun
 /// about 45° to the right, and the two bands sit at mirrored columns of one
 /// row. Three things follow, and each is an assertion below.
@@ -357,10 +357,11 @@ fn predicted_drawn_channel(
 /// **Shown red by sabotage** (2026-09-06). Both were made in `ssr.slang`, the
 /// artifacts recompiled, and the file restored and recompiled afterwards.
 ///
-/// * `sky_environment` returning `bands` unconditionally — the behaviour this
-///   rung replaced — reported `the reflected limb measures 79.69 and the
-///   anti-solar band 79.67, a ratio of 1.000 against a floor of 1.35`. The two
-///   bands are the gradient's own answer, and it is the same answer twice.
+/// * `sky_environment` returning `bands` unconditionally — the behaviour the
+///   sky-view reflection replaced — reported `the reflected limb measures 79.69
+///   and the anti-solar band 79.67, a ratio of 1.000 against a floor of 1.35`.
+///   The two bands are the gradient's own answer, and it is the same answer
+///   twice.
 /// * `atmosphere_radiance` reading `-cosine`, which reflects the LUT's azimuth
 ///   about the sun's meridian, reported `the reflected limb measures 41.86 and
 ///   the anti-solar band 35.97, a ratio of 1.164 against a floor of 1.35` —
@@ -712,9 +713,9 @@ fn the_gradient_mirror_scene_reflects_its_bands_and_matches_its_golden() {
 
 /// The frame drawn under an atmosphere is the sky-view LUT the host marched.
 ///
-/// Topic 43 §8's device half. The fixture puts no
-/// geometry in the frame, so every pixel is `sky.slang`'s background arm; this
-/// unprojects each band's pixels into world rays, reads the same LUT through
+/// The sky's device half (`docs/rendering.md`). The fixture puts no geometry in
+/// the frame, so every pixel is `sky.slang`'s background arm; this unprojects
+/// each band's pixels into world rays, reads the same LUT through
 /// `crcbl_shaders::atmosphere::SkyView::radiance`, and holds the two together.
 ///
 /// **What makes it a test of the shader rather than of the host**: the host
@@ -901,7 +902,7 @@ const SUN_DISC_LIMB_APART: f32 = 8.0;
 
 /// The least the disc must sit above the sky beside it, in levels of red.
 ///
-/// The other anti-vacuity clause, and the one the rung is actually about: a
+/// The other anti-vacuity clause, and the one the disc is actually about: a
 /// pass that drew no disc leaves the sun's own pixels reading the scattered
 /// aureole, which at this illuminance rounds to nothing at all. **Swept**: the
 /// frame reads 233.00 levels between the two on both adapters, and the
@@ -946,12 +947,11 @@ const fn sun_disc_ring(centre: (u32, u32)) -> [(u32, u32); 4] {
 
 /// **The sun's own disc is drawn, and it is the disc the host predicts.**
 ///
-/// Topic 43 §8's last piece. The sky-view LUT holds
-/// the air's scattered light and nothing else — the sun is a quarter of a
-/// degree across against texels several degrees wide — so until `sky.slang`
-/// drew a disc, the brightest thing in a real sky was missing from every frame
-/// that had one, and the pixels it should have covered read the aureole around
-/// it.
+/// The sky's last piece. The sky-view LUT holds the air's scattered light and
+/// nothing else — the sun is a quarter of a degree across against texels
+/// several degrees wide — so until `sky.slang` drew a disc, the brightest thing
+/// in a real sky was missing from every frame that had one, and the pixels it
+/// should have covered read the aureole around it.
 ///
 /// `crcbl::screenshot::sun_disc_forward` frames the sun through a two-degree
 /// lens, so the disc is about a quarter of the frame's height and the profile
@@ -972,7 +972,7 @@ const fn sun_disc_ring(centre: (u32, u32)) -> [(u32, u32); 4] {
 ///
 /// **Shown red before it was green** (2026-09-06, radv): with
 /// `crcbl_render::sky_pass`'s block writing a disc radiance of zero — the frame
-/// the pass drew before this rung, which is the scattered LUT alone — all
+/// the pass drew before it had a disc, which is the scattered LUT alone — all
 /// fifteen readings inside the disc failed and the first read `band (128, 96),
 /// red measures 0.00 and the host predicts 232.72, a miss of 232.72 level(s)
 /// against a budget of 0.9`. The off-disc band passed in the same run, which is
@@ -1156,14 +1156,13 @@ fn predicted_sky_ambient_channel(
 /// **The sky's ambient term lights a surface on a device, and what it lights it
 /// with is `SkyView::irradiance` of the LUT this frame marched.**
 ///
-/// Topic 43 §8's third half. The projection reaching
-/// the frame block is held by `crcbl-render`'s
-/// `an_atmosphere_writes_the_luts_own_ambient_term`, which reads the rows back
-/// out of the bytes `begin_frame` wrote; what those rows are *for* was held by
-/// nothing, because no frame in the tree shaded a surface through them:
-/// `crcbl::screenshot::atmosphere_forward`'s scene has no geometry in it at
-/// all, and `Scene::AtmosphereMirror`'s floor is a conductor, whose diffuse
-/// albedo is exactly zero.
+/// The sky's third half. The projection reaching the frame block is held by
+/// `crcbl-render`'s `an_atmosphere_writes_the_luts_own_ambient_term`, which
+/// reads the rows back out of the bytes `begin_frame` wrote; what those rows
+/// are *for* was held by nothing, because no frame in the tree shaded a surface
+/// through them: `crcbl::screenshot::atmosphere_forward`'s scene has no
+/// geometry in it at all, and `Scene::AtmosphereMirror`'s floor is a conductor,
+/// whose diffuse albedo is exactly zero.
 ///
 /// `crcbl::screenshot::sky_ambient_forward` is the fixture: `Scene::Probes`'
 /// room with no probes in it, a sun with no colour and no ambient, and the

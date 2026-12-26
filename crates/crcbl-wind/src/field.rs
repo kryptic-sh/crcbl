@@ -1,7 +1,7 @@
 //! The field itself: the two layers, the weather over them, and the one
 //! formula every consumer reads.
 //!
-//! `docs/plan/56-wind.md`'s decision 6 states it once, and this module is that
+//! `docs/plan/wind.md`'s decision 6 states it once, and this module is that
 //! statement:
 //!
 //! ```text

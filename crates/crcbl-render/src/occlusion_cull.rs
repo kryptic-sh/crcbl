@@ -1,5 +1,5 @@
-//! Topic 03 §3.3's occlusion cull: the
-//! farthest-depth pyramid it reads, and the switches that turn it on.
+//! The occlusion cull: the farthest-depth pyramid it reads, and the switches
+//! that turn it on.
 //!
 //! ```text
 //!  frame N-1: … ──▶ early prepass ──▶ occlusion-hiz-1 ──▶ … ──▶ occlusion-hiz-n
@@ -95,8 +95,9 @@ crcbl_console::convar! {
     /// Cull instances hidden behind the frame's own depth, in two phases: off.
     ///
     /// **Pixel-identical either way** — the second phase is conservative — so
-    /// what it changes is draws and time. Off by default until the price on
-    /// every tier says otherwise; topic 03 §3.3.
+    /// what it changes is draws and time. Off by default and turned on per
+    /// scene, because whether it pays depends on the scene
+    /// (`docs/rendering.md`).
     pub static r_occlusion_cull: bool = false;
 }
 

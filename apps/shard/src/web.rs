@@ -18,7 +18,7 @@
 //! demos can be open in one browser and the exports must not collide, so the macro
 //! takes each name as an argument rather than building it from a prefix.
 //!
-//! # This page is `docs/plan/sample/15-shard.md`'s milestone 1, all six verbs in
+//! # This page is `docs/plan/sample/shard.md`'s milestone 1, all six verbs in
 //!
 //! That doc's milestone 1 is "a complete play session — explore, fight, loot,
 //! level, save, resume — in a browser, from the same build that runs natively".
@@ -30,15 +30,15 @@
 //! the Origin Private File System through [`crate::save`], on the same build that
 //! writes it to the platform data directory natively. What a level is worth is a
 //! deeper health pool and nothing else — there is no skill and no stat point to
-//! spend it on, as `docs/plan/sample/15-shard.md` records.
+//! spend it on, as `docs/plan/sample/shard.md` records.
 //!
-//! The grid is `docs/plan/34-inventory.md`'s kit, which links into the wasm
+//! The grid is `docs/plan/inventory.md`'s kit, which links into the wasm
 //! module like any other: it has no IO, no clock and no `glam`, which is what
 //! lets a browser build take it whole. See [`crate::loot`].
 //!
 //! # And it is the sample the fallback paths were built for
 //!
-//! `docs/plan/sample/15-shard.md` says why the web slice comes before the native
+//! `docs/plan/sample/shard.md` says why the web slice comes before the native
 //! world: "the fallback paths are what every browser visitor and every Apple
 //! machine runs, and a fallback proven after the fact is a fallback nobody
 //! proved." A browser has no ray query, no mesh stage and no bindless, so the

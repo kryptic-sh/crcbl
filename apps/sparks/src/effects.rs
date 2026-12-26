@@ -1,6 +1,6 @@
 //! The stock effect library, and the colour palettes the instance path needs.
 //!
-//! Three effects, which is what `docs/plan/sample/10-sparks.md`'s first
+//! Three effects, which is what `docs/plan/sample/sparks.md`'s first
 //! milestone asks of this sample: two from its stock list — impact sparks and a
 //! smoke puff — and the "deliberately hostile effect (max spam)" its budget
 //! claim is about. Every one is a value in this file rather than a `.ron` on
@@ -9,7 +9,7 @@
 //!
 //! # Colour over lifetime arrives as a material row, and that is a finding
 //!
-//! `docs/plan/20-particles.md` draws mesh particles by injecting transforms
+//! `docs/plan/particles.md` draws mesh particles by injecting transforms
 //! into the stage 3 instance path, and that path has **no per-instance tint**:
 //! a `crcbl::render::scene::InstanceDesc` carries a mesh, a material row and a
 //! transform, and the shader's albedo is the per-*vertex* colour times the
@@ -20,7 +20,7 @@
 //! That is a real limit rather than a shortcut, and it is the right one for
 //! this slice: adding a colour word to the instance record is a change to the
 //! shader contract and to every golden frame, and
-//! `docs/plan/sample/10-sparks.md`'s hard cap is explicit that the gallery does
+//! `docs/plan/sample/sparks.md`'s hard cap is explicit that the gallery does
 //! not get to smuggle engine features in.
 //! `docs/backlog/particles-gpu-system.md` carries it.
 //!
@@ -67,7 +67,7 @@ pub const PALETTE_STEPS: usize = 8;
 
 /// Impact sparks: a cone burst that arcs and burns out.
 ///
-/// The parameters are `docs/plan/20-particles.md`'s own worked example — a
+/// The parameters are `docs/plan/particles.md`'s own worked example — a
 /// burst of 64 into a 30° cone, a lifetime of 0.2 to 0.6 seconds, 4 to 9 metres
 /// a second, gravity and drag, and a size curve falling to a fifth. What
 /// differs is that the curve falls all the way to zero rather than to 0.2,
@@ -137,7 +137,7 @@ pub fn smoke_puff() -> EffectDesc {
 /// **The hostile effect.**
 ///
 /// An emitter asking for a hundred thousand particles a second out of a share
-/// of [`SPAM_SHARE`], for ever. `docs/plan/sample/10-sparks.md` asks the sample
+/// of [`SPAM_SHARE`], for ever. `docs/plan/sample/sparks.md` asks the sample
 /// to prove that such a thing "clamps to its pool share and the panel shows it
 /// — never a frame-rate cliff", and there is no way to show that without one on
 /// the page: an effect nobody wrote is a budget nobody tested.

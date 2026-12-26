@@ -1,10 +1,10 @@
 //! The shadowed spot.
 //!
-//! Topic 45's 2026-08-13 slice: a light other than the
-//! sun that occludes. The scene is `crcbl::screenshot`'s `Scene::SpotShadow` in
-//! every number that matters — the same floor, the same light, the same camera —
-//! so a failure here and a moved golden there are the same failure seen twice
-//! rather than two scenes to keep in step.
+//! The shadows plan (`docs/rendering.md`): a light other than the sun that
+//! occludes. The scene is `crcbl::screenshot`'s `Scene::SpotShadow` in every
+//! number that matters — the same floor, the same light, the same camera — so a
+//! failure here and a moved golden there are the same failure seen twice rather
+//! than two scenes to keep in step.
 //!
 //! What this module adds that the golden cannot is **motion**: the golden is one
 //! frame, and a shadow painted at a fixed place would match it for ever. Moving

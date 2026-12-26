@@ -169,6 +169,14 @@ jobs:
       - name: Exercise the command-stream replayer
         run: node web/tools/gpu-replay.mjs
 
+      # Ahead of the build, which would fetch it itself: this way the files come
+      # from the cache, and are saved whether or not the build then passes.
+      - name: Fetch the viewer's browser shelf
+        timeout-minutes: 10
+        uses: ./.github/actions/viewer-shelf
+        with:
+          web: 'true'
+
       # Builds each wasm-ready sample, assembles `target/site`, and runs two
       # checks against every artifact it produced.
       # They are the real gate, and they are what makes this job worth running
@@ -1055,7 +1063,7 @@ jobs:
           # software rasteriser cannot serve.
           #
           # **`meadow` joined them on 2026-09-16, measured rather than assumed.**
-          # `docs/plan/57-grass.md`'s field is alpha-cut cards, and a cutout
+          # `docs/plan/grass.md`'s field is alpha-cut cards, and a cutout
           # turns any disagreement about a filtered texel into a *binary*
           # per-pixel decision: a sampler's bilinear filter is specified to eight
           # bits of sub-texel precision, so where the mask crosses the cutoff

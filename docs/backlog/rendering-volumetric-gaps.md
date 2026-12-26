@@ -23,5 +23,5 @@ eighth of the frame, and a sample count per tier.
   continuously, a far small lamp. It should shrink `FROXEL_TRACKS`.
 
 **Rung 4:** a density field instead of the height profile. Who authors it
-(volumes, noise, a simulation) is unanswered.
-[The water plan](../plan/55-water.md) wants it for underwater shafts.
+(volumes, noise, a simulation) is unanswered. [The water plan](../plan/water.md)
+wants it for underwater shafts.

@@ -1,4 +1,4 @@
-//! §3.3's second half: the compacted visible list becomes
+//! Draw generation (`docs/rendering.md`): the compacted visible list becomes
 //! `draw_indexed_indirect` records and a count buffer.
 //!
 //! Separate from `cull` because it checks against a different oracle — the draw
@@ -820,9 +820,10 @@ fn an_instance_hidden_from_the_camera_is_culled_before_its_bound_is_tested() {
 ///
 /// **The empty buckets are the sharpest numbers here**, not gaps. Only the cube
 /// and the pyramid are in this scene, so every bucket after theirs — the open
-/// box's, and one per level of the dunes patch's DAG where the path takes
-/// topic 25's uniform cut — has nothing to add to `SENTINEL`, and a
-/// clearing pass that never ran leaves them holding the poison undisguised.
+/// box's, and one per level of the dunes patch's DAG where the path takes the
+/// LOD plan's (`docs/rendering.md`) uniform cut — has nothing to add to
+/// `SENTINEL`, and a clearing pass that never ran leaves them holding the
+/// poison undisguised.
 ///
 /// How many of them there are is read off the arguments rather than written
 /// down, because the bucket count is a property of the geometry path: the mesh
@@ -933,9 +934,9 @@ fn a_bucket_fills_and_empties_as_its_instance_comes_and_goes() {
 /// buckets — so the passes that route on a mode bind a pipeline per bucket
 /// rather than one per frame.**
 ///
-/// The routing half of topic 43 §3's per-bucket
-/// split, on the device that actually does it. The host writes a material's
-/// [`GpuMaterial::mode`] into
+/// The routing half of the render-standards plan's (`docs/rendering.md`)
+/// per-bucket split, on the device that actually does it. The host writes a
+/// material's [`GpuMaterial::mode`] into
 /// [`GpuInstance::MATERIAL_MODE_SHIFT`](crcbl::shaders::mesh::GpuInstance::MATERIAL_MODE_SHIFT)'s
 /// bits of the instance record, and `draw_gen.slang`'s scatter skips a bucket
 /// whose mesh id **or** whose mode differs. Neither half can be seen in a
@@ -1076,8 +1077,7 @@ fn two_modes_of_one_mesh_scatter_into_two_buckets(mode: u32, what: &str) {
 }
 
 /// The alpha-mask half of [`two_modes_of_one_mesh_scatter_into_two_buckets`] —
-/// topic 43 §3's per-bucket split, on the device that
-/// actually does the scatter.
+/// the per-bucket split, on the device that actually does the scatter.
 #[test]
 #[ignore = "needs a real GPU and a backend pin; run tests/run-draw-gen-e2e.sh"]
 fn an_opaque_and_a_masked_instance_of_one_mesh_scatter_into_two_buckets() {
@@ -1087,8 +1087,8 @@ fn an_opaque_and_a_masked_instance_of_one_mesh_scatter_into_two_buckets() {
     );
 }
 
-/// The double-sided half of the same claim — §2's rung 4, and the mode that
-/// makes the field two bits wide rather than one.
+/// The double-sided half of the same claim: the mode that makes the field two
+/// bits wide rather than one.
 ///
 /// **Worth its own run rather than its own argument.** `draw_gen.slang`'s
 /// scatter compares `instance_material_mode` against `bucket_mode` as whole

@@ -16,13 +16,13 @@
 //! # Greybox and nothing else
 //!
 //! Every surface here is a `crcbl::greybox` primitive, which is
-//! `docs/plan/sample/10-sparks.md`'s scope read plainly: the subject is what is
+//! `docs/plan/sample/sparks.md`'s scope read plainly: the subject is what is
 //! in the air, and a modelled prop in front of it would be a second thing to
 //! look at. There are no binary assets in this sample at all.
 //!
 //! # A particle is an instance, and that is the whole rendering story
 //!
-//! `docs/plan/20-particles.md`'s mesh particles "inject transforms into the
+//! `docs/plan/particles.md`'s mesh particles "inject transforms into the
 //! stage 3 instance path — rocks/debris ride the normal GPU-driven pipeline
 //! (culling and all) for free", and this file is that sentence. Each effect
 //! owns a block of instance handles sized to its pool share, reserved once;

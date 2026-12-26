@@ -1,19 +1,18 @@
 //! The frame's phases, as span names, and what the frame cost on the CPU.
 //!
-//! Topic 40's first missing piece: "Nothing measures the
-//! tick, the ECS schedule, physics, asset upload, culling's CPU half or the
-//! shell's frame. The GPU report says which pass cost what; nothing says whether
-//! the frame was GPU-bound at all." [`mod@crcbl_core::trace`] is the mechanism;
+//! The profiling plan (`docs/tooling.md`) found nothing measuring the tick, the
+//! schedule, physics, upload or the frame, and nothing saying whether a frame
+//! was GPU-bound. [`mod@crcbl_core::trace`] is the mechanism;
 //! [`engine::Loop::frame`](crate::engine::Loop::frame) is the caller, and this
 //! module is the vocabulary the two agree on plus the one rule that reads a
 //! number back out.
 //!
 //! # The phases are the loop's, not a wish list
 //!
-//! The plan's "CPU breakdown" row names tick, schedule, physics, upload, record
-//! and present-wait. Four of those are phases the engine's loop does not have
-//! yet — the schedule and physics belong to a game's `tick`, and there is no
-//! asset upload in the frame at all — so they are not here. What is here is what
+//! A full CPU breakdown would also name the schedule, physics, asset
+//! upload and record. The loop has no such phases yet: the schedule and
+//! physics belong to a game's `tick`, and there is no asset upload in the
+//! frame at all, so they are not here. What is here is what
 //! [`Loop::frame`](crate::engine::Loop::frame) actually does, in the order it
 //! does it:
 //!
@@ -132,10 +131,10 @@ pub const CULL_FRAME_COUNTER: &str = "cull-frame";
 
 /// Puts this frame's counters on the trace, beside its spans.
 ///
-/// Topic 40's "counters are spans' siblings", and the caller
-/// is [`Loop::frame`](crate::engine::Loop::frame): sampled inside the frame
-/// span and before the drain that closes it, so a snapshot holds a frame's
-/// counters and that frame's spans together.
+/// "Counters are spans' siblings" (`docs/tooling.md`), and the caller is
+/// [`Loop::frame`](crate::engine::Loop::frame): sampled inside the frame span
+/// and before the drain that closes it, so a snapshot holds a frame's counters
+/// and that frame's spans together.
 ///
 /// # A counter with no number is not sampled at all
 ///

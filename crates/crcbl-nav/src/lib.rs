@@ -16,7 +16,7 @@
 //!
 //! # The rung below the navmesh, not a replacement for it
 //!
-//! `docs/plan/24-navigation.md` is still the plan: a Recast-lineage navmesh
+//! `docs/plan/navigation.md` is still the plan: a Recast-lineage navmesh
 //! baked from physics colliders, tiled and sector-aware, with A\* and a funnel
 //! over polygons. None of that is built. The grids are what a game uses
 //! before it — a bounded arena, a scene whose walkability a game can sample

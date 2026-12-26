@@ -23,7 +23,7 @@
 //!            +Z, the entrance
 //! ```
 //!
-//! # Modular tiling pieces, because `docs/plan/sample/15-shard.md` asks for them
+//! # Modular tiling pieces, because `docs/plan/sample/shard.md` asks for them
 //!
 //! That doc's scope section says the zone is "modular hand-authored pieces
 //! assembled per seed", and gives the reason: a wall segment whose level-of-

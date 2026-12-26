@@ -38,9 +38,9 @@ pub(in crate::forward) fn open_with(
 /// Puts one of [`scene::demo`]'s meshes in the frame the way a caller does.
 ///
 /// **Insertion order is what the caller decides**, and it is load-bearing:
-/// the slot an object lands in is topic 25's hysteresis key. So
-/// every test below places its objects in the order the frame used to hold
-/// them — the cube first, wherever there is one.
+/// the slot an object lands in is the LOD hysteresis key. So every test below
+/// places its objects in the order the frame used to hold them — the cube
+/// first, wherever there is one.
 /// The label of every graphics pipeline `recorder`'s device has created, in
 /// creation order — so `labels[handle.index()]` names the pipeline a bind
 /// of `handle` bound.
@@ -828,7 +828,7 @@ impl Frame {
 /// Everything one labelled pass recorded, and nothing any other pass did.
 ///
 /// **Every draw assertion below is scoped through this**, and the reason is
-/// topic 18: the frame now records the same indirect call the colour pass
+/// shadows: the frame now records the same indirect call the colour pass
 /// records once per shadow cascade as well, out of that cascade's own
 /// arguments. A test filtering the whole stream for `DrawIndexedIndirect`
 /// would see one per cascade as well as the colour pass's, and could not
@@ -907,8 +907,8 @@ pub(in crate::forward) const OUTSIDE_THE_DEFAULT: RenderEffects = RenderEffects:
 
 /// The default sun, turned a little further round for each `lap`.
 ///
-/// Topic 45's static-caching rung means a second frame over
-/// a scene nothing moved in records **no shadow pass at all** — see
+/// The static-caching rung (`docs/rendering.md`) means a second frame over a
+/// scene nothing moved in records **no shadow pass at all** — see
 /// [`ForwardRenderer::shadow_atlas_cached`]. That is the feature, and it is
 /// a difference that every A/B drawing two frames from one renderer would
 /// otherwise be measuring on top of the one it is about. Turning the sun is

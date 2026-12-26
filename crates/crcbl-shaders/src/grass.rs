@@ -11,7 +11,7 @@
 //!
 //! [`hash`] and [`unit_pair`] are the arithmetic `grass_gen.slang`'s placement
 //! is built out of, and `crcbl_render::grass::placement` answers
-//! `docs/plan/57-grass.md`'s decision 2 — "is this position in grass, and how
+//! `docs/plan/grass.md`'s decision 2 — "is this position in grass, and how
 //! tall" — with the same two functions. They are integer operations throughout,
 //! so the two copies are the same bits on every target; that is the whole of
 //! the determinism argument, and it only holds while the two are one piece of
@@ -73,7 +73,7 @@ pub const DRAW_ARGS_BYTES: usize = DRAW_ARG_WORDS as usize * 4;
 /// detail — [`CARD_DRAW`], [`SHELL_DRAW`], [`FIN_DRAW`], [`BLADE_NEAR_DRAW`] and
 /// [`BLADE_FAR_DRAW`].
 ///
-/// `docs/plan/57-grass.md`'s decision 1 gives each slot, look and level a fixed
+/// `docs/plan/grass.md`'s decision 1 gives each slot, look and level a fixed
 /// indirect slot, and this is that table: a look the field does not draw leaves
 /// its slot's instance count at the zero the clear wrote.
 pub const DRAWS_PER_SLOT: u32 = 5;
@@ -1510,7 +1510,7 @@ mod tests {
     /// **The wind a blade leans in is `wind.slang`'s field**, block, constant
     /// and body.
     ///
-    /// `docs/plan/56-wind.md`'s whole premise is that "a gust that bends the
+    /// `docs/plan/wind.md`'s whole premise is that "a gust that bends the
     /// grass, lifts a character's hair, ruffles a lake and pushes a crate is
     /// one gust", and that only holds while every consumer samples the same
     /// field with the same formula. `grass_gen.slang` is the first consumer, so

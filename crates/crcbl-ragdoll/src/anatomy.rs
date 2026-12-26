@@ -18,7 +18,7 @@ use names::{Digit, Role, Side, roles};
 /// The humanoid profile [`RagdollRig::generate`](crate::RagdollRig::generate)
 /// takes from [`GenerateSettings::anatomy`](crate::GenerateSettings::anatomy):
 /// joint types, neutrals and limits read off a humanoid's bone names and
-/// bind pose (`docs/plan/35-ragdolls.md`, "Anatomical joint limits").
+/// bind pose (`docs/plan/ragdolls.md`, "Anatomical joint limits").
 ///
 /// # Names
 ///

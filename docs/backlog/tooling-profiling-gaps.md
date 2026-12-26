@@ -3,13 +3,14 @@
 2026-08-27
 
 The rules and the numbered missing pieces code cites are in
-[the tooling notes](../tooling.md) (the 40-profiling record). `crcbl bench` has
-`jobs`, `phys` and `ecs`.
+[the tooling notes](../tooling.md) (the
+[profiling](../tooling.md#what-the-deleted-profiling-plan-left-behind-2026-09-24)
+record). `crcbl bench` has `jobs`, `phys` and `ecs`.
 
 - **Baselines and a failing gate** (P8, scheduled next on 2026-08-30):
   `crcbl bench` writes pass timings and scenario metrics to a per-machine file,
-  and `--compare` flags a metric past its threshold
-  ([plan 60](../plan/60-profiler.md), P3). Nothing fails today when a rung
+  and `--compare` flags a metric past its threshold (the
+  [profiler](../plan/profiler.md) plan, P3). Nothing fails today when a rung
   doubles a pass's cost.
 - **No `bench --trace`**: a game's capture exports a Chrome trace, a bench run
   does not.

@@ -1,5 +1,5 @@
 //! The card every blade is drawn with, and the coverage-preserving mip chain
-//! `docs/plan/57-grass.md`'s decision 3 asks for.
+//! `docs/plan/grass.md`'s decision 3 asks for.
 //!
 //! > **Cards**: Castaño's coverage-preserving alpha mipmaps are cooked at build
 //! > time so a distant card keeps its density: the reference alpha of each mip

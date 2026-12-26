@@ -1,8 +1,8 @@
 //! Which level came from where: hand-authored first, generated as fallback.
 //!
-//! Topic 25's "Hand-authored levels keep their precedence" (recorded in
-//! `docs/rendering.md`) states the rule this module is, and states it as
-//! locked. Import resolves each level in order:
+//! Levels made by hand take precedence over generated ones, and this module
+//! is that rule of the LOD plan's (`docs/rendering.md`). Import resolves each
+//! level in order:
 //!
 //! 1. **A hand-authored level exists** — the file's own geometry, reached
 //!    through the `name_LOD1` node-naming convention or the `MSFT_lod`
@@ -12,17 +12,17 @@
 //! [`resolve_lod`] answers that for one node, and [`MeshLod`] is the answer:
 //! one [`LodOrigin`] per level, saying which of the two produced it and, when
 //! it was the file, which node it came out of. Nothing is substituted
-//! silently — that phrase is the plan's, and this module's whole obligation.
+//! silently — that is this module's whole obligation.
 //!
 //! # Hand-authored levels are never fed to the generator
 //!
 //! This is the load-bearing half and the easy one to get wrong. The two kinds
 //! of level are not interchangeable geometry that happens to have two
-//! provenances; they are different structures, and the plan says so: "a
-//! hand-authored level is a whole-mesh level, so a mesh with hand LODs is
-//! selected per instance at those levels even on the `MeshShader` path — an
-//! artist supplies whole-mesh geometry, not a crack-free cluster hierarchy, and
-//! the engine will not pretend otherwise."
+//! provenances; they are different structures: a hand-authored level is a
+//! whole-mesh level, so a mesh with hand LODs is selected per instance at those
+//! levels even on the `MeshShader` path — an artist supplies whole-mesh
+//! geometry, not a crack-free cluster hierarchy, and the engine will not
+//! pretend otherwise.
 //!
 //! What would go wrong if it did pretend. A [`ClusterDag`] admits a per-cluster
 //! cut because every level of it was built by locking a group's outer boundary
@@ -42,10 +42,10 @@
 //! primitive of it, unread and uncopied by this module. A generated level is
 //! [`LodOrigin::Generated`], and its geometry is a **uniform cut** through
 //! [`MeshLod::dags`]: one DAG per primitive of the base mesh, and the named
-//! depth in each. The plan's "What the fallback paths do" is exactly that
-//! reading — "`IndirectCount` and `IndirectPerBatch` select a uniform cut …
-//! which is exactly a chain level" — so a generated level is whole-mesh too the
-//! moment it stands in a chain beside a hand one.
+//! depth in each. On the fallback paths, "`IndirectCount` and
+//! `IndirectPerBatch` select a uniform cut" (`docs/rendering.md`), which is
+//! exactly a chain level, so a generated level is whole-mesh too the moment it
+//! stands in a chain beside a hand one.
 //!
 //! The consequence for the renderer, stated so it is not rediscovered: a mesh
 //! with any hand-authored level is selected **per instance**. The per-cluster
@@ -54,8 +54,8 @@
 //!
 //! # Where the generator's levels come from, and why there are no ratios here
 //!
-//! The chain-era plan described the generated chain as ratios — "~50/
-//! 25/12/6%, per-asset overridable in sidecar meta RON" — and
+//! The generated chain was first described as ratios, about 50, 25, 12 and 6
+//! per cent, overridable per asset, and
 //! [`DEFAULT_LOD_RATIOS`](crate::DEFAULT_LOD_RATIOS) is that chain. Those ratios
 //! belong to [`build_lod_chain`](crate::build_lod_chain), the chain builder the
 //! DAG replaced. **A DAG has no ratio parameter**: each level of it simplifies
@@ -76,12 +76,12 @@ use std::collections::BTreeMap;
 use crate::cluster_dag::{ClusterDag, ClusterDagError, build_cluster_dag};
 use crate::gltf_import::GltfScene;
 
-/// The separator between a base name and its level number, per
-/// topic 25's `name_LOD1`.
+/// The separator between a base name and its level number, per the `name_LOD1`
+/// convention.
 ///
 /// Matched exactly, case included. A convention that also accepted `_lod1` and
 /// `_Lod1` would turn every node whose name happens to end that way into a
-/// detail level of something, and the plan writes one spelling.
+/// detail level of something, so there is one spelling.
 const LEVEL_SUFFIX: &str = "_LOD";
 
 /// How a level's geometry reached the chain.
@@ -155,10 +155,10 @@ impl MeshLod {
     /// `scene.meshes()[base].primitives()`, or empty.
     ///
     /// **Empty exactly when the generator was never run**, which is the
-    /// assertion topic 25's "a fully hand-authored chain is never
-    /// touched by the generator" comes down to. Non-empty does not imply a
-    /// generated level exists: a mesh of a single cluster admits no level above
-    /// its base, so the generator can run and produce a chain of one.
+    /// assertion that a fully hand-authored chain is never touched by the
+    /// generator comes down to. Non-empty does not imply a generated level
+    /// exists: a mesh of a single cluster admits no level above its base, so
+    /// the generator can run and produce a chain of one.
     #[inline]
     #[must_use]
     pub fn dags(&self) -> &[ClusterDag] {
@@ -188,9 +188,9 @@ pub enum LodResolveError {
     /// Two different nodes both claim one level.
     ///
     /// Refused rather than ranked. The naming convention and `MSFT_lod` are
-    /// alternatives in the plan, not a precedence order, so a file where they
-    /// disagree has no answer this code is entitled to pick — and picking one
-    /// would be the silent substitution the whole module exists to avoid.
+    /// alternatives, not a precedence order, so a file where they disagree has
+    /// no answer this code is entitled to pick — and picking one would be the
+    /// silent substitution the whole module exists to avoid.
     #[error("LOD{level} is claimed by node {node} and by node {other}")]
     Conflict {
         /// Which level was claimed twice.

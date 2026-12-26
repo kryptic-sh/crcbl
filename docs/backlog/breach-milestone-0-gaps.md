@@ -2,8 +2,8 @@
 
 2026-08-26
 
-Both of milestone 0's maps ship; [plan 11](../plan/sample/11-breach.md) lists
-the unbuilt goldens, browser budget, viewmodel and weapon kit.
+Both of milestone 0's maps ship; the [breach](../plan/sample/breach.md) sample
+plan lists the unbuilt goldens, browser budget, viewmodel and weapon kit.
 
 - **No sound at all** (sample rule 8). A shot, a hit on steel and a falling
   plate are a small cue set, and a bot shooting from behind is the one cue the

@@ -19,12 +19,12 @@
 //!
 //! # The field is the tree's, and so is its clipboard
 //!
-//! The typed line is [`crcbl_ui::tree::Ui::text_input`] — rung 7c's widget — so
-//! the console selects, moves by word, double-clicks a word and copies, cuts
-//! and pastes, none of which its own field could do. The keys that edit reach
-//! it as [`Edit`]s through [`crate::text_input::TextPump`], which the loop
-//! owns; what is left here is the console's own vocabulary — `Enter`, `Tab`,
-//! the history arrows, the page keys and the level key.
+//! The typed line is [`crcbl_ui::tree::Ui::text_input`] so the console selects,
+//! moves by word, double-clicks a word and copies, cuts and pastes, none of
+//! which its own field could do. The keys that edit reach it as [`Edit`]s
+//! through [`crate::text_input::TextPump`], which the loop owns; what is left
+//! here is the console's own vocabulary — `Enter`, `Tab`, the history arrows,
+//! the page keys and the level key.
 //!
 //! **There is one clipboard path and it is the pump's.** `Ctrl`/`Cmd`+`V` is an
 //! `Edit::Paste` like it is in any other field, the field asks through
@@ -376,10 +376,10 @@ impl Console {
     /// Folds one event into the console's **own** vocabulary while the panel is
     /// up, and says whether it acted on it.
     ///
-    /// What is left here after rung 7d2: `Enter`, `Tab`, the history arrows,
-    /// the page keys and [`CONSOLE_LEVEL_KEY`]. Everything that edits the line —
-    /// the letters, `Backspace`, `Delete`, the caret arrows, `Home` and `End`,
-    /// and the clipboard shortcuts — is an [`Edit`] the loop's
+    /// What is left here: `Enter`, `Tab`, the history arrows, the page keys and
+    /// [`CONSOLE_LEVEL_KEY`]. Everything that edits the line — the letters,
+    /// `Backspace`, `Delete`, the caret arrows, `Home` and `End`, and the
+    /// clipboard shortcuts — is an [`Edit`] the loop's
     /// [`TextPump`](crate::text_input::TextPump) reads off the same events.
     ///
     /// **Claiming the keys is no longer this method's job**, and used to be.

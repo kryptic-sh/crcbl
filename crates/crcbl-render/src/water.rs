@@ -1,4 +1,4 @@
-//! `docs/plan/55-water.md` rung 1: bodies of water drawn over the opaque frame.
+//! `docs/plan/water.md` rung 1: bodies of water drawn over the opaque frame.
 //!
 //! ```text
 //!          ┌─────────── the HDR frame ───────────┐   ┌── scene-depth ──┐
@@ -27,7 +27,7 @@
 //! needs a second image of each to read while it draws into the originals. An
 //! image-to-image copy would fill them too, and is not used: no depth copy of
 //! that kind is exercised on any backend in this tree, and a copy pass has no
-//! timer, where `docs/plan/55-water.md` prices each pass.
+//! timer, where `docs/plan/water.md` prices each pass.
 //!
 //! `water` then attaches the HDR frame (loaded and stored) and the scene depth
 //! (loaded, stored, **written**) and draws each body's indexed grid under

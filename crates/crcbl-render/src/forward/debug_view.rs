@@ -282,13 +282,13 @@ impl ForwardRenderer {
     /// Shades each cluster by the **projected screen-space error** the LOD
     /// selection judged it on, instead of shading it.
     ///
-    /// The LOD tint's sibling, and the other half of topic 25's
-    /// pair: [`set_lod_view`](Self::set_lod_view) answers "which level am I
-    /// looking at", and this answers "how close to the budget is this, and where
-    /// is the selection about to switch". The number is the one
-    /// `draw_gen.slang`'s `group_is_expanded` compared against the budget — a
-    /// cluster's *producing* group's error, projected from this frame's eye at
-    /// this frame's pixels per unit.
+    /// The LOD tint's sibling, and the other half of the LOD pair:
+    /// [`set_lod_view`](Self::set_lod_view) answers "which level am I looking
+    /// at", and this answers "how close to the budget is this, and where is the
+    /// selection about to switch". The number is the one `draw_gen.slang`'s
+    /// `group_is_expanded` compared against the budget — a cluster's
+    /// *producing* group's error, projected from this frame's eye at this
+    /// frame's pixels per unit.
     ///
     /// # What the colours mean
     ///
@@ -351,8 +351,8 @@ impl ForwardRenderer {
     /// White, everywhere. A frame without
     /// [`RenderEffects::AMBIENT_OCCLUSION`] binds a 1×1 white image in place of
     /// a computed channel, and this view shows that image rather than pretending
-    /// to a channel nothing computed — "no occlusion was computed" and "nothing
-    /// occludes here" are the same value to the shading, and the view does not
+    /// to a channel nothing computed — no occlusion computed and nothing
+    /// occluding here are the same value to the shading, and the view does not
     /// get to disagree with the shading about it.
     ///
     /// # It builds nothing and adds no pass
@@ -472,9 +472,9 @@ impl ForwardRenderer {
     /// Tints the shaded picture by the **cascade** each sun-lit fragment's
     /// shadow was sampled from.
     ///
-    /// Topic 45's eighth decision made the cascade switch a
-    /// band rather than a step, and this is the picture that band is judged in:
-    /// each fragment's shading multiplied by
+    /// The shadows plan's (`docs/rendering.md`) eighth decision made the
+    /// cascade switch a band rather than a step, and this is the picture that
+    /// band is judged in: each fragment's shading multiplied by
     /// [`CASCADE_TINTS`](crcbl_shaders::mesh::CASCADE_TINTS) of the cascade it
     /// selected, and inside the band by the *blend* of the two — the same weight
     /// the visibility itself was mixed with. So the boundary reads as a
@@ -563,8 +563,8 @@ impl ForwardRenderer {
         self.atlas_view
     }
 
-    /// Pins the eye topic 25's selection is projected from, so the
-    /// cut stops following the camera.
+    /// Pins the eye the LOD selection is projected from, so the cut stops
+    /// following the camera.
     ///
     /// [`None`] is the default and means "the camera's own eye", which is what
     /// every frame before this existed did. `Some(eye)` selects detail for a

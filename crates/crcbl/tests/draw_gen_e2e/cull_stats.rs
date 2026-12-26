@@ -1,5 +1,6 @@
-//! Topic 03 §3.6's culling-stats readback, against a real driver: the number on
-//! the panel is the cull's own answer, a few frames after the frame it is about.
+//! The culling-stats readback of the GPU-driven rendering plan
+//! (`docs/rendering.md`), against a real driver: the number on the panel is the
+//! cull's own answer, a few frames after the frame it is about.
 //!
 //! Every other reader of `DrawGen::visible_count` copies it back by hand,
 //! outside the frame loop, with its own barriers — see

@@ -258,7 +258,8 @@ impl ForwardRenderer {
             // `Features::PUSH_CONSTANTS` is absent on Tier B and the seam is
             // explicit that the substitute is a data-layout decision. So this
             // file needs no tier branch at all — it has been on Tier B's shape
-            // since P1, and `crate::ui_pass` is where the split actually bites.
+            // from the first mesh, and `crate::ui_pass` is where the split
+            // actually bites.
             push_constants: None,
         })?;
         rollback.pipeline_layouts.push(mesh_pipeline_layout);
@@ -649,7 +650,7 @@ struct ClusterStages {
     /// Which of the module's two mesh entry points this path builds — the
     /// amplified one where the device has a task stage to feed it.
     mesh: &'static str,
-    /// §3.5's per-cluster cull, where the device has the stage to run it in.
+    /// The per-cluster cull, where the device has the stage to run it in.
     /// [`None`] is not a degradation: `meshMain` draws the same picture out of
     /// the same clusters, having rejected none of them, which is what a device
     /// with [`Features::MESH_SHADER`](crcbl_hal::Features::MESH_SHADER) and no
@@ -659,8 +660,7 @@ struct ClusterStages {
 
 impl MeshModules {
     /// **Three targets, one fragment stage.** `mesh.slang`'s `FragmentOutput`
-    /// writes the shaded colour, then topic 47's
-    /// reflectivity channel, then topic 43 §9's motion
+    /// writes the shaded colour, then the reflectivity channel, then the motion
     /// vector — and both pipeline shapes name that same entry point, so each
     /// target is one more element of this array and not a second pipeline, a
     /// second entry point or a new interpolant. The refusal the AO section
@@ -860,7 +860,7 @@ impl MeshModules {
     /// been on from the first mesh. The cube's winding is asserted by
     /// `crcbl-shaders`' own tests, so a face that vanished would be a *test*
     /// failure rather than a debugging session — and a mesh drawn without
-    /// culling would let a winding mistake survive into P7's geometry pool. The
+    /// culling would let a winding mistake survive into the geometry pool. The
     /// mesh stage emits its corner triples in the index buffer's own order, so
     /// the winding it produces is the same one.
     ///
@@ -987,17 +987,17 @@ impl MeshModules {
     /// and a vertex stage that fetches stream 0 of the vertex pool alone.
     ///
     /// **The transform is identical and the fetch is not, which is the point.**
-    /// Topic 18 asks for a shadow pass "identical on every `GeometryPath` —
-    /// depth pass plus whatever emit tail the device selected", and what makes
-    /// that work is a frame block whose `view_proj` is the cascade's matrix
-    /// rather than a second transform path: a cascade that disagreed with the
-    /// colour pass about where a vertex is would produce shadows that do not
-    /// line up with their casters, which is indistinguishable from a bias
-    /// problem. `depthVertexMain` is that same clip position written the same
-    /// way, with everything the discarded varyings needed — the attribute
-    /// region and the previous frame's position — left unread;
-    /// topic 43 §2 split the pool for exactly this
-    /// pass, and this is where it is spent.
+    /// A shadow pass is the same on every `GeometryPath`, a depth pass plus
+    /// whatever emit tail the device selected, and what makes that work is a
+    /// frame block whose `view_proj` is the cascade's matrix rather than a
+    /// second transform path: a cascade that disagreed with the colour pass
+    /// about where a vertex is would produce shadows that do not line up with
+    /// their casters, which is indistinguishable from a bias problem.
+    /// `depthVertexMain` is that same clip position written the same way, with
+    /// everything the discarded varyings needed — the attribute region and the
+    /// previous frame's position — left unread; the split-stream vertex layout
+    /// (`docs/rendering.md`) is for exactly this pass, and this is where it is
+    /// spent.
     ///
     /// **The mesh-shader path still runs the colour pipeline's geometry
     /// stage.** `mesh_cluster.slang` emits one `VertexOutput`, so a depth-only
@@ -1059,10 +1059,10 @@ impl MeshModules {
     /// behind the geometry stage, and [`MeshModules::vertex`] in
     /// [`MeshModules::depth_vertex`]'s place.
     ///
-    /// Topic 43 §3's cutout, in the two passes that
-    /// write depth without shading. A masked instance drawn through the pipeline
-    /// above writes its full silhouette: it occludes itself through the hole it
-    /// can see through, and it casts the shadow of a leaf that has none.
+    /// The alpha-mask cutout, in the two passes that write depth without
+    /// shading. A masked instance drawn through the pipeline above writes its
+    /// full silhouette: it occludes itself through the hole it can see through,
+    /// and it casts the shadow of a leaf that has none.
     ///
     /// **The vertex stage is the colour pass's, and it has to be.** A cutout
     /// needs the UV, which lives in the attribute region `depthVertexMain`
@@ -1202,13 +1202,13 @@ impl MeshModules {
     /// The pipeline that resets one tile of the shadow atlas, so a pass can keep
     /// some tiles and redraw others.
     ///
-    /// Topic 45's cadence rung needs a tile cleared on its own,
-    /// and the attachment's [`LoadOp`] cannot do it — a clear there covers the
-    /// whole image, and the region-bounded forms are not portable. This is the
-    /// portable statement of the same thing: `mesh.slang`'s
-    /// `depthClearVertexMain` covers the viewport the shadow pass has already
-    /// set over the tile, and the depth state below writes
-    /// [`depth::CLEAR`](crcbl_hal::depth) over whatever was there.
+    /// The cadence rung needs a tile cleared on its own, and the attachment's
+    /// [`LoadOp`] cannot do it — a clear there covers the whole image, and the
+    /// region-bounded forms are not portable. This is the portable statement of
+    /// the same thing: `mesh.slang`'s `depthClearVertexMain` covers the
+    /// viewport the shadow pass has already set over the tile, and the depth
+    /// state below writes [`depth::CLEAR`](crcbl_hal::depth) over whatever was
+    /// there.
     ///
     /// **[`CompareOp::Always`] and writes on**, which is the pair that makes it a
     /// clear rather than a draw: the tile holds the previous frame's depths, and

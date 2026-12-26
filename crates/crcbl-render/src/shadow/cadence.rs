@@ -1,7 +1,7 @@
 //! Which of the shadow atlas's maps a frame redraws, out of the ones whose
 //! contents have gone out of date.
 //!
-//! Topic 45's cadence rung. [`super::Selection`] decides which
+//! The cadence rung (`docs/rendering.md`). [`super::Selection`] decides which
 //! lights hold tiles and how large each tile is; [`crate::forward`] decides
 //! which of those maps the image no longer holds. What is left is the question
 //! this module answers: **a frame that would have to redraw everything redraws
@@ -22,8 +22,8 @@
 //! [`Cadence::schedule`] is a pure function of the frame index, the groups that
 //! want redrawing and the two limits. No clock, no iteration order and no
 //! address is in it, so a golden blessed at a stated frame is the same golden on
-//! every run, every driver and every backend — which is the property the plan
-//! asks for by name and the one this whole rung would be worthless without.
+//! every run, every driver and every backend — which is the property the
+//! cadence needs and the one this whole rung would be worthless without.
 //!
 //! # The ladder is the one the tile size already walks
 //!
@@ -105,13 +105,13 @@ pub struct Group {
     /// Whether the map the image holds for this group describes a region that
     /// has since moved out from under it, rather than merely being out of date.
     ///
-    /// **The reset the plan asks for, per group.** A light that jumped further
-    /// than its own radius, or a cascade whose eye moved further than the
-    /// cascade's own sphere reaches, holds texels about somewhere else — which
-    /// is worse than a shadow that lags, and is what makes this bypass the
-    /// period. It does **not** bypass [`Cadence::faces`]: a frame that redrew
-    /// past its budget would have no budget. Forced groups are offered it
-    /// first, and one that still does not fit holds another frame.
+    /// **The cadence's reset, per group.** A light that jumped further than its
+    /// own radius, or a cascade whose eye moved further than the cascade's own
+    /// sphere reaches, holds texels about somewhere else — which is worse than
+    /// a shadow that lags, and is what makes this bypass the period. It does
+    /// **not** bypass [`Cadence::faces`]: a frame that redrew past its budget
+    /// would have no budget. Forced groups are offered it first, and one that
+    /// still does not fit holds another frame.
     pub forced: bool,
 }
 

@@ -20,4 +20,4 @@ Options, decided once for all of them since they share jitter and history:
 
 Recommendation (not an answer): keep the rule until TAA is scheduled, because
 TAA is after the MVP ([rendering notes](../rendering.md), _What the deleted
-18-render-features plan left behind_) and no scheduled rung needs a history.
+render-features plan left behind_) and no scheduled rung needs a history.

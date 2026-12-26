@@ -1,6 +1,6 @@
 //! **The emissive page reaches the shading, and it is a factor over the row's
-//! own radiance** — topic 43 §2's rung 3, measured on
-//! a device.
+//! own radiance** — the render-standards plan's (`docs/rendering.md`) emissive
+//! page, measured on a device.
 //!
 //! # Why this file exists
 //!

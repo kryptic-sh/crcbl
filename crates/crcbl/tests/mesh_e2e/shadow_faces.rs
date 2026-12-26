@@ -1,10 +1,10 @@
 //! **A point light's faces cull separately, and the atlas does not change.**
 //!
-//! Topic 45's fourth decision gave a point light one cull
-//! against the box around its sphere and drew every caster in that box into all
-//! six faces, leaving the rasteriser to clip what lay outside each one. The cull
-//! now tags each caster with the faces whose side planes its box reaches, and
-//! each face draws only its own — `crcbl_render::forward`'s
+//! The shadows plan's (`docs/rendering.md`) fourth decision gave a point light
+//! one cull against the box around its sphere and drew every caster in that box
+//! into all six faces, leaving the rasteriser to clip what lay outside each
+//! one. The cull now tags each caster with the faces whose side planes its box
+//! reaches, and each face draws only its own — `crcbl_render::forward`'s
 //! `set_point_face_culls`. The claim is that nothing a shadow map holds moves:
 //! the six faces' pyramids tile the box, so a caster a face drops has no texel
 //! in that face's tile.

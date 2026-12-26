@@ -1,5 +1,5 @@
-//! Topic 46's screen-space ambient occlusion (`docs/rendering.md`): the
-//! full-screen passes between the depth prepass and the forward pass.
+//! Screen-space ambient occlusion (`docs/rendering.md`): the full-screen passes
+//! between the depth prepass and the forward pass.
 //!
 //! ```text
 //!   pass    ssao ────────▶ ssao-blur ────────▶ ssao-upsample ────────▶ forward
@@ -110,20 +110,19 @@
 //! The hemisphere was kept as the cheap tier on
 //! the antialiasing ladder's FXAA-under-CMAA2 pattern — eight taps and a
 //! comparison is a real budget on a software rasteriser — and
-//! alcove's second milestone is the two of them either
-//! side of [`r_ssao_split`]. What the cheap tier does not produce is a bent
-//! direction: it writes the zero sentinel on every pixel, and `mesh.slang`
-//! answers that with the shading normal, so [`r_ssao_bent_normals`] has nothing
-//! to switch while it is selected.
+//! `apps/alcove` compares the two either side of [`r_ssao_split`]. What the
+//! cheap tier does not produce is a bent direction: it writes the zero sentinel
+//! on every pixel, and `mesh.slang` answers that with the shading normal, so
+//! [`r_ssao_bent_normals`] has nothing to switch while it is selected.
 //!
 //! # The radius is the other control, and it is the one with a picture
 //!
 //! [`r_ssao_radius`] is the world-space disc the horizons are swept over, and
 //! it is the second of the two live controls
-//! alcove's first milestone asks for beside the AO
-//! view — [`r_ssao_intensity`] above is the first. `shaders/ssao.slang`'s
-//! `sampling_radius` is the whole of it: read once per gathered pixel and
-//! projected to a reach in pixels the march steps out along.
+//! `apps/alcove` puts beside the AO view — [`r_ssao_intensity`] above is the
+//! first. `shaders/ssao.slang`'s `sampling_radius` is the whole of it: read
+//! once per gathered pixel and projected to a reach in pixels the march steps
+//! out along.
 //!
 //! **It moves the picture without moving the budget.** The march takes the same
 //! `slice_count() * 2 * SLICE_STEPS` samples whatever the disc's size, so
@@ -138,7 +137,7 @@
 //!
 //! Three of these are set by a quality preset, and only through keys.
 //! `crcbl::settings::presets` writes the `[engine.video]` keys of a tier, and
-//! since 2026-09-09 topic 39's tier table has an occlusion row whose
+//! since 2026-09-09 the capabilities tier table has an occlusion row whose
 //! `ssao_slices`, `ssao_blur_passes` and `ssao_bent_normals` keys drive
 //! [`r_ssao_slices`], [`r_ssao_blur_passes`] and [`r_ssao_bent_normals`]. The
 //! rest — the technique, the split, the intensity and the radius — have no key,
@@ -1002,8 +1001,8 @@ fn add_blur_passes<'a>(
 ///
 /// `pipeline` is the technique this gather runs — see [`Technique`]. It is an
 /// argument rather than a field read here because the two sides of a comparison
-/// may run different ones, which is the whole of what
-/// alcove's second milestone asks for.
+/// may run different ones, which is the whole of what `apps/alcove`'s
+/// comparison needs.
 ///
 /// **The viewport is not touched.** `ssao.slang` reads `SV_Position`, so a
 /// viewport narrowed to the half would squash the whole image into it; the

@@ -11,11 +11,10 @@
 //!                └── Some({base_vertex, base_index, index_count}) after
 //! ```
 //!
-//! Topic 03 §3.1: "One large vertex pool + one
-//! index pool (device-local, suballocated…). Meshes are
-//! `{base_vertex, base_index, count}` ranges — a mesh handle is three integers."
-//! Everything above this — instance data, GPU culling, indirect draws, meshlets
-//! — assumes a mesh is a range rather than a buffer, and none of it is here.
+//! There is one vertex pool and one index pool, and a mesh is three integers
+//! (`docs/rendering.md`). Everything above this — instance data, GPU culling,
+//! indirect draws, meshlets — assumes a mesh is a range rather than a buffer,
+//! and none of it is here.
 //!
 //! # The same three integers — and the mesh's box — where the GPU can read them
 //!
@@ -30,15 +29,15 @@
 //! mesh's **local-space bounding box**, computed here from the vertex positions
 //! the caller uploaded. It lives in the same record rather than in a table of
 //! its own because it has the same lifetime as the range — written by the same
-//! call, cleared by the same call, indexed by the same id — and because §3.3's
+//! call, cleared by the same call, indexed by the same id — and because the
 //! cull pass reads the box and the range together. See
 //! [`crate::cull`], which is what reads it.
 //!
-//! §3.3 is why it exists: a cull pass emits draws for the instances it keeps,
-//! so the GPU has to be able to resolve an instance's geometry with no CPU in
-//! the loop. It pays for itself before that pass is written, because a base
-//! vertex resolved per *instance* lets one draw cover instances of different
-//! meshes where a per-draw constant could not.
+//! Culling is why it exists: a cull pass emits draws for the instances it
+//! keeps, so the GPU has to be able to resolve an instance's geometry with no
+//! CPU in the loop. It pays for itself before that pass is written, because a
+//! base vertex resolved per *instance* lets one draw cover instances of
+//! different meshes where a per-draw constant could not.
 //!
 //! **A freed mesh's entry is cleared**, so it reads as
 //! [`GpuMesh::default`](crcbl_shaders::mesh::GpuMesh) — the empty range, whose
@@ -55,9 +54,10 @@
 //! The vertex pool is suballocated in **vertices**, not bytes, so
 //! [`MeshRange::base_vertex`] is a vertex index the shader can add and no caller
 //! divides anything. That only works because every mesh in the pool has the same
-//! stride, which is §3.1's "vertex pulling everywhere" stated as a data layout:
-//! [`crcbl_shaders::mesh::VERTEX_STRIDE`] is *the* vertex format, and a second
-//! one means a second pool rather than a stride field on this one.
+//! stride, which is `docs/rendering.md`'s "vertex pulling everywhere" stated as
+//! a data layout: [`crcbl_shaders::mesh::VERTEX_STRIDE`] is *the* vertex
+//! format, and a second one means a second pool rather than a stride field on
+//! this one.
 //!
 //! Indices are `Uint32` for the same reason, and are stored **mesh-relative**,
 //! so the bytes uploaded for a mesh do not depend on where in the pool it
@@ -76,16 +76,16 @@
 //!
 //! The suballocator is a first-fit free list that **coalesces on every free**,
 //! so two neighbouring frees become one block. What it never does is move a
-//! resident mesh: §3.1's risk section is explicit — "MVP: free-list + offline
-//! compaction on load only. **No live defrag.**"
+//! resident mesh: compaction happens only on load, and there is **no live
+//! defrag**.
 //!
 //! The consequence is the case a naive free list gets wrong, and it is
 //! documented behaviour rather than a bug: **a request no single free block can
 //! satisfy fails even when the total free space would have been enough.**
 //! [`MeshPoolError::PoolExhausted`] names both numbers so a caller can tell the
 //! two apart — a largest block far below the total is fragmentation, and a total
-//! below the request is a pool that is simply full. "Offline compaction" here
-//! means freeing everything and uploading again, which is what a load-time asset
+//! below the request is a pool that is simply full. Compaction here means
+//! freeing everything and uploading again, which is what a load-time asset
 //! system does anyway.
 //!
 //! # The pools never grow
@@ -93,19 +93,19 @@
 //! Capacity is fixed by [`MeshPoolDesc`] and exhaustion is an error naming it.
 //! Growing a device-local pool means allocating a larger buffer, copying, and
 //! re-pointing every bind group that names the old one — the live-defrag cost
-//! §3.1 rules out, paid under a different name and in the middle of a frame.
-//! [`crcbl_core::FrameArena`] fixes its capacity for the same reason its docs
-//! give: a bound that grows on demand is indistinguishable from a leak.
+//! the pool rules out, paid under a different name and in the middle of a
+//! frame. [`crcbl_core::FrameArena`] fixes its capacity for the same reason its
+//! docs give: a bound that grows on demand is indistinguishable from a leak.
 //!
 //! # Residency is the point of the timeline
 //!
-//! §3.1: "renderer consumes meshes only after the timeline value passes". Each
-//! upload's transfer submit signals a value on the pool's own timeline
-//! semaphore, and [`MeshPool::mesh`] answers `None` until that value has been
-//! observed to pass — so a caller cannot obtain a range for a mesh whose bytes
-//! may not have landed. [`MeshPool::flush`] is what makes it pass, and it is
-//! also what retires the staging buffers, because a staging buffer freed before
-//! its copy has run is the same bug from the other end.
+//! `docs/rendering.md` has uploads gated on a timeline value. Each upload's
+//! transfer submit signals a value on the pool's own timeline semaphore, and
+//! [`MeshPool::mesh`] answers `None` until that value has been observed to pass
+//! — so a caller cannot obtain a range for a mesh whose bytes may not have
+//! landed. [`MeshPool::flush`] is what makes it pass, and it is also what
+//! retires the staging buffers, because a staging buffer freed before its copy
+//! has run is the same bug from the other end.
 //!
 //! The semaphore is this crate's, not [`crcbl_hal`]'s to invent: timeline
 //! semaphores are the seam's one synchronisation primitive (see
@@ -118,17 +118,18 @@
 //! Like [`crate::texture`] and for the same reason, [`MeshPool::upload`] records
 //! its own barriers and [`MeshPool::flush`] blocks. Both are legal because there
 //! is no graph in the room: uploads happen before the frame loop, and the crate
-//! docs' "no manual barriers outside the graph" names exactly these. Streaming a
-//! mesh in *during* a frame is P9's, and it is the reason residency is a query
-//! rather than an assertion — the shape survives when `flush` becomes a poll.
+//! docs' "no manual barriers outside the graph" names exactly these. Streaming
+//! a mesh in *during* a frame is not built, and it is the reason residency is a
+//! query rather than an assertion — the shape survives when `flush` becomes a
+//! poll.
 //!
 //! It is also why the mesh table is one host-visible buffer rather than a ring
 //! like [`crate::instance_pool`]'s: nothing rewrites an entry between frames, so
 //! there is no frame still reading the value a write would replace. The three
 //! calls that write it — [`MeshPool::upload`] and [`MeshPool::free`] — each
 //! write a given entry once, and both are the same calls the pools' own space
-//! moves under. P9's streaming path is where that, the free lists and `flush`
-//! all stop being start-up-only together.
+//! moves under. A streaming path is where that, the free lists and `flush` all
+//! stop being start-up-only together.
 //!
 //! **Skinning does not disturb that**, even though it is the one thing in the
 //! engine whose base vertex changes every frame:
@@ -179,7 +180,7 @@ pub enum Mesh {}
 /// resolving rather than naming whatever took its place.
 pub type MeshHandle = Handle<Mesh>;
 
-/// Where a mesh lives in the pools — §3.1's three integers — **and the box its
+/// Where a mesh lives in the pools — the three integers — **and the box its
 /// vertices fit in**.
 ///
 /// Two of the three integers are `draw_indexed`'s own arguments — the draw is
@@ -197,8 +198,8 @@ pub struct MeshRange {
     /// Never above `i32::MAX`: [`MeshPool::new`] refuses a vertex capacity that
     /// a draw's *signed* base vertex could not address, which is the width
     /// `VkDrawIndexedIndirectCommand::vertexOffset` and its D3D12 and WebGPU
-    /// equivalents have — so a pool this rule allows is one §3.3's indirect
-    /// draws can still address.
+    /// equivalents have — so a pool this rule allows is one the indirect draws
+    /// can still address.
     pub base_vertex: u32,
     /// First index of this mesh in the index pool.
     pub base_index: u32,
@@ -468,13 +469,13 @@ impl MeshPool {
             size: u64::from(desc.vertex_capacity) * VERTEX_STRIDE as u64,
             // **Two regions, not one interleaved array.** The first
             // `vertex_capacity * POSITION_STRIDE` bytes are every vertex's
-            // position and the rest is every vertex's attributes, which is
-            // topic 43 §2's split — see
-            // `MeshPool::attribute_base`, the one number a shader cannot derive
-            // for itself. The buffer is the same size either way.
+            // position and the rest is every vertex's attributes, which is the
+            // stream split — see `MeshPool::attribute_base`, the one number a
+            // shader cannot derive for itself. The buffer is the same size
+            // either way.
             //
-            // STORAGE, not a vertex buffer: §3.1's vertex pulling means the
-            // vertex stage indexes this with `SV_VertexID` and there is no
+            // STORAGE, not a vertex buffer: vertex pulling means the vertex
+            // stage indexes this with `SV_VertexID` and there is no
             // vertex-input state anywhere in the engine.
             usage: BufferUsage::STORAGE | BufferUsage::TRANSFER_DST,
             memory: MemoryLocation::DeviceLocal,
@@ -1010,8 +1011,8 @@ impl MeshPool {
     /// `None` covers both halves of that: a handle this pool never issued or has
     /// since freed, and a mesh whose upload has not completed. A caller cannot
     /// obtain a range for a mesh the GPU may not have received yet, which is
-    /// §3.1's "renderer consumes meshes only after the timeline value passes"
-    /// expressed as a type rather than as a rule to remember.
+    /// the gate on the timeline value expressed as a type rather than as a rule
+    /// to remember.
     #[must_use]
     pub fn mesh(&self, handle: MeshHandle) -> Option<MeshRange> {
         self.resident(handle).map(|resident| resident.range)
@@ -1022,8 +1023,8 @@ impl MeshPool {
     ///
     /// `None` on the same terms as [`MeshPool::mesh`], and for the same reason:
     /// handing out an id for a mesh whose bytes may not have landed would move
-    /// §3.1's residency gate from "the caller cannot get one" to "the caller
-    /// must remember not to ask".
+    /// the residency gate from "the caller cannot get one" to "the caller must
+    /// remember not to ask".
     #[must_use]
     pub fn table_index(&self, handle: MeshHandle) -> Option<u32> {
         self.resident(handle).map(|_| handle.index())
@@ -1043,7 +1044,7 @@ impl MeshPool {
     /// The space is reusable immediately, which is only true because uploads are
     /// drained by [`MeshPool::flush`] before anything draws — freeing a mesh a
     /// submitted-but-unfinished copy still writes into would be a hazard, and
-    /// P9's streaming path is where that stops being free.
+    /// a streaming path is where that stops being free.
     ///
     /// **The entry is cleared before the space goes back**, which is why this
     /// needs a device at all: an entry that outlived its mesh would resolve an

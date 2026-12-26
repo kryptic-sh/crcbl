@@ -11,7 +11,8 @@
   shared pipeline half and a per-view ring half.
 - **A view samples the primary camera's cascades**, so a scope looking past
   `shadow::DISTANCE` sees unshadowed distance; the ADS cascade-range knob and
-  the PiP LOD bias of [plan 29](../plan/29-fp-rendering.md) are unbuilt.
+  the PiP LOD bias of the
+  [first-person rendering](../plan/first-person-rendering.md) plan are unbuilt.
 - **Timers, counters and overlays are the primary camera's alone:** view passes
   carry the primary's labels and `MAX_TIMED_PASSES` does not count them (an
   application adding overlay or view passes budgets its own timers), and debug

@@ -48,8 +48,8 @@ pub const VIDEO_KEYS: [(&str, RenderEffects); 6] = [
 ];
 
 /// The effect switches a quality tier writes and a settings screen does not
-/// show: [`VIDEO_KEYS`]' twin for an effect topic 45 made "not a settings row of
-/// its own but a tier item" (2026-08-30, `docs/rendering.md`).
+/// show: [`VIDEO_KEYS`]' twin for an effect the shadows plan's 2026-08-30
+/// decision (`docs/rendering.md`) made a tier item rather than a settings row.
 ///
 /// Read, written, catalogued and bound to the console exactly as
 /// [`VIDEO_KEYS`] are — a preset clears a bit by writing its key, and a bit
@@ -216,7 +216,7 @@ pub const MAX_ANISOTROPIC_FILTERING: f32 = crcbl_hal::Limits::desktop().max_samp
 /// [`SettingsStack`] per key would read the player's file once per key.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct VideoSettings {
-    /// Which of topic 18's effects the player allows; see [`video_effects`].
+    /// Which of the render effects the player allows; see [`video_effects`].
     pub effects: RenderEffects,
     /// Which antialiasing tier the player picked, or [`None`] for a player who
     /// picked none; see [`antialiasing`].
@@ -313,10 +313,10 @@ pub fn video(stack: &SettingsStack) -> VideoSettings {
 /// exactly [`None`] here, and `antialiasing = false` was "no resolve at all",
 /// which is [`Antialiasing::None`]. A `smaa` key is not read by anything and is
 /// reported by `crcbl settings list` as a key the engine does not define — and
-/// so is the *value* `"smaa"`, which was the higher rung's word until
-/// the CMAA2 slice retired that tier. It is now a
-/// word no rung wears, and the paragraph below is what a file holding it gets:
-/// an unpicked tier and one warning naming the key.
+/// so is the *value* `"smaa"`, which was the higher rung's word until CMAA2
+/// retired that tier. It is now a word no rung wears, and the paragraph below
+/// is what a file holding it gets: an unpicked tier and one warning naming the
+/// key.
 ///
 /// # A line that does nothing says so
 ///
@@ -1119,12 +1119,11 @@ mod tests {
     ///
     /// # Contact shadows have a key and no menu row
     ///
-    /// Topic 45's 2026-08-30 decision made
-    /// [`RenderEffects::CONTACT_SHADOWS`] "not a settings row of its own but a
-    /// tier item", and the low preset clears it; a preset clears a bit by
-    /// writing its key, so the bit has one in [`TIER_VIDEO_KEYS`], which
-    /// `apps/options` does not draw rows from. It is covered here like any
-    /// other switch.
+    /// The shadows plan's 2026-08-30 decision made
+    /// [`RenderEffects::CONTACT_SHADOWS`] a tier item rather than a settings
+    /// row, and the low preset clears it; a preset clears a bit by writing its
+    /// key, so the bit has one in [`TIER_VIDEO_KEYS`], which `apps/options`
+    /// does not draw rows from. It is covered here like any other switch.
     #[test]
     fn every_effect_has_a_key_and_no_two_share_one() {
         let mut covered = RenderEffects::empty();
@@ -1631,9 +1630,8 @@ mod tests {
     ///
     /// The spellings are the ones a hand-edited file plausibly holds: the word
     /// of a rung that is **no longer** on the ladder — `smaa`, which was the
-    /// higher tier until the CMAA2 slice retired
-    /// it — the same word in the wrong case, and the numbers TOML would take for
-    /// the boolean this key used to be.
+    /// higher tier until CMAA2 retired it — the same word in the wrong case,
+    /// and the numbers TOML would take for the boolean this key used to be.
     #[test]
     fn an_antialiasing_key_naming_no_rung_warns_and_picks_nothing() {
         for value in ["\"smaa\"", "\"FXAA\"", "\"\"", "1", "0.5"] {

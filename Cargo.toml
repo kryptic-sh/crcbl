@@ -233,11 +233,11 @@ crcbl-spawn = { path = "crates/crcbl-spawn", version = "0.23.0" }
 # a browser build nothing beyond the simulation itself — there is no renderer,
 # no shader and no asset parser in it, by design.
 crcbl-vfx = { path = "crates/crcbl-vfx", version = "0.23.0" }
-# Bodies of water and their medium, as data: `docs/plan/55-water.md`'s first
+# Bodies of water and their medium, as data: `docs/plan/water.md`'s first
 # decision. Depends on `crcbl-error` alone, so the renderer, the physics world
 # and a server that draws nothing can all read one body.
 crcbl-water = { path = "crates/crcbl-water", version = "0.23.0" }
-# The wind field: `docs/plan/56-wind.md`'s two authored layers, the weather over
+# The wind field: `docs/plan/wind.md`'s two authored layers, the weather over
 # them and the one formula every consumer samples with. The arrow into
 # `crcbl-phys` is that document's decision 6 — physics declares `WindQuery` and
 # this crate implements it, so the crate with the bodies in it does not link the
@@ -251,7 +251,7 @@ crcbl-wind = { path = "crates/crcbl-wind", version = "0.23.0" }
 # without agreeing on one.
 crcbl-inventory = { path = "crates/crcbl-inventory", version = "0.23.0" }
 # Ground navigation: the grid router EW proved before the engine had one, and
-# the rung below `docs/plan/24-navigation.md`'s navmesh. `glam` and
+# the rung below `docs/plan/navigation.md`'s navmesh. `glam` and
 # `crcbl-error` and nothing else, so the arrow into it costs a browser build
 # the router and no more — see that crate's own manifest.
 crcbl-nav = { path = "crates/crcbl-nav", version = "0.23.0" }

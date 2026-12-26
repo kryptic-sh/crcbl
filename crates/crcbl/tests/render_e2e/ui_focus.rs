@@ -1,5 +1,5 @@
-//! [`Scene::UiFocus`]: UI rung 6's focus, drawn, held
-//! to its golden and to relations read off the frame itself.
+//! [`Scene::UiFocus`]: UI focus, drawn, held to its golden and to relations
+//! read off the frame itself.
 //!
 //! Every claim measures pixels against the colours and lengths the scene's
 //! stylesheet is written from — never against the focus state or the layout's

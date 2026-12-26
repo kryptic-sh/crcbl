@@ -3,12 +3,12 @@
 //! [`crate::timing::PassTimers`] hands back a single [`FrameTimings`] — the
 //! newest frame whose query slot has come back round — and
 //! `crcbl::engine`'s `finish` used to log exactly that as the run's report. One
-//! frame is a sample of one, and the numbers in topic 45's
-//! eleventh decision had to be taken as medians of five hand-run binaries
-//! because nothing in the tree would produce a median of anything. This is the
-//! accumulator that does: every distinct frame's timings go in, and what comes
-//! out is a p50 and a p95 per pass over the last [`DEFAULT_FRAME_WINDOW`] of
-//! them.
+//! frame is a sample of one, and the numbers in the shadows plan's
+//! (`docs/rendering.md`) eleventh decision had to be taken as medians of five
+//! hand-run binaries because nothing in the tree would produce a median of
+//! anything. This is the accumulator that does: every distinct frame's timings
+//! go in, and what comes out is a p50 and a p95 per pass over the last
+//! [`DEFAULT_FRAME_WINDOW`] of them.
 //!
 //! It is deliberately the same shape as [`crcbl_ui::BudgetStats`], which does
 //! this for the frame *total* — the same rolling

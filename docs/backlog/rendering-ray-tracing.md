@@ -13,17 +13,18 @@ Metal's `intersection_query` share): a two-level acceleration-structure resource
 with frame-retired destruction; separate build and refit encoder verbs;
 `Capability::RayQuery`, with a permanent `ApiAbsence` on WebGPU; inline ray
 queries from compute only. Excluded: ray-tracing pipelines, hit groups and the
-binding table. It comes after
-[blended transparency](../plan/53-transparency.md).
+binding table. It comes after [blended transparency](../plan/transparency.md).
 
 **P7C** (`LightingPath::RayTraced`) replaces the raster GI probes, SSR, the
 whole shadow path and GTAO with traced ones, keeping one material table, BRDF
-and tonemap (rules in [rendering notes](../rendering.md), the 44-lighting and
-45-shadows records). A BLAS per mesh at bake or load, a TLAS refit per frame
-from the cull pass's instances, `GpuInstance::CASTS_NO_SHADOW` masked from
-shadow rays, and a `crcbl as stats` readout of the structures. Tests owed: a
-golden per path for every scene, and a human pairwise comparison, not a
-tolerance.
+and tonemap (rules in [rendering notes](../rendering.md), the
+[lighting](../rendering.md#what-the-deleted-lighting-plan-left-behind-2026-09-24)
+and
+[shadows](../rendering.md#what-the-deleted-shadows-plan-left-behind-2026-09-24)
+records). A BLAS per mesh at bake or load, a TLAS refit per frame from the cull
+pass's instances, `GpuInstance::CASTS_NO_SHADOW` masked from shadow rays, and a
+`crcbl as stats` readout of the structures. Tests owed: a golden per path for
+every scene, and a human pairwise comparison, not a tolerance.
 
 Waiting on it: P7C, sundial milestone 5, alcove's ray-traced rung, a ray-traced
 mirrors rung, lantern's both-paths comparison, and the
@@ -32,7 +33,9 @@ mirrors rung, lantern's both-paths comparison, and the
 **What lantern owes for milestones 2 and 3** (RT shadows and AO; RT reflections
 and GI with side-by-side and A/B-flip modes): BLAS built at bake and TLAS refit
 per frame from the cull pass's instances, with both costs on the panel; a golden
-per topic 18 effect per lighting path; a human pairwise comparison recorded in
+per
+[render features](../rendering.md#what-the-deleted-render-features-plan-left-behind-2026-12-24)
+effect per lighting path; a human pairwise comparison recorded in
 [the samples notes](../samples.md) with its goldens; a material edited once
 correct on both paths; the web demo showing the complete raster picture; and a
 recorded frame budget for both paths and the browser (none is recorded, for the

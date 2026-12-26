@@ -84,9 +84,10 @@ pub(super) fn map_extent(light: &Light) -> f32 {
 
 /// How much of the frame's **height** a light's shadow map covers on screen.
 ///
-/// Topic 18's rule — "projected screen influence", the metric family
-/// topic 25's level selection uses — with the two refinements this
-/// module's priority rung needed to make one number answer two questions:
+/// The shadows plan's (`docs/rendering.md`) rule — "projected screen
+/// influence", the metric family LOD's level selection uses — with the two
+/// refinements this module's priority rung needed to make one number answer two
+/// questions:
 ///
 /// * **[`map_extent`] rather than the sphere's diameter**, so the number is
 ///   about the map rather than about the light. What decides both which lights
@@ -118,13 +119,13 @@ pub(super) fn coverage(light: &Light, camera: &Camera) -> f32 {
 /// How much better a challenger must be before it takes a tile off the light
 /// holding it.
 ///
-/// The selection's hysteresis, and it is owed for the reason
-/// topic 25's was: two lights either side of the cutoff would
-/// otherwise swap tiles whenever the camera drifts, and a shadow appearing and
-/// disappearing frame to frame is far worse than the wrong one of two being
-/// shadowed. Applied as a bonus on the incumbent's score, which is the same
-/// shape as `ForwardRenderer::lod_hold_ratio` — a level is held until the error
-/// clearly drops.
+/// The selection's hysteresis, and it is owed for the reason LOD's was: two
+/// lights either side of the cutoff would otherwise swap tiles whenever the
+/// camera drifts, and a shadow appearing and disappearing frame to frame is far
+/// worse than the wrong one of two being shadowed. Applied as a bonus on the
+/// incumbent's score, which is the same shape as
+/// `ForwardRenderer::lod_hold_ratio` — a level is held until the error clearly
+/// drops.
 pub(super) const HOLD_RATIO: f32 = 1.25;
 
 /// The [`coverage`] at which a light's map is worth a whole root cell, and
@@ -172,12 +173,12 @@ pub(super) const WHOLE_CELL_COVERAGE: f32 = 0.25;
 /// How far a light's [`coverage`] must fall below the threshold that earned it
 /// its tile before the tile halves.
 ///
-/// Topic 25's "switch-up and switch-down differ", at this module's
-/// other boundary: without a band a light drifting along a threshold halves and
-/// doubles its map every frame, and a shadow whose resolution flickers is worse
-/// than one that is a size too small. A ratio rather than an offset because the
-/// thresholds are a geometric ladder — a fixed offset is most of the bottom rung
-/// and none of the top.
+/// LOD's "switch-up and switch-down differ", at this module's other boundary:
+/// without a band a light drifting along a threshold halves and doubles its map
+/// every frame, and a shadow whose resolution flickers is worse than one that
+/// is a size too small. A ratio rather than an offset because the thresholds
+/// are a geometric ladder — a fixed offset is most of the bottom rung and none
+/// of the top.
 ///
 /// The same fifth of the budget `ForwardRenderer::lod_hold_ratio` opens for the
 /// same reason, and it is deliberately the same number: the two bands are one
@@ -206,11 +207,11 @@ pub(super) fn level_threshold(level: usize) -> f32 {
 /// Which of [`TILE_LEVELS`] tile sizes a map of `coverage` earns, given the
 /// level it held last frame.
 ///
-/// Topic 45's priority rung: a near, large light takes a whole
-/// cell and a far or narrow one takes a halving of it. `previous` is the level
-/// this light held last frame, or [`None`] for a light that held none — and a
-/// light with no history starts at the coarsest level and climbs, which is
-/// exactly the answer the ladder gives with no band at all. That is the property
+/// The priority rung: a near, large light takes a whole cell and a far or
+/// narrow one takes a halving of it. `previous` is the level this light held
+/// last frame, or [`None`] for a light that held none — and a light with no
+/// history starts at the coarsest level and climbs, which is exactly the answer
+/// the ladder gives with no band at all. That is the property
 /// `a_light_with_no_history_lands_where_the_sharp_ladder_puts_it` reads back.
 ///
 /// The two walks are the band: a tile grows only once the coverage reaches the
@@ -241,9 +242,8 @@ fn run_is_free(used: &[bool; LIGHT_TILES], base: usize, span: usize) -> bool {
 ///
 /// The triple rather than a light index alone, because a slot no longer decides
 /// a tile: a spot owns one tile and a point owns [`super::POINT_FACES`], so where a
-/// light's map lives is an allocation and not an index — and since
-/// topic 45's priority rung, how *large* it is is an allocation
-/// too.
+/// light's map lives is an allocation and not an index — and since the priority
+/// rung, how *large* it is is an allocation too.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Assignment {
     /// Which light, as an index into the list [`Selection::update`] was given.
@@ -267,11 +267,11 @@ pub struct Assignment {
 
 /// Which lights hold the atlas's light tiles, and its memory of last frame.
 ///
-/// Topic 18's 2026-08-13 rule, whole: eligible lights are ranked by projected
-/// screen influence, ties break by index so a frame's answer does not depend on
-/// the order a caller happened to build the list in, they take slots and runs of
-/// tiles in that order until either budget runs out, and an incumbent keeps what
-/// it holds until a challenger clearly beats it.
+/// The shadows plan's 2026-08-13 rule, whole: eligible lights are ranked by
+/// projected screen influence, ties break by index so a frame's answer does not
+/// depend on the order a caller happened to build the list in, they take slots
+/// and runs of tiles in that order until either budget runs out, and an
+/// incumbent keeps what it holds until a challenger clearly beats it.
 ///
 /// **A light that gets no tiles still lights.** Nothing here removes a light from
 /// the frame; it decides which of them also occlude. A light can miss out two
@@ -287,9 +287,9 @@ pub struct Selection {
     /// once per [`Selection::update`].
     ///
     /// Kept here rather than rebuilt because it holds what every slot is
-    /// holding: since topic 45's static-caching rung a tile
-    /// outlives the frame it was allocated in, so an allocator built fresh each
-    /// frame would be one that could not describe what the image contains.
+    /// holding: since the static-caching rung a tile outlives the frame it was
+    /// allocated in, so an allocator built fresh each frame would be one that
+    /// could not describe what the image contains.
     allocator: AtlasAllocator,
     /// The tile behind slot `i`'s rectangle, or [`None`] for a slot no map is
     /// rendered into.
@@ -443,12 +443,11 @@ impl Selection {
     ///
     /// # Retention, which is what makes the image outlive the frame
     ///
-    /// Topic 45's static-caching rung: a slot that wants the
-    /// size it already holds keeps the *same texels*, and only a slot whose map
-    /// is gone or whose size changed hands its tile back to
-    /// [`AtlasAllocator::release`]. A frame that changed nothing therefore
-    /// re-derives exactly the rectangles the image was drawn with, which is the
-    /// precondition for not drawing it again — see
+    /// The static-caching rung: a slot that wants the size it already holds
+    /// keeps the *same texels*, and only a slot whose map is gone or whose size
+    /// changed hands its tile back to [`AtlasAllocator::release`]. A frame that
+    /// changed nothing therefore re-derives exactly the rectangles the image
+    /// was drawn with, which is the precondition for not drawing it again — see
     /// `ForwardRenderer::shadow_atlas_inputs`, which decides that.
     ///
     /// It also means the rectangles are a function of the frames before this

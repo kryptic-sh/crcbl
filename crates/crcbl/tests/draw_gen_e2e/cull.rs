@@ -1,5 +1,5 @@
-//! Topic 03 §3.3's GPU frustum cull pass, against
-//! a real driver and against `crcbl::render::cull::visible_instances`.
+//! The GPU-driven rendering plan's (`docs/rendering.md`) GPU frustum cull pass,
+//! against a real driver and against `crcbl::render::cull::visible_instances`.
 //!
 //! Separate from `draw_gen`, which consumes this pass's output, because the two
 //! halves fail differently: a consumer that drew the right picture from the
@@ -963,9 +963,9 @@ fn a_finite_far_plane_culls_what_an_infinite_one_keeps() {
 /// A capacity smaller than the number of survivors: the counter keeps counting
 /// and the list stops being written.
 ///
-/// That is the shape topic 03's 2026-07-27 correction asks for — "per-bucket
-/// capacity is sized from scene stats with an overflow counter" — and it is the
-/// difference between an overflow a caller can see and a list that quietly
+/// That is the shape the plan's 2026-07-27 correction asks for — per-bucket
+/// capacity sized from scene statistics, with an overflow counter — and it is
+/// the difference between an overflow a caller can see and a list that quietly
 /// stops growing.
 #[test]
 #[ignore = "needs a real GPU and a backend pin; run tests/run-draw-gen-e2e.sh"]
@@ -1082,8 +1082,8 @@ fn host_array(pool: &InstancePool, handles: &[Option<InstanceHandle>]) -> Vec<Gp
     array
 }
 
-/// **A removed instance is not in the visible list.** The slice's headline
-/// claim, against a real driver and through the pool that makes it.
+/// **A removed instance is not in the visible list.** The headline claim of
+/// removal, against a real driver and through the pool that makes it.
 ///
 /// The removed instance is a unit cube at the origin, which the camera is
 /// looking straight at from two metres — so it is not merely absent, it is

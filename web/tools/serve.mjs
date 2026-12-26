@@ -18,7 +18,7 @@
 // `crcbl_jobs`'s browser backend degrades onto `Inline`'s behaviour. That is a
 // supported configuration rather than a gap, which means it is one the gate owes
 // coverage of: `web/run-jobs-e2e.sh` drives its page twice, once each way, and
-// `docs/plan/21-jobs.md`'s first rung is the reasoning.
+// `docs/plan/jobs.md`'s first rung is the reasoning.
 //
 // Plain Node, no dependencies: `web/` has a no-npm policy and `build.sh`
 // already needs `node` for `check-exports.mjs` and `smoke.mjs`.
@@ -38,7 +38,7 @@
 //                                                (CORP or CORS); a plain
 //                                                cross-origin image is blocked
 //
-//   `docs/plan/21-jobs.md` finding 3 records the consequence: GitHub Pages
+//   `docs/plan/jobs.md` finding 3 records the consequence: GitHub Pages
 //   cannot set either, so the published demos are *not* isolated and the worker
 //   backend has to degrade there. Locally they are set here, which is what
 //   makes the threaded path testable at all.

@@ -1,6 +1,6 @@
-//! [`Scene::Occluders`]: topic 03 §3.3's proving
-//! scene for the occlusion cull, held to its golden on every backend and every
-//! geometry path this machine reaches.
+//! [`Scene::Occluders`]: the GPU-driven rendering plan's (`docs/rendering.md`)
+//! proving scene for the occlusion cull, held to its golden on every backend
+//! and every geometry path this machine reaches.
 //!
 //! One frame cannot show the cull hiding anything — its first phase has no
 //! previous frame — so what the golden holds is the scene and the occlusion

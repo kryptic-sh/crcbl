@@ -15,7 +15,7 @@
 // `movementX`/`movementY` under Pointer Lock are accelerated and clamped by the
 // same OS layer the capability exists to bypass — so the engine declines the
 // lock here and there is no mouselook on this page at all.
-// `docs/plan/sample/11-breach.md` names that as one of the four reasons the
+// `docs/plan/sample/breach.md` names that as one of the four reasons the
 // competitive game is native only.
 //
 // `savedLabel` is "Nothing" and that is literal: the status bar says "Nothing
@@ -23,7 +23,7 @@
 // score between visits.
 //
 // THE ONE SYMBOL NO OTHER DEMO HAS. breach is the sample with two maps —
-// `docs/plan/sample/11-breach.md`'s milestone 0 is a firing range *and* a bot
+// `docs/plan/sample/breach.md`'s milestone 0 is a firing range *and* a bot
 // practice map — so it is the only one with anything for a query string to
 // choose:
 //

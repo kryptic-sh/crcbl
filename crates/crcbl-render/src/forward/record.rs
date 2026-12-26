@@ -109,14 +109,14 @@ const POST_TONEMAP_PASSES: u32 = if RESOLVE_PASSES > AtlasView::PASSES {
 /// backend and not the others.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) struct MaterialPages {
-    /// §3.2's base-colour page — [`ForwardRenderer::base_color_page_import`].
+    /// The base-colour page — [`ForwardRenderer::base_color_page_import`].
     pub(super) base_color: ImageId,
-    /// §2's normal page — [`ForwardRenderer::normal_page_import`].
+    /// The normal page — [`ForwardRenderer::normal_page_import`].
     pub(super) normal: ImageId,
-    /// §2's metallic-roughness-occlusion page —
+    /// The metallic-roughness-occlusion page —
     /// [`ForwardRenderer::mro_page_import`].
     pub(super) mro: ImageId,
-    /// §2's emissive page — [`ForwardRenderer::emissive_page_import`].
+    /// The emissive page — [`ForwardRenderer::emissive_page_import`].
     pub(super) emissive: ImageId,
 }
 
@@ -181,9 +181,9 @@ pub(super) fn read_draw_sources<'g, 'a>(
         // is a write-after-read the graph has to order, and declaring it is
         // the whole of how it learns to.
         //
-        // Topic 25's hysteresis state is read here and written by
-        // the draw-argument pass a moment ago. Declaring it is what orders the
-        // two — and what puts it back into `ShaderReadWrite` at the end of the
+        // The LOD hysteresis state is read here and written by the
+        // draw-argument pass a moment ago. Declaring it is what orders the two
+        // — and what puts it back into `ShaderReadWrite` at the end of the
         // graph, which is where the next frame's draw-argument pass expects to
         // find it.
         //
@@ -781,10 +781,10 @@ impl ForwardRenderer {
         setup: &FrameSetup<'_>,
     ) -> FrameResources {
         let frame = setup.frame;
-        // Topic 25's record of each cascade's cut. Each is written by
-        // exactly one mesh pass, so what the graph orders here is this frame's
-        // write against the next frame's use of the same slot. Each arrives in
-        // the state the previous frame left it in, which is the one declared as
+        // LOD's record of each cascade's cut. Each is written by exactly one
+        // mesh pass, so what the graph orders here is this frame's write
+        // against the next frame's use of the same slot. Each arrives in the
+        // state the previous frame left it in, which is the one declared as
         // final.
         let tile_selection: Vec<BufferId> = self
             .shadow
@@ -850,7 +850,7 @@ impl ForwardRenderer {
             },
         );
 
-        // §3.2's base-colour page, in every bind group of `mesh_layout` and so
+        // The base-colour page, in every bind group of `mesh_layout` and so
         // read by all three of the passes that draw geometry. Like the
         // placeholder above it is already in `ShaderRead` and the graph has
         // nothing to transition on a frame nothing writes it — **the
@@ -864,13 +864,14 @@ impl ForwardRenderer {
         // that sample it.
         let base_color_page =
             graph.import_image(Self::BASE_COLOR_PAGE_LABEL, self.base_color_page_import());
-        // §2's normal page beside it, declared for exactly the reason above: it
+        // The normal page beside it, declared for exactly the reason above: it
         // is in every group of `mesh_layout` too, so a caller copying into one
         // of its layers needs the same edge against these draws.
         let normal_page = graph.import_image(Self::NORMAL_PAGE_LABEL, self.normal_page_import());
-        // §2's other two pages beside them, declared for exactly the same
-        // reason: both are in every group of `mesh_layout`, so a caller copying
-        // into one of their layers needs the same edge against these draws.
+        // The other two material pages beside them, declared for exactly the
+        // same reason: both are in every group of `mesh_layout`, so a caller
+        // copying into one of their layers needs the same edge against these
+        // draws.
         let mro_page = graph.import_image(Self::MRO_PAGE_LABEL, self.mro_page_import());
         let emissive_page =
             graph.import_image(Self::EMISSIVE_PAGE_LABEL, self.emissive_page_import());

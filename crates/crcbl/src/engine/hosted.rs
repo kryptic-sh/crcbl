@@ -623,9 +623,8 @@ pub trait HostedGame: Sized {
 
     /// The action map the console's `bind` and `unbind` rebind.
     ///
-    /// Debug-console slice 8's second follow-up, recorded in
-    /// `docs/tooling.md`. An [`ActionMap`](crate::input::ActionMap) is
-    /// the *game's* — the engine
+    /// The debug console's `bind` needs it (`docs/tooling.md`). An
+    /// [`ActionMap`](crate::input::ActionMap) is the *game's* — the engine
     /// declares no actions and holds no map — so rebinding one needs the game
     /// to hand it over, exactly as
     /// [`take_pending_frame_limit`](Self::take_pending_frame_limit) needs it to
@@ -733,7 +732,7 @@ pub trait HostedGame: Sized {
     /// Move one `[engine.audio]` bus's gain on the mixer this game plays
     /// through.
     ///
-    /// Debug-console slice 5's one open seam (`docs/tooling.md`), and
+    /// The debug console's (`docs/tooling.md`) audio seam, and
     /// [`actions`](Self::actions)' shape for
     /// [`Deferred`](crate::settings::Deferred)'s reason: a console write reaches
     /// its host as `&mut dyn Any` and cannot hold a borrow of the mixer, so it

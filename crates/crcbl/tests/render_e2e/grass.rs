@@ -1,4 +1,4 @@
-//! [`Scene::Meadow`]: `docs/plan/57-grass.md` rung G1's field, held to its
+//! [`Scene::Meadow`]: `docs/plan/grass.md` rung G1's field, held to its
 //! golden, to two bands of its own frame, to the instance data its generation
 //! pass wrote, and to the frame it draws with its field removed.
 //!

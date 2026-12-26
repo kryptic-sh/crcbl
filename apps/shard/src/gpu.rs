@@ -17,7 +17,7 @@
 //! `[HUD]` heartbeat and the summary line all print the same words rather than
 //! three readings that could disagree.
 //!
-//! **This sample is where that matters most, and `docs/plan/sample/15-shard.md`
+//! **This sample is where that matters most, and `docs/plan/sample/shard.md`
 //! says so**: it is the one where the fallback paths carry real content. A wasm
 //! build has no ray query, no mesh stage and no bindless, so `IndirectPerBatch`,
 //! `ArrayPages` and `Rasterised` are what a visitor's frame is drawn through by
@@ -155,7 +155,7 @@ impl Paths {
     /// What this sample's frames are, in the row the panel prints beside the
     /// three selectors.
     ///
-    /// A constant rather than a reading: `docs/plan/sample/15-shard.md`'s
+    /// A constant rather than a reading: `docs/plan/sample/shard.md`'s
     /// milestone 1 is the **rasterised** twin under load, and its ray-traced half
     /// is milestone 2 on native. A row that read the device would say
     /// "`Rasterised`" on a machine that has ray query and imply the sample had
@@ -612,7 +612,7 @@ mod tests {
 
         // What a browser is: no mesh stage, no bindless, no ray query. The
         // fallbacks, which on this target are not a fallback at all — and which
-        // `docs/plan/sample/15-shard.md` names as the whole point of milestone 1.
+        // `docs/plan/sample/shard.md` names as the whole point of milestone 1.
         let browser = DeviceCaps {
             features: Features::empty(),
             limits: Limits::minimum(),

@@ -1,9 +1,10 @@
 //! Reloading one chunk file: `sys/<name>.ron` read again, compared with the
 //! rows its system holds, and only the difference applied.
 //!
-//! Stage 6's per-chunk reload, the scene half of task 5: **a changed chunk
-//! reloads only its own system**, so editing `sys/sun.ron` leaves every other
-//! system's entities, their ids and their state exactly as they were.
+//! The per-chunk reload of the assets and scenes plan (`docs/tooling.md`), its
+//! scene half: **a changed chunk reloads only its own system**, so editing
+//! `sys/sun.ron` leaves every other system's entities, their ids and their
+//! state exactly as they were.
 //!
 //! # Row by row, not system by system (decided 2026-10-06)
 //!

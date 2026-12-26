@@ -50,7 +50,8 @@
 //! [`Features::TEXTURE_COMPRESSION_BC`](crcbl_hal::Features::TEXTURE_COMPRESSION_BC),
 //! which `crcbl_dx12::adapter` fills in from a real
 //! `CheckFeatureSupport(D3D12_FEATURE_FORMAT_SUPPORT)` call per BC format, and
-//! `device.rs` checks it at image creation where the device is in hand.
+//! `device/resources.rs` checks it at image creation where the device is in
+//! hand.
 
 use crcbl_hal::{
     BindingKind, BlendFactor, BlendOp, BufferUsage, ColorWrites, CompareOp, CullMode, FilterMode,
@@ -547,8 +548,8 @@ pub(crate) fn filter(desc: &SamplerDesc<'_>) -> Option<D3D12_FILTER> {
 ///
 /// [`SamplerAddressMode::ClampToBorder`] becomes
 /// [`D3D12_TEXTURE_ADDRESS_MODE_BORDER`], and the border colour itself is set
-/// beside it in `device.rs` — transparent black, which is what the seam's
-/// variant documents and what a shadow atlas needs.
+/// beside it in `device/resources.rs` — transparent black, which is what the
+/// seam's variant documents and what a shadow atlas needs.
 /// `D3D12_TEXTURE_ADDRESS_MODE_MIRROR_ONCE` is never produced: it mirrors once
 /// and then clamps, which is a third behaviour the seam does not have.
 pub(crate) const fn address_mode(mode: SamplerAddressMode) -> D3D12_TEXTURE_ADDRESS_MODE {

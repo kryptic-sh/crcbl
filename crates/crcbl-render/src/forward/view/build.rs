@@ -132,11 +132,11 @@ impl View {
         rollback.draws = Some(draws);
         service();
 
-        // Topic 25's observable: one word per resident cluster,
-        // holding the cut the descent chose. Empty where there is no
-        // amplification stage, which is the same condition CLUSTER_SELECTION_BINDING exists
-        // under — and the two cannot disagree, because this vector is what
-        // decides whether the entry is written.
+        // LOD's observable: one word per resident cluster, holding the cut the
+        // descent chose. Empty where there is no amplification stage, which is
+        // the same condition CLUSTER_SELECTION_BINDING exists under — and the
+        // two cannot disagree, because this vector is what decides whether the
+        // entry is written.
         //
         // **One buffer per frame in flight**, on `cull_stats`' terms exactly: a
         // frame still in flight is a frame still writing, and one buffer shared
@@ -167,11 +167,11 @@ impl View {
             }
         }
 
-        // Topic 18's light list and the froxel grid its compute pass fills.
+        // The light list and the froxel grid its compute pass fills.
         //
         // Built after the cull because it needs the culling-statistics ring:
         // its overflow counter is a word of that buffer, which is what keeps
-        // topic 03 §3.6's readback at one.
+        // the culling-stats readback at one.
         rollback.lights = Some(LightGrid::new(
             device,
             &LightGridDesc {

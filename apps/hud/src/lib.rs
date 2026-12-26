@@ -14,14 +14,14 @@
 //! engine's **UI** can be dogfooded: it is the fixture the UI system is
 //! developed against, and it starts the moment the UI core exists rather than
 //! waiting for the styling work that finishes it. See
-//! [`docs/plan/sample/04-hud.md`](https://github.com/kryptic-sh/crcbl/blob/main/docs/plan/sample/04-hud.md).
+//! [`docs/plan/sample/hud.md`](https://github.com/kryptic-sh/crcbl/blob/main/docs/plan/sample/hud.md).
 //!
 //! What is here is that document's **milestone 1**: "P4 skeleton — HUD page with
 //! the slice-1 primitives (blocks, spans, text, bars)" — and the first of P10:
 //! a stylesheet, restyled live. What is deliberately not here is the rest the
 //! document files under P10 — the two themes and the runtime switcher, the
 //! widget gallery, the UI inspector, the ability row's and ticker's port onto
-//! the tree, and the per-theme golden frames. `docs/plan/sample/04-hud.md`
+//! the tree, and the per-theme golden frames. `docs/plan/sample/hud.md`
 //! records each one.
 //!
 //! # It is a real client/server sample

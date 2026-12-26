@@ -25,8 +25,8 @@ crcbl-hal = { workspace = true }
 # The render graph, the transient pool, the texture uploads, the pass timers
 # and the UI pass, which this crate's 3D frame is built on and re-exports.
 crcbl-frame = { workspace = true }
-# The camera's projection matrices, and nothing else. §1.1 already lists glam as
-# a workspace dependency for exactly this.
+# The camera's projection matrices, and nothing else. glam is already a
+# workspace dependency for exactly this.
 glam = { workspace = true }
 # `crcbl-shaders` hands out `&[u32]` and entry-point names and depends on
 # nothing at all, so the forward pass can name the engine's own shaders without
@@ -51,9 +51,9 @@ crcbl-ui = { workspace = true }
 crcbl-water = { workspace = true }
 # [`features`]'s per-effect toggles, which are `crcbl_hal::Features`' shape one
 # level up: a set of independent switches with union, intersection and
-# difference over them, which is what topic 39's resolution order is written in.
-# Already the workspace's, and already what `crcbl-hal` spells its capability
-# flags with, so this crate learns no new pattern.
+# difference over them, which is what the four-layer effect resolution is
+# written in. Already the workspace's, and already what `crcbl-hal` spells its
+# capability flags with, so this crate learns no new pattern.
 bitflags = { workspace = true }
 bytemuck = { workspace = true }
 crcbl-error = { workspace = true }

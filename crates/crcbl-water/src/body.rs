@@ -2,7 +2,7 @@
 
 /// What light meets inside a body of water, per colour channel.
 ///
-/// The parameter set `docs/plan/55-water.md`'s second decision gives every body
+/// The parameter set `docs/plan/water.md`'s second decision gives every body
 /// kind: an **absorption** coefficient, the fraction of light turned into heat
 /// per metre, and a **scattering** coefficient, the fraction sent in a new
 /// direction per metre. Both are in **1/m**, one value per linear-RGB channel,

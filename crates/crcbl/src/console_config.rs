@@ -1,10 +1,10 @@
 //! `config`: running a file of console lines, and the one that runs itself at
 //! start-up.
 //!
-//! Debug-console slice 9's "a `config` command that runs a file of commands" —
-//! Source's `exec`, under the name the plan gave it (`docs/tooling.md`).
-//! A line typed at the console is one line; a config file is the twenty a
-//! person would otherwise retype every session, and running one is the same
+//! The debug console's (`docs/tooling.md`) `config` command runs a file of
+//! commands: Source's `exec`, under another name. A line typed at the console
+//! is one line; a config file is the twenty a person would otherwise retype
+//! every session, and running one is the same
 //! [`Registry::execute`](crcbl_console::Registry::execute) over the same
 //! [`Context`], so a command reachable from the prompt is reachable from a file
 //! and no second execution path exists to disagree with the first.

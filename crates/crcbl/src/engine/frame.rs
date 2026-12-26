@@ -275,9 +275,10 @@ impl<S: Shell + ?Sized, G: HostedGame> Loop<S, G> {
             since_last_pump,
         );
         // The character the toggling key produced, which must not be typed into
-        // the field it just opened — debug-console decision 5. Set from the key
-        // event itself rather than from `Pending::toggle_console`, because a
-        // *repeat* of the key commits text too and does not toggle anything.
+        // the field it just opened — debug-console decision 5
+        // (`docs/tooling.md`). Set from the key event itself rather than from
+        // `Pending::toggle_console`, because a *repeat* of the key commits text
+        // too and does not toggle anything.
         let mut swallow_text = false;
         let gpu = &mut self.gpu;
         self.shell.pump(&mut |event| {
@@ -1076,9 +1077,9 @@ impl<S: Shell + ?Sized, G: HostedGame> Loop<S, G> {
     /// first two seconds every time.
     ///
     /// The GPU half is *not* this frame's — the timers are frames latent by
-    /// design and topic 40 refuses to stall them — which is
-    /// why it goes in by frame number and why the row shows two distributions
-    /// rather than a pair. See [`crcbl_ui::budget`].
+    /// design and the profiling plan (`docs/tooling.md`) refuses to stall them
+    /// — which is why it goes in by frame number and why the row shows two
+    /// distributions rather than a pair. See [`crcbl_ui::budget`].
     pub(super) fn record_frame_cost(&mut self) {
         // The whole cost of a run that never turned the trace on: one relaxed
         // atomic load. `drain` takes locks, so it is not on the other side of

@@ -1,6 +1,6 @@
 //! The two layers as ordinary assets.
 //!
-//! `docs/plan/56-wind.md`'s decision 1: "Both are ordinary assets in a standard
+//! `docs/plan/wind.md`'s decision 1: "Both are ordinary assets in a standard
 //! image format, authored or cooked from terrain, loaded through
 //! `crcbl-assets`." So there is no wind container format and no wind importer —
 //! a layer is a PNG, read through the one IO seam

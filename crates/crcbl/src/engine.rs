@@ -41,9 +41,9 @@
 //! barrier ColorAttachment → Present
 //! ```
 //!
-//! Stage 2 §2.4 says "**no manual barriers outside the
-//! graph, ever**", and both are gone. What replaced them is a *declaration* —
-//! the swapchain image is imported into the graph saying "it arrives
+//! `docs/backends.md` says "**No manual barriers outside the graph, ever**",
+//! and both are gone. What replaced them is a *declaration* — the swapchain
+//! image is imported into the graph saying "it arrives
 //! [`Undefined`](crcbl_hal::ResourceState::Undefined) and must leave
 //! [`Present`](crcbl_hal::ResourceState::Present)" — and the graph computes the
 //! rest. [`ForwardRenderer::present_target`](crcbl_render::ForwardRenderer::present_target)
@@ -78,9 +78,9 @@
 //!
 //! # What the join revealed
 //!
-//! P0.7 was the first time anything drove both seams at once, and neither seam
-//! was frozen at P0 (`docs/backends.md` records when each froze). The
-//! findings are kept here because this is where they were found.
+//! The loop was the first thing to drive both seams at once, and neither seam
+//! was frozen then (`docs/backends.md` records when each froze). The findings
+//! are kept here because this is where they were found.
 //!
 //! 1. **Two sources of truth for the swapchain extent, with no stated
 //!    precedence** — *fixed in the seam.*
@@ -104,7 +104,7 @@
 //! 4. **Teardown order is stated in three places and enforced in none.** The
 //!    swapchain must die before the surface, the surface before the window, and
 //!    the device may outlive its instance. [`Presenter::destroy`] does it by
-//!    hand; at P1.1 a real driver with validation on agreed.
+//!    hand; later a real driver with validation on agreed.
 //! 5. **The swapchain's configured extent was unobservable** — *fixed in the
 //!    seam*, [`AcquiredFrame::extent`].
 //! 6. **A render pass needed a view the seam would not give it** — *fixed in
@@ -627,10 +627,10 @@ impl<S: Shell + ?Sized, G: HostedGame> Loop<S, G> {
         // **Distributions, not the last frame.** The timers are frames latent
         // and hand the same report back until a slot resolves, so the newest
         // `FrameTimings` is one arbitrary frame of the run — which is what this
-        // used to print, and what forced the shadow filter's measurement in
-        // topic 45's eleventh decision to be medians of five hand-run binaries.
-        // `PassStats` has been fed every distinct frame; this is its p50 and
-        // p95 per pass.
+        // used to print, and what forced the shadow filter's measurement in the
+        // shadows plan's (`docs/rendering.md`) eleventh decision to be medians
+        // of five hand-run binaries. `PassStats` has been fed every distinct
+        // frame; this is its p50 and p95 per pass.
         //
         // **One record per line, not one record carrying every line.** A sink
         // may cap a record's length, and this is the longest thing the engine

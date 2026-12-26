@@ -40,11 +40,10 @@ impl ForcedPaths {
     #[must_use]
     pub fn optional_features(self) -> Features {
         // `TASK_SHADER` is not in the default set and is added here: it is what
-        // `ForwardRenderer` builds topic 03 §3.5's
-        // amplification stage from, so a mesh device without it culls no
-        // clusters — and a sample that takes this flag is a sample about what
-        // the device did, which makes "the best path, completely" the right
-        // thing to ask for.
+        // `ForwardRenderer` builds the meshlet path's amplification stage from,
+        // so a mesh device without it culls no clusters — and a sample that
+        // takes this flag is a sample about what the device did, which makes
+        // "the best path, completely" the right thing to ask for.
         let mut features = GpuContextDesc::default().optional_features | Features::TASK_SHADER;
         match self.geometry {
             None | Some(GeometryPath::MeshShader) => {}
@@ -67,12 +66,12 @@ impl ForcedPaths {
 
 /// The three selector rows every sample's `paths` debug section opens with.
 ///
-/// Topic 39's selectors, as a value rather than as a log
-/// line, so the debug panel, the headless summary and the golden suites all
-/// read the same answer. A sample owns the rows that follow these three — its
-/// ray-tracing note, its effect set, `apps/lantern`'s second camera — and
-/// delegates the opening three here, because what they say and how a forced one
-/// is marked is the engine's fact and was seven copies of it.
+/// The capabilities plan's (`docs/backends.md`) selectors, as a value rather
+/// than as a log line, so the debug panel, the headless summary and the golden
+/// suites all read the same answer. A sample owns the rows that follow these
+/// three — its ray-tracing note, its effect set, `apps/lantern`'s second camera
+/// — and delegates the opening three here, because what they say and how a
+/// forced one is marked is the engine's fact and was seven copies of it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct DevicePathRows {
     /// The path the renderer's submission tail actually takes.

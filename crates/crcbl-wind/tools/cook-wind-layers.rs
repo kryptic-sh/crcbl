@@ -6,7 +6,7 @@
 //!
 //! # Why there is a generator at all
 //!
-//! `docs/plan/56-wind.md`'s decision 1 wants the two layers "authored or cooked
+//! `docs/plan/wind.md`'s decision 1 wants the two layers "authored or cooked
 //! from terrain", and a committed PNG whose provenance is a sentence in a
 //! commit message is one nobody can regenerate or reason about. [`authored`] is
 //! the provenance: a valley that channels the wind along it and a hollow where

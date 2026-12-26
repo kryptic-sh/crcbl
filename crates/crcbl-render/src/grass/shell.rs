@@ -1,4 +1,4 @@
-//! The shell look's static block: `docs/plan/57-grass.md` rung G3's stack of
+//! The shell look's static block: `docs/plan/grass.md` rung G3's stack of
 //! layers, and where the placement lattice its strands are looked up in stands.
 //!
 //! > **Shells**: the shell index is the instance index, so a field of shells is

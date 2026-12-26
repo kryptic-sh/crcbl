@@ -574,7 +574,7 @@ impl Stage {
     /// Whether the player is carrying anything they could fire.
     ///
     /// **Asked of the grid, every tick a trigger is pulled**, rather than of a
-    /// field beside it: `docs/plan/34-inventory.md`'s container is the loadout
+    /// field beside it: `docs/plan/inventory.md`'s container is the loadout
     /// here, not a picture of one, so a weapon that is not in it cannot be
     /// fired. Nothing in milestone 0 can empty the rig — there is no drop verb
     /// — so this is `true` for every run a player can produce, and
@@ -744,7 +744,7 @@ fn step_plates(stage: &mut Stage) {
 /// player and takes its shot if one is due.
 ///
 /// **Nothing here decides where a bot goes** — see [`crate::bots`], and
-/// `docs/plan/24-navigation.md` for why breach is not the sample that forces a
+/// `docs/plan/navigation.md` for why breach is not the sample that forces a
 /// navmesh. What this function owns is the order the three happen in and what a
 /// round that arrives does to the player.
 fn step_bots(stage: &mut Stage, dt: f64) {
@@ -2151,7 +2151,7 @@ mod tests {
     /// the same pull with the sidearm back in it is.**
     ///
     /// The claim that makes the grid the loadout rather than a picture of one:
-    /// `docs/plan/34-inventory.md`'s container is what the simulation asks, so
+    /// `docs/plan/inventory.md`'s container is what the simulation asks, so
     /// emptying it disarms the player. The second half is the control and it is
     /// the whole check — without it, a build whose trigger was broken outright
     /// would pass the first — and the plate is the third: a refused pull leaves

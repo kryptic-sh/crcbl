@@ -9,7 +9,7 @@
 //! [`crcbl::args::Common`] owns `--headless`, `--frames`, `--tick-hz`,
 //! `--backend`, `--size`, `--screenshot` and the debug-overlay pair. What is
 //! breach's is `--map`, because this sample has two of them —
-//! `docs/plan/sample/11-breach.md`'s milestone 0 is a firing range **and** a bot
+//! `docs/plan/sample/breach.md`'s milestone 0 is a firing range **and** a bot
 //! practice map — and everything else a player can change is a key rather than
 //! an argument.
 //!

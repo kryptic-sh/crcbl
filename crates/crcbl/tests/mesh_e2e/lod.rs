@@ -1,13 +1,15 @@
-//! Topic 25's **uniform cut** — one level of the dunes DAG per
-//! instance, chosen on the GPU and drawn as ordinary index ranges.
+//! The LOD plan's (`docs/rendering.md`) **uniform cut** — one level of the
+//! dunes DAG per instance, chosen on the GPU and drawn as ordinary index
+//! ranges.
 //!
 //! This is the half of runtime level selection that every backend runs. The
-//! plan gives the two indirect tails "every cluster at one depth, which is
-//! exactly a whole-mesh level — drawn as ordinary index ranges. Same hierarchy,
-//! same error metric, one decision per instance instead of per cluster", and
-//! that decision needs no mesh stage and no amplification stage: `draw_gen`
-//! scatters the instance into the bucket for the level it chose, so **the bucket
-//! whose `instance_count` came out non-zero is the level**.
+//! plan gives the two indirect tails every cluster at one depth, which is
+//! exactly a whole-mesh level, drawn as ordinary index ranges: the same
+//! hierarchy and the same error metric, with one decision per instance instead
+//! of per cluster. That decision needs no mesh stage and no amplification
+//! stage: `draw_gen` scatters the instance into the bucket for the level it
+//! chose, so **the bucket whose `instance_count` came out non-zero is the
+//! level**.
 //!
 //! The per-cluster cut is the other half and it stayed in `vk_e2e/mesh.rs`: it
 //! is recorded by the amplification stage into a buffer only a device with
@@ -51,11 +53,11 @@ fn place_dunes(renderer: &mut ForwardRenderer) {
 /// Where the camera stands for the dunes patch: at its near edge, a little way
 /// up, looking along the surface as it recedes.
 ///
-/// Topic 25's shape for level selection: the patch is centred on
-/// the origin in `x` and `z` with its height on `y`, so an eye at negative `z`
-/// and a small `y` is a viewer standing at one end of a ground plane whose far
-/// edge is tens of times further away than its near one. That ratio is the whole
-/// source of the variation — the distance term is what makes the choice move.
+/// The shape for level selection: the patch is centred on the origin in `x` and
+/// `z` with its height on `y`, so an eye at negative `z` and a small `y` is a
+/// viewer standing at one end of a ground plane whose far edge is tens of times
+/// further away than its near one. That ratio is the whole source of the
+/// variation — the distance term is what makes the choice move.
 fn dunes_camera() -> Camera {
     Camera {
         eye: Vec3::new(0.0, 4.0, -DUNES_EXTENT - 2.0),
@@ -90,8 +92,8 @@ fn dunes_camera_back(back: f32) -> Camera {
 /// same rule host-side without needing a camera at all.
 const DUNES_RECEDING_CAMERAS: [f32; 3] = [2.0, 200.0, 1000.0];
 
-/// The host's copy of the state topic 25's hysteresis makes the GPU
-/// carry between frames.
+/// The host's copy of the state LOD hysteresis makes the GPU carry between
+/// frames.
 ///
 /// **The oracle stopped being a function of one camera when hysteresis landed**,
 /// and this is what replaces it: a frame's cut depends on every frame before it,
@@ -509,9 +511,9 @@ const DUNES_DRIFT_BRACKET: (f32, f32) = (2.0, 1000.0);
 /// **A camera drifting across a level boundary settles**, on a real device, and
 /// the same camera with the band removed does not.
 ///
-/// Topic 25: "**Hysteresis** on the threshold (switch-up and
-/// switch-down differ) kills boundary flicker." The flicker is the observable
-/// and this counts it, on the uniform cut where the level a frame selected is
+/// Hysteresis on the threshold, with switch-up and switch-down differing, kills
+/// boundary flicker (`docs/rendering.md`). The flicker is the observable and
+/// this counts it, on the uniform cut where the level a frame selected is
 /// something a buffer says outright.
 ///
 /// Three assertions, and the first is what makes the second mean anything:

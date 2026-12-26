@@ -45,7 +45,7 @@
 //!
 //! # The other three scenes are rooms, on purpose
 //!
-//! Open sea, coast and valley each wait on a rung of `docs/plan/55-water.md`
+//! Open sea, coast and valley each wait on a rung of `docs/plan/water.md`
 //! that has not landed, so each is an open-topped room with a label naming the
 //! milestone that fills it — [`Scene::milestone`]. A room rather than nothing,
 //! so a switch is a picture that changes and a frame that still draws; and no
@@ -84,7 +84,7 @@ pub enum Scene {
 }
 
 impl Scene {
-    /// Every scene, in `docs/plan/sample/21-tide.md`'s order, which is the order
+    /// Every scene, in `docs/plan/sample/tide.md`'s order, which is the order
     /// `N` and the page button walk them.
     pub const ALL: [Self; 4] = [Self::OpenSea, Self::Coast, Self::Valley, Self::Courtyard];
 
@@ -117,7 +117,7 @@ impl Scene {
         }
     }
 
-    /// The milestone of `docs/plan/sample/21-tide.md` that builds this scene,
+    /// The milestone of `docs/plan/sample/tide.md` that builds this scene,
     /// or `None` for the one that is built.
     #[must_use]
     pub const fn milestone(self) -> Option<u32> {

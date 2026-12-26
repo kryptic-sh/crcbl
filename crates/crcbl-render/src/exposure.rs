@@ -1,6 +1,6 @@
-//! Topic 43 §6's auto-exposure: the luminance
-//! histogram of the finished frame, the reduce that turns it into one number,
-//! and the buffer the tonemap reads that number out of.
+//! Auto-exposure: the luminance histogram of the finished frame, the reduce
+//! that turns it into one number, and the buffer the tonemap reads that number
+//! out of.
 //!
 //! ```text
 //!  begin_frame ──▶ extent ──▶ params[frame]

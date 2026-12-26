@@ -16,7 +16,7 @@ rust-version.workspace = true
 # device — so the arrow costs a browser build the same nothing a directory read
 # does.
 crcbl-assets = { workspace = true }
-# **The arrow runs this way on purpose.** `docs/plan/56-wind.md`'s decision 6:
+# **The arrow runs this way on purpose.** `docs/plan/wind.md`'s decision 6:
 # "`crcbl-phys` defines a `WindQuery` trait that `crcbl-wind` implements … so
 # physics does not depend on the wind crate." A server simulating a room must
 # not link two authored texture layers to answer a question it never asks, and

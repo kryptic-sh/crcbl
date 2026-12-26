@@ -2,8 +2,8 @@
 
 2026-12-06
 
-Asked for by infr (its plan 30): turn a VAE decoder's output into a picture and
-serve it. Missing at dd8833a3 and still on 2026-12-23; most needed first:
+Asked for by infr (its own plan 30): turn a VAE decoder's output into a picture
+and serve it. Missing at dd8833a3 and still on 2026-12-23; most needed first:
 
 1. **Floats to pixels**, the reverse of `tensor::normalised_rgb`: f32 RGB,
    planar and interleaved, in [-1, 1], to an opaque `Rgba8Image` by diffusers'
@@ -16,4 +16,5 @@ serve it. Missing at dd8833a3 and still on 2026-12-23; most needed first:
 5. Later: lossy JPEG and WebP encoders, and `tEXt`/`iTXt` chunks.
 
 Order: 2 and 4 build on the own PNG encoder of
-[plan 61](image-plan-61-decisions.md); 1 and 3 can come first.
+[image without crates](image-without-crates-decisions.md); 1 and 3 can come
+first.

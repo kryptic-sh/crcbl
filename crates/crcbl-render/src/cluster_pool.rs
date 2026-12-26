@@ -1,4 +1,4 @@
-//! The cluster buffers `mesh_cluster.slang` reads: §3.5's meshlets, resident on
+//! The cluster buffers `mesh_cluster.slang` reads: the meshlets, resident on
 //! the GPU.
 //!
 //! Four storage buffers and a range per mesh. The **clusters** are
@@ -7,15 +7,14 @@
 //! **corner** array is `u8` corner indices packed four to a word; and the
 //! **selection** array is one
 //! [`crcbl_shaders::cluster_select::ClusterSelect`] per cluster — the two groups
-//! topic 25's descent tests, and which level of a DAG the cluster's
-//! vertices live in. Every one of those shapes is decided by the record, not
-//! here — see those modules, which are where both sides of the packing are
-//! written.
+//! the LOD descent tests, and which level of a DAG the cluster's vertices live
+//! in. Every one of those shapes is decided by the record, not here — see those
+//! modules, which are where both sides of the packing are written.
 //!
 //! # It receives clusters; it does not build them
 //!
-//! Topic 03 §3.5 makes the meshlet build a **bake
-//! step**, and the layering makes it one whether or not it wants to be:
+//! `docs/rendering.md` makes the meshlet build a **bake step**, and the
+//! layering makes it one whether or not it wants to be:
 //! `crcbl_scene::meshlet::build_meshlets` is the builder, `crcbl-scene` pulls in
 //! `gltf`, and a renderer that depended on the glTF importer to describe its own
 //! geometry would have the direction backwards. So a caller hands this module
@@ -160,7 +159,7 @@ impl ClusterPool {
     /// terms: they are written once at start-up and read by every frame, and a
     /// staging copy would buy a transfer submit and a barrier for bytes that
     /// never change. A bake cache that streams clusters is what would make them
-    /// device-local, and that is §3.5's own later slice.
+    /// device-local, and that is a later slice.
     ///
     /// # Errors
     ///

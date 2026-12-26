@@ -1,4 +1,4 @@
-//! Slice 6's nine-slice geometry, drawn.
+//! The nine-slice geometry, drawn.
 //!
 //! `crcbl::render::nine_slice` is exact arithmetic over rectangles and its unit
 //! tests assert the quads to the float. What they cannot show is the thing the

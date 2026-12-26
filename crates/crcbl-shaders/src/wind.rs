@@ -27,7 +27,7 @@ pub const MIN_DIRECTION_LENGTH_SQUARED: f32 = 1e-12;
 /// How far a GPU wind sample may sit from the CPU's, as a fraction of the
 /// weather's base speed.
 ///
-/// **A measurement, not a wish.** `docs/plan/56-wind.md`'s "CPU–GPU agreement"
+/// **A measurement, not a wish.** `docs/plan/wind.md`'s "CPU–GPU agreement"
 /// check says "within a stated tolerance, on every backend", and this is the
 /// statement. Three things put the two apart and none of them can be closed:
 ///

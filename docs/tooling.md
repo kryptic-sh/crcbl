@@ -4,9 +4,9 @@ Records kept so they are not re-derived: measurements, investigations, ideas
 considered and declined, and lessons. Open work lives in
 [the backlog](backlog/README.md).
 
-## What the deleted 06-assets-scenes plan left behind (2026-09-25)
+## What the deleted assets-scenes plan left behind (2026-09-25)
 
-Record; stage 6 designed how content gets into the engine: open source formats
+Record; the plan designed how content gets into the engine: open source formats
 in, engine-owned cooked formats out, stable asset ids, and a scene format the
 editor and git can both live with. Built from it: `.gitattributes` with LFS
 deliberately off; `crates/crcbl-assets` (`AssetId`, `crcbl_core::Handle<Asset>`,
@@ -36,27 +36,27 @@ Sponza-class exit in [the glTF golden](backlog/assets-gltf-golden.md); and the
 sidecar GUIDs, `FetchSource` and the `std::fs` gate in
 [the asset registry](backlog/assets-registry-and-ids.md).
 
-Code cites the plan as "stage 6" or "topic 6", by task (also called step) and by
-section. Those resolve here:
+Code comments still cite the plan as "stage 6" or "topic 6", by task (also
+called step) and by section. Those resolve here:
 
-| Citation                                      | What it specified                                                                                  | Status                                                                     |
-| --------------------------------------------- | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| Task 1                                        | `.gitattributes` and LFS                                                                           | Built, with LFS off (**LFS is off on purpose**)                            |
-| Task (step) 2                                 | `AssetId`, the handle, the load states, `AssetSource`, `DirSource`                                 | Built (`crcbl-assets`)                                                     |
-| Task (step) 3                                 | glTF import into the GPU pools: meshes, materials, textures, mips                                  | Built through `gltf_import` and `gltf_render`; mips per **Mips at import** |
-| Task 4                                        | The `.scn/` directory, the deterministic writer, the roundtrip property tests                      | Built (`crcbl_scene::scn`); dirty-chunk tracking owed                      |
-| Task (step) 5                                 | The watcher and the reload paths for assets, shaders and scene chunks                              | Watcher, scene-chunk and texture reload built; shader reload owed          |
-| Task 6                                        | `crcbl import` wiring and `crcbl bake`                                                             | The report is built; `--out`, `bake` and `PackSource` owed                 |
-| Task 7, the Sponza exit                       | A real glTF scene through a `.scn/` directory at stage 3's performance targets                     | Owed                                                                       |
-| Format matrix                                 | **Source formats are open standards; cooked formats are ours**                                     | Rule                                                                       |
-| "Scene format: directory of chunk files"      | **A scene is a directory of chunk files**                                                          | Built                                                                      |
-| "Deterministic writer"                        | **The deterministic writer**                                                                       | Built                                                                      |
-| "Command journal", "Scaling", "Bake"          | The editor's autosave journal, sector-sharded chunks, the shipping blob                            | Owed                                                                       |
-| Asset model, refcounted release               | Dependency tracking, and GPU retire through the stage 2 deletion queue                             | Refcount built; a replaced page is retired by the renderer; tracking owed  |
-| The risk section                              | **Unsupported glTF features log and skip, loudly**; hot reload's correctness bar                   | Rule                                                                       |
-| The Corrections section (2026-07-27)          | **`AssetId` comes from a sidecar GUID**; the sidecar's import settings; the sRGB mipgen view alias | GUID owed; the alias is under **Mips at import**                           |
-| "No synchronous IO anywhere in engine crates" | **Engine crates do no synchronous IO**                                                             | Kept by construction; the CI deny is owed                                  |
-| `format: 0`, "every format the engine owns"   | **Every format the engine owns is v0 until 1.0**                                                   | Rule                                                                       |
+| Citation                                      | What it specified                                                                                                                                                               | Status                                                                     |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Task 1                                        | `.gitattributes` and LFS                                                                                                                                                        | Built, with LFS off (**LFS is off on purpose**)                            |
+| Task (step) 2                                 | `AssetId`, the handle, the load states, `AssetSource`, `DirSource`                                                                                                              | Built (`crcbl-assets`)                                                     |
+| Task (step) 3                                 | glTF import into the GPU pools: meshes, materials, textures, mips                                                                                                               | Built through `gltf_import` and `gltf_render`; mips per **Mips at import** |
+| Task 4                                        | The `.scn/` directory, the deterministic writer, the roundtrip property tests                                                                                                   | Built (`crcbl_scene::scn`); dirty-chunk tracking owed                      |
+| Task (step) 5                                 | The watcher and the reload paths for assets, shaders and scene chunks                                                                                                           | Watcher, scene-chunk and texture reload built; shader reload owed          |
+| Task 6                                        | `crcbl import` wiring and `crcbl bake`                                                                                                                                          | The report is built; `--out`, `bake` and `PackSource` owed                 |
+| Task 7, the Sponza exit                       | A real glTF scene through a `.scn/` directory at the [GPU-driven rendering](rendering.md#what-the-deleted-gpu-driven-rendering-plan-left-behind-2026-09-24) performance targets | Owed                                                                       |
+| Format matrix                                 | **Source formats are open standards; cooked formats are ours**                                                                                                                  | Rule                                                                       |
+| "Scene format: directory of chunk files"      | **A scene is a directory of chunk files**                                                                                                                                       | Built                                                                      |
+| "Deterministic writer"                        | **The deterministic writer**                                                                                                                                                    | Built                                                                      |
+| "Command journal", "Scaling", "Bake"          | The editor's autosave journal, sector-sharded chunks, the shipping blob                                                                                                         | Owed                                                                       |
+| Asset model, refcounted release               | Dependency tracking, and GPU retire through the [Vulkan backend](backends.md#what-the-deleted-vulkan-backend-plan-left-behind-2026-09-24) deletion queue                        | Refcount built; a replaced page is retired by the renderer; tracking owed  |
+| The risk section                              | **Unsupported glTF features log and skip, loudly**; hot reload's correctness bar                                                                                                | Rule                                                                       |
+| The Corrections section (2026-07-27)          | **`AssetId` comes from a sidecar GUID**; the sidecar's import settings; the sRGB mipgen view alias                                                                              | GUID owed; the alias is under **Mips at import**                           |
+| "No synchronous IO anywhere in engine crates" | **Engine crates do no synchronous IO**                                                                                                                                          | Kept by construction; the CI deny is owed                                  |
+| `format: 0`, "every format the engine owns"   | **Every format the engine owns is v0 until 1.0**                                                                                                                                | Rule                                                                       |
 
 The rules, each with its _why_:
 
@@ -173,10 +173,10 @@ The rules, each with its _why_:
   missing (_how the glTF corpus becomes a gate_, below).
 - **Mips at import: on the host, in linear light** (corrected 2026-08-29). The
   chain is built at import and uploaded whole, for the reasons under _What the
-  deleted 43-render-standards plan left behind_ in `docs/rendering.md`. Vulkan
-  has no sRGB storage-image format, so a mip chain the **frame itself** produces
-  for an sRGB image needs a `UNORM` view alias with the encode done in the
-  shader, or render-pass downsampling; no such texture exists yet.
+  deleted render-standards plan left behind_ in `docs/rendering.md`. Vulkan has
+  no sRGB storage-image format, so a mip chain the **frame itself** produces for
+  an sRGB image needs a `UNORM` view alias with the encode done in the shader,
+  or render-pass downsampling; no such texture exists yet.
 - **Every format the engine owns is v0 until 1.0** (the user's rule,
   2026-08-30). A header carries `format: 0` from the first byte and the loader
   refuses a version it does not know; a stale file fails loudly and is
@@ -198,9 +198,9 @@ The rules, each with its _why_:
   thousands of files needs one — the owner's decision. What it left is in
   [hot reload](backlog/assets-hot-reload-gaps.md).
 
-## What the deleted 11-cli-headless plan left behind (2026-09-25)
+## What the deleted cli-headless plan left behind (2026-09-25)
 
-Record; topic 11 made the `crcbl` binary a first-class pillar: everything the
+Record; the plan made the `crcbl` binary a first-class pillar: everything the
 engine and the editor can do is reachable without a window, from a terminal, a
 script, a CI job or an agent. Built from it, in `crates/crcbl-cli`: `new`,
 `run`, `build` (`--target wasm` refused), `screenshot`, `import` (the report),
@@ -219,8 +219,8 @@ in [the bake](backlog/assets-bake-and-cooked-mesh.md); `crcbl save restore` and
 payload decoding in [saves](backlog/save-format-and-verbs-gaps.md); the device
 bench scenarios are in [the profiling gaps](backlog/tooling-profiling-gaps.md).
 
-Code cites the plan as "topic 11", by its invariant and by its design rules.
-Those resolve here:
+Code comments still cite the plan as "topic 11", by its invariant and by its
+design rules. Those resolve here:
 
 | Citation                                                              | What it specified                                                                                                                                |
 | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -271,9 +271,9 @@ The rules, each with its _why_:
   worse than none), and the scaffold creates a `scenes/` directory so a game's
   paths are stable from the first commit.
 
-## What the deleted 07-ui-debug plan left behind (2026-09-24)
+## What the deleted ui-debug plan left behind (2026-09-24)
 
-Record; stage 7 designed `crcbl-ui`, the engine's one GUI — an immediate-mode
+Record; the plan designed `crcbl-ui`, the engine's one GUI — an immediate-mode
 builder over a DOM-like tree of blocks and spans, laid out by a flexbox subset
 and styled by `.css` stylesheets, drawn through the engine's own render graph —
 and the debug tools built on it. Built from it: every rung of its ladder (table
@@ -281,15 +281,15 @@ below) in `crcbl_ui::{draw_list, image, tree, style, text, font, edit, menu}`,
 on `taffy`, `cssparser` and `skrifa`; the modular debug panel (`crcbl_ui::debug`
 and `crcbl_ui::budget`), to which `crcbl-render`'s `FrameTimings` and
 `FrameCounters` contribute their own sections; the console, whose rules are the
-52-debug-console section below; and the geometry half of debug draw
+debug-console section below; and the geometry half of debug draw
 (`crcbl_render::debug_draw`, behind `r_debug_draw`). `Hud` and `HudPanel` are
 deleted, and `crcbl_ui::hud` keeps only `Anchor`.
 
 What it left unbuilt is in the `ui-*` items of `docs/backlog/`, and in
 [the netgraph and debug draw gaps](backlog/ui-debug-tools-gaps.md).
 
-Code cites the plan as "stage 7" or "topic 7", and by rung, by architecture
-section and by debug-tool item. Those resolve here:
+Code comments still cite the plan by rung, by architecture section and by
+debug-tool item. Those resolve here:
 
 | Citation              | What it specified                                                                                                      | Status                                                             |
 | --------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
@@ -303,7 +303,7 @@ section and by debug-tool item. Those resolve here:
 | Rung 6                | Focus: scopes, beam-first scoring, `nav-*`, per-scope memory, the engaged state, the scoring overlay                   | Built (`crcbl_ui::tree`'s `focus`)                                 |
 | Rung 7 (7b–7d2)       | Widgets (7b), single-line text input (7c), `Menu` on the tree (7d1), `DebugPanel` and `ConsolePanel` on the tree (7d2) | Built                                                              |
 | Rung 8 (8a, 8b)       | Outliner, tabs and dock (8a); the reflection-driven property inspector (8b)                                            | Built (`Ui::outliner`, `Ui::tabs`, `Ui::dock`, `Ui::inspector`)    |
-| Debug item 1          | Profiler HUD: GPU pass timestamps and CPU frame phases                                                                 | Frame and GPU rows built; the rules are the 40-profiling section's |
+| Debug item 1          | Profiler HUD: GPU pass timestamps and CPU frame phases                                                                 | Frame and GPU rows built; the rules are the profiling section's    |
 | Debug item 2          | Inspector: per-system entity counts and tick times; select an entity, and each owning system draws its data            | Built; tick times in the sandbox's "systems" section               |
 | Debug item 3          | Culling and render stats from the delayed-readback ring                                                                | Built (`FrameCounters`, `CullStatsRing`)                           |
 | Debug item 4          | Console: log view, command registry, server commands over the transport                                                | Built; the transport half is `Flags::SIM`'s (decision 9)           |
@@ -315,9 +315,9 @@ The rules, each with its _why_:
 - **One GUI for editor and game.** No egui and no second draw path: the debug
   overlay, the editor's chrome, sample HUDs and the hud demo are built from this
   tree and its stylesheets, so changing engine UI is editing tree code and CSS,
-  as a game would. `apps/hud` (`docs/plan/sample/04-hud.md`) is the living
-  fixture and gallery. O3DE runs its editor on Qt and its game UI on a separate
-  system, which is the two-UI cost this rule exists to avoid.
+  as a game would. `apps/hud` (`docs/plan/sample/hud.md`) is the living fixture
+  and gallery. O3DE runs its editor on Qt and its game UI on a separate system,
+  which is the two-UI cost this rule exists to avoid.
 - **Immediate-mode authoring over an identity-keyed cache** (decided
   2026-09-15). Callers rebuild the tree every frame; a persistent node store
   keyed by `hash(parent key, #id or call site + sibling index)` keeps what must
@@ -559,8 +559,8 @@ The rules, each with its _why_:
 - **One debug panel, assembled from modules, that every sample switches on** — a
   standing requirement (sample rule 4 in
   [the samples notes](samples.md#rules-every-sample-inherits)), not a feature a
-  sample opts into. What its perf rows measure is the 40-profiling section's;
-  here they are ordinary `DebugModule`/`DebugSection` rows. **Frame timing is
+  sample opts into. What its perf rows measure is the profiling section's; here
+  they are ordinary `DebugModule`/`DebugSection` rows. **Frame timing is
   unconditional**: every sample has a frame, so the first module has no
   precondition. **Every other module is contributed by the system it reports
   on**, and appears because that system is present: `crcbl-render`'s
@@ -589,7 +589,7 @@ The rules, each with its _why_:
 - **A dependency arrives with the rung that reads it**, through `cargo add`,
   never ahead of the code.
 
-## What the deleted 40-profiling plan left behind (2026-09-24)
+## What the deleted profiling plan left behind (2026-09-24)
 
 Record; the built part is `crcbl_core::trace` (spans and counters, gated at
 runtime by `CRCBL_TRACE`), `crcbl::perf`'s span vocabulary for the loop's
@@ -602,8 +602,9 @@ phases, `crcbl_core::stats`' percentiles, `crcbl_render::timing` and
 2026-08-13 are further down this file; this section holds the rest of what
 binds.
 
-Code cites the plan as "topic 40" and by the number of a **missing piece** in
-its original list of eight. The numbering is kept so each citation resolves:
+Code comments still cite the plan as "topic 40" and by the number of a **missing
+piece** in its original list of eight. The numbering is kept so each citation
+resolves:
 
 | Piece | What was missing                                                                                 | Status                                                                                                         |
 | ----- | ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
@@ -675,7 +676,7 @@ The rules, each with its _why_:
   span data if ever wanted, on demonstrated need and a dependency decision —
   never a second instrumentation pass.
 
-## What the deleted 52-debug-console plan left behind (2026-09-24)
+## What the deleted debug-console plan left behind (2026-09-24)
 
 Record; the plan was built. It specified a Source-engine-style console
 (`ConVar`, `ConCommand`, `help`, `find`, tab completion) in every game and every
@@ -816,7 +817,7 @@ built plan is deleted: the numbers live here, every citation outside
   work; completion is a prefix scan over a sorted table of under a thousand
   names. None of it has been timed (see the limits section below).
 
-**`config` and autoexec**, which the code cites as slice 9:
+**`config` and autoexec**:
 
 - **`config` takes a bare name, never a path.** ASCII letters, digits, `-` and
   `_`, `.cfg` optional, refused by `file_named` before storage is asked for
@@ -1489,7 +1490,7 @@ mildly for (a), since a maintained crate has already been made to care.
 Decision record; the work these leave owed is in
 [the profiling gaps](backlog/tooling-profiling-gaps.md). The profiling plan
 these came from was deleted on 2026-09-24; the rest of its rules are under _What
-the deleted 40-profiling plan left behind_ at the top of this file. It was a
+the deleted profiling plan left behind_ at the top of this file. It was a
 cross-cutting track in the roadmap alongside CLI, testing, audio, persistence,
 debug tools and pixel art. The decisions, so they are not re-argued when a slice
 starts:
@@ -1612,10 +1613,12 @@ What makes the choice narrower than it first looks:
   in every build on every platform. Build-time is the more demanding position,
   not the cheaper one.
 
-**What would change the answer:** topic 6's runtime recompilation for shader hot
-reload at P9. That makes a `slangc`-shaped compiler a dependency anyway, and if
-it is present for hot reload the argument for committing SPIR-V weakens a lot.
-Revisit then, not before.
+**What would change the answer:** the
+[assets and scenes](#what-the-deleted-assets-scenes-plan-left-behind-2026-09-25)
+plan's runtime recompilation for shader hot reload at P9. That makes a
+`slangc`-shaped compiler a dependency anyway, and if it is present for hot
+reload the argument for committing SPIR-V weakens a lot. Revisit then, not
+before.
 
 **One real gap the question surfaced, now fixed:** `.gitattributes` marked
 `*.spv binary` and never `*.dxil`, so DXIL was covered only by git's
@@ -1733,8 +1736,8 @@ and 3, the three remaining deletions being the comment it meant to replace.
 - **crcbl writes its own decoders** (the owner's direction, 2026-10-16), rather
   than `zune-jpeg`, `resvg` and `image`: safe Rust makes a hand-written
   decoder's worst case a refused file or a capped allocation, given the fuzz
-  target and the limits. PNG stays on the `png` crate until
-  [plan 61](plan/61-image-without-crates.md).
+  target and the limits. PNG stays on the `png` crate until the
+  [image without crates](plan/image-without-crates.md) plan.
 - **pikr's condition on the SVG renderer** (2026-10-16): real icon themes render
   correctly, and an unsupported element or attribute is a decode error, never a
   partial image. The themes cannot be committed (Papirus is GPL-3.0, Adwaita's

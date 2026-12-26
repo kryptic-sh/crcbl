@@ -42,8 +42,8 @@
 //! required `min`/`max` (nothing here reads the bounding box), accessor
 //! `byteOffset` alignment, `normalized` on a float accessor. Refusing a file
 //! over a rule this code does not rely on would reject working assets for a
-//! purity nobody benefits from; stage 6's import rule (`docs/tooling.md`)
-//! asks for the opposite bias.
+//! purity nobody benefits from; the assets and scenes plan's import rule
+//! (`docs/tooling.md`) asks for the opposite bias.
 
 use std::fmt;
 use std::path::Path;
@@ -403,9 +403,9 @@ fn check_meshes(root: &Root, key: &Path) -> Result<(), StorageError> {
                         &[ComponentType::F32, ComponentType::U8, ComponentType::U16],
                     )?,
                     // An attribute this importer does not read. Its accessor is
-                    // still required to exist, because nothing stops a later
-                    // slice reading it and an index that names nothing is a
-                    // defect in the file either way.
+                    // still required to exist, because nothing stops later code
+                    // reading it and an index that names nothing is a defect in
+                    // the file either way.
                     _ if accessor.value() >= root.accessors.len() => {
                         return Err(malformed(
                             key,

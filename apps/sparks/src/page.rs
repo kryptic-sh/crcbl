@@ -15,7 +15,7 @@
 //!
 //! # The panel is the claim
 //!
-//! `docs/plan/sample/10-sparks.md` asks that a hostile effect "clamps to its
+//! `docs/plan/sample/sparks.md` asks that a hostile effect "clamps to its
 //! pool share **and the panel shows it**". The `SPAM` row is that: the count
 //! and the share side by side, so a reader sees the cap being held rather than
 //! inferring it from a frame rate. `CLAMPED` is the other half — how many

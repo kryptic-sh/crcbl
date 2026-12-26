@@ -232,7 +232,7 @@ granted the option, Linux must be refused it and reach the lock through the
 fallback. The deltas themselves are still not measured; only the path is.
 
 What it costs: a competitive shooter cannot trust aim on those browsers, which
-is one of the reasons `docs/plan/sample/11-breach.md` gives for breach being
+is one of the reasons `docs/plan/sample/breach.md` gives for breach being
 native-first. What would close it is nothing on our side — it is a browser
 feature — so the honest options are to leave the caveat stated, where it is now
 (`ShellCaps::RAW_POINTER_MOTION`'s docs and the `web` backend's module docs), or
@@ -600,7 +600,7 @@ last green lantern were **cancelled by my own pushes**, so there are no
 observations in between and "it first failed here" is not evidence it started
 here.
 
-## What the deleted 10-wasm-webgpu plan left behind (2026-09-24)
+## What the deleted wasm-webgpu plan left behind (2026-09-24)
 
 Record; the built part of the plan is `crcbl-webgpu`, the `wasm32` build with no
 `wasm-bindgen`, the WGSL artifacts, `crcbl::web`, the audio worklet feed, OPFS
@@ -610,13 +610,13 @@ under `web/demos`. What it left open is in
 [quarry's exit criteria](backlog/quarry-exit-criteria.md), Firefox and WebKit in
 [threaded builds](backlog/web-threaded-site-gaps.md), the fetch wrapper in
 [the asset registry](backlog/assets-registry-and-ids.md), and the editor in
-[the editor in a browser](backlog/editor-in-browser.md). It specified stage 10:
-games in the browser on WebGPU and `wasm32`, a track of its own that taxes every
-earlier stage with design constraints.
+[the editor in a browser](backlog/editor-in-browser.md). It specified games in
+the browser on WebGPU and `wasm32`, a track of its own that taxes every earlier
+stage with design constraints.
 
-Code cites the plan as "stage 10", "topic 10's risk list" or "the 2026-07-27
-correction". Its tasks were numbered 4 to 6, and those numbers are what the
-backlog still uses:
+Code comments still cite the plan as "stage 10", "topic 10's risk list" or "the
+2026-07-27 correction". Its tasks were numbered 4 to 6, and those numbers are
+what the backlog still uses:
 
 | Citation                  | What it specified                                                                                                                                      |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -632,33 +632,33 @@ backlog still uses:
 - **The constraints wasm imposes are the earlier stages' bugs, not wasm special
   cases.** If one is violated, the fix belongs in the stage that violated it:
 
-  | Constraint                        | Where it is handled                                                                 |
-  | --------------------------------- | ----------------------------------------------------------------------------------- |
-  | No bindless, MDI or BDA in WebGPU | Stage 3's data-layout rule: the lesser path is a constraint on layout               |
-  | No blocking file IO               | `AssetSource` is async from day one; a fetch-backed source in the browser           |
-  | No UDP or QUIC sockets            | The transport trait is message-oriented, not socket-shaped                          |
-  | No blocking threads by default    | The core loop is single-thread-capable; the job system has a single-thread fallback |
-  | The browser owns the main loop    | The frame loop is a `fn tick(dt)` driven by an outer loop, not a `loop {}`          |
-  | Swapchain acquire is implicit     | The HAL surface API lets acquire be trivial (WebGPU's `getCurrentTexture`)          |
+  | Constraint                        | Where it is handled                                                                                                                                                    |
+  | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | No bindless, MDI or BDA in WebGPU | The [GPU-driven rendering](rendering.md#what-the-deleted-gpu-driven-rendering-plan-left-behind-2026-09-24) data-layout rule: the lesser path is a constraint on layout |
+  | No blocking file IO               | `AssetSource` is async from day one; a fetch-backed source in the browser                                                                                              |
+  | No UDP or QUIC sockets            | The transport trait is message-oriented, not socket-shaped                                                                                                             |
+  | No blocking threads by default    | The core loop is single-thread-capable; the job system has a single-thread fallback                                                                                    |
+  | The browser owns the main loop    | The frame loop is a `fn tick(dt)` driven by an outer loop, not a `loop {}`                                                                                             |
+  | Swapchain acquire is implicit     | The HAL surface API lets acquire be trivial (WebGPU's `getCurrentTexture`)                                                                                             |
 
 - **The browser boundary, canonically.** This is the one list of what a browser
   cannot do. Anything relying on a row needs a stated fallback or an honest
   absence:
 
-  | Gap                                                 | Consequence                                                                  |
-  | --------------------------------------------------- | ---------------------------------------------------------------------------- |
-  | No bindless / binding arrays                        | `BindingModel::ArrayPages` — texture array pages + batching                  |
-  | No multi-draw-indirect or count                     | `GeometryPath::IndirectPerBatch` — compacted list, per-bucket draws          |
-  | No mesh shaders                                     | same; per-instance LOD instead of per-cluster                                |
-  | No ray tracing                                      | `LightingPath::Rasterised` — the raster twin is MVP for this reason          |
-  | No buffer device address                            | indexed SSBO lookups                                                         |
-  | No persistent mapped buffers                        | staging copies on every upload                                               |
-  | No pipeline cache                                   | every page load recompiles every shader — keep permutations low              |
-  | No threads without COOP/COEP                        | `Inline` spawner; sim on the main thread                                     |
-  | No listening socket, no LAN discovery, no HTTPS→LAN | no networking at all; web builds are single player                           |
-  | No NaN canonicalization, no fuel                    | module determinism unguarded; no hostile-module containment (topic 16)       |
-  | WebCodecs audio encode uneven                       | libopus compiled to wasm if VOIP ever ships to a browser (topic 32)          |
-  | `wasm32` address space                              | 4 GB architectural ceiling, browsers often lower — a wall, not a degradation |
+  | Gap                                                 | Consequence                                                                                             |
+  | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+  | No bindless / binding arrays                        | `BindingModel::ArrayPages` — texture array pages + batching                                             |
+  | No multi-draw-indirect or count                     | `GeometryPath::IndirectPerBatch` — compacted list, per-bucket draws                                     |
+  | No mesh shaders                                     | same; per-instance LOD instead of per-cluster                                                           |
+  | No ray tracing                                      | `LightingPath::Rasterised` — the raster twin is MVP for this reason                                     |
+  | No buffer device address                            | indexed SSBO lookups                                                                                    |
+  | No persistent mapped buffers                        | staging copies on every upload                                                                          |
+  | No pipeline cache                                   | every page load recompiles every shader — keep permutations low                                         |
+  | No threads without COOP/COEP                        | `Inline` spawner; sim on the main thread                                                                |
+  | No listening socket, no LAN discovery, no HTTPS→LAN | no networking at all; web builds are single player                                                      |
+  | No NaN canonicalization, no fuel                    | module determinism unguarded; no hostile-module containment ([wasm game modules](plan/wasm-modules.md)) |
+  | WebCodecs audio encode uneven                       | libopus compiled to wasm if VOIP ever ships to a browser ([voice](plan/voip.md))                        |
+  | `wasm32` address space                              | 4 GB architectural ceiling, browsers often lower — a wall, not a degradation                            |
 
   Timestamp queries, compute, indirect draw, `INDIRECT_FIRST_INSTANCE`, f16,
   dual-source blending and the BC/ETC2/ASTC families **are** available, so the
@@ -695,7 +695,7 @@ backlog still uses:
   adopted deliberately. Module memory is unaffected: an imported
   `WebAssembly.Memory` needs no SAB unless it is shared across threads.
   Threading itself is P5B's, which set wasm thread-topology parity as the
-  target; its canonical record is `docs/plan/21-jobs.md`'s wasm threading rules.
+  target; its canonical record is `docs/plan/jobs.md`'s wasm threading rules.
   Nothing published is threaded (`./web/build.sh --threads`, which puts the
   worker shim in a demo's loader, is not what Pages gets), a supported
   configuration since the 2026-08-30 rescope (that plan's _Order_); isolating
@@ -703,7 +703,7 @@ backlog still uses:
   builds gate nothing and stay later choices.
 - **The networking half is removed.** Native multiplayer is LAN and web builds
   are single player, so no browser client has a server to reach;
-  `docs/simulation.md` has the reasoning (_What the deleted 23-netcode plan left
+  `docs/simulation.md` has the reasoning (_What the deleted netcode plan left
   behind_) and the WebRTC route deferred rather than refused.
 - **The editor is a native target.** Its asset browser, OS drag-drop and polled
   file watch (`crcbl_assets::watch`, absent on `wasm32`) are native-shaped; see
@@ -725,7 +725,7 @@ backlog still uses:
   browser with the same flags, and refuses to interpret the render checks unless
   the control reads back.
 
-## What the deleted 41-webgpu-stream plan left behind (2026-09-24)
+## What the deleted webgpu-stream plan left behind (2026-09-24)
 
 Record; the plan was fully built, and the coverage it left is in
 [the cleanup list](backlog/cleanup-review-low-findings.md) and in
@@ -1129,7 +1129,8 @@ packed.
 
 ## The browser entry point is shared; what the move left behind (2026-08-15)
 
-Record; `crates/crcbl/src/web.rs`'s size was split by Plan 65.
+Record; `crates/crcbl/src/web.rs`'s size was split by the
+[engine splits](plan/file-splits.md).
 
 S1B finding 2 is closed: `crcbl::web_exports!` writes the ten
 `#[unsafe(no_mangle)]` symbols and the page state, and every sample's `web.rs`

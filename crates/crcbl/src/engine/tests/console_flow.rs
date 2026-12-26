@@ -23,12 +23,11 @@ fn release(engine: &mut Hosted, key: crcbl_core::input::KeyCode) {
 /// **A phone can open the console, type a command and run it, with no key
 /// pressed anywhere.**
 ///
-/// The whole of debug-console slice 10's touch half
-/// (`docs/tooling.md`), end to end: a finger lands, the engine's own
-/// button appears and opens the panel, the on-screen keyboard appears with
-/// it, and taps on it spell a line that **Send** then runs. Every step is a
-/// contact or a pointer press — nothing here presses a key, which is the
-/// point.
+/// The whole of the debug console's touch half (`docs/tooling.md`), end to end:
+/// a finger lands, the engine's own button appears and opens the panel, the
+/// on-screen keyboard appears with it, and taps on it spell a line that
+/// **Send** then runs. Every step is a contact or a pointer press — nothing
+/// here presses a key, which is the point.
 #[test]
 fn a_finger_opens_the_console_types_a_line_and_sends_it() {
     let logs = crcbl_core::log::capture();
@@ -326,9 +325,9 @@ fn a_key_let_go_of_under_the_console_is_heard_to_come_up() {
 
 /// **The two reserved contexts follow the console on and off the stack.**
 ///
-/// Rung 7d2's wiring, read off the loop's own map: `ui` goes on while the
-/// panel has input and `text` over it while its field is taking typing, and
-/// both come off again. Asserted on
+/// The console's context wiring, read off the loop's own map: `ui` goes on
+/// while the panel has input and `text` over it while its field is taking
+/// typing, and both come off again. Asserted on
 /// [`ActionMap::is_context_active`](crate::input::ActionMap::is_context_active)
 /// rather than on a key's effect because this is the mechanism the effects
 /// below are downstream of — and a stack that leaked a push would refuse the
@@ -656,12 +655,11 @@ fn a_variable_typed_into_the_console_prints_its_value_to_the_log_and_the_panel()
 
 /// **A set reaches the bundle on the frame it was typed.**
 ///
-/// The drain debug-console slice 2 left owed (`docs/tooling.md`): a
-/// `Binding` records into a `settings::Deferred` because it cannot hold a
-/// borrow of the renderer, and this is the loop handing that over. Both
-/// spellings decision 7 promises are exercised, because the `=` is optional
-/// and a parser that dropped it would still pass a test that only typed one
-/// of them.
+/// The debug console's (`docs/tooling.md`) drain: a `Binding` records into a
+/// `settings::Deferred` because it cannot hold a borrow of the renderer, and
+/// this is the loop handing that over. Both spellings decision 7 promises are
+/// exercised, because the `=` is optional and a parser that dropped it would
+/// still pass a test that only typed one of them.
 #[test]
 fn setting_a_variable_through_the_console_reaches_the_bundle() {
     // The drain moves the process-global video convars, which other tests
@@ -698,7 +696,7 @@ fn setting_a_variable_through_the_console_reaches_the_bundle() {
 /// **`debug_view ambient occlusion` reaches the bundle**, in both the
 /// spellings decision 7 promises and with the space in the value intact.
 ///
-/// Debug-console slice 6's exit criterion (`docs/tooling.md`), at the
+/// The debug console's debug-view exit criterion (`docs/tooling.md`), at the
 /// seam it is made of: the command and the variable underneath it write one
 /// cell, and [`Loop::apply_debug_view`] is what carries it to
 /// [`GameGpu::set_debug_view`]. The value is two words, which is the case a
@@ -894,15 +892,14 @@ fn holding(
 
 /// **Ctrl+V puts what is on the clipboard into the field.**
 ///
-/// Debug-console slice 8's first follow-up (`docs/tooling.md`), end
-/// to end through the loop — and down **one** path since rung 7d2: the key
-/// is an `Edit::Paste` like it is in any other field, the field asks
-/// through `Ui::take_clipboard_requests`, the loop's `TextPump` issues the
-/// read once the pump has let go of the shell, and the answer — which
-/// arrives in a *later* batch, because every backend's read is asynchronous
-/// — is matched back by request id and lands in the line being typed. The
-/// field's contents are the observable; the request having been made is
-/// not, since a request nothing answered types nothing.
+/// The debug console's (`docs/tooling.md`) paste, end to end through the loop —
+/// and down **one** path: the key is an `Edit::Paste` like it is in any other
+/// field, the field asks through `Ui::take_clipboard_requests`, the loop's
+/// `TextPump` issues the read once the pump has let go of the shell, and the
+/// answer — which arrives in a *later* batch, because every backend's read is
+/// asynchronous — is matched back by request id and lands in the line being
+/// typed. The field's contents are the observable; the request having been made
+/// is not, since a request nothing answered types nothing.
 #[test]
 fn the_paste_key_puts_the_clipboard_into_the_console_field() {
     let mut engine = with_console_open();
@@ -968,10 +965,10 @@ fn the_paste_key_without_its_modifier_types_a_letter() {
 /// by taking the capability off the headless shell, which is what
 /// [`HeadlessShell::set_caps`](crcbl_shell::HeadlessShell::set_caps) is for.
 ///
-/// Since rung 7d2 the refusal is the **field's**, not the console's: the
-/// pump warns with the error in it and answers the input
-/// `ClipboardReply::Refused`, which sets `:refused` and draws
-/// `default.css`'s red border. One refusal path for every field there is.
+/// The refusal is the **field's**, not the console's: the pump warns with the
+/// error in it and answers the input `ClipboardReply::Refused`, which sets
+/// `:refused` and draws `default.css`'s red border. One refusal path for every
+/// field there is.
 #[test]
 fn a_backend_with_no_clipboard_says_so_rather_than_pasting_nothing() {
     let logs = crcbl_core::log::capture();
@@ -1006,11 +1003,10 @@ fn a_backend_with_no_clipboard_says_so_rather_than_pasting_nothing() {
 
 /// **A rebound action fires on the new key and not on the old one.**
 ///
-/// Slice 8's second follow-up, at the seam that makes it real: `bind` is a
-/// line typed at the console, `HostedGame::actions` is how the loop reaches
-/// the map, and the observable is the *action* — read off the game's own
-/// map after the console has been shut and the keys have gone back to the
-/// game.
+/// `bind`, at the seam that makes it real: `bind` is a line typed at the
+/// console, `HostedGame::actions` is how the loop reaches the map, and the
+/// observable is the *action* — read off the game's own map after the console
+/// has been shut and the keys have gone back to the game.
 #[test]
 fn a_rebound_action_fires_on_the_new_key_and_not_on_the_old_one() {
     const NEW_KEY: crcbl_core::input::KeyCode = crcbl_core::input::KeyCode::KeyJ;
@@ -1120,10 +1116,9 @@ fn bind_lists_the_actions_and_refuses_a_name_no_action_has() {
 /// **A gain typed at the console reaches the running mixer**, and is read
 /// back off it.
 ///
-/// Debug-console slice 5's one open seam (`docs/tooling.md`). The
-/// observable is deliberately not the settings key —
-/// `crcbl::settings::apply` wrote that before this existed and a check on
-/// it passed while the mix never moved — but
+/// The debug console's (`docs/tooling.md`) audio seam. The observable is
+/// deliberately not the settings key — `crcbl::settings::apply` wrote that
+/// before this existed and a check on it passed while the mix never moved — but
 /// [`Mixer::bus_gain`](crcbl_audio::mixer::Mixer::bus_gain) on the game's
 /// own mixer, which is what a voice is multiplied by.
 ///
@@ -1581,13 +1576,12 @@ fn the_console_is_drawn_over_everything_else_in_the_frame() {
             && point.y >= panel_min.y
             && point.y <= panel_max.y
     };
-    // **Or clipped to somewhere inside it.** The panel is an element tree
-    // since UI rung 7d2 and its log box has `overflow: hidden`, so the
-    // rows that scrolled off the top are *clipped* rather than culled: the
-    // command carries a position above the panel and the pass draws none of
-    // it. A clip wholly inside the panel is therefore as good as a position
-    // inside it, and the assertion keeps its teeth — a command with no clip
-    // is still held to its own rectangle.
+    // **Or clipped to somewhere inside it.** The panel is an element tree and
+    // its log box has `overflow: hidden`, so the rows that scrolled off the top
+    // are *clipped* rather than culled: the command carries a position above
+    // the panel and the pass draws none of it. A clip wholly inside the panel
+    // is therefore as good as a position inside it, and the assertion keeps its
+    // teeth — a command with no clip is still held to its own rectangle.
     let clips: Vec<_> = engine.gpu.draw_list.clips().to_vec();
     for (command, clip) in commands[at..].iter().zip(&clips[at..]) {
         if inside(clip.min) && inside(clip.max) {

@@ -1,4 +1,4 @@
-//! Topic 47's Hi-Z pyramid (`docs/rendering.md`): the depth reduction
+//! The reflections' Hi-Z pyramid (`docs/rendering.md`): the depth reduction
 //! `crate::ssr`'s march climbs instead of stepping at a fixed stride.
 //!
 //! ```text

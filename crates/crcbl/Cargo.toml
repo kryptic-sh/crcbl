@@ -17,8 +17,8 @@ rust-version.workspace = true
 # The GPU backend registry — `crcbl::backend`, the equivalent of
 # `crcbl_shell::backend::open` — is `crcbl-app`'s, and that crate is the one
 # that depends on the backends: something has to, or "try Vulkan, fall back"
-# cannot be written at all, and topic 11's rule (`docs/tooling.md`) is
-# about *samples* naming a backend, which `apps/sandbox` still does not. See
+# cannot be written at all, and the CLI plan's rule (`docs/tooling.md`) is about
+# *samples* naming a backend, which `apps/sandbox` still does not. See
 # `crates/crcbl-app/src/backend.rs` for the full argument.
 [dependencies]
 crcbl-core = { workspace = true }
@@ -116,8 +116,8 @@ crcbl-steam = { workspace = true, optional = true }
 # baked pair rather than producing it. A build script wanting the encoder names
 # `crcbl-sprite` itself — see `src/lib.rs`'s `sprite` re-export.
 crcbl-sprite = { workspace = true, features = ["load"] }
-# `docs/plan/56-wind.md`'s field, and an ordinary dependency since
-# `docs/plan/57-grass.md`'s rung G1: `src/screenshot/meadow.rs` builds a
+# `docs/plan/wind.md`'s field, and an ordinary dependency since
+# `docs/plan/grass.md`'s rung G1: `src/screenshot/meadow.rs` builds a
 # `WindField` and hands the renderer its `gpu_params`, which is the one place
 # the authoritative `f64` formula is narrowed to `f32`. It was a dev-dependency
 # while `tests/render_e2e/wind.rs` was the only caller and nothing shipped read
@@ -167,9 +167,9 @@ crcbl-webgpu = { workspace = true }
 # There is no Vulkan in a browser. `crcbl-vk` reaches `libvulkan.so.1` through
 # `ash`, which reaches it through `libloading` — a crate that does not compile
 # for `wasm32-unknown-unknown` at all, so an unconditional dependency here broke
-# the wasm build of everything that names the umbrella (P5.6). The registry
-# entry is `crcbl-app`'s; `tests/windowed_e2e.rs` names `VkInstance` itself,
-# which is what this line is still here for. Deliberately **not** re-exported.
+# the wasm build of everything that names the umbrella. The registry entry is
+# `crcbl-app`'s; `tests/windowed_e2e.rs` names `VkInstance` itself, which is
+# what this line is still here for. Deliberately **not** re-exported.
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 crcbl-vk = { workspace = true }
 # The PNG encoder behind `crcbl::args::Common::screenshot` — `--screenshot
@@ -399,10 +399,10 @@ scene = ["dep:crcbl-scene", "crcbl-scene/gltf", "crcbl-scene/render"]
 #
 # That is the whole reason it exists rather than being folded into `scene`. A
 # browser demo that loads its level from a `.scn/` directory reads no glTF at
-# run time — the plan's cooked formats are ours, the source formats are a bake
-# step — so a build that had to take `gltf` to reach the loader would link a
-# parser it never calls. `cargo check -p crcbl --features scn --target
-# wasm32-unknown-unknown` is what says so.
+# run time — cooked formats are ours, the source formats are a bake step — so a
+# build that had to take `gltf` to reach the loader would link a parser it never
+# calls. `cargo check -p crcbl --features scn --target wasm32-unknown-unknown`
+# is what says so.
 #
 # Both features together are fine and are what a tool wants: they select the
 # same crate with the union of its features, and `src/lib.rs` re-exports it

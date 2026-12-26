@@ -1,8 +1,7 @@
-//! [`Scene::UiTextInput`](super::Scene::UiTextInput)'s content: rung 7's
-//! single-line text input — UI rung 7c — four inputs on one
-//! page, styled by the engine's `default.css` and driven by a scripted pad,
-//! typing and pointer, so that what the input promises can be read back off
-//! the frame.
+//! [`Scene::UiTextInput`](super::Scene::UiTextInput)'s content: the single-line
+//! text input, four inputs on one page, styled by the engine's `default.css`
+//! and driven by a scripted pad, typing and pointer, so that what the input
+//! promises can be read back off the frame.
 //!
 //! A scene of its own rather than more of `ui_widgets`: that page's left
 //! column is full at the 256×192 every UI golden is blessed at, and inputs

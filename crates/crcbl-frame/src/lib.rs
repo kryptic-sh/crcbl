@@ -19,12 +19,13 @@
 //!
 //! # The one rule
 //!
-//! **No manual barriers outside the graph, ever** — stage 2 §2.4. Passes say
-//! what they read and write; [`graph::RenderGraph::compile`] works out the
-//! transitions, the layout changes, the transient aliasing and the final
-//! states, and [`graph::CompiledGraph::execute`] is the only code in the engine
-//! that calls [`pipeline_barrier`](crcbl_hal::CommandEncoder::pipeline_barrier)
-//! during a frame.
+//! **No manual barriers outside the graph, ever** — the Vulkan backend plan's
+//! rule (`docs/backends.md`). Passes say what they read and write;
+//! [`graph::RenderGraph::compile`] works out the transitions, the layout
+//! changes, the transient aliasing and the final states, and
+//! [`graph::CompiledGraph::execute`] is the only code in the engine that calls
+//! [`pipeline_barrier`](crcbl_hal::CommandEncoder::pipeline_barrier) during a
+//! frame.
 //!
 //! The barriers outside it are the **startup uploads** — [`texture`]'s, for
 //! every image a pass creates before its first frame, such as [`ui_pass`]'s

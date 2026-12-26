@@ -22,14 +22,14 @@
 //!
 //! `a | b` is one buffer with regions; the passes below say which is which.
 //!
-//! Topic 03 §3.3, both halves: "compute pass:
-//! frustum cull against instance AABBs → compacted visible instance list →
-//! `draw_indexed_indirect` records + count buffer". The first dispatch is
-//! `cull.slang` and the second is `draw_gen.slang`, with `clear_counters.slang`
-//! ahead of both; **there is not one hand-written barrier here** — the three
-//! passes declare what they touch and [`crate::graph`] computes the
-//! transitions, including the one into [`ResourceState::IndirectArgument`] that
-//! the seam calls the single most important barrier in a GPU-driven frame.
+//! `docs/rendering.md`'s GPU culling, both halves: a compute frustum cull into
+//! a compacted visible list, then indirect arguments and a count buffer. The
+//! first dispatch is `cull.slang` and the second is `draw_gen.slang`, with
+//! `clear_counters.slang` ahead of both; **there is not one hand-written
+//! barrier here** — the three passes declare what they touch and
+//! [`crate::graph`] computes the transitions, including the one into
+//! [`ResourceState::IndirectArgument`] that the seam calls the single most
+//! important barrier in a GPU-driven frame.
 //!
 //! # Buckets, and why the CPU still records a draw at all
 //!
@@ -40,11 +40,12 @@
 //! instance — that reaches the shader as the instance index on two targets and
 //! as zero on the other two.
 //!
-//! What they are instead is §3.3's 2026-07-27 correction: **a fixed bucket
-//! table**, one argument structure per bucket, with an instance count the GPU
-//! writes and a contiguous run of surviving instance indices the vertex stage
-//! walks. The caller records one indirect call per bucket — a number decided
-//! when the table is built and independent of what the scene holds, which is the
+//! What they are instead is the GPU-driven rendering plan's
+//! (`docs/rendering.md`) 2026-07-27 correction: **a fixed bucket table**, one
+//! argument structure per bucket, with an instance count the GPU writes and a
+//! contiguous run of surviving instance indices the vertex stage walks. The
+//! caller records one indirect call per bucket — a number decided when the
+//! table is built and independent of what the scene holds, which is the
 //! property the whole stage is for.
 //!
 //! Today a bucket is one resident mesh, because the index range in an argument
@@ -63,8 +64,8 @@
 //! draw-argument pass writes every start and every route it later reads in the
 //! same frame, before it reads them. Only a counter reads what it adds to.
 //!
-//! The seam has a fill for exactly this — `CommandEncoder::fill_buffer`, "the
-//! idiomatic way to zero an indirect count buffer" — and it is unusable here
+//! The seam has a fill for exactly this — `CommandEncoder::fill_buffer`, the
+//! idiomatic way to zero an indirect count buffer — and it is unusable here
 //! twice over. A fill is legal only *outside* a pass, and a render-graph frame
 //! is passes end to end; and `crcbl-dx12` refuses one outright — a deliberate
 //! non-fix argued at its `fill_buffer`, D3D12's fill being
@@ -84,10 +85,10 @@
 //! rejected at creation and the heap pins the resource to `GENERIC_READ` for
 //! its lifetime — so the counters being host-visible and bound writable is what
 //! took its device down. That rule is about the *binding*, not the frequency:
-//! topic 25's hysteresis state is written once a frame by
-//! `draw_gen.slang` and is device-local for the same reason the counters are,
-//! even though nothing zeroes it per frame. What does zero it is a start-up
-//! copy, on [`crate::mesh_pool`]'s and [`crate::texture`]'s terms — see
+//! the LOD hysteresis state is written once a frame by `draw_gen.slang` and is
+//! device-local for the same reason the counters are, even though nothing
+//! zeroes it per frame. What does zero it is a start-up copy, on
+//! [`crate::mesh_pool`]'s and [`crate::texture`]'s terms — see
 //! [`DrawGen::group_state`] for why zeroing it twice would be worse than not
 //! zeroing it at all. Read-only bindings are untouched by any of this, and the
 //! tables beside it stay host-visible.
@@ -161,10 +162,9 @@
 //!   are at offset zero and bucket `b`'s dispatch extents at
 //!   [`DrawGen::mesh_args_offset`]`(b)`.
 //! * Every host-written table — the bucket table, its per-bucket material
-//!   modes, the per-bucket cluster counts, topic 25's three
-//!   selection tables and the `(mesh, mode) → bucket` lookup built from the
-//!   first two — is one buffer, packed by
-//!   [`crcbl_shaders::draw_gen::pack_tables`].
+//!   modes, the per-bucket cluster counts, the three LOD selection tables and
+//!   the `(mesh, mode) → bucket` lookup built from the first two — is one
+//!   buffer, packed by [`crcbl_shaders::draw_gen::pack_tables`].
 //!
 //! So a reader that copies a region back must take its offset from the accessor
 //! that names it. Reading at zero because a region used to be its own allocation
@@ -278,8 +278,8 @@ pub struct DrawGenDesc<'a> {
     /// many instances survive, and they are spread across the buckets rather
     /// than duplicated into each — see the module docs.
     ///
-    /// It also sizes topic 25's hysteresis state, which is one word
-    /// per (instance slot, group) — see [`DrawGen::group_state`].
+    /// It also sizes the LOD hysteresis state, which is one word per (instance
+    /// slot, group) — see [`DrawGen::group_state`].
     pub instance_capacity: u32,
     /// The [`GpuInstance::flags`](crcbl_shaders::mesh::GpuInstance::flags) bit
     /// that removes an instance from this cull, written into every frame's cull
@@ -442,7 +442,7 @@ pub struct GeneratedDraws {
     /// [`DrawConstants::start_at`](crcbl_shaders::mesh::DrawConstants::start_at)
     /// carries — and then the run from the word that start names.
     pub runs_id: BufferId,
-    /// Topic 25's hysteresis state, as the graph knows it.
+    /// The LOD hysteresis state, as the graph knows it.
     ///
     /// Here because a caller whose geometry path has an amplification stage
     /// **reads** it: `mesh_cluster.slang` looks up the two groups a cluster
@@ -454,8 +454,8 @@ pub struct GeneratedDraws {
     /// The frame's culling statistics, as the graph knows them — the buffer
     /// [`DrawGen::visible_count`] hands out.
     ///
-    /// Here because §3.5's amplification stage **writes** it: it counts
-    /// surviving clusters into
+    /// Here because the amplification stage **writes** it: it counts surviving
+    /// clusters into
     /// [`CLUSTER_SURVIVOR_WORD`](crcbl_shaders::cull::CLUSTER_SURVIVOR_WORD),
     /// so the pass that runs it declares
     /// [`ResourceState::ShaderReadWrite`](crcbl_hal::ResourceState::ShaderReadWrite) on this id and the graph orders that
@@ -469,8 +469,8 @@ pub struct GeneratedDraws {
 #[derive(Debug)]
 pub struct DrawGen {
     /// Every host-written table `draw_gen.slang` reads, in one buffer: the
-    /// bucket table, the per-bucket cluster counts and topic 25's
-    /// three selection tables.
+    /// bucket table, the per-bucket cluster counts and the three LOD selection
+    /// tables.
     ///
     /// **Written once**, which is what makes the merge sound rather than merely
     /// convenient: all five are decided when a mesh becomes resident and none is
@@ -484,8 +484,8 @@ pub struct DrawGen {
     /// The two buffer lengths the clearing dispatch zeroes. Shared by every
     /// frame's group, because both are fixed when the bucket table is built.
     pub(super) clear_params: BufferHandle,
-    /// Topic 25's hysteresis state: one word per (instance slot,
-    /// group), holding whether that instance had that group expanded.
+    /// The LOD hysteresis state: one word per (instance slot, group), holding
+    /// whether that instance had that group expanded.
     ///
     /// **One buffer, deliberately not a ring**, and `draw_gen.slang`'s own
     /// declaration is where that is argued: a frame reads what the last frame
@@ -550,8 +550,8 @@ pub struct DrawGen {
 
 impl DrawGen {
     /// Writes `frame`'s cull parameters — this frame's frustum, how much of the
-    /// instance array to test, and the camera topic 25's uniform
-    /// cut selects a level from.
+    /// instance array to test, and the camera LOD's uniform cut selects a level
+    /// from.
     ///
     /// The three counters both dispatches add to are **not** zeroed here: that
     /// is the clearing pass [`DrawGen::add_passes`] schedules, and the module

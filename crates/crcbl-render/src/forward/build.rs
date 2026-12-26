@@ -313,7 +313,7 @@ impl ForwardRenderer {
         // both shapes read — so it decides nothing about what is created.
         let range_limit = emit.range_limit(&device.caps());
         // **A second capability, asked separately.** `Features::TASK_SHADER` is
-        // not implied by `MESH_SHADER`, so §3.5's per-cluster cull is an
+        // not implied by `MESH_SHADER`, so the per-cluster cull is an
         // amplification stage this renderer builds where the device has one and
         // leaves out where it does not — and a device without it keeps drawing
         // through `mesh_cluster.slang`'s un-amplified `meshMain`, which culls
@@ -479,8 +479,8 @@ impl ForwardRenderer {
         let emit = env.emit;
         let residents = &tables.residents;
 
-        // Topic 25's selection tables, and the one thing that
-        // decides whether `draw_gen.slang` takes a uniform cut at all.
+        // The LOD selection tables, and the one thing that decides whether
+        // `draw_gen.slang` takes a uniform cut at all.
         //
         // Every mesh id gets an entry, because the shader indexes this with
         // `GpuInstance::mesh` and an instance can name any of them; the default
@@ -621,8 +621,8 @@ impl ForwardRenderer {
         let bucket_meshes = &buckets.bucket_meshes;
         let first_groups = &buckets.first_groups;
 
-        // §3.5's clusters, on the path that reads them and on no other. The
-        // records are `crcbl-shaders`' — cooked, because the builder is
+        // The meshlet clusters, on the path that reads them and on no other.
+        // The records are `crcbl-shaders`' — cooked, because the builder is
         // `crcbl-scene`'s and the renderer must not depend on that crate — and
         // they arrive in bucket-mesh order so a bucket's range is its own
         // index. See `crate::cluster_pool`.
@@ -698,10 +698,10 @@ impl ForwardRenderer {
             service();
         }
 
-        // One ring per shadow view, indexed `[view][frame]`: topic 25's
-        // observable, one word per resident cluster holding the cut the descent
-        // chose — see `ShadowState::shadow_selection` for why a view cannot
-        // share the camera's, which [`View::build`] allocates beside its cull.
+        // One ring per shadow view, indexed `[view][frame]`: LOD's observable,
+        // one word per resident cluster holding the cut the descent chose — see
+        // `ShadowState::shadow_selection` for why a view cannot share the
+        // camera's, which [`View::build`] allocates beside its cull.
         //
         // Allocated on the whole mesh path rather than only where there is an
         // amplification stage to write them, because the layout declares

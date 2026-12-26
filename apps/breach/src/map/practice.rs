@@ -17,9 +17,9 @@
 //!
 //! # What this map is for, and what it deliberately is not
 //!
-//! It is the second half of `docs/plan/sample/11-breach.md`'s milestone 0: a
+//! It is the second half of `docs/plan/sample/breach.md`'s milestone 0: a
 //! room with bots in it that walk, notice the player and shoot back. **There is
-//! no navmesh and no pathfinding anywhere in it.** `docs/plan/24-navigation.md`
+//! no navmesh and no pathfinding anywhere in it.** `docs/plan/navigation.md`
 //! is a post-MVP subsystem whose own text names `arena`'s bots as its forcing
 //! function, not breach's — so a practice bot here walks an **authored** list of
 //! waypoints ([`ROUTES`]) through the same

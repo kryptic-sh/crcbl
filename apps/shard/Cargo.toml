@@ -29,7 +29,7 @@ path = "src/main.rs"
 # has no animation, so a skinned asset would be a second character system with
 # nothing to drive it.
 # One engine dependency, and two of its optional kits. `inventory` is
-# `crcbl-inventory`, the grid-inventory kit of `docs/plan/34-inventory.md`: this
+# `crcbl-inventory`, the grid-inventory kit of `docs/plan/inventory.md`: this
 # sample is its first consumer, and it consumes it through `crcbl::inventory`
 # rather than by naming the crate itself, so a game that takes the kit takes it
 # the way every other kit here is taken.

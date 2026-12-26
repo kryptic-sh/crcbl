@@ -12,10 +12,10 @@
 //!                                     visible_instances
 //! ```
 //!
-//! Topic 03 §3.3: "Compute pass: frustum cull
-//! against instance AABBs → compacted visible instance list". The compute pass
-//! is `crcbl-shaders`' `cull.slang`; **everything in this module is ordinary
-//! Rust**, and it exists for two reasons that are not the same reason:
+//! `docs/rendering.md`'s GPU culling: a compute frustum cull into a compacted
+//! visible list. The compute pass is `crcbl-shaders`' `cull.slang`;
+//! **everything in this module is ordinary Rust**, and it exists for two
+//! reasons that are not the same reason:
 //!
 //! * [`Frustum::from_view_projection`] is what fills the shader's uniform block.
 //!   Nothing on the GPU can extract planes from a matrix it is never handed.
@@ -31,11 +31,11 @@
 //!
 //! # And the same again, one layer down
 //!
-//! [`cluster_survives_cull`] is §3.5's per-cluster rejection: the frustum
-//! against a cluster's bounding **sphere**, and its normal cone against the
-//! camera. It is the second oracle here for the first one's reason — the rule
-//! it mirrors runs in `mesh_cluster.slang`'s amplification stage, where the
-//! only observable is a counter, and a rule stated in Rust is a rule a test can
+//! [`cluster_survives_cull`] is the per-cluster rejection: the frustum against
+//! a cluster's bounding **sphere**, and its normal cone against the camera. It
+//! is the second oracle here for the first one's reason — the rule it mirrors
+//! runs in `mesh_cluster.slang`'s amplification stage, where the only
+//! observable is a counter, and a rule stated in Rust is a rule a test can
 //! state the answer to by hand.
 //!
 //! The instance cull above it is unchanged and still runs first. Cluster
@@ -285,7 +285,7 @@ pub enum ClusterVerdict {
 }
 
 /// Whether a cluster of an instance may contribute a pixel — **the reference
-/// implementation of §3.5's per-cluster cull**, and the rule
+/// implementation of the per-cluster cull**, and the rule
 /// `mesh_cluster.slang`'s amplification stage runs.
 ///
 /// [`cluster_cull_verdict`] is the same rule with the cause of a rejection kept;
@@ -953,7 +953,7 @@ mod tests {
     }
 
     // -----------------------------------------------------------------------
-    // §3.5's per-cluster cull
+    // The per-cluster cull
     // -----------------------------------------------------------------------
 
     /// A cluster ten units down `-Z` — straight ahead of [`frustum`]'s camera,

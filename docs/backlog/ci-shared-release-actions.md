@@ -17,5 +17,5 @@ checks and the package channels.
   calibrated against 0.20.2); move to the actions' defaults once a run on them
   has been read.
 - The two `miri` jobs stay on their own steps: the shared `miri` action cannot
-  save its cache on `main` only, which the 10 GB cache limit needs
-  ([plan 70](../plan/70-file-splits-web-and-ci.md), C8, leaves them).
+  save its cache on `main` only, which the 10 GB cache limit needs (the
+  [web and CI splits](../plan/file-splits-web-and-ci.md) plan, C8, leaves them).

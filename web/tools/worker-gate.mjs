@@ -24,7 +24,7 @@
 //   7. **It runs it on a stack of its own.** This is the one that needs saying
 //      twice: a worker whose `__stack_pointer` was never written shares the main
 //      thread's stack, and a closure that merely allocates still returns the
-//      right answer every time (`docs/plan/21-jobs.md`, finding 1's 2026-08-23
+//      right answer every time (`docs/plan/jobs.md`, finding 1's 2026-08-23
 //      correction). So the chunk work writes a large array on its own stack,
 //      holds it, and reads every word back — `gate_clobbered` and the run's
 //      checksum are both downstream of that.

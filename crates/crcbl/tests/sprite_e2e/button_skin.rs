@@ -1,4 +1,4 @@
-//! Slice 7's nine-slice button skins, drawn.
+//! The nine-slice button skins, drawn.
 //!
 //! `crcbl_ui::draw_list` asserts the quads to the float and `crcbl_ui::widget`
 //! asserts the layout to the pixel. Neither can show the thing a reviewer

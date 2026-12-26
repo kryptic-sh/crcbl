@@ -7,7 +7,7 @@
 #
 # # What this is for
 #
-# `docs/plan/sample/15-shard.md`'s milestone 1 exit criterion "golden frames per
+# `docs/plan/sample/shard.md`'s milestone 1 exit criterion "golden frames per
 # `GeometryPath` from a fixed camera set". The suite is
 # `apps/shard/tests/golden.rs`, and this sample is the one whose whole subject
 # is the *fallback* paths carrying real content — a browser's frame goes

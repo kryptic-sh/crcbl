@@ -1,7 +1,7 @@
 //! Water as engine data: a body of water, the medium it is made of, and the
 //! mesh its surface is drawn with.
 //!
-//! `docs/plan/55-water.md`'s first decision is that **water is an engine system,
+//! `docs/plan/water.md`'s first decision is that **water is an engine system,
 //! not a sample's shader**. A body is data three consumers read — the renderer
 //! draws it, the physics world floats things on it, and a server that links no
 //! renderer answers questions about it — so the data lives here, in a crate that

@@ -1,10 +1,10 @@
 //! **A material naming no base-colour page shades exactly as one naming a
-//! white layer** — topic 43 §2's row (d), measured on
+//! white layer** — the page allocator's rule (`docs/rendering.md`), measured on
 //! a device rather than argued from the sampler's specification.
 //!
 //! # Why this test exists
 //!
-//! Row (d) takes `GpuMaterial::NO_PAGE` out of band and has the fragment stage
+//! The rule takes `GpuMaterial::NO_PAGE` out of band and has the fragment stage
 //! multiply by the literal `float4(1, 1, 1, 1)` where it used to sample layer 0
 //! of the page — a layer every producer in this tree had to remember to fill
 //! with `0xFF`. The whole claim that no golden moves rests on those two routes
@@ -21,7 +21,7 @@
 //! texels, identical in every other column — and compares the two
 //! `Rgba16Float` texels **bit for bit**.
 //!
-//! It is the one test of row (d) that could be written before any layer index
+//! It is the one test of that rule that could be written before any layer index
 //! moved, which is why it is a file of its own rather than a case inside
 //! [`normal_map`](crate::normal_map): if it goes red, the untextured product was
 //! never exactly `1.0`, every untextured golden in the tree has to be
@@ -61,10 +61,10 @@ const UVS: [[f32; 2]; 4] = [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]];
 
 /// The layer [`page`] pushes a full square of [`PageDesc::WHITE`] into.
 ///
-/// **Zero, and layer zero is an ordinary layer.** Nothing is burned ahead of it:
-/// a caller that wants a white layer writes one, and the claim here is about
-/// that layer rather than about a convention. Row (d)'s second step is what
-/// removed the burned one, and this test says the same thing either side of it.
+/// **Zero, and layer zero is an ordinary layer.** Nothing is burned ahead of
+/// it: a caller that wants a white layer writes one, and the claim here is
+/// about that layer rather than about a convention. The page once burned a
+/// reserved one, and this test says the same thing either side of its removal.
 const WHITE_LAYER: u32 = 0;
 
 /// The row that names no base-colour page at all.
@@ -217,8 +217,8 @@ fn texel_bytes(frame: &HdrTarget, x: u32, y: u32) -> [u8; 8] {
 /// The two frames differ in one material column and nothing else, and the texel
 /// at the quad's centre has to be the *same bits* in both: the shader's
 /// `base_color_texel` returns the literal `1.0` for the first and an all-`0xFF`
-/// sRGB tap for the second, and row (d)'s whole "no golden moves" argument is
-/// that those are one number.
+/// sRGB tap for the second, and the whole argument that no golden moves is that
+/// those are one number.
 ///
 /// The reading is also asserted to be lit and to carry the factor, because two
 /// black texels would compare equal however wrong either route was.

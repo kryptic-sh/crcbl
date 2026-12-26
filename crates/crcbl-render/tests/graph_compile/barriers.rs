@@ -11,9 +11,8 @@ use crcbl_render::transient::{TransientBufferDesc, TransientImageDesc, Transient
 
 /// The frame `apps/sandbox` actually draws, compiled and recorded.
 ///
-/// This is the P1 exit criterion "graph dump readable and correct for the
-/// sandbox frame", turned into an assertion about the *stream* rather than about
-/// the text.
+/// This is the exit criterion of a readable graph dump (`docs/backends.md`),
+/// turned into an assertion about the *stream* rather than about the text.
 #[test]
 fn the_sandbox_frame_compiles_to_the_passes_and_barriers_it_should() {
     let harness = Harness::open();
@@ -136,9 +135,9 @@ fn the_sandbox_frame_compiles_to_the_passes_and_barriers_it_should() {
 
 /// The graph's own dump, checked against the frame it describes.
 ///
-/// Stage 2 §2.4's debug principle is that "the graph
-/// must be able to explain itself", and its exit criteria require the dump to be
-/// "readable and correct". Correct is the checkable half: every barrier in the
+/// The Vulkan backend plan's (`docs/backends.md`) debug principle is that "the
+/// graph must be able to explain itself", and its exit criteria ask for a
+/// readable graph dump. Correct is the checkable half: every barrier in the
 /// compiled plan appears in the text, with its states.
 #[test]
 fn the_dump_describes_every_pass_and_every_barrier() {
@@ -380,7 +379,7 @@ fn back_to_back_read_only_depth_passes_need_no_barrier() {
 }
 
 /// Buffers are tracked exactly as images are, including the imported final
-/// state — which is what a P7 indirect-argument buffer will depend on.
+/// state — which is what an indirect-argument buffer depends on.
 #[test]
 fn buffers_transition_and_return_to_their_final_state() {
     let harness = Harness::open();
@@ -479,8 +478,8 @@ fn buffers_transition_and_return_to_their_final_state() {
 }
 
 /// The barrier model represents queue-family acquire/release from the start,
-/// which stage 2's corrections require so a dedicated
-/// transfer queue is additive later rather than a rewrite.
+/// which `docs/backends.md` requires so a dedicated transfer queue is additive
+/// later rather than a rewrite.
 ///
 /// Nothing in the MVP uses a second queue. This test does, to prove the model
 /// can express it.
@@ -780,7 +779,7 @@ fn counting_timers_name_one_statistics_query_per_pass() {
 }
 
 /// Declaration order is execution order, with no sorting and no surprises —
-/// which is the whole of stage 2's "no reordering".
+/// which is the whole of the graph's "no reordering".
 #[test]
 fn passes_run_in_the_order_they_were_declared() {
     let harness = Harness::open();

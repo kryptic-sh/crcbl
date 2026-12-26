@@ -10,12 +10,11 @@
 //!                              └─▶ nothing dirty ⇒ nothing written at all
 //! ```
 //!
-//! Topic 03 §3.2: "`GpuInstance` array (SSBO):
-//! transform, mesh id, material id, flags. Written by delta upload each frame
-//! (**changed instances only — dirty ranges, not full re-upload**)." The
-//! emphasis is the whole reason this type exists rather than a `Vec` re-uploaded
-//! every frame, which is what [`crate::sprite_pass`] does and what §3.2 is
-//! written against.
+//! `docs/rendering.md` has the instance array written by delta upload:
+//! **changed instances only, as dirty ranges, not a full re-upload**. That
+//! restriction is the whole reason this type exists rather than a `Vec`
+//! re-uploaded every frame, which is what [`crate::sprite_pass`] does and what
+//! the restriction rules out.
 //!
 //! The record itself — and which of its fields are reserved rather than working
 //! — is [`crcbl_shaders::mesh::GpuInstance`], because the layout is a contract
@@ -32,16 +31,16 @@
 //!
 //! Nothing merges across a gap, however small: two runs one element apart stay
 //! two. A gap-tolerant merge trades bytes for calls, and choosing where that
-//! trade sits needs a real scene to measure — §3.3's, which is also the first
-//! thing that will move more than one instance per frame.
+//! trade sits needs a real scene to measure — the one culling brings, which is
+//! also the first thing that will move more than one instance per frame.
 //!
 //! # A ring, because the previous frame is still reading
 //!
 //! There is one buffer **per frame in flight**, for the reason
 //! [`crate::forward`]'s uniform ring gives: an instance the CPU rewrites while
 //! the GPU is still drawing last frame is a read-after-write hazard across
-//! submissions, which is stage 2's headline risk for
-//! that stage.
+//! submissions, which is the Vulkan backend plan's headline risk
+//! (`docs/backends.md`).
 //!
 //! The consequence is that a write is dirty in **every** slot's range set, not
 //! one: each slot is a separate copy of the same logical array and each has to
@@ -78,8 +77,8 @@
 //!
 //! The cost is one comparison per element per frame after the last write to it,
 //! and one extra upload of that element on the first frame it stands still.
-//! Nothing reads the field yet — topic 43 §9 is why
-//! it is here before its readers are.
+//! Nothing reads the field yet — the motion vectors are why it is here before
+//! its readers are.
 //!
 //! # The pool never grows
 //!
@@ -102,7 +101,7 @@
 //! removal to the GPU. Everything else the removed instance held — its
 //! transform, its mesh id — stays exactly as it was.
 //!
-//! That is the whole contract, and it is what §3.3's cull pass needs: the pass
+//! That is the whole contract, and it is what the cull pass needs: the pass
 //! walks the array from element zero, so a freed slot has to be able to say it
 //! is one. `cull.slang` asks the bit before it reads anything else in the
 //! record, and [`crate::cull::visible_instances`] — the CPU oracle — does the
@@ -305,7 +304,7 @@ impl InstancePool {
                     // staging copy needing a barrier inside a frame.
                     // `crate::graph` is the only thing allowed to record a
                     // barrier during a frame, and a per-frame transfer submit is
-                    // what §3.1's start-up upload path deliberately is not.
+                    // what the start-up upload path deliberately is not.
                     usage: BufferUsage::STORAGE,
                     memory: MemoryLocation::HostUpload,
                 })
@@ -698,8 +697,9 @@ impl InstancePool {
     /// changes into it, returning the slot it rotated to.
     ///
     /// **A frame in which nothing was written performs no seam call at all.**
-    /// That is §3.2's claim about this design, and it is the thing to check when
-    /// wondering whether delta upload is really happening.
+    /// That is the GPU-driven rendering plan's claim about this design, and it
+    /// is the thing to check when wondering whether delta upload is really
+    /// happening.
     ///
     /// # Errors
     ///
@@ -912,9 +912,9 @@ impl InstancePool {
 /// "Never touch" is the load-bearing half: it is what makes marking 3, 4 and 5
 /// one run rather than three, and it is maintained by [`DirtyRanges::mark`]
 /// extending and merging rather than appending. A list that only appended would
-/// produce one `write_buffer` per changed element, which is the cost §3.2's
-/// delta upload exists to avoid — it would still be correct, and it would still
-/// pass any test that only checked the bytes.
+/// produce one `write_buffer` per changed element, which is the cost the delta
+/// upload exists to avoid — it would still be correct, and it would still pass
+/// any test that only checked the bytes.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 struct DirtyRanges {
     runs: Vec<Range<u32>>,

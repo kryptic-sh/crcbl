@@ -31,7 +31,7 @@
 //! which is where the two styles usually get forked into two controllers.
 //!
 //! Camera collision, follow logic and spring arms are the camera's, and
-//! `docs/plan/30-player-kit.md` puts those on the client as presentation while
+//! `docs/plan/player-kit.md` puts those on the client as presentation while
 //! movement runs as a server system.
 //!
 //! Jump buffering, coyote time, sprint multipliers, acceleration curves and

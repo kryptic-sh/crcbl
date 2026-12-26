@@ -9,7 +9,7 @@
 //!
 //! # It is the physics pillar's acceptance test
 //!
-//! `docs/plan/sample/06-orbit.md` calls itself "a physics acceptance test
+//! `docs/plan/sample/orbit.md` calls itself "a physics acceptance test
 //! wearing a rocket costume", and nothing here reimplements physics: gravity is
 //! [`crcbl::phys::PointGravity`], the air is [`crcbl::phys::Atmosphere`] and its
 //! [`crcbl::phys::AtmosphericDrag`], live integration is
@@ -147,7 +147,7 @@ pub const LANDING_SPEED: f64 = 12.0;
 
 /// The timewarp rates, in the order the controls step through them.
 ///
-/// `06-orbit.md`'s scope: "×1–×1000 (on-rails only; auto-drop on
+/// `orbit.md`'s scope: "×1–×1000 (on-rails only; auto-drop on
 /// burn/atmosphere)".
 pub const WARP_RATES: [u32; 4] = [1, 10, 100, 1000];
 
@@ -494,7 +494,7 @@ impl Flight {
 
     /// The air this ship is flying through, or `None` in vacuum.
     ///
-    /// The moon has none, which is `06-orbit.md`'s scope: "one moon (vacuum)".
+    /// The moon has none, which is `orbit.md`'s scope: "one moon (vacuum)".
     fn air(&self) -> Option<AtmosphericDrag> {
         (self.frame == self.planet).then_some(AtmosphericDrag {
             atmosphere: AIR,
@@ -581,7 +581,7 @@ fn apply_controls(flight: &mut Flight, intent: Intent, dt: f64) {
     }
 
     // Turning is about the orbital plane's normal, so the ship stays in the
-    // plane it launched into — `06-orbit.md` has one plane and a map view drawn
+    // plane it launched into — `orbit.md` has one plane and a map view drawn
     // in it, and a yaw axis would put the ship somewhere the map cannot show.
     let turn = f64::from(i32::from(intent.pitch_left) - i32::from(intent.pitch_right));
     if turn != 0.0 {

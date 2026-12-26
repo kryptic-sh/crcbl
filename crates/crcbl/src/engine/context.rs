@@ -93,11 +93,12 @@ impl Default for GpuContextDesc<'_> {
             label: "crcbl",
             backend: None,
             // Nothing here needs a feature, and demanding `GPU_DRIVEN` would
-            // refuse to run on the lesser devices topic 39
-            // requires the engine to degrade onto. Ask for everything optionally
-            // and branch on what came back. `TIMESTAMP_QUERY` is deliberately
-            // not part of `GPU_DRIVEN` — topic 10's browsers may lack it — so
-            // the per-pass timers have to be asked for by name.
+            // refuse to run on the lesser devices the capabilities plan
+            // (`docs/backends.md`) requires the engine to degrade onto. Ask for
+            // everything optionally and branch on what came back.
+            // `TIMESTAMP_QUERY` is deliberately not part of `GPU_DRIVEN` —
+            // browsers may lack it — so the per-pass timers have to be asked
+            // for by name.
             required_features: Features::empty(),
             // `PRESENT_FEEDBACK` is asked for here because `acquire` already
             // calls `wait_until_presented` every frame: a device that has the
@@ -111,15 +112,15 @@ impl Default for GpuContextDesc<'_> {
             // the rest — neither is in `GPU_DRIVEN`, and a device without them just
             // keeps the open-loop frame limiter and the `Unknown` cadence.
             // `MESH_SHADER` is named beside the bundle rather than inside it.
-            // Topic 03 §3.5 makes it the primary
-            // geometry path, so a capable device has to be *asked* — but it is a
-            // selector axis of its own and `GPU_DRIVEN` is the data-layout one,
-            // and a device that folded them together would refuse mesh-less
-            // hardware over a flag it does not need. Optional, so a device
-            // without it degrades to an indirect tail and draws the same frame:
-            // `crcbl/tests/render_e2e.rs` compares the two paths per scene, and
-            // `crcbl-vk`'s `every_geometry_path_draws_the_same_frame` compares
-            // all three.
+            // The GPU-driven rendering plan (`docs/rendering.md`) makes it the
+            // primary geometry path, so a capable device has to be *asked* —
+            // but it is a selector axis of its own and `GPU_DRIVEN` is the
+            // data-layout one, and a device that folded them together would
+            // refuse mesh-less hardware over a flag it does not need. Optional,
+            // so a device without it degrades to an indirect tail and draws the
+            // same frame: `crcbl/tests/render_e2e.rs` compares the two paths
+            // per scene, and `crcbl-vk`'s
+            // `every_geometry_path_draws_the_same_frame` compares all three.
             optional_features: Features::GPU_DRIVEN
                 | Features::MESH_SHADER
                 | Features::TIMESTAMP_QUERY
@@ -179,8 +180,8 @@ impl From<GpuOptions> for GpuContextDesc<'_> {
 ///
 /// Nothing in this struct names a backend. [`GpuContext::open`] asks
 /// `crcbl::backend::open_backend` for one **by value** and everything after
-/// it is `dyn Instance` / `dyn Device` — which is what made P1.1's swap from
-/// the null backend to `crcbl-vk` a change to one argument.
+/// it is `dyn Instance` / `dyn Device` — which is what made the swap from the
+/// null backend to `crcbl-vk` a change to one argument.
 #[derive(Debug)]
 pub struct GpuContext {
     presenter: Presenter,
@@ -306,10 +307,10 @@ impl GpuContext {
     /// why `crcbl::backend::open`, `Instance::create_device` and
     /// `Presenter::open` do not exist on `wasm32` at all.
     ///
-    /// This one still does, deliberately and temporarily: `apps/breakout`'s
-    /// start-up is written on it, and the slice that gives the sample a polled
-    /// loop (P5.7, the rAF entry point) is the one that can take it away
-    /// without deleting the sample's wasm build in the same edit. **Browser
+    /// This one still does: the blocking start-up of the samples, such as
+    /// `apps/breakout`'s through
+    /// [`impl_polled_bundle!`](crate::impl_polled_bundle), is compiled for
+    /// `wasm32` too, so taking it away means gating those with it. **Browser
     /// code must call [`request_open`](Self::request_open).** See this crate's
     /// `backend` module docs for the compile-error-over-run-time-error rule
     /// this is the single exception to.

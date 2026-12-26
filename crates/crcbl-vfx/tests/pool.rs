@@ -1,6 +1,6 @@
 //! The pool allocator under churn: does the free list stay a free list.
 //!
-//! `docs/plan/20-particles.md`'s Testing section asks for "pool allocator
+//! `docs/plan/particles.md`'s Testing section asks for "pool allocator
 //! property tests (churn, clamp, freelist integrity)". A table of hand-picked
 //! sequences would test the cases someone thought of; the four invariants below
 //! are what has to hold after *any* sequence, and proptest is what looks for

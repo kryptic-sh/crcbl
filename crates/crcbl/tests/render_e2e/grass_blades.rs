@@ -1,4 +1,4 @@
-//! [`Scene::MeadowBlades`]: `docs/plan/57-grass.md` rung G2's look, held to its
+//! [`Scene::MeadowBlades`]: `docs/plan/grass.md` rung G2's look, held to its
 //! golden and to five relations with the frames around it — the same field
 //! drawn as cards and as shells, the same field with its level switch moved,
 //! the same hillside with no grass, the same field unclumped, and the same

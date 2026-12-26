@@ -273,16 +273,15 @@ pub enum Scene {
     ///
     /// **There are three of it**, and they are the same mesh at the same
     /// orientation differing in nothing but their material id — which is what
-    /// makes this frame the observable for
-    /// topic 03 §3.2's material table. The three
-    /// are one row and two single-column edits of it: see `TINTED_PYRAMID_AT`,
+    /// makes this frame the observable for the material table. The three are
+    /// one row and two single-column edits of it: see `TINTED_PYRAMID_AT`,
     /// whose row differs in its base-colour *factor*, and
     /// `TEXTURED_PYRAMID_AT`, whose row differs in its base-colour *texture*.
     /// One pair per column, so neither column's evidence is the other's.
     #[default]
     Cube,
-    /// Topic 25's dunes patch through [`ForwardRenderer`], seen
-    /// from its own near edge.
+    /// The LOD plan's (`docs/rendering.md`) dunes patch through
+    /// [`ForwardRenderer`], seen from its own near edge.
     ///
     /// **The scene that proves a device with no amplification stage can draw a
     /// cluster DAG at all.** [`Scene::Cube`]'s three residents are flat meshes,
@@ -297,16 +296,16 @@ pub enum Scene {
     Dunes,
     /// Four sprites over three [`SpriteRenderer`] batches: `sprite.slang`.
     Sprite,
-    /// Topic 44's light list: the cube scene's geometry
-    /// under three coloured **point** lights and a sun turned down far enough
-    /// that they are what is lighting it.
+    /// The lighting plan's (`docs/rendering.md`) light list: the cube scene's
+    /// geometry under three coloured **point** lights and a sun turned down far
+    /// enough that they are what is lighting it.
     ///
-    /// The scene the clustered-forward slice exists for, and it is deliberately
-    /// the same geometry as [`Scene::Cube`]: the two goldens differ in the light
-    /// list and in nothing else, so a diff between them is the feature rather
-    /// than a new arrangement of objects.
+    /// The scene clustered-forward lighting is graded on, and it is
+    /// deliberately the same geometry as [`Scene::Cube`]: the two goldens
+    /// differ in the light list and in nothing else, so a diff between them is
+    /// the feature rather than a new arrangement of objects.
     Lights,
-    /// Topic 44's **spot** light: one cone of light on a flat floor, seen from
+    /// The **spot** light: one cone of light on a flat floor, seen from
     /// straight above.
     ///
     /// **The only frame in the tree that draws a cone.** [`Scene::Lights`] is
@@ -322,8 +321,8 @@ pub enum Scene {
     /// why the camera looks straight down and `SPOT_HEIGHT` for what the light's
     /// height buys the pixel assertions.
     Spot,
-    /// Topic 45's **shadowed spot**: [`Scene::Spot`]'s
-    /// floor and cone with an object standing in the light.
+    /// The shadows plan's (`docs/rendering.md`) **shadowed spot**:
+    /// [`Scene::Spot`]'s floor and cone with an object standing in the light.
     ///
     /// **The only frame in the tree where a light other than the sun occludes.**
     /// A shadow map that is never written, never sampled, or sampled through a
@@ -344,8 +343,8 @@ pub enum Scene {
     /// overhead the shadow hides under the object that casts it. See
     /// `spot_shadow_camera` and `SPOT_SHADOW_LIGHT_AT`.
     SpotShadow,
-    /// Topic 45's **shadowed point light**: one light
-    /// low over a floor with a caster on either side of it, seen from above.
+    /// The **shadowed point light**: one light low over a floor with a caster
+    /// on either side of it, seen from above.
     ///
     /// **The only frame in the tree where one light occludes in more than one
     /// direction**, and that is the whole of what it is for. A point light's map
@@ -362,8 +361,8 @@ pub enum Scene {
     /// stops distinguishing anything — and `POINT_CASTER_AT` for where the
     /// casters stand.
     PointShadow,
-    /// Topic 44's **rectangular area light**: a dark glossy
-    /// floor under two strip lights, looked straight down at.
+    /// The **rectangular area light**: a dark glossy floor under two strip
+    /// lights, looked straight down at.
     ///
     /// **The only frame in the tree that draws a polygon's highlight, and the
     /// first that drew a fill light at all** — [`Scene::FillLight`] is the same
@@ -409,9 +408,9 @@ pub enum Scene {
     /// for where the strips hang, and `area_sun` for the sun that makes the
     /// mirror a control.
     AreaLight,
-    /// Topic 44's **fill flag on the two punctual kinds**: the
-    /// same dark glossy floor under four lights — a point pair and a spot pair,
-    /// each mirrored across the frame's axis and each differing in `fill` alone.
+    /// The **fill flag on the two punctual kinds**: the same dark glossy floor
+    /// under four lights — a point pair and a spot pair, each mirrored across
+    /// the frame's axis and each differing in `fill` alone.
     ///
     /// **The only frame in the tree that draws a fill point light or a fill
     /// spot.** [`Scene::AreaLight`] is the flag's other picture and it draws the
@@ -445,9 +444,10 @@ pub enum Scene {
     /// out where neither highlight reaches and holds them to a tolerance its
     /// own sweep set.
     FillLight,
-    /// Topic 43 §3's **alpha-mask cutout**: a masked
-    /// plate floating over a small flat floor, under a sun tilted far enough
-    /// that the plate's shadow lands clear of the plate's own footprint.
+    /// The **alpha-mask cutout** of the render-standards plan
+    /// (`docs/rendering.md`): a masked plate floating over a small flat floor,
+    /// under a sun tilted far enough that the plate's shadow lands clear of the
+    /// plate's own footprint.
     ///
     /// **The only frame in the tree that discards a fragment.** Every other
     /// scene here shades an opaque surface, so every row's
@@ -501,9 +501,8 @@ pub enum Scene {
     /// a plane at a known scale and a pixel maps to a floor position by a
     /// division.
     AlphaMask,
-    /// Topic 43 §2's rung 4, second half: **glTF's
-    /// `doubleSided`** — back-face culling off, and the back face lit through a
-    /// reversed normal.
+    /// **glTF's `doubleSided`** — back-face culling off, and the back face lit
+    /// through a reversed normal.
     ///
     /// Three flat quads hanging over a floor, seen from straight above and lit
     /// by a sun at 45°. Every one of them is the same single mesh, and that mesh
@@ -560,9 +559,9 @@ pub enum Scene {
     /// [`Scene::SpecularAa`]'s `SPECULAR_STRIP_PITCH` argument at this
     /// fixture's own scale.
     DoubleSided,
-    /// Topic 44's rung 4: **specular antialiasing by
-    /// roughness regularisation**, and the one frame in the tree whose normal
-    /// field moves faster than the pixel grid samples it.
+    /// **Specular antialiasing by roughness regularisation**, and the one frame
+    /// in the tree whose normal field moves faster than the pixel grid samples
+    /// it.
     ///
     /// A single flat plate seen through a long lens from straight above, with a
     /// conductor's material on it and the sun placed so its highlight lands on
@@ -610,9 +609,9 @@ pub enum Scene {
     ///
     /// [`crcbl_shaders::ssr::ROUGHNESS_CUTOFF`]: crate::shaders::ssr::ROUGHNESS_CUTOFF
     SpecularAa,
-    /// Topic 46's **screen-space ambient occlusion**:
-    /// the inside of a box, looked straight down into, lit almost entirely by
-    /// ambient.
+    /// The ambient-occlusion plan's (`docs/rendering.md`) **screen-space
+    /// ambient occlusion**: the inside of a box, looked straight down into, lit
+    /// almost entirely by ambient.
     ///
     /// **The only frame in the tree whose subject is a term that darkens nothing
     /// else.** AO multiplies `frame.ambient.rgb` alone, so a scene with a strong
@@ -636,9 +635,9 @@ pub enum Scene {
     /// view is straight down and `AO_RUN` for why the trough is not a square
     /// room.
     Ao,
-    /// Topic 47's **screen-space reflections**: a
-    /// smooth floor with the plain pyramid standing on it, seen from just above
-    /// the floor.
+    /// The reflections plan's (`docs/rendering.md`) **screen-space
+    /// reflections**: a smooth floor with the plain pyramid standing on it,
+    /// seen from just above the floor.
     ///
     /// **The case the technique is good at, and the one its determinism section
     /// asks a fixture for**: the reflected content is one large, flat, brightly
@@ -663,9 +662,8 @@ pub enum Scene {
     /// twenty-fifth — and `ssr_sun` for why the sun has no X component, which is
     /// what makes the two bands beside the reflection its controls.
     Ssr,
-    /// Topic 43 §8's sky **in a mirror**: a metallic
-    /// floor to the horizon under an atmosphere with a low sun, looked at
-    /// level.
+    /// The sky **in a mirror**: a metallic floor to the horizon under an
+    /// atmosphere with a low sun, looked at level.
     ///
     /// **The frame is one claim and the frame's own symmetry is what makes
     /// it.** The camera looks along `-Z` with no tilt, so the horizon is the
@@ -731,8 +729,8 @@ pub enum Scene {
     /// What is left in a floor pixel is `sky_prefiltered × (f0·scale + bias)`,
     /// which `tests/render_e2e.rs` predicts absolutely.
     GradientMirror,
-    /// Topic 48's **bloom chain**: a flat floor with
-    /// one small, very bright patch on it, looked straight down at.
+    /// The post-processing plan's (`docs/rendering.md`) **bloom chain**: a flat
+    /// floor with one small, very bright patch on it, looked straight down at.
     ///
     /// **The only frame in the tree with content above the display range that is
     /// not spread over the whole picture**, and that is the whole of what a
@@ -759,9 +757,9 @@ pub enum Scene {
     /// See `bloom_camera` for the framing and `BLOOM_BAND_AT` for where the
     /// bands sit.
     Bloom,
-    /// Topic 49's **antialiasing resolve**: one flat
-    /// slab turned about the view axis, so its silhouette runs diagonally across
-    /// a dark frame.
+    /// The antialiasing plan's (`docs/rendering.md`) **antialiasing resolve**:
+    /// one flat slab turned about the view axis, so its silhouette runs
+    /// diagonally across a dark frame.
     ///
     /// **The only frame in the tree whose subject is an edge.** Every other
     /// fixture here is about a value — a cone's brightness, a corner's occlusion,
@@ -782,9 +780,9 @@ pub enum Scene {
     /// resolved. [`Scene::Bloom`] is the contrast — the lens is *not* in the
     /// default stack, so a fixture that wants it has to add it.
     Aa,
-    /// Topic 50's **irradiance probes**: the inside of
-    /// a room, looked straight down into, lit by the probe grid and by nothing
-    /// else at all.
+    /// The irradiance-probes plan's (`docs/rendering.md`) **irradiance
+    /// probes**: the inside of a room, looked straight down into, lit by the
+    /// probe grid and by nothing else at all.
     ///
     /// The floor has two broad, flat probe-lit regions separated by the grid's
     /// narrow interpolation interval. This keeps the fixture's probe-only mirror
@@ -792,10 +790,9 @@ pub enum Scene {
     /// making the entire frame a smooth gradient.
     ///
     /// **The only built-in screenshot fixture that isolates the probe term.**
-    /// Slice 1 landed the whole data path with every existing golden
-    /// byte-identical, which is exactly what an
-    /// additive term that is everywhere zero looks like — so `mesh.slang`'s
-    /// `probe_irradiance` and
+    /// The probes' data path landed with every existing golden byte-identical,
+    /// which is exactly what an additive term that is everywhere zero looks
+    /// like — so `mesh.slang`'s `probe_irradiance` and
     /// [`crcbl_shaders::probe::irradiance_at`](crate::shaders::probe::irradiance_at)
     /// were two implementations of one thing with nothing comparing them. This
     /// scene is what compares them: `tests/render_e2e.rs` evaluates the Rust
@@ -822,7 +819,7 @@ pub enum Scene {
     /// `probe_grid` for why the two probes differ in the *direction* their light
     /// arrives from and not in how much of it there is.
     Probes,
-    /// `docs/plan/55-water.md` rung 1: **a still pool** over a floor with a deep
+    /// `docs/plan/water.md` rung 1: **a still pool** over a floor with a deep
     /// and a shallow basin side by side, a sandy shore step at its far edge, a
     /// red post standing out of the deep basin, a sun and a gradient sky.
     ///
@@ -843,8 +840,8 @@ pub enum Scene {
     /// And the one that needs a second frame: the same scene with its body
     /// removed is bit for bit the scene never given one.
     StillPool,
-    /// `docs/plan/57-grass.md` rung G1's field of card grass, and the first
-    /// milestone of `docs/plan/sample/22-meadow.md`: a hillside of compute-
+    /// `docs/plan/grass.md` rung G1's field of card grass, and the first
+    /// milestone of `docs/plan/sample/meadow.md`: a hillside of compute-
     /// generated cards under one wind, with a bare path down the middle.
     ///
     /// **The only frame in the tree drawn by an indirect draw whose instance
@@ -871,7 +868,7 @@ pub enum Scene {
     /// And the one that needs a second frame: the same scene with its field
     /// removed is bit for bit the scene never given one.
     Meadow,
-    /// `docs/plan/57-grass.md` rung G3's look: [`Scene::Meadow`]'s field with
+    /// `docs/plan/grass.md` rung G3's look: [`Scene::Meadow`]'s field with
     /// every blade row drawn as Acerola's shells, fins standing where the
     /// hillside is seen edge-on, and decision 4's stylised levers pulled.
     ///
@@ -886,7 +883,7 @@ pub enum Scene {
     /// placement bit-identical to the card meadow's, calm shells upright to the
     /// pixel, and fins filling the far hillside the bare stack leaves open.
     MeadowShells,
-    /// `docs/plan/57-grass.md` rung G2's realistic look: the meadow's hillside
+    /// `docs/plan/grass.md` rung G2's realistic look: the meadow's hillside
     /// under a field of mesh blades — a Bézier per blade, fifteen vertices near
     /// the camera and seven past [`MEADOW_BLADE_LOD`]'s switch, which lands
     /// mid-frame so both levels and the band between them are in the picture,
@@ -905,11 +902,11 @@ pub enum Scene {
     /// wide, clumps a measured structure in the colours, and calm blades
     /// upright to the pixel.
     MeadowBlades,
-    /// Topic 03 §3.3's occlusion cull, with
-    /// something to cull: two walls across a floor, a field of crates between
-    /// them, rows of pyramids behind the back one and a walker leaving the front
-    /// one's shadow — frame [`OCCLUDERS_GOLDEN_FRAME`] of the camera path
-    /// [`occluders_camera`] describes, drawn with the cull on.
+    /// The GPU-driven rendering plan's (`docs/rendering.md`) occlusion cull,
+    /// with something to cull: two walls across a floor, a field of crates
+    /// between them, rows of pyramids behind the back one and a walker leaving
+    /// the front one's shadow — frame [`OCCLUDERS_GOLDEN_FRAME`] of the camera
+    /// path [`occluders_camera`] describes, drawn with the cull on.
     ///
     /// **One frame cannot show the cull hiding anything**: its first phase has
     /// no previous frame to test against. What the golden holds is the scene and
@@ -920,62 +917,58 @@ pub enum Scene {
     /// Rectangles, an outline and glyph-atlas text through [`UiRenderer`]:
     /// `ui.slang`.
     Ui,
-    /// UI rung 1's draw-list primitives through
-    /// [`UiRenderer`]: two analytic rounded rectangles, a clipped image quad and
-    /// a nine-slice, from pictures registered after the renderer was built — so
-    /// the frame carries the image atlas's in-frame upload too. See
-    /// [`ui_primitives_layout`] for what each part is for.
+    /// The UI draw list's primitives through [`UiRenderer`]: two analytic
+    /// rounded rectangles, a clipped image quad and a nine-slice, from pictures
+    /// registered after the renderer was built — so the frame carries the image
+    /// atlas's in-frame upload too. See [`ui_primitives_layout`] for what each
+    /// part is for.
     UiPrimitives,
-    /// UI rungs 2 and 3's element tree through
-    /// [`UiRenderer`]: nested flex rows and columns with gaps and padding, an
-    /// absolutely positioned overlay and a clipped overflow, laid out by Taffy.
-    /// See [`ui_tree_layout`] for what each part is for.
+    /// The UI element tree through [`UiRenderer`]: nested flex rows and columns
+    /// with gaps and padding, an absolutely positioned overlay and a clipped
+    /// overflow, laid out by Taffy. See [`ui_tree_layout`] for what each part
+    /// is for.
     UiTree,
-    /// UI rung 4's stylesheets through [`UiRenderer`]:
-    /// a panel themed by custom properties, one of two buttons hovered by the
-    /// scene's pointer, an id rule beating a later class rule, and labels that
-    /// inherit their colour or fall back to one. See [`ui_style_layout`] for
-    /// what each part is for.
+    /// UI stylesheets through [`UiRenderer`]: a panel themed by custom
+    /// properties, one of two buttons hovered by the scene's pointer, an id
+    /// rule beating a later class rule, and labels that inherit their colour or
+    /// fall back to one. See [`ui_style_layout`] for what each part is for.
     UiStyle,
-    /// UI rung 5's real fonts through [`UiRenderer`]:
-    /// a paragraph wrapped to a fixed width, one word at two sizes, a kerned
-    /// pair beside the same glyphs unkerned, and centred text, all in the
-    /// committed font through the glyph atlas. See `ui_text_layout` for what
-    /// each part is for.
+    /// The UI's real fonts through [`UiRenderer`]: a paragraph wrapped to a
+    /// fixed width, one word at two sizes, a kerned pair beside the same glyphs
+    /// unkerned, and centred text, all in the committed font through the glyph
+    /// atlas. See `ui_text_layout` for what each part is for.
     ///
     /// **Needs this crate's `parsed-font` feature**, which is what links the
     /// committed font at all; without it the scene is refused when it opens,
     /// with [`OffscreenError::Unusable`], rather than drawn in some other font.
     UiText,
-    /// UI rung 6's focus through [`UiRenderer`]: a
-    /// scripted pad walks a grid of buttons, opens a modal and scrolls a list
-    /// inside it to a row that starts out of view, and a step toward the grid
-    /// is refused. See [`ui_focus_layout`] for what each part is for.
+    /// UI focus through [`UiRenderer`]: a scripted pad walks a grid of buttons,
+    /// opens a modal and scrolls a list inside it to a row that starts out of
+    /// view, and a step toward the grid is refused. See [`ui_focus_layout`] for
+    /// what each part is for.
     UiFocus,
-    /// UI rung 7's widget set through [`UiRenderer`]:
-    /// a button, a checkbox, two sliders, a drag-value, two collapsing
-    /// headers, a tree, a split pane and a virtualized list, styled by
-    /// `default.css` and driven by a scripted pointer and pad. See
-    /// [`ui_widgets_layout`] for what each part is for.
+    /// The UI widget set through [`UiRenderer`]: a button, a checkbox, two
+    /// sliders, a drag-value, two collapsing headers, a tree, a split pane and
+    /// a virtualized list, styled by `default.css` and driven by a scripted
+    /// pointer and pad. See [`ui_widgets_layout`] for what each part is for.
     UiWidgets,
-    /// UI rung 8a's editor-grade surfaces through
-    /// [`UiRenderer`]: a virtualized outliner scrolled to the row the pad walked
-    /// to with one row selected, a tab strip showing one pane, and a dockable
-    /// splitter layout whose outer divider a drag moved, styled by
-    /// `default.css`. See [`ui_layout_layout`] for what each part is for.
+    /// The UI's editor-grade surfaces through [`UiRenderer`]: a virtualized
+    /// outliner scrolled to the row the pad walked to with one row selected, a
+    /// tab strip showing one pane, and a dockable splitter layout whose outer
+    /// divider a drag moved, styled by `default.css`. See [`ui_layout_layout`]
+    /// for what each part is for.
     UiLayout,
-    /// UI rung 8's reflection-driven property inspector
-    /// through [`UiRenderer`]: one row per field of a component, an open group
-    /// beside a shut one, a three-component vector on one row through a
-    /// per-type override, and a drag-value the script engaged and stepped past
-    /// the end of its field's range, styled by `default.css`. See
-    /// [`ui_inspector_layout`] for what each part is for.
+    /// The UI's reflection-driven property inspector through [`UiRenderer`]:
+    /// one row per field of a component, an open group beside a shut one, a
+    /// three-component vector on one row through a per-type override, and a
+    /// drag-value the script engaged and stepped past the end of its field's
+    /// range, styled by `default.css`. See [`ui_inspector_layout`] for what
+    /// each part is for.
     UiInspector,
-    /// UI rung 7's single-line text input through
-    /// [`UiRenderer`]: an engaged input scrolled to the end of a long line, a
-    /// selection a held drag is making, a placeholder and a masked value,
-    /// styled by `default.css`. See [`ui_text_input_layout`] for what each part
-    /// is for.
+    /// The UI's single-line text input through [`UiRenderer`]: an engaged input
+    /// scrolled to the end of a long line, a selection a held drag is making, a
+    /// placeholder and a masked value, styled by `default.css`. See
+    /// [`ui_text_input_layout`] for what each part is for.
     UiTextInput,
 }
 
@@ -1014,8 +1007,8 @@ const PYRAMID_AT: glam::Vec3 = glam::Vec3::new(-PYRAMID_COLUMN, PYRAMID_ROW, 0.0
 ///
 /// The two are the same mesh at the same orientation and the same size, and the
 /// only field their instances differ in is the material id — which is the whole
-/// of what makes this frame evidence about §3.2's material table. A frame in
-/// which the two pyramids are the same colour is a frame where that id indexed
+/// of what makes this frame evidence about the material table. A frame in which
+/// the two pyramids are the same colour is a frame where that id indexed
 /// nothing, and it is a *visibly* different frame rather than a subtly wrong
 /// one.
 ///
@@ -1030,8 +1023,8 @@ const TINTED_PYRAMID_AT: glam::Vec3 = glam::Vec3::new(PYRAMID_COLUMN, PYRAMID_RO
 /// [`TINTED_PYRAMID_AT`]'s argument moved one column of the material row along.
 /// This instance's material has [`PYRAMID_AT`]'s factor exactly and a different
 /// base-colour page layer, so the pair above and below each other is the
-/// observable for §3.2's *texture indices* where the pair across the top row is
-/// the observable for its *factors*.
+/// observable for the table's *texture indices* where the pair across the top
+/// row is the observable for its *factors*.
 ///
 /// The layer it names is four unequal texels rather than a flat colour, so this
 /// pyramid's faces are quartered where the plain one's are flat — which means
@@ -1318,9 +1311,9 @@ enum UiContent {
 ///
 /// **Insertion order is the caller's and it is load-bearing**, so every scene
 /// below places its objects in the order the frame has always held them — the
-/// cube first, then whatever stands on it. The slot an object lands in is
-/// topic 25's hysteresis key, and it is what kept the goldens still
-/// when the five demo setters that used to do this were retired.
+/// cube first, then whatever stands on it. The slot an object lands in is the
+/// LOD hysteresis key, and it is what kept the goldens still when the five demo
+/// setters that used to do this were retired.
 ///
 /// The insert cannot fail here: the pool is
 /// [`Capacities::instances`](crate::render::Capacities::instances) wide and no

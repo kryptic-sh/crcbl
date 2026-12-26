@@ -64,9 +64,9 @@ pub trait GameGpu: GpuSurface + Sized {
     /// **No default**, deliberately. A default returning
     /// [`FrameCounters::default`](crcbl_render::FrameCounters::default) would
     /// put `draws: 0` on the panel for every bundle that forgot to implement it
-    /// — "not counted" arriving as "nothing was drawn", which is the one failure
-    /// topic 40 names for counters. Every renderer in
-    /// `crcbl-render` answers this, so an implementation is
+    /// — "not counted" arriving as "nothing was drawn", which is the failure
+    /// the profiling plan (`docs/tooling.md`) names for counters. Every
+    /// renderer in `crcbl-render` answers this, so an implementation is
     /// [`plus`](crcbl_render::FrameCounters::plus)ing the ones this bundle
     /// holds.
     ///

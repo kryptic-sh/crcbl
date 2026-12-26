@@ -60,7 +60,7 @@
 //   Pages sends no COOP/COEP, so the published origin has no
 //   `SharedArrayBuffer`, the threaded artifact cannot be instantiated there at
 //   all, and every artifact on the demo site degrades onto `Inline`'s behaviour
-//   — which `docs/plan/21-jobs.md`'s first rung records as a **supported
+//   — which `docs/plan/jobs.md`'s first rung records as a **supported
 //   configuration** rather than a gap. A supported configuration the gate never
 //   ran was still a gap, so `web/run-jobs-e2e.sh` drives this page a second time
 //   with `web/tools/serve.mjs --no-isolation` and this switch, and
@@ -160,7 +160,7 @@ function render() {
  * **Nothing here is sabotage.** GitHub Pages sends no COOP/COEP pair, so on
  * crcbl.kryptic.sh `SharedArrayBuffer` does not exist, the artifact this page
  * loads for the threaded run cannot be instantiated at all, and every artifact
- * the demo site ships degrades onto `Inline`'s behaviour. `docs/plan/21-jobs.md`
+ * the demo site ships degrades onto `Inline`'s behaviour. `docs/plan/jobs.md`
  * calls that a supported configuration — the seam exists so that a page without
  * shared memory still runs — and a supported configuration nothing ever ran was
  * the gap this closes.

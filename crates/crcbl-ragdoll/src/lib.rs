@@ -1,6 +1,6 @@
 //! Ragdolls: a skeleton's bones as jointed rigid bodies, thrown by the
 //! killing blow and read back into the pose that skins the mesh
-//! (`docs/plan/35-ragdolls.md`).
+//! (`docs/plan/ragdolls.md`).
 //!
 //! - A [`RagdollRig`] says which skeleton joints carry bodies, their shapes
 //!   and masses, the joints between them and the pairs kept from colliding.

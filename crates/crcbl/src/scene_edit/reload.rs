@@ -1,6 +1,6 @@
 //! A chunk file of the document's own directory, read again from disk and
-//! applied as an edit: stage 6's per-chunk reload, on the side where the
-//! scene is authoritative.
+//! applied as an edit: the per-chunk reload of the assets and scenes plan
+//! (`docs/tooling.md`), on the side where the scene is authoritative.
 //!
 //! [`crate::scene::scn::reload`] says what a reload changes — row by row,
 //! only the reloaded system's, ids kept where the file keeps them. Here the

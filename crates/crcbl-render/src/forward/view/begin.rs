@@ -229,11 +229,10 @@ impl View {
         // The same matrix again for the ground grid, whose pass `add_passes`
         // records and which has no camera to ask.
         self.camera_view_proj = view_projection;
-        // Topic 25's two selection numbers, from this frame's
-        // viewport and this frame's camera. An orthographic projection has no
-        // distance falloff for the metric to divide by, so it selects under a
-        // budget nothing satisfies and draws the base level whole — see
-        // [`LOD_BUDGET_NONE`].
+        // The two LOD selection numbers, from this frame's viewport and this
+        // frame's camera. An orthographic projection has no distance falloff
+        // for the metric to divide by, so it selects under a budget nothing
+        // satisfies and draws the base level whole — see [`LOD_BUDGET_NONE`].
         let lod_scale = camera.projection.pixels_per_unit(extent.1 as f32);
         let lod_budget = if camera.projection.is_orthographic() {
             LOD_BUDGET_NONE
@@ -335,7 +334,7 @@ impl View {
             // **The frame's cascades, whichever camera this is.** They were
             // fitted to the primary camera and drawn once; a secondary view
             // samples the same maps through the same matrices, which is
-            // `docs/plan/29-fp-rendering.md`'s "shadow maps reused".
+            // `docs/plan/first-person-rendering.md`'s "shadow maps reused".
             shadow_view_proj: scene.shadow_view_proj,
             cascade_far: scene.cascades.far,
             shadow_params: Cascades::params(),
@@ -390,11 +389,11 @@ impl View {
                 .unwrap_or(view_projection)
                 .to_cols_array(),
             // Where the pool's attribute region begins, which is the one thing
-            // about topic 43 §2's two streams that a
-            // shader cannot derive: it is the pool's *capacity*, and a shader
-            // has never been told that. Fixed for the life of the pool and
-            // written every frame anyway, because this is the block that
-            // carries it and there is no cheaper place. `yzw` are padding.
+            // about the pool's two streams that a shader cannot derive: it is
+            // the pool's *capacity*, and a shader has never been told that.
+            // Fixed for the life of the pool and written every frame anyway,
+            // because this is the block that carries it and there is no cheaper
+            // place. `yzw` are padding.
             vertex_pool: [frame.attribute_base, 0, 0, 0],
             // Where each atlas slot's map went, out of the allocator
             // `shadow::Selection::update` just spent — the *whole* of what the
@@ -485,10 +484,10 @@ impl View {
         let reflected_air = lighting.reflected_air;
         let gradient = frame.gradient;
         let sky_view = begin.sky_view;
-        // Topic 46's occlusion block. **The projection
-        // alone, not the view-projection**: the occlusion integral asks what is
-        // near a surface, and view space is where "near" is isotropic and the eye
-        // is at the origin — a world-space reconstruction would put the camera
+        // The occlusion block. **The projection alone, not the
+        // view-projection**: the occlusion integral asks what is near a
+        // surface, and view space is where "near" is isotropic and the eye is
+        // at the origin — a world-space reconstruction would put the camera
         // somewhere else every frame and the hemisphere would have to be rotated
         // into it for no gain.
         //
@@ -733,10 +732,10 @@ impl View {
         let previous_view_projection = begin.previous_view_projection;
         // The camera and the two selection numbers go to the cull/draw-argument
         // pair as well as into the block above, and they are handed over rather
-        // than re-derived: topic 25's uniform cut runs there, the
-        // mesh path's per-cluster descent runs off the block, and a frame that
-        // selected detail against one camera while drawing with another is a
-        // difference nothing in the frame can see.
+        // than re-derived: LOD's uniform cut runs there, the mesh path's
+        // per-cluster descent runs off the block, and a frame that selected
+        // detail against one camera while drawing with another is a difference
+        // nothing in the frame can see.
         //
         // **The eye is the selection's**, which is the camera's unless a caller
         // pinned the primary camera's — `set_frozen_selection_eye`, and the

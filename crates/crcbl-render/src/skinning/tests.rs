@@ -562,8 +562,8 @@ fn a_joint_index_past_the_palette_is_clamped_the_way_the_shader_clamps_it() {
 /// **The two halves alternate with the parity, and the one a frame does
 /// not write is the one the frame before it did.**
 ///
-/// This is the animation plan's 2026-07-27 correction as an
-/// assertion. A region that answered the same base for both parities would
+/// This is the animation plan's (`docs/simulation.md`) 2026-07-27 correction as
+/// an assertion. A region that answered the same base for both parities would
 /// be a single-buffered one wearing the API of a double-buffered one, and
 /// nothing else in the tree would notice until TAA arrived.
 #[test]

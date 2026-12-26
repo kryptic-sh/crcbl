@@ -1,7 +1,7 @@
 //! [`Scene::UiFocus`](super::Scene::UiFocus)'s content: focus driven by a
-//! scripted pad — UI rung 6 — through a grid of
-//! buttons, into a modal that opens over it, and down a scroll list inside the
-//! modal, so that what focus promises can be read back off the frame.
+//! scripted pad through a grid of buttons, into a modal that opens over it, and
+//! down a scroll list inside the modal, so that what focus promises can be read
+//! back off the frame.
 //!
 //! # The layout, and what each part of it is for
 //!

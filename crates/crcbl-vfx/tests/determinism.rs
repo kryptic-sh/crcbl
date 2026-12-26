@@ -1,6 +1,6 @@
 //! The headline property: same seeds, same `dt`, same steps, same pool.
 //!
-//! `docs/plan/20-particles.md` puts it as "fixed seed + fixed time step =
+//! `docs/plan/particles.md` puts it as "fixed seed + fixed time step =
 //! identical frames", and hangs golden-frame testing of effects on it. These
 //! tests are what says the claim is true of the simulation rather than of the
 //! sentence.

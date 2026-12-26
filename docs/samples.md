@@ -78,9 +78,9 @@ expected to have, so one that lacks one is incomplete rather than pending.
    samples, demand-driven: each sample doc names the slice it drives, and a
    physics feature no sample demands is built too early.
 10. **Game logic through the module API.** Gameplay code implements
-    `GameModule`, statically bound while the wasm host is deferred
-    ([plan 16](plan/16-wasm-modules.md)). Engine-internal systems stay native;
-    sample code is module code.
+    `GameModule`, statically bound while the wasm host is deferred (the
+    [wasm game modules](plan/wasm-modules.md) plan). Engine-internal systems
+    stay native; sample code is module code.
 11. **Pixel art through the sprite system, for every sample that should have
     any**: `.crpix` text under the sample's `assets/`, baked by its `build.rs`
     to PNG and sidecar and drawn through `SpriteRenderer` with
@@ -105,10 +105,8 @@ expected to have, so one that lacks one is incomplete rather than pending.
 
 Multiplayer is LAN, and every web build is single player without exception: a
 decision, recorded with its reasons and the deferred WebRTC route under _What
-the deleted 23-netcode plan left behind_ in
-[the simulation notes](simulation.md).
-
-## What the games are asked to find
+the deleted netcode plan left behind_ in
+[the simulation notes](simulation.md). ## What the games are asked to find
 
 Every sample after breakout carried the exit criterion of _a findings note
 listing every place the engine's API resisted a game that was not the last one,
@@ -132,35 +130,34 @@ device without present feedback, which four other samples had a test against
 
 ## What each retired plan's sample proves
 
-| Sample         | Proves                                                                                                               |
-| -------------- | -------------------------------------------------------------------------------------------------------------------- |
-| breakout (01)  | 2D path, minimal ECS, in-memory server loop, game UI, swept-sphere CCD, panning audio                                |
-| asteroids (02) | Entity churn, generational ids, broadphase churn, segment CCD, first forces                                          |
-| horde (03)     | The GPU-driven renderer at scale, the flat-CPU-cost claim, ten thousand bodies queried                               |
-| viewer (05)    | The asset pipeline as a usable tool, camera, inspector panels                                                        |
-| towers (07)    | Every pillar in one game: co-op over a real transport, an editor-authored map, a full game UI                        |
-| flappy (12)    | No breakout-shaped assumptions in the engine; procedural churn, one-input latency, seeded determinism                |
-| lantern (13)   | Lighting acceptance: one scene under `RayTraced` and `Rasterised`, every effect, both paths side by side             |
-| quarry (14)    | Geometry acceptance: meshlet clusters, QEM cluster LOD and all three `GeometryPath` values on one scene              |
-| bracket (16)   | Matchmaking, rating and ranked auth as a service with no game attached                                               |
-| sundial (18)   | The shadow ladder: every filter, a moving sun and somewhere for each named shadow artefact to appear                 |
-| alcove (19)    | The AO ladder: every occlusion technique, an AO-only view and flat surfaces that hide nothing                        |
-| options (20)   | Settings acceptance: the whole catalogue on a screen, saved and reloaded, on desktop and in a browser                |
-| tumble (24)    | Physics acceptance and benchmark: the obstacle wall, the ball pit, stacks, bullets, joints, each scene a solver rung |
+| Sample    | Proves                                                                                                               |
+| --------- | -------------------------------------------------------------------------------------------------------------------- |
+| breakout  | 2D path, minimal ECS, in-memory server loop, game UI, swept-sphere CCD, panning audio                                |
+| asteroids | Entity churn, generational ids, broadphase churn, segment CCD, first forces                                          |
+| horde     | The GPU-driven renderer at scale, the flat-CPU-cost claim, ten thousand bodies queried                               |
+| viewer    | The asset pipeline as a usable tool, camera, inspector panels                                                        |
+| towers    | Every pillar in one game: co-op over a real transport, an editor-authored map, a full game UI                        |
+| flappy    | No breakout-shaped assumptions in the engine; procedural churn, one-input latency, seeded determinism                |
+| lantern   | Lighting acceptance: one scene under `RayTraced` and `Rasterised`, every effect, both paths side by side             |
+| quarry    | Geometry acceptance: meshlet clusters, QEM cluster LOD and all three `GeometryPath` values on one scene              |
+| bracket   | Matchmaking, rating and ranked auth as a service with no game attached                                               |
+| sundial   | The shadow ladder: every filter, a moving sun and somewhere for each named shadow artefact to appear                 |
+| alcove    | The AO ladder: every occlusion technique, an AO-only view and flat surfaces that hide nothing                        |
+| options   | Settings acceptance: the whole catalogue on a screen, saved and reloaded, on desktop and in a browser                |
+| tumble    | Physics acceptance and benchmark: the obstacle wall, the ball pit, stacks, bullets, joints, each scene a solver rung |
 
-## What the deleted sample plans 01, 02, 03 and 12 left behind (2026-09-24)
+## What the deleted breakout, asteroids, horde and flappy sample plans left behind (2026-09-24)
 
-The plans for breakout (01), asteroids (02), horde (03) and flappy (12) were
-deleted on 2026-09-24: every milestone each one named is built. What they still
-owe — exit-criterion measurements, one editor test, one debug-tools session and
-two design decisions — is in
-[soaks and harnesses](backlog/samples-soak-and-harness-gaps.md) and
+The plans for breakout, asteroids, horde and flappy were deleted on 2026-09-24:
+every milestone each one named is built. What they still owe — exit-criterion
+measurements, one editor test, one debug-tools session and two design decisions
+— is in [soaks and harnesses](backlog/samples-soak-and-harness-gaps.md) and
 [horde's scale](backlog/horde-scale-gaps.md), with horde's arena-size decision
 still open in [its play gaps](backlog/samples-horde-and-asteroids-play-gaps.md).
 What each proves is in the table above. What follows is what still binds: the
 decisions, their reasons and, for horde, the only copy of its scale measurement.
 
-### flappy (12): why a second game, and what it settled
+### flappy: why a second game, and what it settled
 
 - **One consumer cannot tell an API from an accident.** Flappy exists to answer
   whether the engine can host a _second_ game without breakout's shape leaking
@@ -189,7 +186,7 @@ decisions, their reasons and, for horde, the only copy of its scale measurement.
   course and the audio and nothing else. With breakout it is the check that the
   panel is modular rather than built round a connection.
 
-### breakout (01): the rules its plan set
+### breakout: the rules its plan set
 
 - **A moving paddle steers the ball; a still paddle mirrors it.** `game::bounce`
   reflects off the contact normal when the paddle stands still; a paddle being
@@ -216,7 +213,7 @@ decisions, their reasons and, for horde, the only copy of its scale measurement.
   juice or local multiplayer. Art was never under the cap; reading it that way
   is what put forty bricks through the UI draw list (S1B finding 1).
 
-### asteroids (02): the rules its plan set
+### asteroids: the rules its plan set
 
 - **Rotation is interpolated the short way round.** An angle integrated per tick
   and drawn per frame stutters, and an angle wraps; `lerp_angle` in
@@ -235,7 +232,7 @@ decisions, their reasons and, for horde, the only copy of its scale measurement.
   why the goldens did not move when the constants became data.
 - **The scope cap**: no UFOs, hyperspace, power-ups, particles or two-player.
 
-### horde (03): the rules its plan set
+### horde: the rules its plan set
 
 - **"Terrain" in the cap means simulation terrain.** Decoration drawn under a
   flat arena is allowed; **pathfinding stays out**, so the props block the
@@ -272,7 +269,7 @@ decisions, their reasons and, for horde, the only copy of its scale measurement.
   terrain, pathfinding, or particles beyond reused debug-draw primitives — a
   benchmark wearing a game costume.
 
-### horde (03): the scale push, measured
+### horde: the scale push, measured
 
 Milestone 3's exit measurement, moved here when the plan was deleted and not
 re-measured on the way: like the 2026-09-02 audit (`docs/process.md`), the move
@@ -445,11 +442,11 @@ met by `par_for` alone, without a parallel ECS schedule.
   here is 0.7 % of the budget. The build order put horde behind P7 and P8; it
   needed neither to be built, and P8 was the phase it was waiting on.
 
-## What the deleted sample plans 05, 14, 18, 19 and 20 left behind (2026-09-24)
+## What the deleted viewer, quarry, sundial, alcove and options sample plans left behind (2026-09-24)
 
-The plans for viewer (05), quarry (14), sundial (18), alcove (19) and options
-(20) were deleted on 2026-09-24 with most of each one built. What they still owe
-is in [viewer's exit criteria](backlog/viewer-exit-criteria.md), quarry's in
+The plans for viewer, quarry, sundial, alcove and options were deleted on
+2026-09-24 with most of each one built. What they still owe is in
+[viewer's exit criteria](backlog/viewer-exit-criteria.md), quarry's in
 [its exit criteria](backlog/quarry-exit-criteria.md); sundial's in
 [its shadow tests](backlog/sundial-shadow-test-gaps.md); alcove's in
 [the AO tests](backlog/rendering-ao-test-gaps.md); options' under
@@ -460,7 +457,7 @@ table above. What follows is what still binds. **Every figure below was moved
 from the plans as written and was not re-measured on 2026-09-24**; each names
 the test that reproduces it.
 
-### viewer (05): the rules its plan set
+### viewer: the rules its plan set
 
 - **A tool, not a game — the one sanctioned exception to rule 2.** The viewer
   simulates nothing, so it is client-only by charter; rule 2 exists for games.
@@ -537,7 +534,7 @@ There is no rabbit on the Khronos CC0 shelf, and the Stanford scan is the one
 the user meant and the one that cannot ship — so the demos have no rabbit.
 Recorded so nobody re-derives it.
 
-### quarry (14): the rules its plan set
+### quarry: the rules its plan set
 
 - **The three geometry paths draw the same scene, not the same pixels.** The
   paths differ in selection granularity — per cluster on `MeshShader`, per
@@ -550,9 +547,9 @@ Recorded so nobody re-derives it.
   determinism, and nothing more.** `crcbl_scene::simplify`'s header is the
   account: position borders are locked, not optionally; UV and normal seams,
   material boundaries and skin weights are not constrained. The plan's "Proves"
-  once read as though all four were proven; they are a requirement until topic
-  25's attribute slice lands
-  ([attribute collapse](backlog/rendering-lod-skinned-collapse.md)).
+  once read as though all four were proven; they are a requirement until the
+  [LOD](rendering.md#what-the-deleted-lod-plan-left-behind-2026-09-24) attribute
+  slice lands ([attribute collapse](backlog/rendering-lod-skinned-collapse.md)).
 - **One instance of one mesh, on purpose** — so all of the reduction is cluster
   culling, and a scene where both culls matter is horde's job (see _DECIDED —
   quarry keeps one face_ below).
@@ -561,16 +558,17 @@ Recorded so nobody re-derives it.
 - **The browser page runs `IndirectPerBatch` with per-instance LOD and opens on
   the animated dolly**, because a page showing one held frame proves nothing
   about a cut that follows the camera.
-- **Hard cap:** no gameplay, streaming, HLOD (topic 25 schedules those and this
-  sample must not smuggle them in), impostors, a second scene, or an authoring
-  tool for meshlet parameters.
+- **Hard cap:** no gameplay, streaming, HLOD (the
+  [LOD](rendering.md#what-the-deleted-lod-plan-left-behind-2026-09-24) plan
+  schedules those and this sample must not smuggle them in), impostors, a second
+  scene, or an authoring tool for meshlet parameters.
 - **Exempt from rules 2, 10 and 11** — one face, one instance, a camera and a
   debug view selector; nothing simulates, so no `World`, no system, no
   `GameModule`, and no `.crpix` art because the subject is geometry density.
   **Rules 4 and 12 apply in full**: three paths is the widest selector in the
   engine, so path reporting matters most here.
 
-### quarry (14): measured (2026-08-20)
+### quarry: measured (2026-08-20)
 
 Taken 2026-08-20 on an AMD Radeon RX 7900 XTX (RADV NAVI31, Mesa 26.1.7-arch1.1)
 by `apps/quarry/tests/device/`, which is where each number can be reproduced.
@@ -623,7 +621,7 @@ scene at the same budget", and the seam review against `quarry_face(CELLS)` and
 `quarry_tile`, are judgements. Neither has been made
 ([exit criteria](backlog/quarry-exit-criteria.md)).
 
-### sundial (18): the rules its plan set
+### sundial: the rules its plan set
 
 The rendering records sundial produced after it was built are in
 `docs/rendering.md` — _What sundial still owes_ (its surprises), _`apps/sundial`
@@ -638,9 +636,10 @@ These are the fixture's own rules.
   graded heights — and the sun moves on a scripted, pausable, scrubbable clock.
   A demo where an artefact cannot appear proves nothing about the bias.
 - **The ladder is `pcss`, `disc` and `box`**, selected by `r_shadow_filter`. The
-  rotated disc took the place of the Poisson set the plan first named (topic
-  45's ninth decision, in `docs/rendering.md`); virtual shadow maps are refused
-  there with a reason and this sample does not reopen them.
+  rotated disc took the place of the Poisson set the plan first named (the
+  [shadows](rendering.md#what-the-deleted-shadows-plan-left-behind-2026-09-24)
+  plan's ninth decision, in `docs/rendering.md`); virtual shadow maps are
+  refused there with a reason and this sample does not reopen them.
 - **The seam is per fragment, out of `FrameUniforms::shadow_filter`**, because a
   scene pass cannot be recorded twice under a scissor; `crcbl_render::split`
   counts the column.
@@ -664,7 +663,7 @@ These are the fixture's own rules.
 - **Exempt from rules 2, 10 and 11** — no game state, no `World`, no
   `GameModule`, and the subject is shadows rather than pictures.
 
-### sundial (18): the readings behind milestones 2 to 4
+### sundial: the readings behind milestones 2 to 4
 
 All from `apps/sundial/tests/golden.rs`, on radv and lavapipe, as the plan
 recorded them on 2026-09-05 and 2026-09-06.
@@ -761,7 +760,7 @@ antialiasing resolve out of the arm since 2026-09-06: the resolve walks an edge
 for up to `crcbl_shaders::cmaa2::MAX_LINE_LENGTH` texels and would carry the
 seam past its band (`SEAM_BLEED`'s doc carries the sweep).
 
-### alcove (19): the rules its plan set
+### alcove: the rules its plan set
 
 - **AO darkens the ambient term and nothing else, and the court is built to show
   it.** The sun's azimuth, the fixed camera's eye ray and the slot's axis are
@@ -787,15 +786,17 @@ seam past its band (`SEAM_BLEED`'s doc carries the sweep).
 - **A cost for a technique the frame did not draw is not reported.**
   `OcclusionCost` reads the frame's `ssao` and `ssao-shipped` timing rows, so
   there is a per-technique cost only while the seam is up.
-- **HBAO is refused in topic 18, and there is no specular occlusion** until
-  topic 18 decides it is a term of its own; a scalar AO is the wrong quantity
-  for it and this sample must not imply otherwise.
+- **HBAO is refused by the
+  [render features](rendering.md#what-the-deleted-render-features-plan-left-behind-2026-12-24)
+  plan, and there is no specular occlusion** until that plan decides it is a
+  term of its own; a scalar AO is the wrong quantity for it and this sample must
+  not imply otherwise.
 - **The page draws `LightingPath::Rasterised` by construction** — WebGPU exposes
   no ray query — so it compares two screen-space gathers. Its controls are HTML
   because the seam is walked with `,` and `.` natively, which a phone lacks.
 - **Exempt from rules 2 and 10**, on the viewer's ground.
 
-### options (20): the rules its plan set
+### options: the rules its plan set
 
 - **The only application that writes a player's setting.** Before it, the one
   writer in the workspace was `crates/crcbl-cli/src/settings_cmd.rs`, so the
@@ -839,16 +840,19 @@ seam past its band (`SEAM_BLEED`'s doc carries the sweep).
   profile (`apps/options/src/controls.rs`). It is a sample's page; the engine's
   own rebind screen is still P10's.
 - **Non-goals:** accessibility settings beyond the catalogue, a migration format
-  beyond topic 14's, and per-monitor or per-adapter profiles, which topic 15
-  refuses.
+  beyond the
+  [persistence](simulation.md#what-the-deleted-persistence-plan-left-behind-2026-09-24)
+  plan's, and per-monitor or per-adapter profiles, which the
+  [windowing](backends.md#what-the-deleted-windowing-plan-left-behind-2026-09-24)
+  plan refuses.
 - **Exempt from rules 2, 10 and 11** — the settings are the content.
 
-## What the deleted sample plans 13, 16 and 24 left behind (2026-09-25)
+## What the deleted lantern, bracket and tumble sample plans left behind (2026-09-25)
 
-The plans for lantern (13), bracket (16) and tumble (24) were deleted on
-2026-09-25 with about half or more of each one built. What they still owe is in
-the backlog: lantern's in [ray tracing](backlog/rendering-ray-tracing.md),
-bracket's in [its unbuilt scope](backlog/bracket-unbuilt-scope.md); tumble's in
+The plans for lantern, bracket and tumble were deleted on 2026-09-25 with about
+half or more of each one built. What they still owe is in the backlog: lantern's
+in [ray tracing](backlog/rendering-ray-tracing.md), bracket's in
+[its unbuilt scope](backlog/bracket-unbuilt-scope.md); tumble's in
 `docs/backlog/tumble-unbuilt-scope.md`, with the solver rungs its last two rooms
 wait on in [rung 6](backlog/phys-contact-rung6.md) and
 [buoyancy](backlog/phys-buoyancy-and-wind-drag.md). What each proves is in the
@@ -856,7 +860,7 @@ table above. What follows is what still binds. **Every figure below was moved
 from the plans as written and was not re-measured on 2026-09-25**; each names
 the test or command that reproduces it.
 
-### lantern (13): the rules its plan set
+### lantern: the rules its plan set
 
 - **The sample makes graceful degradation checkable.** Ray tracing is Vulkan and
   D3D12 only; macOS, iOS and every browser render the rasterised twin. A raster
@@ -898,13 +902,12 @@ the test or command that reproduces it.
   claim about the room rather than about the sampling.
 - **Neither metal surface has an ambient term, and that is the model.** Ambient
   scales the diffuse albedo and a conductor has none; reflection is the metals'
-  only fill (argued in `docs/rendering.md`, _What the deleted 44-lighting plan
-  left behind_). The mirror panel's foot is a real screen-space hit; the rest of
-  that face, and the rough block above `ROUGHNESS_CUTOFF`, take the
-  irradiance-probe environment. The probe grid is a blurry low-frequency field
-  and the only answer the raster path has for anything outside the frame; ray
-  tracing is what replaces it, and the panel's `unbuilt` section says so rather
-  than faking it.
+  only fill (argued in `docs/rendering.md`, _What the deleted lighting plan left
+  behind_). The mirror panel's foot is a real screen-space hit; the rest of that
+  face, and the rough block above `ROUGHNESS_CUTOFF`, take the irradiance-probe
+  environment. The probe grid is a blurry low-frequency field and the only
+  answer the raster path has for anything outside the frame; ray tracing is what
+  replaces it, and the panel's `unbuilt` section says so rather than faking it.
 - **The probes are the engine's, filled every frame.** `crcbl_lantern::bounce`
   only places them from the room's own dimensions and ships their rows zeroed
   with `ProbeUpdate::EveryFrame`; `crcbl_render`'s reflective-shadow-map updater
@@ -917,15 +920,16 @@ the test or command that reproduces it.
   with build cost and refit cost shown separately on the panel.
 - **Hard cap:** no gameplay, no second scene, no authoring tools (the workbench
   pattern is sparks' and hud's), no physically-measured validation against a
-  reference renderer, no denoiser research, and no effect beyond what topic 18
-  ships.
+  reference renderer, no denoiser research, and no effect beyond what the
+  [render features](rendering.md#what-the-deleted-render-features-plan-left-behind-2026-12-24)
+  plan ships.
 - **Exempt from rules 2 and 10** on the viewer's ground — there is no game
   state, so no `World`, no system, no `GameModule`; **from rule 8** (decided
   2026-09-06) because the rule is about positional game events and a fixture has
   none to cue, with hud as the precedent; and **from rule 11** because the
   subject is 3D lighting. **Rules 4 and 12 apply in full.**
 
-### lantern (13): measured (2026-08-14)
+### lantern: measured (2026-08-14)
 
 On radv, by `apps/lantern/tests/golden.rs`:
 
@@ -948,22 +952,24 @@ On radv, by `apps/lantern/tests/golden.rs`:
   reports mesh shading and bindless too, so the lavapipe leg draws the same
   pair.
 
-### bracket (16): the rules its plan set
+### bracket: the rules its plan set
 
-- **Why it is its own sample.** breach and shard are LAN only, which strands
-  topic 27's tier 3, the `crcbl-mint` chain and every matchmaking concern with
-  no consumer. Matchmaking quality is a property of a **population over time**,
-  so attaching it to a real game would need a real playerbase; with the match
-  resolved by a stub, a synthetic population of any size runs in CI,
-  deterministically, in seconds. What it proves that nothing else does is
-  **reliable-channel, request/response traffic** — no snapshots, no
+- **Why it is its own sample.** breach and shard are LAN only, which strands the
+  [auth](plan/auth.md) plan's tier 3, the `crcbl-mint` chain and every
+  matchmaking concern with no consumer. Matchmaking quality is a property of a
+  **population over time**, so attaching it to a real game would need a real
+  playerbase; with the match resolved by a stub, a synthetic population of any
+  size runs in CI, deterministically, in seconds. What it proves that nothing
+  else does is **reliable-channel, request/response traffic** — no snapshots, no
   interpolation, no tick.
 - **No hosted service.** A hosted matchmaker was considered and declined: it
   would have been the project's only infrastructure, and the browser client it
   enabled was the sole justification for WebTransport and the WebSocket
-  fallback, which left topic 23 as a result (the LAN rule in
-  `docs/simulation.md`). The server is a process on the same machine or LAN,
-  found the way breach and shard find theirs.
+  fallback, which left the
+  [netcode](simulation.md#what-the-deleted-netcode-plan-left-behind-2026-09-24)
+  plan as a result (the LAN rule in `docs/simulation.md`). The server is a
+  process on the same machine or LAN, found the way breach and shard find
+  theirs.
 - **The match stub is deliberately not fair**: a seeded roll weighted by the
   participants' true skill. An outcome that always favoured the higher rating
   would make convergence trivial and prove nothing.
@@ -1006,7 +1012,7 @@ On radv, by `apps/lantern/tests/golden.rs`:
   region or latency routing, or a production identity service. A feature that
   needs a real playerbase to evaluate does not belong here.
 
-### bracket (16): measured (2026-09-10)
+### bracket: measured (2026-09-10)
 
 Runs of `bracket sim` at 2000 ticks and seed 1. `rating error` is the mean
 distance from true skill at the end of the run; a larger population starts
@@ -1036,7 +1042,7 @@ sixteen up it is a tick or two. Pairing quality is monotone from four players up
 while rating error is flat within its seed spread — what the ladder needs is
 matches, not crowds.
 
-### tumble (24): the rules its plan set
+### tumble: the rules its plan set
 
 - **Tumble shows where the physics engine is weak, and by how much** — the
   user's framing: it "will show us where the gaps are in the physics engine and
@@ -1076,7 +1082,7 @@ matches, not crowds.
   each; vehicles; gameplay; reduced-coordinate articulations, which the contact
   solver declines.
 
-### tumble (24): measured (2026-09-23)
+### tumble: measured (2026-09-23)
 
 - **Settle.** The pit asleep at tick 1000, the Tower room's pyramid at 58 and
   its column and dominoes at 276 until the next flick wakes them, and the wall
@@ -1102,15 +1108,15 @@ matches, not crowds.
   acquisition, submission and frame-ring waits, excluding start-up and stepping
   — not isolated GPU time. Hashes and visible hash rows matched throughout.
 
-## What the deleted sample plan 07 left behind (2026-12-24)
+## What the deleted towers sample plan left behind (2026-12-24)
 
-Towers (07), the flagship, is built: the solo loop, the editor-authored map and
-LAN co-op. What it still owes is in [play gaps](backlog/towers-play-gaps.md) and
+Towers, the flagship, is built: the solo loop, the editor-authored map and LAN
+co-op. What it still owes is in [play gaps](backlog/towers-play-gaps.md) and
 [LAN and save gaps](backlog/towers-lan-save-gaps.md). The simulation is a
 `Stage`, not ECS systems
 ([the editor's play gaps](backlog/editor-play-and-physics-gaps.md)).
 
-### towers (07): the rules its plan set
+### towers: the rules its plan set
 
 - **Why tower defense:** its commands tolerate latency, so interpolation-only
   netcode is fully sufficient and multiplayer is first-class without prediction.
@@ -1129,7 +1135,7 @@ LAN co-op. What it still owes is in [play gaps](backlog/towers-play-gaps.md) and
   fresh run.
 - **No wasm client.** A browser cannot host, discover LAN hosts or reach a LAN
   server from an HTTPS page; the web build is single player, the LAN decision
-  under _What the deleted 23-netcode plan left behind_ in
+  under _What the deleted netcode plan left behind_ in
   [the simulation notes](simulation.md).
 - **Exit criteria.** Met: the web build ships and is single player, and the map
   is authored wholly in the editor (2026-10-04, [editor notes](editor.md), _The
@@ -1208,10 +1214,11 @@ corrected; no work is owed until the sample exists.
 
 **Recorded, not owed.** `apps/bracket` and `apps/sparks` carried neither and
 claimed no exemption from sample rules 2 and 10. For sparks the exemption has
-now been written into `docs/plan/sample/10-sparks.md` on topic 20's own grounds
-— visual-only VFX are "client + GPU ... zero gameplay reads, zero readbacks",
-and "gameplay-relevant particles are not particles — they're entities". For
-bracket the answer is the opposite (see below): it owes them
+now been written into `docs/plan/sample/sparks.md` on the
+[particles](plan/particles.md) plan's own grounds — visual-only VFX are
+"client + GPU ... zero gameplay reads, zero readbacks", and "gameplay-relevant
+particles are not particles — they're entities". For bracket the answer is the
+opposite (see below): it owes them
 ([its unbuilt scope](backlog/bracket-unbuilt-scope.md)).
 
 ## Records from individual samples
@@ -1231,10 +1238,10 @@ Each record below is about one sample and names it.
 and a cooldown, and nothing else. What was considered and left out:
 
 - **Anything resembling navigation.** An engaged foe walks _straight at_ the
-  character and slides along whatever it meets. `docs/plan/24-navigation.md`
-  names `arena` as its forcing function, so shard does not force it either — the
-  same position `apps/breach` takes. The visible cost is on the two posts in the
-  far hall: a foe engaged from there has the shrine doorway between it and the
+  character and slides along whatever it meets. `docs/plan/navigation.md` names
+  `arena` as its forcing function, so shard does not force it either — the same
+  position `apps/breach` takes. The visible cost is on the two posts in the far
+  hall: a foe engaged from there has the shrine doorway between it and the
   character, and it will slide along a doorpost rather than walk round it. The
   husk's post is _in_ that doorway partly for this reason.
 - **A facing on any body.** Every body in this sample is a
@@ -1248,7 +1255,7 @@ and a cooldown, and nothing else. What was considered and left out:
   a system, and milestone 1's cap is "a handful of enemy archetypes and
   abilities".
 - **A weapon.** The character's cleave is a constant reach and a constant damage
-  in `foe`, not an item — `docs/plan/34-inventory.md`'s kit is the open decision
+  in `foe`, not an item — `docs/plan/inventory.md`'s kit is the open decision
   recorded below, and a weapon would be its first consumer.
 
 ### The fight slice pins two things the browser gate depends on (2026-08-26)
@@ -1300,7 +1307,7 @@ the walls, which is the failure the entry above describes.
 else. What was considered and left out, each with the reason:
 
 - **Anything resembling navigation.** No path query, no poly mesh, no steering,
-  no avoidance. `docs/plan/24-navigation.md` names `arena`'s bots as its forcing
+  no avoidance. `docs/plan/navigation.md` names `arena`'s bots as its forcing
   function, not breach's, and forcing a navigation pillar out of a practice map
   would be building the subsystem from the wrong demo. A bot walks
   `map::practice::ROUTES` and slides along whatever it bumps into, which is
@@ -1313,8 +1320,8 @@ else. What was considered and left out, each with the reason:
   only thing between a player and a hit is cover. That makes the demo legible
   and the browser gate's control exact — `fired` above `taken` is cover and
   nothing else — and it is also why standing still in the open is punished
-  harder than a practice map should punish it. Ballistics (topic 28) is where
-  spread belongs.
+  harder than a practice map should punish it. The
+  [ballistics](plan/ballistics.md) plan is where spread belongs.
 
 ### `apps/breach` keeps its own copy of the yaw→direction step
 
@@ -1735,10 +1742,11 @@ Record; what the sample owes, and the one coverage gap the room produced, are in
 
 - **The sun's shadow peter-panned at contacts, and it is closed.** A lit strip
   along the foot of every wall and a sawtoothed band at the head of the back
-  wall; two bias slices took the strip 0.60 m → 0.26 m and topic 45's seventh
-  decision (`docs/rendering.md`) — the normal offset, 2026-08-28 — took the
-  rest. What it left is "The normal offset scallops one silhouette's foot"
-  above, and "What the sun's shadow bias still leaves open" below.
+  wall; two bias slices took the strip 0.60 m → 0.26 m and the
+  [shadows](rendering.md#what-the-deleted-shadows-plan-left-behind-2026-09-24)
+  plan's seventh decision (`docs/rendering.md`) — the normal offset, 2026-08-28
+  — took the rest. What it left is "The normal offset scallops one silhouette's
+  foot" above, and "What the sun's shadow bias still leaves open" below.
 - **A single-quad wall casts no shadow at all.** Back faces are culled in the
   shadow pass as well as the colour one, so an inward-facing quad is invisible
   to the sun. lantern's first frame was an evenly lit floor with a window that

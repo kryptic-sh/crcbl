@@ -1,4 +1,4 @@
-//! "Drop it and watch it fall": the ragdoll preview `docs/plan/35-ragdolls.md`
+//! "Drop it and watch it fall": the ragdoll preview `docs/plan/ragdolls.md`
 //! asks the rig editor for.
 //!
 //! G on a selected rigged mesh spawns the ragdoll rig fitted to it

@@ -16,7 +16,7 @@
 //!
 //! There is nothing else to put on it. The effects run themselves from the
 //! published seed, and the parameter sliders
-//! `docs/plan/sample/10-sparks.md` wants on a workbench page need the effect
+//! `docs/plan/sample/sparks.md` wants on a workbench page need the effect
 //! editor and the curve and gradient widgets — a later slice, which
 //! `docs/backlog/sparks-unbuilt-scope.md` carries.
 

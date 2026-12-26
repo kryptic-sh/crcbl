@@ -2,8 +2,7 @@
 
 2026-09-15
 
-Rung 1 of [the water plan](../plan/55-water.md) and tide's milestone 1 are
-built.
+Rung 1 of [the water plan](../plan/water.md) and tide's milestone 1 are built.
 
 - **Refraction artefacts:** a rejected sample shows the straight-through floor
   (a ghost of the occluder, visible above the post in `still_pool.png`);
@@ -15,8 +14,8 @@ built.
   with a non-zero density, probe-lit and atmosphere-lit reflections, water in a
   secondary view.
 - **Unpriced:** a deliberate browser price (fixed canvas, warm-up, sample count;
-  `sample/21-tide.md` has one boot's figure), and a cheaper sun shadow filter
-  for the scattered term than the full one per water pixel.
+  `sample/tide.md` has one boot's figure), and a cheaper sun shadow filter for
+  the scattered term than the full one per water pixel.
 - The surface grid is fixed at one metre and bodies are not culled.
 - `still_pool` has thin margins on SwiftShader (0.67% of pixels over tolerance
   against 1%); a red there is the first place to look.

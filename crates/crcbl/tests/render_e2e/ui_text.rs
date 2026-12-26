@@ -1,5 +1,5 @@
-//! [`Scene::UiText`]: UI rung 5's real fonts, drawn,
-//! held to its golden and to relations read off the frame itself.
+//! [`Scene::UiText`]: the UI's real fonts, drawn, held to its golden and to
+//! relations read off the frame itself.
 //!
 //! Every claim measures pixels against the stylesheet's colours and lengths
 //! and against the font's own kerning, as the shaper reads it — never against

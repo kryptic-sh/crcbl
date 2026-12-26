@@ -3,9 +3,9 @@
 //! nothing here on its own.
 //!
 //! **Two suites pull this in with `#[path]`** — `tests/draw_gen_e2e/` and
-//! `tests/forward_e2e/` — because both read counters out of the one buffer topic
-//! 03 §3.6 permits a readback from, and the barriers around that copy are the
-//! part worth getting right once.
+//! `tests/forward_e2e/` — because both read counters out of the one buffer the
+//! GPU-driven rendering plan (`docs/rendering.md`) permits a readback from, and
+//! the barriers around that copy are the part worth getting right once.
 //!
 //! Its own file rather than more of [`mesh_scene`](crate::mesh_scene) because
 //! the third suite on that scene, `tests/mesh_e2e/`, reads no counter at all: a
@@ -23,7 +23,7 @@ use crcbl::render::ForwardRenderer;
 /// One word of the frame's culling statistics, copied back after the frame that
 /// wrote it.
 ///
-/// Topic 03 §3.6's ring is one buffer with a counter per producer in it — the
+/// The culling-stats ring is one buffer with a counter per producer in it — the
 /// cull pass's survivors, the amplification stage's, and `light_cluster.slang`'s
 /// refused assignments — so reading any of them is the same copy with a
 /// different offset. One helper rather than one per counter, because the

@@ -1,12 +1,12 @@
-//! `docs/plan/57-grass.md` rungs G1, G2 and G3's price: the two generation
+//! `docs/plan/grass.md` rungs G1, G2 and G3's price: the two generation
 //! dispatches and the grass pass over the meadow, the same frame with no field,
 //! the meadow's field drawn as shells at several stack heights, and the blade
 //! meadow at each level of detail.
 //!
-//! Topic 43 prices a rung before it counts as built,
-//! off `crcbl_render::PassStats`; this is that measurement for the grass
-//! passes. `tests/render_e2e.rs`'s `grass` module holds the picture and the
-//! instance data.
+//! The render-standards plan (`docs/rendering.md`) prices work before it counts
+//! as built, off `crcbl_render::PassStats`; this is that measurement for the
+//! grass passes. `tests/render_e2e.rs`'s `grass` module holds the picture and
+//! the instance data.
 //!
 //! **The generation dispatches are priced separately from the draw**, because
 //! they answer different questions: what a field costs to *place* is a function

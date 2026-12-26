@@ -4,7 +4,7 @@
 //! where would a standing character's capsule be, and does it fit — and
 //! moves nothing to answer it: no body, no collider and no character. Whether
 //! to rise, the get-up animation and the moment the authoritative character
-//! is placed at the answer are the game's (`docs/plan/35-ragdolls.md` keeps
+//! is placed at the answer are the game's (`docs/plan/ragdolls.md` keeps
 //! powered get-up out of scope).
 //!
 //! The point is chosen under the body nearest the skeleton root — the hips of

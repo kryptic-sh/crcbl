@@ -19,7 +19,7 @@
 //! per-frame path. A runtime `add_mesh` would mean recreating the camera's
 //! [`DrawGen`](crate::draw_gen::DrawGen) and every shadow one, plus every bind
 //! group naming their buffers, part way through a renderer's life — which is
-//! the streaming path `crate::mesh_pool`'s own docs assign to P9.
+//! the streaming path `crate::mesh_pool`'s own docs say is not built.
 //!
 //! So everything here is data, and none of it names a device: a description can
 //! be built, compared and unit-tested with no GPU in the room, and the renderer
@@ -60,7 +60,7 @@
 //!
 //! [`demo`] is the cube, the pyramid, the open box and the dunes DAG — what the
 //! renderer used to upload to itself — with the three material rows and the two
-//! page layers that make §3.2's columns observable.
+//! page layers that make the material table's columns observable.
 //! [`ForwardRenderer::new`] is `with_scene(&demo())` and nothing else, so the
 //! samples and the golden suite exercise the same path an application takes
 //! rather than a special case beside it.
@@ -111,11 +111,10 @@ pub const PYRAMID_ROUGHNESS: f32 = 0.25;
 
 /// The base-colour page's extent, in texels — square, and **two**.
 ///
-/// Topic 03 §3.2's
-/// [`ArrayPages`](crcbl_hal::BindingModel::ArrayPages) page is one image with a
-/// layer per material texture, and two texels a side is the smallest extent in
-/// which a layer can be something other than a flat colour. Small on purpose,
-/// and not only because this is demo content:
+/// The [`ArrayPages`](crcbl_hal::BindingModel::ArrayPages) page is one image
+/// with a layer per material texture, and two texels a side is the smallest
+/// extent in which a layer can be something other than a flat colour. Small on
+/// purpose, and not only because this is demo content:
 ///
 /// * A flat layer would make the golden suite pass with **no UV at all**. Four
 ///   texels is what makes the texture coordinate observable, because a mesh
@@ -177,11 +176,11 @@ pub struct Capacities {
     pub meshes: u32,
     /// Instances the instance pool holds, per frame in flight.
     ///
-    /// Sized against topic 03's exit criterion — "sandbox scene: 10k+ instanced
-    /// meshes" — rather than against what is resident today.
+    /// Sized against the exit criterion of "10k+ instanced meshes"
+    /// (`docs/rendering.md`) rather than against what is resident today.
     ///
-    /// **Raising this is not linear in memory.** Topic 25's
-    /// hysteresis state is one word per instance per resident group per
+    /// **Raising this is not linear in memory.** The LOD hysteresis state is
+    /// one word per instance per resident group per
     /// [`DrawGen`](crate::draw_gen::DrawGen), and there is a generator for the
     /// camera, one per shadow cascade and one per shadow light slot.
     ///
@@ -246,9 +245,8 @@ impl Default for Capacities {
 /// without the kind beside it, and this enum is what makes a caller write the
 /// kind down.
 ///
-/// Topic 43 §2's rung 3 landed the other two kinds on
-/// 2026-09-06; the four here are the four page columns `mesh::GpuMaterial`
-/// carries and there is no fifth waiting.
+/// The other two kinds landed on 2026-09-06; the four here are the four page
+/// columns `mesh::GpuMaterial` carries and there is no fifth waiting.
 ///
 /// [`base_color_texture`]: mesh::GpuMaterial::base_color_texture
 /// [`normal_texture`]: mesh::GpuMaterial::normal_texture
@@ -334,7 +332,7 @@ struct Page<'a> {
     layers: Vec<Cow<'a, [u8]>>,
 }
 
-/// §3.2's texture side: one `D2Array` image per [`PageKind`], whose layers a
+/// The texture side: one `D2Array` image per [`PageKind`], whose layers a
 /// material row selects with that kind's own texture column.
 ///
 /// One image with a layer per texture rather than an array of descriptors —
@@ -356,12 +354,11 @@ struct Page<'a> {
 ///
 /// # Layer 0 is an ordinary layer, and where its old invariant went
 ///
-/// Until topic 43 §2's row (d) this type **burned**
-/// layer 0 on both pages — an all-white texel on the base-colour page, the
-/// neutral normal on the other — because
-/// [`NO_PAGE`](mesh::GpuMaterial::NO_PAGE) was zero and a material naming no
-/// texture sampled it. Two arms of `check` existed to hold that:
-/// layer 0 is white, layer 0 is neutral.
+/// Until a page nothing names became one texel, this type **burned** layer 0 on
+/// both pages — an all-white texel on the base-colour page, the neutral normal
+/// on the other — because [`NO_PAGE`](mesh::GpuMaterial::NO_PAGE) was zero and
+/// a material naming no texture sampled it. Two arms of `check` existed to hold
+/// that: layer 0 is white, layer 0 is neutral.
 ///
 /// `NO_PAGE` is `0xFFFF` now and `mesh.slang` tests it, so the neutral value is
 /// a literal in the fragment stage rather than a texel in an image, and both
@@ -398,7 +395,7 @@ impl<'a> PageDesc<'a> {
     pub const WHITE: u8 = 0xFF;
 
     /// The neutral tangent-space normal texel: `(0.5, 0.5, 1.0)` in RGBA8,
-    /// which is topic 43 §2's neutral normal.
+    /// which is the neutral normal.
     ///
     /// # It is not exactly flat, and the shader is what makes "no map" exact
     ///
@@ -477,7 +474,7 @@ impl<'a> PageDesc<'a> {
     /// `n * 0.5 + 0.5` per channel, and glTF's packed occlusion, roughness and
     /// metallic in `r`, `g` and `b` — and their images are `Rgba8Unorm` so
     /// nothing decodes them at all. See each kind's own arm of `PageKind::format`
-    /// and topic 44's rung 2.
+    /// and the lighting plan's rung 2 (`docs/rendering.md`).
     ///
     /// # Panics
     ///
@@ -619,8 +616,8 @@ pub enum ProbeUpdate {
     EveryFrame,
 }
 
-/// Topic 50's irradiance volume (`docs/rendering.md`): where the probes
-/// are, and what each of them holds.
+/// The irradiance volume (`docs/rendering.md`): where the probes are, and what
+/// each of them holds.
 ///
 /// The diffuse half of global illumination. `mesh.slang`
 /// interpolates the grid trilinearly and **adds** the result to the flat ambient
@@ -707,7 +704,8 @@ impl ProbeGrid {
 ///
 /// The clusters are supplied rather than built, because building them is
 /// `crcbl-scene`'s `build_meshlets` and the renderer must not depend on that
-/// crate — §3.5 makes the meshlet build a **bake step** for exactly that reason.
+/// crate — `docs/rendering.md` makes the meshlet build a **bake step** for
+/// exactly that reason.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Geometry<'a> {
     /// A mesh with no level hierarchy: one vertex range, one index range, one
@@ -753,8 +751,8 @@ pub enum Geometry<'a> {
         /// falls back to otherwise.
         flags: u32,
     },
-    /// Topic 25's cluster DAG: several levels of one surface, each
-    /// its own vertex range, with the grouping that relates them.
+    /// The LOD cluster DAG: several levels of one surface, each its own vertex
+    /// range, with the grouping that relates them.
     ///
     /// # A coarse level has no attributes, and the caller has to supply them
     ///
@@ -769,9 +767,9 @@ pub enum Geometry<'a> {
     /// `crcbl_shaders::dunes::vertex_at` evaluates the height field at a
     /// position rather than interpolating an attribute nothing recorded. An
     /// application-supplied DAG needs attribute-aware simplification or
-    /// nearest-source attribute transfer, which is unbuilt topic 25 work — so
-    /// this variant is usable today only by a caller that can answer that
-    /// question for its own surface.
+    /// nearest-source attribute transfer, which is unbuilt LOD work — so this
+    /// variant is usable today only by a caller that can answer that question
+    /// for its own surface.
     Dag {
         /// The range every level's UV lanes were quantised against — **one for
         /// all of them**.
@@ -839,14 +837,14 @@ pub struct MeshDesc<'a> {
 pub struct SceneDesc<'a> {
     /// The resident meshes, in the order their table ids are handed out.
     pub meshes: Vec<MeshDesc<'a>>,
-    /// §3.2's material table, row by row. **Row 0 is what an instance written
+    /// The material table, row by row. **Row 0 is what an instance written
     /// without a material id names**, so it is the row every unassigned object
     /// shades through.
     pub materials: Vec<mesh::GpuMaterial>,
     /// The base-colour page the rows above index.
     pub page: PageDesc<'a>,
-    /// Topic 50's irradiance volume, **added** to the
-    /// flat ambient term wherever it covers.
+    /// The irradiance volume, **added** to the flat ambient term wherever it
+    /// covers.
     ///
     /// [`ProbeGrid::default`] is a grid of nothing and changes no pixel, which
     /// is what a description that does not mention it gets.
@@ -942,8 +940,8 @@ pub const DEMO_TEXTURED: usize = 2;
 ///
 /// # Why each mesh is here
 ///
-/// * The **cube** is stage 2's rung 3, and the first
-///   resident of the pools.
+/// * The **cube** is the Vulkan backend plan's rung 3, and the first resident
+///   of the pools.
 /// * The **pyramid** is second, so the pool's second resident is at a non-zero
 ///   base vertex — the one thing that can tell a working base vertex from one
 ///   silently cancelled out.
@@ -957,9 +955,9 @@ pub const DEMO_TEXTURED: usize = 2;
 /// # Why three material rows and not four
 ///
 /// The three are one row and two edits of it, and no edit can be mistaken for
-/// another — which is what makes each of §3.2's columns its own evidence. The
-/// textured row differs from the untinted one in its page layer and nothing
-/// else. The tinted row differs in its base-colour factor and in
+/// another — which is what makes each of the material table's columns its own
+/// evidence. The textured row differs from the untinted one in its page layer
+/// and nothing else. The tinted row differs in its base-colour factor and in
 /// [`PYRAMID_ROUGHNESS`], which is two columns rather than one, and the reason
 /// that is still separable is that the two do disjoint things to a frame: a
 /// factor cannot narrow a highlight and a roughness cannot tint a surface, so
@@ -1134,11 +1132,11 @@ mod tests {
     /// **[`PageDesc::empty`] allocates nothing, and the two kinds are sized and
     /// numbered apart.**
     ///
-    /// The whole of what row (d) changed, in one place: a description starts
-    /// with no page at all, a kind nothing names keeps an extent of zero, and
-    /// each kind's layers count from zero on their own — so a row pointed at a
-    /// base-colour layer number is not pointed at a normal layer that happens to
-    /// exist.
+    /// The whole of what the one-texel page changed, in one place: a
+    /// description starts with no page at all, a kind nothing names keeps an
+    /// extent of zero, and each kind's layers count from zero on their own — so
+    /// a row pointed at a base-colour layer number is not pointed at a normal
+    /// layer that happens to exist.
     #[test]
     fn a_page_names_each_kind_apart_and_starts_naming_none() {
         let page = PageDesc::empty();

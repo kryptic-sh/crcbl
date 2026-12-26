@@ -2,7 +2,7 @@
 
 2026-10-28
 
-[Plan 60](../plan/60-profiler.md); driver quirks are in
+The [profiler](../plan/profiler.md) plan; driver quirks are in
 [driver bugs](driver-bugs-to-report.md).
 
 - AMD's Windows Vulkan driver cannot count task and mesh stages

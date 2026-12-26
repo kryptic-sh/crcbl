@@ -20,4 +20,5 @@
 - The cook's load-time cost is not measured (time `cook-clusters`).
 - **Runtime `add_mesh`** on the renderer is deferred until something adds a mesh
   to a running renderer, such as world streaming (EW asked 2026-10-17 and did
-  not need it). Material templates are [plan 37](../plan/37-materials.md)'s.
+  not need it). Material templates are the
+  [material authoring](../plan/material-authoring.md) plan's.

@@ -1,7 +1,6 @@
 //! [`Scene::UiStyle`](super::Scene::UiStyle)'s content: a themed panel styled
-//! entirely by a stylesheet — UI rung 4 — with one of
-//! its buttons hovered by the scene's own pointer, so that what the cascade
-//! promises can be read back off the frame.
+//! entirely by a stylesheet, with one of its buttons hovered by the scene's own
+//! pointer, so that what the cascade promises can be read back off the frame.
 //!
 //! # The layout, and what each part of it is for
 //!

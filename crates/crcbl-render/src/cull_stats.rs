@@ -12,10 +12,9 @@
 //!                              ▼  latest() ──▶ ForwardRenderer::counters()
 //! ```
 //!
-//! Topic 03 §3.6's culling-stats readback, and
-//! topic 40's eighth missing piece: "the culling stats never
-//! leave the GPU … there is no staging buffer, no copy inside the frame graph,
-//! and no consumer". This is all three.
+//! The culling-stats readback, and the profiling plan's eighth missing piece
+//! (`docs/tooling.md`). Before it, the stats never left the GPU: no staging
+//! buffer, no copy inside the frame graph and no consumer. This is all three.
 //!
 //! # The answer *is* the synchronisation
 //!
@@ -57,7 +56,7 @@
 //!
 //! # Three points in the frame, and why the request is not at the copy
 //!
-//! A readback "covers work **already submitted** when
+//! A readback "observes work **already submitted** when
 //! [`request_readback`](Device::request_readback) is called". The copy is
 //! recorded, not submitted, when [`CullStatsRing::add_copy_pass`] returns — the
 //! encoder is still open — so requesting there would be the caller bug the seam

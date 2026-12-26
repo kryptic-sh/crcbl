@@ -4,23 +4,23 @@
 //! Three questions are asked here, and they share one fixture because they share
 //! one pipeline.
 //!
-//! **Reversed-Z, proved rather than asserted.** Stage 2
-//! locked it, which is the kind of decision a comment can claim and nothing
-//! checks. Two overlapping quads — the near one drawn first, so draw order
-//! cannot carry it — are rendered twice, through the same pipeline, the same
-//! `CompareOp::Greater` and the same clear of 0.0, changing only the projection
-//! matrix. Under the engine's projection the near quad wins and the frame is
-//! red; under a conventional `0 at near, 1 at far` one the far quad has the
-//! larger depth value, passes `Greater`, and overwrites it. Both outcomes are
-//! asserted, so the test fails under standard-Z in the direction that names
-//! which convention is in force.
+//! **Reversed-Z, proved rather than asserted.** The Vulkan backend plan
+//! (`docs/backends.md`) locked it, which is the kind of decision a comment can
+//! claim and nothing checks. Two overlapping quads — the near one drawn first,
+//! so draw order cannot carry it — are rendered twice, through the same
+//! pipeline, the same `CompareOp::Greater` and the same clear of 0.0, changing
+//! only the projection matrix. Under the engine's projection the near quad wins
+//! and the frame is red; under a conventional `0 at near, 1 at far` one the far
+//! quad has the larger depth value, passes `Greater`, and overwrites it. Both
+//! outcomes are asserted, so the test fails under standard-Z in the direction
+//! that names which convention is in force.
 //!
-//! **The reflectivity attachment carries the row it was told to.**
-//! Topic 47's screen-space reflections read `F0` and a
-//! roughness out of a second colour target the forward pass writes, and nothing
-//! in a rendered picture shows what is in it — a wrong channel, a wrong row or a
-//! target that was never written all produce exactly the frame the goldens
-//! already hold. So this file reads that attachment back and says what it found.
+//! **The reflectivity attachment carries the row it was told to.** Screen-space
+//! reflections read `F0` and a roughness out of a second colour target the
+//! forward pass writes, and nothing in a rendered picture shows what is in it —
+//! a wrong channel, a wrong row or a target that was never written all produce
+//! exactly the frame the goldens already hold. So this file reads that
+//! attachment back and says what it found.
 //!
 //! **A 1×1 occlusion image reads as its one texel, everywhere.** That is what
 //! `crcbl::render::forward`'s ambient-occlusion off-switch is, and an unclamped
@@ -140,7 +140,7 @@ struct DepthProbe {
     /// trilinear blend.
     probe_visibility: crcbl::render::UploadedTexture,
     base_color_sampler: crcbl::hal::SamplerHandle,
-    /// A 1×1 `D32Float` image standing in for topic 18's shadow atlas, and its
+    /// A 1×1 `D32Float` image standing in for the shadow atlas, and its
     /// **comparison** sampler.
     ///
     /// Bound for the same reason the white page above is bound: `mesh.slang`
@@ -457,8 +457,8 @@ impl DepthProbe {
 
         // [`PROBE_MATERIALS`], both rows. Row `PROBE_PLAIN_ROW` is the untinted
         // one, so a frame naming it multiplies the albedo by 1.0 and this
-        // probe's depth answers stay the answers it recorded before §3.2
-        // existed; the reflectivity frame names the other.
+        // probe's depth answers stay the answers it recorded before the
+        // material table existed; the reflectivity frame names the other.
         let materials = device
             .create_buffer(&BufferDesc {
                 label: Some("probe materials"),
@@ -522,8 +522,8 @@ impl DepthProbe {
             .write_buffer(visible_instances, 0, &0u32.to_le_bytes())
             .expect("write");
 
-        // Topic 18's light list and froxel grid, written by the host rather than
-        // by `light_cluster.slang`.
+        // The light list and froxel grid, written by the host rather than by
+        // `light_cluster.slang`.
         //
         // This probe runs no compute pass at all — it is a question about depth,
         // and it draws through a pipeline of its own — so the grid is filled here
@@ -580,11 +580,12 @@ impl DepthProbe {
             .write_buffer(probes, 0, &crcbl::shaders::probe::GpuProbe::ZERO.to_bytes())
             .expect("write");
 
-        // §3.2's texture side, in its smallest honest form: one layer, one
-        // texel, opaque white. `Rgba8UnormSrgb` for `crcbl::render::forward`'s
-        // reason — the format is the sRGB decode, and `0xFF` decodes to exactly
-        // 1.0 — so the sample multiplies the albedo by one and this probe's
-        // depth answers stay the answers it recorded before there was a page.
+        // The material table's texture side, in its smallest honest form: one
+        // layer, one texel, opaque white. `Rgba8UnormSrgb` for
+        // `crcbl::render::forward`'s reason — the format is the sRGB decode,
+        // and `0xFF` decodes to exactly 1.0 — so the sample multiplies the
+        // albedo by one and this probe's depth answers stay the answers it
+        // recorded before there was a page.
         let base_color_page = crcbl::render::upload_texture_layers(
             device,
             headless.queue,
@@ -787,10 +788,10 @@ impl DepthProbe {
                 count: 1,
                 flags: crcbl::hal::BindingFlags::empty(),
             },
-            // The material table, §3.2's factors half. This probe shades
-            // nothing per material, but a pipeline layout that does not cover
-            // a binding the module declares is refused outright, so the entry
-            // has to exist even though one untinted row is all it points at.
+            // The material table, the factors half. This probe shades nothing
+            // per material, but a pipeline layout that does not cover a binding
+            // the module declares is refused outright, so the entry has to
+            // exist even though one untinted row is all it points at.
             crcbl::hal::BindGroupLayoutEntry {
                 binding: 6,
                 // Both stages: `mesh.slang` reads the table in the fragment
@@ -946,13 +947,13 @@ impl DepthProbe {
                 count: 1,
                 flags: crcbl::hal::BindingFlags::empty(),
             },
-            // The contact-shadow channel, on the two rows above's terms.
-            // Topic 45's march writes it and
-            // `mesh.slang` multiplies the directional term by it; this probe
-            // never runs that pass, but the module declares the global and a
-            // layout that leaves a declared descriptor uncovered is refused —
-            // on lavapipe and WARP it is a **segmentation fault** rather than a
-            // refusal, which is how it was found.
+            // The contact-shadow channel, on the two rows above's terms. The
+            // contact-shadow march writes it and `mesh.slang` multiplies the
+            // directional term by it; this probe never runs that pass, but the
+            // module declares the global and a layout that leaves a declared
+            // descriptor uncovered is refused — on lavapipe and WARP it is a
+            // **segmentation fault** rather than a refusal, which is how it was
+            // found.
             crcbl::hal::BindGroupLayoutEntry {
                 binding: 28,
                 visibility: crcbl::hal::ShaderStages::VERTEX
@@ -981,7 +982,7 @@ impl DepthProbe {
                 count: 1,
                 flags: crcbl::hal::BindingFlags::empty(),
             },
-            // §2's packed metallic-roughness-occlusion page at 30 and its
+            // The packed metallic-roughness-occlusion page at 30 and its
             // emissive page at 31, on binding 26's terms exactly: this probe's
             // one material row names neither, so `mro_texel` and
             // `emissive_texel` discard their fetches with a select — but the
@@ -1319,8 +1320,8 @@ const _: () = assert!(
 /// identically and the only difference between them is their albedo.
 ///
 /// The same direction and colour this probe carried in the frame block before
-/// topic 44's light list existed, so its depth answers
-/// are the answers it recorded then.
+/// the light list existed, so its depth answers are the answers it recorded
+/// then.
 fn probe_sun() -> crcbl::shaders::light::GpuLight {
     crcbl::shaders::light::GpuLight {
         position: [0.0; 4],
@@ -1731,10 +1732,10 @@ const PROBE_CENTRE: (u32, u32) = (MESH_EXTENT.0 / 2, MESH_EXTENT.1 / 2);
 
 /// **Reversed-Z, on the GPU, discriminated against the alternative.**
 ///
-/// Stage 2 locked reversed-Z, and it is the kind of
-/// decision a comment can claim and nothing checks. This renders the *same*
-/// geometry through the *same* pipeline with the *same* `Greater` compare op and
-/// the *same* clear of 0.0, twice, changing one thing: the projection matrix.
+/// The Vulkan backend plan locked reversed-Z, and it is the kind of decision a
+/// comment can claim and nothing checks. This renders the *same* geometry
+/// through the *same* pipeline with the *same* `Greater` compare op and the
+/// *same* clear of 0.0, twice, changing one thing: the projection matrix.
 ///
 /// * With the engine's reversed-Z projection, the near quad wins → **red**.
 /// * With a conventional `0 at near, 1 at far` projection, the far quad has the
@@ -1856,12 +1857,11 @@ fn reversed_z_puts_the_nearer_surface_in_front_and_standard_z_would_not() {
 
 /// **The second colour attachment carries the material row the instance named.**
 ///
-/// Topic 47's screen-space reflections read `F0` and
-/// roughness out of a target the forward pass writes beside its colour, and
-/// **nothing in a rendered picture shows what is in it**: a wrong channel, a
-/// wrong row, or a target the fragment stage never wrote all leave the frame
-/// exactly as every golden already has it. So this reads the attachment back and
-/// says what it holds.
+/// Screen-space reflections read `F0` and roughness out of a target the forward
+/// pass writes beside its colour, and **nothing in a rendered picture shows
+/// what is in it**: a wrong channel, a wrong row, or a target the fragment
+/// stage never wrote all leave the frame exactly as every golden already has
+/// it. So this reads the attachment back and says what it holds.
 ///
 /// The frame is shaded through [`PROBE_REFLECTIVE_ROW`] — a conductor, so its
 /// `F0` is its albedo and therefore coloured, with all three channels distinct.
@@ -1945,7 +1945,7 @@ fn the_reflectivity_target_carries_the_bound_material_row_and_no_reflection_wher
         expected[3],
     );
 
-    // The clear, which is the half of this slice a drawn pixel cannot show.
+    // The clear, which is the half of the check a drawn pixel cannot show.
     // Neither quad reaches the corner — the near one spans 34 pixels from the
     // centre and the far one 60 — so this is the attachment's load op and
     // nothing else.

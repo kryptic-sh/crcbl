@@ -127,11 +127,12 @@ const PROBE_INTERPOLATION_DELTA: f32 = 5.0;
 /// [`crcbl_shaders::probe::irradiance_at`](crcbl::shaders::probe::irradiance_at)
 /// predicts for it, in levels of 255.
 ///
-/// **This is the number slice 1 owed.** The Rust mirror and `mesh.slang`'s
-/// `probe_irradiance` are two implementations of one evaluation, and until this
-/// scene existed nothing had ever compared them: the literature tests bind the
-/// mirror, every golden in the tree was drawn with a volume of zeroes, and
-/// `x + 0 == x` says nothing about the arithmetic on either side.
+/// **This is the number the probe row owed from the start.** The Rust mirror
+/// and `mesh.slang`'s `probe_irradiance` are two implementations of one
+/// evaluation, and until this scene existed nothing had ever compared them: the
+/// literature tests bind the mirror, every golden in the tree was drawn with a
+/// volume of zeroes, and `x + 0 == x` says nothing about the arithmetic on
+/// either side.
 ///
 /// A rendered pixel has been through the whole shading chain, so the comparison
 /// is only worth making because this scene takes that chain apart — every step
@@ -261,8 +262,8 @@ const LEAK_MIN_GAIN: f32 = 10.0;
 /// brightest band stays inside the swapchain.
 const LEAK_MIN_LEVELS: f32 = 40.0;
 
-/// **The rung's claim, on the device: a probe on the far side of a wall lights
-/// nothing through it.**
+/// **Probe visibility's claim, on the device: a probe on the far side of a wall
+/// lights nothing through it.**
 ///
 /// One room drawn twice, differing in a single instance — the divider on the
 /// plane `x = 0`. `crcbl::screenshot::probe_leak_forward` is the fixture, and its
@@ -361,7 +362,7 @@ const LEAK_MIRROR_MIN_GAIN: f32 = 5.0;
 /// lavapipe**; set at a third of that.
 const LEAK_MIRROR_MIN_LEVELS: f32 = 25.0;
 
-/// **The rung's claim on the specular path: a probe on the far side of a wall
+/// **The same claim on the specular path: a probe on the far side of a wall
 /// reflects nothing through it.**
 ///
 /// [`a_probe_behind_a_wall_lights_nothing_through_it`]'s fixture through a
@@ -369,9 +370,9 @@ const LEAK_MIRROR_MIN_LEVELS: f32 = 25.0;
 /// the same two probes and the same divider, with the room shaded as a metal at
 /// roughness zero so `ssr.slang` marches it. Every ray the bands reflect leaves
 /// the floor upward and outward, finds nothing in the depth buffer, and falls
-/// back to the probe grid — which until this rung read those eight rows with no
-/// visibility term at all, so the reflection leaked where the diffuse term had
-/// stopped.
+/// back to the probe grid — which until probe visibility read those eight rows
+/// with no visibility term at all, so the reflection leaked where the diffuse
+/// term had stopped.
 ///
 /// **What is measured is the reflection pass and nothing else**: each arm is
 /// drawn twice, with the pair and without it, and the difference is what
@@ -1445,7 +1446,7 @@ fn the_probes_scene_draws_the_same_frame_on_every_geometry_path() {
 /// linear band changes sign across the room moves them apart.
 ///
 /// Then the second claim: [`the_shader_and_the_rust_mirror_agree_about_the_irradiance`],
-/// which is what closes the gap the probe row's first slice left open.
+/// which is what closes the gap the probe row first left open.
 ///
 /// [`the_shader_and_the_rust_mirror_agree_about_the_irradiance`]: fn@the_shader_and_the_rust_mirror_agree_about_the_irradiance
 fn the_probe_grid_lights_each_end_of_the_room_in_its_own_colour(image: &Image) {

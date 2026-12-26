@@ -2,8 +2,8 @@
 
 2026-09-25
 
-The rules are in [the tooling notes](../tooling.md) (the 06-assets-scenes
-record). Every mesh is imported from glTF or built from RON at load.
+The rules are in [the tooling notes](../tooling.md) (the assets-scenes record).
+Every mesh is imported from glTF or built from RON at load.
 
 - **`crcbl bake`** packs a `.scn/` and its cooked assets into one blob for
   shipping and the browser; `PackSource` serves it as an `AssetSource` (a

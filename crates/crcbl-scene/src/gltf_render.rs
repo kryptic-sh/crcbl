@@ -1165,10 +1165,9 @@ fn vertex(
         // `from_normal` fills the frame with
         // `crcbl_shaders::vertex::orthonormal_basis`' stand-in, which agrees
         // with no UV parameterisation — so the mesh must not claim
-        // `MESH_AUTHORED_TANGENTS`, and topic 43 §2 says the fragment stage
-        // takes its screen-space derivative frame instead until the MikkTSpace
-        // call that `docs/backlog/rendering-tangents-and-normal-mips.md`
-        // carries lands.
+        // `MESH_AUTHORED_TANGENTS`, and the fragment stage takes its
+        // screen-space derivative frame instead until the MikkTSpace call that
+        // `docs/backlog/rendering-tangents-and-normal-mips.md` carries lands.
         return MeshVertex::from_normal(position, normal, [1.0; 4], uv, range);
     };
     // glTF's `TANGENT` is `xyz` and a handedness in `w`, and the bitangent is
@@ -1598,12 +1597,12 @@ mod tests {
     /// **Each page is sized from its own images**, and a normal map smaller than
     /// the albedo arrives at the size its author wrote it.
     ///
-    /// Until row (d) a [`PageDesc`] carried one extent for both images, so the
-    /// larger of the two decided both: this document's 2×2 normal map was
-    /// resampled up to 4×4 and uploaded at four times the bytes, through a
-    /// filter that averages texels no author put next to each other. Nothing
-    /// about the frame said so — an upsampled normal map is a plausible normal
-    /// map — which is why the claim is read off the description's own layers.
+    /// A [`PageDesc`] once carried one extent for both images, so the larger of
+    /// the two decided both: this document's 2×2 normal map was resampled up to
+    /// 4×4 and uploaded at four times the bytes, through a filter that averages
+    /// texels no author put next to each other. Nothing about the frame said so
+    /// — an upsampled normal map is a plausible normal map — which is why the
+    /// claim is read off the description's own layers.
     ///
     /// # Sabotage
     ///

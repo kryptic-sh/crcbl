@@ -5,10 +5,11 @@ use super::*;
 /// **The frame records two compute dispatches and exactly one indirect draw
 /// per bucket — whatever is in the scene.**
 ///
-/// The property topic 03 opens with, checked on the recorded command stream:
-/// adding the pyramid adds an instance and changes no command. A pass that
-/// had kept a draw per object would record one command here and two there,
-/// which is what this used to assert and what the indirect path replaced.
+/// The property the GPU-driven rendering plan (`docs/rendering.md`) opens with,
+/// checked on the recorded command stream: adding the pyramid adds an instance
+/// and changes no command. A pass that had kept a draw per object would record
+/// one command here and two there, which is what this used to assert and what
+/// the indirect path replaced.
 ///
 /// It also pins the arguments each call names: bucket `n` reads the `n`-th
 /// argument structure and the `n`-th count, at the stride every API fixed.
@@ -85,8 +86,8 @@ fn the_frame_records_one_indirect_call_per_bucket_whatever_the_scene_holds() {
             DrawGen::DISPATCHES as usize * (1 + shadow::CASCADES) + 1 + RESOLVE_DISPATCHES,
             "the clearing pass, the cull pass and the draw-argument pass's three, in \
              front of the draws — once for the camera and once per shadow cascade — plus \
-             topic 18's one clustering dispatch, which is the camera's alone because a \
-             cascade shades nothing, plus the resolve's own"
+             the one light clustering dispatch, which is the camera's alone \
+             because a cascade shades nothing, plus the resolve's own"
         );
         assert_eq!(
             seen, expected,
@@ -162,7 +163,7 @@ fn the_forward_counters_are_the_recorded_draws_and_admit_what_they_cannot_know()
 
     // A second scene: one more instance in the pool, and the counter moves
     // with it. The draws do not — one call per bucket whatever the scene
-    // holds is what §3.3 is about, and this is where that shows.
+    // holds is what GPU draw generation is about, and this is where that shows.
     place_demo(&mut renderer, DEMO_PYRAMID, DEMO_UNTINTED, Mat4::IDENTITY);
     recorder.clear();
     let second = frame(device.as_ref(), &mut renderer, queue);
@@ -597,9 +598,9 @@ fn the_graph_barriers_the_arguments_into_place_before_the_draws() {
         .iter()
         .map(|pass| pass.label().to_string())
         .collect();
-    // The camera's five compute passes and topic 18's clustering dispatch,
-    // then five per shadow cascade, then the depth-only pass they feed and
-    // the colour pass that samples it.
+    // The camera's five compute passes and the light clustering dispatch, then
+    // five per shadow cascade, then the depth-only pass they feed and the
+    // colour pass that samples it.
     //
     // **The clustering pass is after the camera's clearing dispatch**, and
     // that is the ordering the overflow counter depends on: the clearing
@@ -1023,9 +1024,9 @@ fn every_pass_of_the_frame_gets_a_timing_row() {
     let recorder = Recorder::new();
     let instance = NullInstance::gpu_driven().with_recorder(recorder.clone());
     let adapter = instance.adapters().remove(0);
-    // `TIMESTAMP_QUERY` is not part of `GPU_DRIVEN` — topic 10's browsers
-    // may lack it — so a device that wants timers has to ask for it, and
-    // `open` above, which uses `DeviceDesc::for_adapter`, does not.
+    // `TIMESTAMP_QUERY` is not part of `GPU_DRIVEN` — browsers may lack it — so
+    // a device that wants timers has to ask for it, and `open` above, which
+    // uses `DeviceDesc::for_adapter`, does not.
     let opened = instance
         .create_device(&DeviceDesc {
             label: Some("timed frame"),

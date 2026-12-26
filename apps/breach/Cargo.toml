@@ -25,7 +25,7 @@ path = "src/main.rs"
 # walls, a ceiling, a firing line and three target plates, and every one of them
 # is a `crcbl::greybox` primitive over one set of numbers `src/map.rs` also
 # writes the colliders from. `inventory` is `crcbl-inventory`, the grid kit of
-# `docs/plan/34-inventory.md`: this sample is its **second** consumer, after
+# `docs/plan/inventory.md`: this sample is its **second** consumer, after
 # `apps/shard`, and it consumes it through `crcbl::inventory` rather than by
 # naming the crate itself, so a game that takes the kit takes it the way every
 # other kit here is taken.

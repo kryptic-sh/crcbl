@@ -1,4 +1,4 @@
-//! What a patch of grass *is*, as data — `docs/plan/57-grass.md`'s decision 2:
+//! What a patch of grass *is*, as data — `docs/plan/grass.md`'s decision 2:
 //! "A field is a description: bounds, a ground heightfield (texture plus CPU
 //! copy), a density map and a type map, and a table of blade types."
 //!

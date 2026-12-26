@@ -6,13 +6,13 @@
 //! look(motion) ───────┘
 //! ```
 //!
-//! Lantern's plan asked for "a free-fly camera, a fixed
-//! camera set for goldens". The two are the same [`Camera`] type and the same
-//! projection — what differs is whether anything moves it — so this module is
-//! the moving half, and the pose it starts at is the app's to choose. It is here
-//! beside [`OrbitCamera`](crate::OrbitCamera) rather than in a sample for the
-//! same reason that one is: it is arithmetic, it needs no device, and every one
-//! of its claims is a unit test.
+//! `apps/lantern` wants a free-fly camera and a fixed camera set for goldens.
+//! The two are the same [`Camera`] type and the same projection — what differs
+//! is whether anything moves it — so this module is the moving half, and the
+//! pose it starts at is the app's to choose. It is here beside
+//! [`OrbitCamera`](crate::OrbitCamera) rather than in a sample for the same
+//! reason that one is: it is arithmetic, it needs no device, and every one of
+//! its claims is a unit test.
 //!
 //! # Why it is stepped on the fixed timestep
 //!

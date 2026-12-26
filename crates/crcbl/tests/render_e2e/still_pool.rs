@@ -1,4 +1,4 @@
-//! [`Scene::StillPool`]: `docs/plan/55-water.md` rung 1's surface, held to its
+//! [`Scene::StillPool`]: `docs/plan/water.md` rung 1's surface, held to its
 //! golden and to four relations between bands of its own frame, and held to the
 //! frame it draws with its body removed.
 //!

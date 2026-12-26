@@ -4,7 +4,7 @@
 //! takes the newest complete one and goes. Neither ever waits for the other: a
 //! slow producer publishes less often and a slow consumer misses intermediate
 //! states, and both of those are the design's intent rather than a shortfall.
-//! `docs/plan/21-jobs.md` calls this the first of the three allowed primitives,
+//! `docs/plan/jobs.md` calls this the first of the three allowed primitives,
 //! and reserves it for states — snapshots, UI draw lists, pose palettes — where
 //! the newest is the only one anybody wants.
 //!

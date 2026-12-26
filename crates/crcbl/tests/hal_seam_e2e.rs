@@ -1181,7 +1181,7 @@ const LEVEL_TOLERANCE: u8 = 1;
 ///
 /// Migrated from `crcbl-vk`'s `vk_e2e/swapchain.rs`. A clear command would put
 /// the same bytes there while exercising none of the attachment, load-op or
-/// layout machinery every later milestone is built on — so this goes through
+/// layout machinery everything drawn later is built on — so this goes through
 /// [`crcbl::hal::CommandEncoder::begin_render_pass`] with [`LoadOp::Clear`],
 /// which is what "clear colour through the graph" means.
 #[test]

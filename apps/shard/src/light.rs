@@ -11,7 +11,7 @@
 //!
 //! # This is the load, not the feature
 //!
-//! `docs/plan/sample/15-shard.md`'s milestone 1 exists to put **real content**
+//! `docs/plan/sample/shard.md`'s milestone 1 exists to put **real content**
 //! through the raster twin: "point and spot shadows, screen-space AO and
 //! reflections, irradiance probes — every raster effect topic 18 owes, in
 //! lighting conditions that make errors obvious. A dark interior is the honest

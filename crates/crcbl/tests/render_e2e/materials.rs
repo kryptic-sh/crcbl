@@ -323,8 +323,8 @@ fn the_mask_cuts_the_plate_its_depth_and_its_shadow(image: &Image) {
     );
 }
 
-/// Topic 43 §3's **alpha-mask cutout**, drawn — the
-/// only frame in the tree that discards a fragment.
+/// The render-standards plan's (`docs/rendering.md`) **alpha-mask cutout**,
+/// drawn — the only frame in the tree that discards a fragment.
 ///
 /// The golden is not the evidence and cannot be, on
 /// [`the_spot_shadow_scene_draws_its_shadow_and_matches_its_golden`]'s terms and
@@ -791,12 +791,12 @@ const SPECULAR_BACKGROUND_BAND: (u32, u32) = (5, 60);
 
 /// The most the corrugated band's brightest pixel may exceed its mean.
 ///
-/// **This is the fireflies, and it is the number the rung is about.** A lobe
-/// sampled once per pixel where its peak is a tenth of a pixel wide reports
-/// whatever the pixel centre happened to land on, so the band is a scatter of
-/// bright spikes over a dark floor and its maximum runs far ahead of its mean.
-/// Widening the lobe by the variance the pixel could not resolve is what pulls
-/// the two together.
+/// **This is the fireflies, and it is the number specular antialiasing is
+/// about.** A lobe sampled once per pixel where its peak is a tenth of a pixel
+/// wide reports whatever the pixel centre happened to land on, so the band is a
+/// scatter of bright spikes over a dark floor and its maximum runs far ahead of
+/// its mean. Widening the lobe by the variance the pixel could not resolve is
+/// what pulls the two together.
 ///
 /// **Swept on both drivers before it was fixed here.** With the kernel landed
 /// the ratio is **1.52 on radv and 1.52 on lavapipe**; with `mesh.slang`'s
@@ -834,7 +834,7 @@ const SPECULAR_BAND_MEAN_FLOOR: f32 = 134.0;
 /// `mesh.slang`'s `specular_aa_kernel` returns exactly zero on this quad — one
 /// normal at all four corners interpolates to that same normal, both
 /// derivatives are exactly zero, and `min` of zero is zero — so `alpha2 + 0.0`
-/// is the `alpha2` the shading used before this rung existed.
+/// is the `alpha2` the shading used before the kernel existed.
 ///
 /// **It was checked as byte equality and not only as this window.** The same
 /// frame rendered against a build with `SPECULAR_AA_KAPPA` at zero differs in
@@ -885,8 +885,9 @@ fn specular_band(image: &Image, centre: (u32, u32), half: (u32, u32)) -> (f32, f
 /// [`Scene::SpecularAa`]'s claim: **the corrugated band's fireflies are gone,
 /// its energy is not, and the flat band beside it was not touched.**
 ///
-/// Three bands of one frame, one material, one lobe. Topic 44's
-/// rung 4 is the argument; `mesh.slang`'s `specular_aa_kernel` is the mechanism.
+/// Three bands of one frame, one material, one lobe. The lighting plan
+/// (`docs/rendering.md`) is the argument; `mesh.slang`'s `specular_aa_kernel`
+/// is the mechanism.
 ///
 /// * **The corrugated band.** Its maximum over its mean must be under
 ///   [`SPECULAR_FIREFLY_BOUND`]. That band's authored normal turns by
@@ -903,8 +904,8 @@ fn specular_band(image: &Image, centre: (u32, u32), half: (u32, u32)) -> (f32, f
 ///   produces and what the floor refuses.
 /// * **The flat band.** Its mean must land inside [`SPECULAR_CONTROL_MEAN`] and
 ///   stand [`SPECULAR_CONTROL_RATIO`] clear of the frame's background. This is
-///   the half that says the rung costs an unregularised surface nothing: same
-///   material, same lobe, same sun, and a normal that does not vary.
+///   the half that says regularisation costs an unregularised surface nothing:
+///   same material, same lobe, same sun, and a normal that does not vary.
 ///
 /// # Each of these was watched go red
 ///
@@ -989,8 +990,7 @@ fn the_corrugation_is_regularised_and_the_flat_band_is_not_touched(image: &Image
     );
 }
 
-/// Topic 43 §2's rung 4, second half — **glTF's
-/// `doubleSided`** — drawn.
+/// **glTF's `doubleSided`**, drawn.
 ///
 /// The golden is the picture that was reviewed and it cannot be the evidence:
 /// a frame that drew the back face without reversing its normal is still three
@@ -1034,8 +1034,7 @@ fn the_double_sided_scene_draws_the_same_frame_on_every_geometry_path() {
     );
 }
 
-/// Topic 44's rung 4 — **specular antialiasing by roughness
-/// regularisation** — drawn.
+/// **Specular antialiasing by roughness regularisation**, drawn.
 ///
 /// The golden is the picture that was reviewed;
 /// [`the_corrugation_is_regularised_and_the_flat_band_is_not_touched`] is the

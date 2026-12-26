@@ -1,6 +1,6 @@
 //! Puppet — a character, a controller and a camera on a small shadowed map.
 //!
-//! `docs/plan/sample/09-puppet.md`, **milestone 1 and most of milestone 2**: a
+//! `docs/plan/sample/puppet.md`, **milestone 1 and most of milestone 2**: a
 //! character walks, runs and jumps on a blockout under a controller, and a rig
 //! is posed through an animation state machine the server steps from what the
 //! controller did — idle, a run that blends a walk and a run stride by measured
@@ -118,7 +118,7 @@
 //! No root motion (the rig's clips are in place; `crcbl-anim` proves root
 //! motion on its own), no footstep *sound* (a footstep is a counted event, not
 //! yet a cue), no socket and no touch controls: those are the rest of
-//! milestones 2 to 4, and `docs/plan/sample/09-puppet.md` carries the list (the
+//! milestones 2 to 4, and `docs/plan/sample/puppet.md` carries the list (the
 //! engine's sockets: `docs/backlog/anim-state-machine-gaps.md`). Two things are
 //! visible in the picture rather than merely absent from it, and both are named
 //! where they are: the slopes are **rounded** mounds rather than ramps ([`map`]

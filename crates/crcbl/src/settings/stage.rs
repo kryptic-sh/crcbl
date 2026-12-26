@@ -34,9 +34,9 @@ use std::any::Any;
 /// mixer and the engine's own loop fixture are all hosts that legitimately
 /// cannot show a key, and every one of them still wants the key written. It is
 /// reported rather than swallowed because the alternative is
-/// "not implemented" arriving as "applied" — the failure
-/// topic 40 names for counters and this file's [`KeyStatus`]
-/// names for keys.
+/// "not implemented" arriving as "applied" — the failure the profiling plan
+/// (`docs/tooling.md`) names for counters and this file's [`KeyStatus`] names
+/// for keys.
 ///
 /// **A `Result<(), Unsupported>` rather than a three-armed enum**, because the
 /// two outcomes are exactly "it happened" and "there is nothing here to happen

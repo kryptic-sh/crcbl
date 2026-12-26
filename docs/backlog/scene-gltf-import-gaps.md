@@ -20,7 +20,7 @@ extensions.
   rechecked against the factors.
 - Cameras. P3.
 - Transmission, clearcoat, volume and sheen are reported unsupported;
-  transmission waits on [transparency](../plan/53-transparency.md). P3.
+  transmission waits on [transparency](../plan/transparency.md). P3.
 
 Builds on `gltf_check`'s accessor rules, the integer `TEXCOORD_0` and
 `WEIGHTS_0` handling, the reserved `uv1` lanes and the clustered light list.

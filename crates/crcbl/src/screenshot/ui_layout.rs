@@ -1,8 +1,8 @@
 //! [`Scene::UiLayout`](super::Scene::UiLayout)'s content: the editor-grade
-//! surfaces of UI rung 8a — a virtualized outliner, a
-//! tab strip and a dockable splitter layout — on one page, styled by the
-//! engine's `default.css` and driven by a scripted pointer and pad, so that
-//! what each promises can be read back off the frame.
+//! surfaces — a virtualized outliner, a tab strip and a dockable splitter
+//! layout — on one page, styled by the engine's `default.css` and driven by a
+//! scripted pointer and pad, so that what each promises can be read back off
+//! the frame.
 //!
 //! A scene of its own rather than more of `ui_widgets`: that page is already
 //! two full columns of widgets at this extent, and all three surfaces here want

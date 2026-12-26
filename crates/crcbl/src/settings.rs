@@ -3,8 +3,8 @@
 //!
 //! # `[engine.video]`: one clamp in a chain of four
 //!
-//! Which of topic 18's effects the **player** allows, in
-//! topic 39's effect resolution order:
+//! Which of the render effects the **player** allows, in the capabilities
+//! plan's (`docs/backends.md`) effect resolution order:
 //!
 //! ```text
 //! camera stack declares what the view wants
@@ -111,13 +111,13 @@
 //!
 //! # A quality tier is a writer over these keys, not a key of its own
 //!
-//! [`presets`] is topic 39's tier table: selecting `low`,
-//! `medium` or `high` writes the individual keys that column names, through
-//! [`apply`], and nothing in the resolution order ever consults the tier. So it
-//! is a console command rather than a [`CatalogueKey`], and the word for which
-//! tier a file is on is derived from the readers above rather than stored —
-//! that module's header says why, and why `custom` is what a file that is on no
-//! tier reads as.
+//! [`presets`] is the capabilities plan's tier table: selecting `low`, `medium`
+//! or `high` writes the individual keys that column names, through [`apply`],
+//! and nothing in the resolution order ever consults the tier. So it is a
+//! console command rather than a [`CatalogueKey`], and the word for which tier
+//! a file is on is derived from the readers above rather than stored — that
+//! module's header says why, and why `custom` is what a file that is on no tier
+//! reads as.
 //!
 //! # And two keys can blank the screen, so they wait to be kept
 //!

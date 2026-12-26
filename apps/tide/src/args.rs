@@ -79,7 +79,7 @@ Not a game. A gallery of four scenes â€” open sea, coast, valley and courtyard â
 of which milestone 1 builds the courtyard: a tiled pool with a deep end and a
 shallow end under a fixed sun, its water refracting, absorbing and reflecting
 the frame behind it. The other three are empty rooms naming the milestone that
-fills each. See docs/plan/sample/21-tide.md.
+fills each. See docs/plan/sample/tide.md.
 
 OPTIONS:
     --headless           Run without a window (for CI / determinism tests)

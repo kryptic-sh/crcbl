@@ -1,12 +1,11 @@
 //! The graph-compile suite: what the render graph produces, asserted against
 //! `NullBackend`'s recorded command stream.
 //!
-//! `docs/process.md` lists this among the per-subsystem "non-negotiables"
-//! — "`crcbl-hal`/`crcbl-vk`/`crcbl-webgpu`: graph-compile unit suite on
-//! NullBackend" — and `crcbl-hal`'s null backend exists to make exactly this
-//! assertable. Every test here runs **with no ICD, no driver and no GPU**, which
-//! is what lets it run on the macOS and Windows CI legs and under
-//! `VK_ICD_FILENAMES=/nonexistent.json`.
+//! `docs/process.md` lists this among the suites each area owes, for
+//! `crcbl-hal`, `crcbl-vk` and `crcbl-webgpu` — and `crcbl-hal`'s null backend
+//! exists to make exactly this assertable. Every test here runs **with no ICD,
+//! no driver and no GPU**, which is what lets it run on the macOS and Windows
+//! CI legs and under `VK_ICD_FILENAMES=/nonexistent.json`.
 //!
 //! The suite checks two different things, and the distinction matters:
 //!
@@ -59,10 +58,10 @@ impl Harness {
                 label: Some("graph compile"),
                 adapter: adapter.id,
                 required_features: crcbl_hal::Features::GPU_DRIVEN,
-                // `TIMESTAMP_QUERY` is deliberately *not* in `GPU_DRIVEN` — topic
-                // 10's browsers may lack it — so a device that wants per-pass
-                // timers has to ask, and `DeviceDesc::for_adapter` does not.
-                // The same for the counts timers take when asked.
+                // `TIMESTAMP_QUERY` is deliberately *not* in `GPU_DRIVEN` —
+                // browsers may lack it — so a device that wants per-pass timers
+                // has to ask, and `DeviceDesc::for_adapter` does not. The same
+                // for the counts timers take when asked.
                 optional_features: crcbl_hal::Features::TIMESTAMP_QUERY
                     | crcbl_hal::Features::PIPELINE_STATISTICS_QUERY,
                 compatible_surface: None,

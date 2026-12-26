@@ -577,14 +577,14 @@ fn every_scene_records_the_passes_it_names_and_gives_back_every_object_at_finish
     // thing this assertion exists to notice, since a cascade whose cull
     // never ran draws an empty tile and an entirely lit frame.
     //
-    // Topic 18's clustering dispatch joins the camera's triple and no
-    // cascade's, because a cascade shades nothing: one froxel grid per
-    // camera is the whole of what the light list costs a frame.
+    // The light clustering dispatch joins the camera's triple and no cascade's,
+    // because a cascade shades nothing: one froxel grid per camera is the whole
+    // of what the light list costs a frame.
     //
     // **A shadowed light adds one more triple and nothing else**, which is
-    // the one thing the spot slice changed about a frame's shape: a light
-    // that was given an atlas tile gets a cull of its own, exactly as a
-    // cascade does, and a light that was not given one costs nothing at all.
+    // the one thing shadowed spots change about a frame's shape: a light that
+    // was given an atlas tile gets a cull of its own, exactly as a cascade
+    // does, and a light that was not given one costs nothing at all.
     // `forward_passes(0)` and `forward_passes(1)` differing by one triple is
     // what says the free tiles really are free.
     let forward_passes = |shadowed_lights: usize| {
@@ -601,15 +601,14 @@ fn every_scene_records_the_passes_it_names_and_gives_back_every_object_at_finish
                 passes.push(("compute", "light-cluster"));
             }
         }
-        // Topic 46's occlusion slice added the
-        // middle four, in this order and no other: the prepass has to write
-        // the depth `ssao` reads, `ssao-blur` has to have raw occlusion to
-        // blur, `ssao-upsample` has to have a blurred half-resolution
-        // channel to widen, and `forward` has to have the full-resolution
-        // channel before it can scale its ambient by it. A frame that runs them in any other order
-        // still draws — each pass reads whatever the last frame left in the
-        // pooled transient — so the sequence is asserted here rather than
-        // trusted to the graph.
+        // Ambient occlusion added the middle four, in this order and no other:
+        // the prepass has to write the depth `ssao` reads, `ssao-blur` has to
+        // have raw occlusion to blur, `ssao-upsample` has to have a blurred
+        // half-resolution channel to widen, and `forward` has to have the
+        // full-resolution channel before it can scale its ambient by it. A
+        // frame that runs them in any other order still draws — each pass reads
+        // whatever the last frame left in the pooled transient — so the
+        // sequence is asserted here rather than trusted to the graph.
         //
         // **`ssr` and `ssr-blur` are after `forward` and before `tonemap`,
         // and every half matters.** The march reads the depth prepass for a
@@ -836,15 +835,16 @@ fn every_scene_records_the_passes_it_names_and_gives_back_every_object_at_finish
         // costs a frame: `crcbl_render::shadow::Selection` gave this scene's
         // spot a tile, so the shadow pass runs a cull against the light's own
         // frustum before drawing into it. A scene whose light was refused a
-        // tile records the cube scene's list unchanged — which is topic
-        // 45's third decision, "still lights, does not occlude", visible in
-        // the frame's shape rather than only in its pixels.
+        // tile records the cube scene's list unchanged — which is the shadows
+        // plan's (`docs/rendering.md`) third decision, that such a light still
+        // lights but does not occlude, visible in the frame's shape rather than
+        // only in its pixels.
         (Scene::SpotShadow, &spot_shadow_passes),
         // **One triple, not six.** A point light's six faces are six
-        // viewports and six matrices over *one* cull — topic 18's fourth
-        // decision — so a shadowed point light costs a frame exactly what a
-        // shadowed spot does. A frame that culled per face would record five
-        // more triples here.
+        // viewports and six matrices over *one* cull — the shadows plan's
+        // fourth decision — so a shadowed point light costs a frame exactly
+        // what a shadowed spot does. A frame that culled per face would record
+        // five more triples here.
         (Scene::PointShadow, &spot_shadow_passes),
         // The cube scene's passes again: `Scene::Ao` is a different room
         // under a different sun, and neither of those is a pass. Its sun is

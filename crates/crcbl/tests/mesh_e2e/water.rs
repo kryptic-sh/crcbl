@@ -1,9 +1,10 @@
-//! `docs/plan/55-water.md` rung 1's price: the two water passes over the still
+//! `docs/plan/water.md` rung 1's price: the two water passes over the still
 //! pool, and the same frame with no body.
 //!
-//! Topic 43 prices a rung before it counts as built,
-//! off `crcbl_render::PassStats`; this is that measurement for the surface
-//! passes. `tests/render_e2e.rs`'s `still_pool` module holds the picture.
+//! The render-standards plan (`docs/rendering.md`) prices work before it counts
+//! as built, off `crcbl_render::PassStats`; this is that measurement for the
+//! surface passes. `tests/render_e2e.rs`'s `still_pool` module holds the
+//! picture.
 
 use crate::harness::Headless;
 use crcbl::render::{PassStats, PassTimers, TransientPool};
@@ -147,7 +148,7 @@ fn water_prices(extent: (u32, u32), frames: usize) -> Option<[Priced; 2]> {
     prices
 }
 
-/// **The rung's price**: what the two water passes cost over the still pool,
+/// **The surface's price**: what the two water passes cost over the still pool,
 /// beside the forward pass of the same frames, and what the same frame costs
 /// with no body.
 ///

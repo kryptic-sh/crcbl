@@ -12,8 +12,8 @@ crcbl_console::convar! {
     pub static r_shadow_split: f32 in 0.0 ..= 1.0 = 0.0;
 }
 
-/// The shadow filter a fragment runs — topic 45's ladder, with
-/// every rung of it still in the tree.
+/// The shadow filter a fragment runs — the shadow filter ladder
+/// (`docs/rendering.md`), with every rung of it still in the tree.
 ///
 /// **A uniform lane and not a pipeline**, which is what separates this from
 /// `crate::ssao`'s `Technique`: the occlusion gather is a full-screen pass and

@@ -4,9 +4,9 @@ use super::*;
 
 /// Where a run's `[engine.video]` settings are read from.
 ///
-/// The [`GpuContextDesc::settings`] field, and the thing that makes
-/// topic 39's player layer real: a context reads the
-/// player's quality settings while it is opening, and
+/// The [`GpuContextDesc::settings`] field, and the thing that makes the
+/// capabilities plan's (`docs/backends.md`) player layer real: a context reads
+/// the player's quality settings while it is opening, and
 /// [`GpuContext::effect_request`] hands them to whatever renderer is built on
 /// it. **Nothing here is fallible** — see [`SettingsSource::Platform`].
 #[derive(Clone, Copy, Debug, Default)]

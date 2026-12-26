@@ -14,8 +14,9 @@ rules and figures are in [the samples notes](../samples.md).
   command path was declined: it would put the matchmaker behind a tick-shaped
   input channel and look like the claim while not being it.
 - **Signed results (milestone 3) are unstarted.** A forged or unsigned result
-  has to be refused by a test that fails without the check. It is topic 27's
-  tier 3, which breach handed over: if bracket does not build it, nothing does.
+  has to be refused by a test that fails without the check. It is the
+  [auth](../plan/auth.md) plan's tier 3, which breach handed over: if bracket
+  does not build it, nothing does.
 - **The ladder is not persisted** (no `crcbl::store` use): a `SaveWriter`
   payload of ratings plus the result log's sequence number, so a replayed result
   is refused after a restart.

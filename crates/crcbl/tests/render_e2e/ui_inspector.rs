@@ -1,17 +1,16 @@
-//! [`Scene::UiInspector`]: UI rung 8's
-//! reflection-driven property inspector, drawn, held to its golden and to
-//! relations read off the frame itself.
+//! [`Scene::UiInspector`]: the UI's reflection-driven property inspector,
+//! drawn, held to its golden and to relations read off the frame itself.
 //!
 //! Every claim measures pixels against the colours and lengths the scene and
 //! `default.css` are written from — never against the widget's own state or the
 //! layout's output, which would only prove the tree agrees with itself.
 //! `ui_inspector_layout` is read to know *where to look*, and nowhere else.
 //!
-//! One promise of rung 8 is not a pixel claim and cannot be: that the ranged
-//! field **shows** its clamped value, which is a string of glyphs. The gauge
-//! below the panel is this scene's readable stand-in — its fill is what the
-//! panel left in the component, as a share of twice the field's maximum — and
-//! the text itself is asserted against the draw list by
+//! One promise of the inspector is not a pixel claim and cannot be: that the
+//! ranged field **shows** its clamped value, which is a string of glyphs. The
+//! gauge below the panel is this scene's readable stand-in — its fill is what
+//! the panel left in the component, as a share of twice the field's maximum —
+//! and the text itself is asserted against the draw list by
 //! `crcbl::screenshot`'s own
 //! `the_ranged_field_stopped_at_its_maximum_and_is_shown_at_its_steps_decimals`.
 

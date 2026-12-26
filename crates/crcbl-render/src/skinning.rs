@@ -15,7 +15,7 @@
 //! ```
 //!
 //! GPU skinning as the rules in `docs/simulation.md` (_What the deleted
-//! 17-animation plan left behind_) set it out, and the host side of
+//! animation plan left behind_) set it out, and the host side of
 //! `crates/crcbl-shaders/shaders/skinning.slang`. The kernel is that file's;
 //! everything here is what it cannot do for itself — allocate the region it
 //! writes into, upload the palette it blends onto, and refuse the inputs it has
@@ -45,11 +45,11 @@
 //!
 //! # The region is double-buffered, and the motion-vector pass reads the other half
 //!
-//! The animation plan's 2026-07-27 correction: "TAA motion vectors for
-//! skinned meshes need previous-frame skinned **positions**, not just a previous
-//! transform… the skinned-output pool region is double-buffered (prev/current
-//! ping-pong) from day one — a pool-layout decision that is nearly free now and
-//! a skinning-pipeline rewrite later."
+//! Temporal antialiasing needs a skinned mesh's previous-frame skinned
+//! **positions**, not just its previous transform (`docs/simulation.md`, the
+//! animation record). So the skinned-output pool region is double-buffered,
+//! previous and current: a pool-layout decision that is nearly free made early
+//! and a skinning-pipeline rewrite made late.
 //!
 //! So [`SkinnedRegion`] reserves **two** runs and [`Skinning::begin_frame`]
 //! alternates which one a frame writes. **What reads the other one is the
@@ -76,10 +76,10 @@
 //! of those exist. The palette buffer, the skin-binding buffer and the vertex
 //! pool are shared by all of them, and a range names its own start in each.
 //!
-//! The GPU-driven form — one dispatch over a table of ranges — is what §3.3's
-//! other passes look like and is deliberately not here. It needs a range table
-//! the shader can index, which is a second layout to pin against `slangc`, and
-//! the kernel as committed reads one block.
+//! The GPU-driven form — one dispatch over a table of ranges — is what the
+//! other GPU-driven passes look like and is deliberately not here. It needs a
+//! range table the shader can index, which is a second layout to pin against
+//! `slangc`, and the kernel as committed reads one block.
 //!
 //! # Where a bad joint index is refused
 //!

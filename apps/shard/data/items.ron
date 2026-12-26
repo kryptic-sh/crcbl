@@ -2,7 +2,7 @@
 //
 // Five items, and between them they cover every shape the panel and the
 // placement algorithm have to handle: a stacking 1x1, a plain 1x1, a 1x2, a
-// solid 2x2 and an L that is not its own mirror. `docs/plan/34-inventory.md`'s
+// solid 2x2 and an L that is not its own mirror. `docs/plan/inventory.md`'s
 // container table is what the sizes are drawn from — the pocket is 1x2 and a
 // helmet slot is 1x1 — and `crate::loot` is what turns a felled foe into one of
 // these.

@@ -1,7 +1,7 @@
 //! What a steady-state frame of the GPU-driven renderer asks of the device,
-//! counted on the null backend's recorder: stage 3's exit criteria of no
-//! per-frame descriptor writes and no frame-loop readbacks but the cull-stats
-//! ring's.
+//! counted on the null backend's recorder: the GPU-driven rendering plan's
+//! (`docs/rendering.md`) exit criteria of no per-frame descriptor writes and no
+//! frame-loop readbacks but the cull-stats ring's.
 
 // `Instance::create_device` is native-only: see the `crcbl_hal::device` module docs.
 #![cfg(not(target_arch = "wasm32"))]
@@ -17,7 +17,7 @@ use crcbl_render::{Camera, DirectionalLight, ForwardRenderer, InstanceDesc, Proj
 use glam::{Mat4, Vec3};
 
 const EXTENT: (u32, u32) = (256, 192);
-/// The instance count stage 3's criteria name.
+/// The instance count the GPU-driven rendering plan's criteria name.
 const INSTANCES: u32 = 10_000;
 /// Frames drawn before counting: every frame in flight through once, and the
 /// transients settled.
@@ -61,9 +61,9 @@ fn counts(recorder: &Recorder) -> Counts {
 }
 
 /// **A steady-state frame of 10 000 instances creates no bind group, writes no
-/// descriptor and reads back one buffer, the cull-stats ring's.** Stage 3's
-/// exit criteria for the GPU-driven path, counted after a warm-up rather than
-/// argued from the design.
+/// descriptor and reads back one buffer, the cull-stats ring's.** The
+/// GPU-driven rendering plan's exit criteria, counted after a warm-up rather
+/// than argued from the design.
 #[test]
 fn a_steady_state_frame_writes_no_descriptors_and_reads_back_only_the_cull_stats() {
     let recorder = Recorder::new();

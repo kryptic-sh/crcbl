@@ -7,7 +7,7 @@
 //! implementations of them differ in the last place and this engine blesses one
 //! set of golden images across all four. [`crate::fog::exp_neg`] answered that
 //! rule for the exponential by building it out of the operations IEEE-754 pins
-//! down, and `docs/plan/55-water.md` decision 6 takes the same answer for
+//! down, and `docs/plan/water.md` decision 6 takes the same answer for
 //! trigonometry: every published water model is written in sines and cosines,
 //! and a construction lets Gerstner waves, a sum of sines and an FFT's phase
 //! rotation be written the way their sources write them rather than through a
@@ -49,7 +49,7 @@
 //! **Not bit-identical output across backends.** On the CPU it is: Rust never
 //! contracts a multiply and an add on its own, so every target runs the same
 //! operations in the same order. A shader compiler may still fuse them into an
-//! FMA, which is why `docs/plan/55-water.md` states the GPU copy as equal within
+//! FMA, which is why `docs/plan/water.md` states the GPU copy as equal within
 //! a known bound rather than bit for bit — the same freedom
 //! [`crate::fog::exp_neg`] runs under.
 //!

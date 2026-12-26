@@ -256,8 +256,8 @@ fn build_tables(
     // guarantees no more — see the module docs. They are packed together
     // rather than any other set because they are the ones written at build
     // and never per frame: the bucket table, its material modes, its cluster
-    // counts, and topic 25's three selection tables all follow
-    // residency and nothing else.
+    // counts, and the three LOD selection tables all follow residency and
+    // nothing else.
     //
     // `pack_tables` is what pads an empty selection region out to one zeroed
     // record, which is the ordinary case for a renderer whose meshes have no
@@ -288,13 +288,12 @@ fn build_tables(
     device.write_buffer(tables, 0, &packed.bytes)?;
     let table_offsets = packed.offsets;
 
-    // Topic 25's hysteresis state. **Zeroed here and by
-    // nothing else ever again**: `draw_gen.slang` reads an element before it
-    // writes it, so what the buffer holds on the very first frame is a real
-    // input, and freshly allocated device memory holds whatever it holds. A
-    // state that is not monotone up a DAG is a cut with a hole in it, so
-    // this is the one write that keeps every later frame's induction
-    // standing.
+    // The LOD hysteresis state. **Zeroed here and by nothing else ever again**:
+    // `draw_gen.slang` reads an element before it writes it, so what the buffer
+    // holds on the very first frame is a real input, and freshly allocated
+    // device memory holds whatever it holds. A state that is not monotone up a
+    // DAG is a cut with a hole in it, so this is the one write that keeps every
+    // later frame's induction standing.
     //
     // Device-local like every other buffer a shader writes here, for the
     // reason the module docs give: D3D12 has no unordered-access view of an
@@ -451,9 +450,8 @@ fn build_frame_buffers(
         // everything these passes produce is written by a shader and read by
         // another, so a copy out is the *only* way anything can check that
         // what they produced is what a CPU would have recorded. `crcbl-vk`'s
-        // `draw_gen` end-to-end does exactly that, and topic 03 §3.6's
-        // culling-stats ring — the one readback the frame loop is allowed —
-        // is the counter below.
+        // `draw_gen` end-to-end does exactly that, and the culling-stats ring —
+        // the one readback the frame loop is allowed — is the counter below.
         //
         // `TRANSFER_DST` on the three the clearing dispatch owns, so a test
         // can poison them — see the module docs. They are device-local like
@@ -462,8 +460,8 @@ fn build_frame_buffers(
         // **Two words, not one**, and they belong to different passes: the
         // cull dispatch counts surviving instances into the first and
         // `mesh_cluster.slang`'s amplification stage counts surviving
-        // clusters into the second. One buffer keeps §3.6's ring at one
-        // readback — see [`crcbl_shaders::cull::STATS_WORDS`].
+        // clusters into the second. One buffer keeps the culling-stats ring at
+        // one readback — see [`crcbl_shaders::cull::STATS_WORDS`].
         visible_count.push(create_buffer(
             device,
             made,

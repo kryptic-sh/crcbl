@@ -1,11 +1,11 @@
 //! The debug draw layer, measured in the texels it actually wrote.
 //!
-//! The immediate-mode buffer of the UI's debug item 5 (`docs/tooling.md`)
-//! draws world-space segments into the HDR scene target before the tonemap
-//! reads it — the overlay rule of `docs/rendering.md` — so what a check
-//! here asks is not "did the buffer get longer" but "is the linear value at
-//! this texel the colour that was appended, and is the texel beside it still
-//! the frame's clear". Every test below reads the `Rgba16Float` target through
+//! The UI plan's (`docs/tooling.md`) immediate-mode debug-draw buffer draws
+//! world-space segments into the HDR scene target before the tonemap reads it —
+//! the overlay rule of `docs/rendering.md` — so what a check here asks is not
+//! "did the buffer get longer" but "is the linear value at this texel the
+//! colour that was appended, and is the texel beside it still the frame's
+//! clear". Every test below reads the `Rgba16Float` target through
 //! [`render_mesh`](crate::mesh_scene::render_mesh)'s sink, which is the same
 //! path `mesh_e2e/hdr.rs` measures the scene's own values on.
 //!
@@ -459,9 +459,10 @@ fn a_sphere_is_drawn_on_three_rings_and_is_hollow() {
 /// byte for byte, in both the HDR target and the tonemapped image.
 ///
 /// This is the "costs nothing when empty" claim, and it is the reason every
-/// golden image in the workspace was left alone by this rung. The comparison is
-/// of raw bytes rather than of a tolerance, because there is nothing here for a
-/// tolerance to absorb: the two frames are meant to be the *same* commands.
+/// golden image in the workspace was left alone by the overlay. The comparison
+/// is of raw bytes rather than of a tolerance, because there is nothing here
+/// for a tolerance to absorb: the two frames are meant to be the *same*
+/// commands.
 ///
 /// The third frame is the anti-vacuity half: a comparison of two frames that
 /// were both empty would pass identically if the layer could never draw at all,
@@ -857,12 +858,13 @@ fn debug_draw_prices(extent: (u32, u32), frames: usize) -> Option<[Priced; PRICE
     prices
 }
 
-/// **The rung's price**: what a busy overlay costs beside the forward pass over
-/// the same frame, and what an empty buffer costs.
+/// **The overlay's price**: what a busy overlay costs beside the forward pass
+/// over the same frame, and what an empty buffer costs.
 ///
 /// Prints rather than asserts a duration, for `depth_only.rs`'s reason — a
 /// millisecond figure is a property of the machine it was measured on. What it
-/// asserts is the shape, and the shape is the claim this rung was scheduled on:
+/// asserts is the shape, and the shape is the claim the overlay was scheduled
+/// on:
 ///
 /// * **A busy buffer is measured**, so the number printed beside it is about
 ///   work that happened.

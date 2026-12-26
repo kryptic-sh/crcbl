@@ -381,7 +381,7 @@ impl ContactCounters {
 
 /// Where a [`KineticContact`] came from.
 ///
-/// `docs/plan/28-ballistics.md` names two sources, a ballistic sweep's chain
+/// `docs/plan/ballistics.md` names two sources, a ballistic sweep's chain
 /// hit and a solver contact; the ballistic sweep chain is not built, so only
 /// the solver's exists.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -392,7 +392,7 @@ pub enum KineticSource {
 }
 
 /// Mass in motion meeting a body hard enough to matter —
-/// `docs/plan/28-ballistics.md`'s event, raised by the contact solver.
+/// `docs/plan/ballistics.md`'s event, raised by the contact solver.
 ///
 /// One is raised per contact per step whose approach speed reached
 /// [`ContactSettings::restitution_threshold`] and whose normal impulse over the

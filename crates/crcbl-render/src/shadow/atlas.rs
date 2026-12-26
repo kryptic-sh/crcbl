@@ -1,6 +1,6 @@
 //! The shadow atlas's space, handed out a rectangle at a time.
 //!
-//! Topic 45's atlas rung, first half: the image stops being a
+//! The atlas rung (`docs/rendering.md`), first half: the image stops being a
 //! fixed grid a light indexes into and becomes a **quadtree the renderer
 //! allocates from**, so a far or small light can take a quarter or a sixteenth
 //! of what a near one takes and the same image holds many more maps. The other
@@ -27,17 +27,16 @@
 //! a quarter of the area, so a light demoted one level costs a quarter of what
 //! it did.
 //!
-//! **[`MIN_TILE`] is a floor nothing has measured.** That plan's priority rung
-//! spends the levels above it — `super::tile_level` is the ladder — but the
-//! finest a scene in this tree reaches is a quarter of a cell's side, so
-//! nothing has yet shown where a halved map stops being worth its texels.
-//! [`TILE_LEVELS`] is a starting point with two bounds behind it and no
-//! measurement: the smallest tile is still far wider than the disc
-//! `mesh.slang` filters with — a map narrow enough for that reach spends its
-//! taps on its own edge clamp rather than on geometry — and one root divided
-//! that far already holds more maps than the light region has slots, so a
-//! deeper tree would be levels nothing could fill.
-//! `docs/backlog/rendering-shadow-atlas-gaps.md` carries the sweep.
+//! **[`MIN_TILE`] is a floor nothing has measured.** The priority rung spends
+//! the levels above it — `super::tile_level` is the ladder — but the finest a
+//! scene in this tree reaches is a quarter of a cell's side, so nothing has yet
+//! shown where a halved map stops being worth its texels. [`TILE_LEVELS`] is a
+//! starting point with two bounds behind it and no measurement: the smallest
+//! tile is still far wider than the disc `mesh.slang` filters with — a map
+//! narrow enough for that reach spends its taps on its own edge clamp rather
+//! than on geometry — and one root divided that far already holds more maps
+//! than the light region has slots, so a deeper tree would be levels nothing
+//! could fill. `docs/backlog/rendering-shadow-atlas-gaps.md` carries the sweep.
 //!
 //! # Determinism, because the atlas is in every golden
 //!
@@ -233,10 +232,9 @@ enum Node {
 /// [`Selection`](super::Selection) is this type's only caller in the renderer,
 /// and it holds its tiles **across frames**: a slot that wants the size it
 /// already has keeps the rectangle it has, and only a slot whose size changed
-/// or whose map is gone hands one back through [`release`](Self::release).
-/// Topic 45's static-caching rung is why — an atlas re-laid
-/// out from nothing every frame is one whose contents can never outlive the
-/// frame that drew them.
+/// or whose map is gone hands one back through [`release`](Self::release). The
+/// static-caching rung is why — an atlas re-laid out from nothing every frame
+/// is one whose contents can never outlive the frame that drew them.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AtlasAllocator {
     /// `nodes[level]` is the state of every node of that level, `nodes_at` of

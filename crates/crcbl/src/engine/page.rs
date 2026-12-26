@@ -251,9 +251,9 @@ impl PageBundle {
             graph.compile(&self.pool)?
         };
 
-        // "The graph must be able to explain itself" — §2.4's debug-tools
-        // principle. The dump is also how a test sees the UI pass was in the
-        // frame at all.
+        // "The graph must be able to explain itself" — `docs/backends.md`'s
+        // debug-tools principle. The dump is also how a test sees the UI pass
+        // was in the frame at all.
         if self.keep_dump {
             self.last_dump = compiled.dump();
         }

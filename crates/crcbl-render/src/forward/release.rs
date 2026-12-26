@@ -55,16 +55,15 @@ pub(super) struct Rollback {
     /// The cluster buffers, which own three buffers and are built on the
     /// mesh-shader path alone.
     pub(super) clusters: Option<ClusterPool>,
-    /// Topic 18's light list and froxel grid, which own a pipeline and a ring of
-    /// three buffers — and which clean themselves up on their own failure path,
-    /// so this only carries one that was built.
+    /// The light list and froxel grid, which own a pipeline and a ring of three
+    /// buffers — and which clean themselves up on their own failure path, so
+    /// this only carries one that was built.
     pub(super) lights: Option<LightGrid>,
-    /// Topic 03 §3.3's farthest-depth pyramid,
-    /// which owns one pipeline, one layout and — once a frame culled — a chain
-    /// of level images.
+    /// The occlusion cull's farthest-depth pyramid, which owns one pipeline,
+    /// one layout and — once a frame culled — a chain of level images.
     pub(super) occlusion_pyramid: Option<OcclusionPyramid>,
-    /// Topic 47's reflection march, which owns one
-    /// pipeline, one layout and a ring of blocks.
+    /// The reflection march, which owns one pipeline, one layout and a ring of
+    /// blocks.
     pub(super) ssr: Option<Ssr>,
     /// The march's layouts and pipelines while nothing else owns them — see
     /// [`SsrPipelines`]. In the renderer's rollback, from the mesh batch that
@@ -78,8 +77,8 @@ pub(super) struct Rollback {
     /// The volume's layouts and pipelines, on [`Rollback::ssr_pipelines`]'
     /// terms.
     pub(super) volumetric_pipelines: Option<VolumetricPipelines>,
-    /// Topic 43 §6's auto-exposure, which owns three
-    /// pipelines, one layout and three rings of buffers.
+    /// Auto-exposure, which owns three pipelines, one layout and three rings of
+    /// buffers.
     pub(super) exposure: Option<Exposure>,
     /// The background pass, which owns one pipeline, one layout and a ring of
     /// blocks and groups.

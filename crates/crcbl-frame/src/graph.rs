@@ -14,17 +14,16 @@
 //!                         `CommandEncoder::pipeline_barrier`
 //! ```
 //!
-//! Stage 2 §2.4 states the contract in one sentence:
-//! "passes declare reads/writes of virtual resources; graph compiles to ordered
-//! passes + exact `sync2` barriers + image layout transitions. **No manual
-//! barriers outside the graph, ever.**" The sandbox used to hand-write two image
-//! barriers around its frame; it no longer contains the word.
+//! The Vulkan backend plan (`docs/backends.md`) states the contract: "No manual
+//! barriers outside the graph, ever." Passes declare what they read and write,
+//! and the graph computes every barrier and layout transition. The sandbox used
+//! to hand-write two image barriers around its frame; it no longer contains the
+//! word.
 //!
 //! # Deliberately not a scheduler
 //!
-//! The same section's risk list says: "**Graph over-engineering.** MVP graph =
-//! linear pass list with computed barriers. No multi-queue scheduling, no
-//! reordering. Resist." So:
+//! The same record keeps the MVP graph a linear pass list with computed
+//! barriers, against the risk of over-engineering it. So:
 //!
 //! * **Passes execute in declaration order.** There is no topological sort,
 //!   because there is nothing to sort — the order the caller wrote *is* the
@@ -35,8 +34,7 @@
 //!   exchange for saving work a caller could have simply not declared.
 //! * **No multi-queue scheduling.** Every pass names a queue and the barrier
 //!   model carries [`QueueTransfer`], so a dedicated transfer queue is additive
-//!   later — which stage 2's corrections require "from
-//!   the start so a dedicated transfer queue is additive later rather than a
+//!   later — `docs/backends.md` asks for it to be "additive later rather than a
 //!   barrier-model rewrite". Nothing *decides* to use a second queue.
 //!
 //! What it does do is the part that is genuinely error-prone by hand: track
@@ -126,9 +124,8 @@
 //!
 //! [`CompiledGraph::dump`] prints the pass order, every barrier with its from
 //! and to states, and which transients ended up sharing a physical resource.
-//! Stage 2 §2.4 asks for exactly this ("the graph must
-//! be able to explain itself") and makes "graph dump readable and correct for
-//! the sandbox frame" a P1 exit criterion.
+//! `docs/backends.md` asks for exactly this: "The graph must be able to explain
+//! itself."
 
 mod builder;
 mod compile;
