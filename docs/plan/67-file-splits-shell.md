@@ -433,10 +433,9 @@ The frame's checks. In this area as well:
 - Split first: plan 54 adds an Android backend and touches the web backend it
   cites. The `crcbl-x11` backlog item that moves `x11::monitors` onto
   `Connection` goes after S5.
-- Open pull requests on 2026-12-23: 46 bumps `windows`, which
-  `win32/ffi/sdk_layout.rs` checks `ffi.rs` against: land or close it before
-  S11. 45 and 49 touch no file of this area. The remote's other branches are
-  dependabot's.
+- The `windows` 0.101 bump is [held back](../backlog/dependencies-held-back.md),
+  and `win32/ffi/sdk_layout.rs` checks `ffi.rs` against that crate: the bump
+  must not land during S11.
 
 ## Left alone, and decisions for the owner
 

@@ -404,7 +404,8 @@ order is move, then cuts, then names. L43 and L44 edit callers in other areas
 (`forward.rs`, `shadow.rs`, `ssao.rs`, `engine.rs` and apps), so they go after
 the Render, Engine and Apps moves. No plan in `docs/plan/` names a file split
 here. Plan 61 changes `crcbl-image`'s dependencies; do not run it beside L7 or
-L38. The open `windows` bumps (pull requests 45 and 46) may need code in
+L38. The `windows` 0.101 bump is
+[held back](../backlog/dependencies-held-back.md) and may need code in
 `crcbl-mixer` and `crcbl-notify`, which depend on that crate.
 
 ## Left alone, and decisions for the owner

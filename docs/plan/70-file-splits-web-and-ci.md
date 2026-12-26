@@ -436,8 +436,6 @@ the pull request does.
   `hyprland-ci.sh`.
 - [Plan 69](69-file-splits-apps.md): A9 edits a comment in `browser-e2e.mjs`, so
   it goes before C3.
-- The open pull requests on 2026-12-23: 49 bumps one action in `ci.yml`; 45 and
-  46 change manifests. None conflicts beyond a line.
 
 ## Left alone, and decisions for the owner
 

@@ -262,12 +262,6 @@ area. A plan that adds a stream command (a render feature, or plan 60's
 counters) edits `writer.rs`, `reader.rs` and `gpu-replay.js`, so it waits for
 WebGPU's move slices or goes before them whole.
 
-Open branches and pull requests on 2026-12-23: the two `windows` bumps (pull
-requests 45 and 46) change manifests and the lockfile; 46 already fails CI jobs,
-`linux` and `windows` among them, and whether `crcbl-dx12` needs code for it is
-unknown; the Vulkan SDK action bump (49) edits `ci.yml`. None touches the WebGPU
-area.
-
 Backlog notes each writer folds in: Native GPU's notes are in plan 66, and the
 DX3 one is deleted from the backlog; Shell's `ffi.rs` note is folded into plan
 67 and deleted from the backlog; Engine's note is folded into plan 65; Web and

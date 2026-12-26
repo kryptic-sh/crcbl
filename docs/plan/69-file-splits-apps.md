@@ -518,8 +518,6 @@ The frame's checks. In this area as well:
   `panel.rs`: A4 and A5 go first, or wait for a slice in flight.
 - A feature from `docs/plan/sample/` or a topic plan that edits a file here goes
   after that file's move slice.
-- The open pull requests on 2026-12-23 (45, 46 and 49) change manifests, the
-  lockfile and `ci.yml`. None edits an app's source.
 
 ## Left alone, and decisions for the owner
 
