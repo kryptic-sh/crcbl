@@ -129,8 +129,8 @@ fn declare_prepass_reads<'g, 'a>(
         // the graph order a copy into a page layer against this pass — see
         // `base_color_page_import`.
         .read_image(reads.pages.base_color)
-        // And §2's other three pages, which are in the same groups for the
-        // same reason and are sampled here just as little.
+        // And the other three material pages, which are in the same groups for
+        // the same reason and are sampled here just as little.
         .read_image(reads.pages.normal)
         .read_image(reads.pages.mro)
         .read_image(reads.pages.emissive)
@@ -348,14 +348,14 @@ impl View {
             }
             None => (self.draws.add_passes(graph, slot, instance_count), None),
         };
-        // Topic 25's record of the view's cut. Written by exactly
-        // one mesh pass of this view, so what the graph orders here is this
-        // frame's write against the next frame's use of the same slot.
+        // LOD's record of the view's cut. Written by exactly one mesh pass of
+        // this view, so what the graph orders here is this frame's write
+        // against the next frame's use of the same slot.
         let selection = self
             .cluster_selection
             .get(slot)
             .map(|&buffer| import_read_write(graph, "cluster-selection", buffer));
-        // Topic 18's clustering, **after the pair above and before anything
+        // The light clustering, **after the pair above and before anything
         // draws**. After, because the clearing dispatch is what zeroes the
         // overflow counter this pass adds to, and the two are ordered by the
         // graph out of the one id they both declare — which is why `stats` is
@@ -834,17 +834,16 @@ fn record_view_depth_prepass<'a>(
     let instance_count = values.instance_count;
     // --- the depth prepass ---
     //
-    // Topic 46's prepass, and it is unusually cheap:
-    // the depth-only pipeline is already the shadow cascades' own, built from
-    // the same modules and the same layout as the colour pipeline, so driven
-    // with the camera's draws and a copy of the camera's bind group it *is* a
-    // scene depth prepass — no new pipeline and no new shader. On a frame
-    // whose material table masks nothing it is `depthVertexMain` and no
-    // fragment stage, which is why the split-stream vertex pool pays for this
-    // pass as well as for the atlas; a scene that masks something records its
-    // masked buckets under the cutout twin and its opaque ones under this
-    // one, and `depth_partitions` is where that split and its price are
-    // argued.
+    // The occlusion prepass, and it is unusually cheap: the depth-only pipeline
+    // is already the shadow cascades' own, built from the same modules and the
+    // same layout as the colour pipeline, so driven with the camera's draws and
+    // a copy of the camera's bind group it *is* a scene depth prepass — no new
+    // pipeline and no new shader. On a frame whose material table masks nothing
+    // it is `depthVertexMain` and no fragment stage, which is why the
+    // split-stream vertex pool pays for this pass as well as for the atlas; a
+    // scene that masks something records its masked buckets under the cutout
+    // twin and its opaque ones under this one, and `depth_partitions` is where
+    // that split and its price are argued.
     //
     // **Stored, unlike the depth the forward pass writes.** This is what the
     // occlusion pass samples, and it is the only reason
@@ -926,10 +925,10 @@ fn record_view_depth_prepass<'a>(
 
     // --- the occlusion cull's second phase ---
     //
-    // Topic 03 §3.3: this frame's farthest
-    // pyramid out of the early depth, every survivor the first phase marked
-    // tested against it, and the ones it rescues drawn into the same depth
-    // before anything reads it. See [`crate::occlusion_cull`].
+    // The occlusion cull: this frame's farthest pyramid out of the early depth,
+    // every survivor the first phase marked tested against it, and the ones it
+    // rescues drawn into the same depth before anything reads it. See
+    // [`crate::occlusion_cull`].
     if let Some(culled) = &culled_pyramid {
         let levels = culled.levels.clone();
         let group = culled.group;
@@ -983,22 +982,22 @@ fn record_view_occlusion<'a>(
     let scene_depth = images.scene_depth;
     let occlusion_placeholder = values.occlusion_placeholder;
     let contact_placeholder = values.contact_placeholder;
-    // Topic 46's occlusion pair, or the one texel
-    // that stands for "no occlusion was computed" where it is switched off.
+    // The occlusion pair, or the one texel that stands for no occlusion
+    // computed where it is switched off.
     //
     // # The switched-off arm is the 1×1 placeholder, and the shader is what
     // makes that work
     //
-    // Topic 18 sanctions the placeholder — "a renderer-owned 1×1 `R8Unorm`
-    // cleared to 1.0, bound when the AO passes are not added" — and it is
-    // what this binds. The property it rests on is not free: `mesh.slang`
+    // The placeholder is a renderer-owned 1×1 `Rgba8Unorm` uploaded with
+    // [`AMBIENT_OCCLUSION_NONE`], bound when the AO passes are not added
+    // (`docs/rendering.md`). The property it rests on is not free: `mesh.slang`
     // reads this channel with a `Load` at `SV_Position.xy`, and a `Load`
-    // outside a texture's extent yields **zero** rather than the nearest
-    // texel, so the fetch has to be clamped against the image's own extent
-    // or a one-texel image occludes everything but the origin. That clamp is
-    // in `mesh.slang` and `crcbl`'s `forward_e2e::depth_probe` is what asks
-    // whether it is; a frame drawn without it is black wherever ambient is the whole of
-    // the light, on real hardware, with nothing reporting an error.
+    // outside a texture's extent yields **zero** rather than the nearest texel,
+    // so the fetch has to be clamped against the image's own extent or a
+    // one-texel image occludes everything but the origin. That clamp is in
+    // `mesh.slang` and `crcbl`'s `forward_e2e::depth_probe` is what asks
+    // whether it is; a frame drawn without it is black wherever ambient is the
+    // whole of the light, on real hardware, with nothing reporting an error.
     //
     // So an AO-off frame records **no occlusion pass at all** and takes no
     // frame-sized image out of the transient pool: no shader permutation, no
@@ -1017,8 +1016,8 @@ fn record_view_occlusion<'a>(
         ),
         None => occlusion_placeholder,
     };
-    // Topic 45's contact march, or the one texel that
-    // stands for "the sun reaches this surface" where it is switched off.
+    // The contact march, or the one texel that stands for "the sun reaches this
+    // surface" where it is switched off.
     //
     // The occlusion pair's arms exactly, and the clamp the off-arm rests on
     // is `mesh.slang`'s `contact_at`. What differs is what it costs to get
@@ -1153,7 +1152,7 @@ fn record_view_forward_pass<'a>(
         // graph can order a caller's copy into a page layer against these
         // draws — see `base_color_page_import`.
         .read_image(base_color_page)
-        // **And §2's other three pages, every one of which this pass's
+        // **And the other three material pages, every one of which this pass's
         // fragment stage literally samples** — the normal map it perturbs
         // through, the packed roughness and metalness its lobe takes, and
         // the emissive radiance it adds. See `normal_page_import`.
@@ -1412,13 +1411,13 @@ fn record_view_reflections<'a>(
     let probe_table = values.probe_table;
     let probe_visibility_view = values.probe_visibility;
     let pyramid = &images.pyramid;
-    // Topic 47's reflection march and its blur, and
-    // **the second of them is the composite**: the march reads the scene
-    // colour, the depth prepass and the reflectivity attachment and writes
-    // the reflection alone, and the blur filters that and adds it to the
-    // scene colour — so this match hands on the composite image rather than
-    // `scene_color`. A frame that does not add the pair hands `scene_color`
-    // on and is bit-identical, which is this effect's whole off-switch.
+    // The reflection march and its blur, and **the second of them is the
+    // composite**: the march reads the scene colour, the depth prepass and the
+    // reflectivity attachment and writes the reflection alone, and the blur
+    // filters that and adds it to the scene colour — so this match hands on the
+    // composite image rather than `scene_color`. A frame that does not add the
+    // pair hands `scene_color` on and is bit-identical, which is this effect's
+    // whole off-switch.
     match images.reflected {
         Some((reflection, composited)) => {
             // Read before the split borrow below: `ssr` is taken
@@ -1553,13 +1552,13 @@ fn record_view_bloom_and_exposure<'a>(
     let frame = values.frame;
     let extent = values.extent;
     let effects = values.effects;
-    // Topic 48's bloom chain, and it slots in
-    // exactly where the reflection composite left off: it reads whatever the
-    // tonemap was about to read, writes a new full-resolution image, and the
-    // tonemap reads that instead. A frame that does not add it hands the
-    // image on untouched and is bit-identical, which is this effect's whole
-    // off-switch — and the group the tonemap builds below is cached against
-    // its source view, so a toggle costs one cache miss and nothing else.
+    // The bloom chain, and it slots in exactly where the reflection composite
+    // left off: it reads whatever the tonemap was about to read, writes a new
+    // full-resolution image, and the tonemap reads that instead. A frame that
+    // does not add it hands the image on untouched and is bit-identical, which
+    // is this effect's whole off-switch — and the group the tonemap builds
+    // below is cached against its source view, so a toggle costs one cache miss
+    // and nothing else.
     let tonemapped = match &images.bloomed {
         Some((mips, composited)) => {
             bloom.as_mut().expect(BUILT_BY_BEGIN_FRAME).add_passes(
@@ -1575,11 +1574,11 @@ fn record_view_bloom_and_exposure<'a>(
         None => tonemapped,
     };
 
-    // Topic 43 §6's auto-exposure, and it reads
-    // the image the tonemap is about to read: the frame with the medium, the
-    // reflection and the chain already in it, which is the picture a viewer
-    // sees and therefore the one to expose for. Binning `scene_color`
-    // instead would expose the frame for a picture nobody looks at.
+    // The auto-exposure, and it reads the image the tonemap is about to read:
+    // the frame with the medium, the reflection and the chain already in it,
+    // which is the picture a viewer sees and therefore the one to expose for.
+    // Binning `scene_color` instead would expose the frame for a picture nobody
+    // looks at.
     //
     // Read first because the passes borrow the ring for the rest of this
     // function, and the tonemap below needs the handle out of it.
@@ -1804,8 +1803,8 @@ fn record_view_resolve<'a, F>(
     // thing an edge filter exists for; drawing it into the target *after*
     // the resolve would leave it the one aliased element in an antialiased
     // frame. The UI goes the other way and is composited onto `target` by
-    // the caller after this, so its glyphs are never filtered — topic 18
-    // refuses to antialias text in as many words.
+    // the caller after this, so its glyphs are never filtered — the post
+    // stack's order (`docs/rendering.md`) keeps text sharp.
     //
     // `display` is `present` when neither antialiasing bit is on, and this
     // is the branch that makes that true: no pass, no second image, and the

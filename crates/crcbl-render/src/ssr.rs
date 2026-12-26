@@ -1,4 +1,4 @@
-//! Topic 47's screen-space reflections (`docs/rendering.md`): a march at
+//! Screen-space reflections (`docs/rendering.md`): a march at
 //! [`r_ssr_resolution`]'s share of the scene extent and a full-resolution
 //! composite between the forward pass and the tonemap.
 //!
@@ -162,10 +162,9 @@ pub(crate) struct SsrImages {
 /// **One struct rather than four positional arguments**, on [`SsrImages`]'
 /// terms exactly: it is what `clippy::too_many_arguments` objects to, and two
 /// of these are `BufferHandle`s that would be indistinguishable at the call
-/// site. They travel together because they are one idea —
-/// topic 43 §8's "the environment a missed ray falls
-/// back to is the term a sky provides", plus
-/// the irradiance probes' grid for the bounce light around it.
+/// site. They travel together because they are one idea — the environment a
+/// missed ray falls back to is the term a sky provides, plus the irradiance
+/// probes' grid for the bounce light around it.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct SsrEnvironment {
     /// The irradiance table the forward pass binds to `mesh.slang`, so a

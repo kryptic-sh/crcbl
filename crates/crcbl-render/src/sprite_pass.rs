@@ -485,10 +485,10 @@ pub struct SpriteRenderer {
 
     /// **One sampler, linear, for every sheet whatever its [`SampleMode`].**
     ///
-    /// Slice 3 created a nearest one beside it and gave it to
-    /// [`SampleMode::Pixel`]; sharp-bilinear *is* linear sampling of a bent UV,
-    /// so a nearest sampler would flatten the bend and undo the whole thing. The
-    /// mode now travels on the instance instead — see [`SpriteInstance::sheet`].
+    /// A second, nearest sampler for [`SampleMode::Pixel`] would be wrong:
+    /// sharp-bilinear *is* linear sampling of a bent UV, so a nearest sampler
+    /// would flatten the bend and undo the whole thing. The mode now travels on
+    /// the instance instead — see [`SpriteInstance::sheet`].
     sampler: SamplerHandle,
 
     /// Registered sheets, indexed by [`SheetId::index`].
@@ -800,9 +800,8 @@ impl SpriteRenderer {
     /// **Read off the batches themselves**, which is the same list
     /// [`add_pass`](Self::add_pass) walks — so a draw this reports is a draw the
     /// frame records, and a batching change moves both together. That is the
-    /// point of it existing: topic 40's complaint is that a
-    /// consumer keeping its own copy of a count is a copy that drifts, and this
-    /// is the pass's own answer.
+    /// point of it existing: a consumer keeping its own copy of a count is a
+    /// copy that drifts, and this is the pass's own answer.
     ///
     /// Every counter is known here. Nothing on this path draws indirectly and
     /// nothing culls, so [`FrameCounters::drawn`] equals

@@ -4,8 +4,8 @@ use super::*;
 
 impl ForwardRenderer {
     /// Asks every camera's cull to drop what is hidden or too small to see —
-    /// topic 03 §3.3's occlusion cull and its
-    /// small-feature test. See [`crate::occlusion_cull`].
+    /// the occlusion cull and its small-feature test. See
+    /// [`crate::occlusion_cull`].
     ///
     /// [`OcclusionCulling::occlusion`] **changes no pixel**: the first phase
     /// guesses from the previous frame's depth, the second tests every rejected

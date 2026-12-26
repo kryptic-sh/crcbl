@@ -74,7 +74,7 @@ pub(super) const LEVEL_GROUP_TABLE_BINDING: u32 = 24;
 /// binding 7's `geometry` visibility.
 pub(super) const SPECULAR_DFG_BINDING: u32 = 25;
 
-/// The bind-group slot §2's normal page is sampled through.
+/// The bind-group slot the normal page is sampled through.
 ///
 /// **Appended past [`SPECULAR_DFG_BINDING`], never inserted**, for
 /// [`PROBE_TABLE_BINDING`]'s reason exactly: `crcbl-mtl` gives a resource the
@@ -92,8 +92,8 @@ pub(super) const SPECULAR_DFG_BINDING: u32 = 25;
 /// be identical.
 pub(super) const NORMAL_PAGE_BINDING: u32 = 26;
 
-/// The bind-group slot topic 44's rung 5 reads its linearly
-/// transformed cosine table through.
+/// The bind-group slot the lighting plan's rung 5 (`docs/rendering.md`) reads
+/// its linearly transformed cosine table through.
 ///
 /// **Appended past [`NORMAL_PAGE_BINDING`], never inserted**, for that
 /// constant's reason exactly: `crcbl-mtl` gives a resource the next index in its
@@ -108,8 +108,7 @@ pub(super) const NORMAL_PAGE_BINDING: u32 = 26;
 /// goldens are compared across all four.
 pub(super) const LTC_TABLE_BINDING: u32 = 27;
 
-/// The bind-group slot topic 45's contact-shadow channel is
-/// read through.
+/// The bind-group slot the contact-shadow channel is read through.
 ///
 /// **Appended past [`LTC_TABLE_BINDING`], never inserted**, for that constant's
 /// reason exactly: `crcbl-mtl` gives a resource the next index in its Metal
@@ -145,8 +144,8 @@ pub(super) const CONTACT_SHADOW_BINDING: u32 = 28;
 /// filterable format on WebGPU without an optional feature.
 pub(super) const PROBE_VISIBILITY_BINDING: u32 = 29;
 
-/// The bind-group slot topic 43 §2's packed
-/// **metallic-roughness-occlusion** page is sampled through.
+/// The bind-group slot the packed **metallic-roughness-occlusion** page is
+/// sampled through.
 ///
 /// **Appended past [`PROBE_VISIBILITY_BINDING`], never inserted**, for
 /// [`NORMAL_PAGE_BINDING`]'s reason exactly: `crcbl-mtl` gives a resource the
@@ -161,8 +160,7 @@ pub(super) const PROBE_VISIBILITY_BINDING: u32 = 29;
 /// Metal's sampler argument table.
 pub(super) const MRO_PAGE_BINDING: u32 = 30;
 
-/// The bind-group slot topic 43 §2's **emissive**
-/// page is sampled through.
+/// The bind-group slot the **emissive** page is sampled through.
 ///
 /// **Appended past [`MRO_PAGE_BINDING`], never inserted**, for that constant's
 /// reason exactly, and it shares [`PAGE_SAMPLER_BINDING`]'s sampler on the same
@@ -260,8 +258,8 @@ pub(super) struct MeshGroup {
     /// so a cascade writing the camera's would leave nothing of its own to read.
     /// See [`ShadowState::shadow_selection`].
     pub(super) cluster_selection: Option<BufferHandle>,
-    /// Binding 19, likewise: topic 25's hysteresis state, which the
-    /// draw-argument pass wrote this frame and this one only reads.
+    /// Binding 19, likewise: the LOD hysteresis state, which the draw-argument
+    /// pass wrote this frame and this one only reads.
     ///
     /// **A buffer per pass** as well, because the colour pass and a cascade
     /// judge the same groups under different budgets — see
@@ -458,8 +456,8 @@ impl MeshGroup {
                 resource: BindingResource::whole_buffer(state),
             });
         }
-        // Topic 18's pair, on every path and in every group — see the layout,
-        // which has no configuration that omits them either.
+        // The light list and grid, on every path and in every group — see the
+        // layout, which has no configuration that omits them either.
         entries.push(BindGroupEntry {
             binding: LIGHT_LIST_BINDING,
             array_index: 0,
@@ -496,7 +494,7 @@ impl MeshGroup {
             array_index: 0,
             resource: BindingResource::ImageView(shared.specular_dfg),
         });
-        // And §2's normal page above that, on the same ascending terms — see
+        // And the normal page above that, on the same ascending terms — see
         // [`NORMAL_PAGE_BINDING`]. Unconditional and `array_index: 0` for
         // binding 7's reason: one image, and the layer is chosen in the shader.
         entries.push(BindGroupEntry {
@@ -525,8 +523,8 @@ impl MeshGroup {
             array_index: 0,
             resource: BindingResource::ImageView(self.probe_visibility),
         });
-        // And §2's other two pages above that, last of the set and on the same
-        // ascending terms — see [`MRO_PAGE_BINDING`] and
+        // And the other two material pages above that, last of the set and on
+        // the same ascending terms — see [`MRO_PAGE_BINDING`] and
         // [`EMISSIVE_PAGE_BINDING`]. Unconditional and `array_index: 0` for the
         // normal page's reason: one image apiece, and the layer is chosen in
         // the shader.
@@ -562,7 +560,7 @@ impl ForwardRenderer {
         // No `BindingFlags` anywhere: this layout is legal on **both** tiers,
         // because a lit mesh is not a Tier A feature. The bindless shape — a
         // trailing `VARIABLE_COUNT | PARTIALLY_BOUND | UPDATE_AFTER_BIND`
-        // texture array — is topic 03's, at P3.
+        // texture array — is not built; `docs/rendering.md` says why.
         // **Which stage pulls the geometry**, and the only thing the two shapes
         // of this layout disagree about for bindings 0 to 8. `ShaderStages::MESH`
         // is outside `GRAPHICS` and `ALL`, so it is named rather than implied,
@@ -805,11 +803,11 @@ impl ForwardRenderer {
         let mut mesh_entries = Vec::with_capacity(6);
 
         if emit.is_mesh() {
-            // §3.5's four extra reads, and only on the path that has them.
-            // Adding them unconditionally would make every device declare four
-            // buffers `mesh.slang` does not name — and WebGPU, which checks a
-            // bind group against its layout entry for entry, would then need
-            // four buffers created for a path that never reads them.
+            // The mesh path's four extra reads, and only on the path that has
+            // them. Adding them unconditionally would make every device declare
+            // four buffers `mesh.slang` does not name — and WebGPU, which
+            // checks a bind group against its layout entry for entry, would
+            // then need four buffers created for a path that never reads them.
             //
             // `read_only: true` on all four, which is the truth rather than a
             // hint: the mesh stage indexes them and writes nothing, and it is
@@ -886,7 +884,7 @@ impl ForwardRenderer {
 
     /// The shadow atlas and its comparison sampler.
     fn mesh_shadow_layout_entries(geometry: ShaderStages) -> Vec<BindGroupLayoutEntry> {
-        // Topic 18's cascades, read by the fragment stage and declared last —
+        // The shadow cascades, read by the fragment stage and declared last —
         // above `mesh_cluster.slang`'s range rather than inside it, for the
         // reason `SHADOW_ATLAS_BINDING` gives.
         //
@@ -973,10 +971,10 @@ impl ForwardRenderer {
                 binding: CLUSTER_GROUP_STATE_BINDING,
                 visibility: geometry,
                 kind: BindingKind::StorageBuffer {
-                    // Topic 25's hysteresis state, and read-only
-                    // here: the draw-argument pass is its only writer, which is
-                    // what lets a stage with one workgroup per cluster use a
-                    // decision that has to survive a frame.
+                    // The LOD hysteresis state, and read-only here: the
+                    // draw-argument pass is its only writer, which is what lets
+                    // a stage with one workgroup per cluster use a decision
+                    // that has to survive a frame.
                     read_only: true,
                     dynamic: false,
                     stride: size_of::<u32>() as u32,
@@ -1026,8 +1024,8 @@ impl ForwardRenderer {
                 count: 1,
                 flags: BindingFlags::empty(),
             },
-            // Topic 46's occlusion channel, last of the set
-            // — see [`AMBIENT_OCCLUSION_BINDING`] on why last is structural rather
+            // The occlusion channel, last of the set — see
+            // [`AMBIENT_OCCLUSION_BINDING`] on why last is structural rather
             // than tidy.
             //
             // `geometry` beside `FRAGMENT` for binding 7's reason exactly, and
@@ -1141,7 +1139,7 @@ impl ForwardRenderer {
                 count: 1,
                 flags: BindingFlags::empty(),
             },
-            // §2's normal page, above everything — see [`NORMAL_PAGE_BINDING`].
+            // The normal page, above everything — see [`NORMAL_PAGE_BINDING`].
             //
             // `geometry` beside `FRAGMENT` for binding 7's reason exactly: Slang's
             // Metal backend materialises every global into every entry point, so
@@ -1180,8 +1178,8 @@ impl ForwardRenderer {
                 count: 1,
                 flags: BindingFlags::empty(),
             },
-            // Topic 45's contact-shadow channel, last of the set —
-            // see [`CONTACT_SHADOW_BINDING`] on why last is structural rather than
+            // The contact-shadow channel, last of the set — see
+            // [`CONTACT_SHADOW_BINDING`] on why last is structural rather than
             // tidy.
             //
             // `geometry` beside `FRAGMENT` and `Float` for the occlusion channel's
@@ -1224,8 +1222,9 @@ impl ForwardRenderer {
                 flags: BindingFlags::empty(),
             },
         ];
-        // §2's other two pages, last of the set — see [`MRO_PAGE_BINDING`] and
-        // [`EMISSIVE_PAGE_BINDING`] on why last is structural rather than tidy.
+        // The other two material pages, last of the set — see
+        // [`MRO_PAGE_BINDING`] and [`EMISSIVE_PAGE_BINDING`] on why last is
+        // structural rather than tidy.
         //
         // `geometry` beside `FRAGMENT`, `D2Array` and `Float` are the normal
         // page's three answers exactly, and for its reasons: Slang's Metal

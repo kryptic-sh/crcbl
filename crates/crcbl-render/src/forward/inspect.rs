@@ -39,11 +39,11 @@ impl ForwardRenderer {
     /// `None` where there is no amplification stage, which is every device that
     /// reports no [`Features::TASK_SHADER`] and every non-mesh geometry path.
     ///
-    /// **This is topic 25's observable and nothing in the frame
-    /// reads it.** A frame whose every cluster came from one level is a
-    /// plausible picture and matches any golden blessed from it, so a golden
-    /// cannot show per-cluster selection happening at all; this can. It is
-    /// `TRANSFER_SRC`, and copying it out is the caller's to record.
+    /// **This is LOD's observable and nothing in the frame reads it.** A frame
+    /// whose every cluster came from one level is a plausible picture and
+    /// matches any golden blessed from it, so a golden cannot show per-cluster
+    /// selection happening at all; this can. It is `TRANSFER_SRC`, and copying
+    /// it out is the caller's to record.
     ///
     /// [`Features::TASK_SHADER`]: crcbl_hal::Features::TASK_SHADER
     #[must_use]
@@ -175,10 +175,10 @@ impl ForwardRenderer {
 
     /// The cull and draw-argument passes, and the buffers they produce.
     ///
-    /// What a caller reads the culling statistics out of — topic 03 §3.6's
-    /// delayed readback ring is [`DrawGen::visible_count`] — and what
-    /// `crcbl-vk`'s end-to-end suite copies back to check the generated
-    /// arguments against the draws this pass used to record itself.
+    /// What a caller reads the culling statistics out of — the delayed readback
+    /// ring is [`DrawGen::visible_count`] — and what `crcbl-vk`'s end-to-end
+    /// suite copies back to check the generated arguments against the draws
+    /// this pass used to record itself.
     #[must_use]
     pub const fn draws(&self) -> &DrawGen {
         &self.primary.draws
@@ -238,9 +238,9 @@ impl ForwardRenderer {
         }
     }
 
-    /// Whether this renderer **built** §3.5's per-cluster cull — an
-    /// amplification stage in front of the mesh stage, rejecting a surviving
-    /// instance's back-facing and off-screen clusters.
+    /// Whether this renderer **built** the per-cluster cull — an amplification
+    /// stage in front of the mesh stage, rejecting a surviving instance's
+    /// back-facing and off-screen clusters.
     ///
     /// `false` on the two indirect tails, which draw index ranges and have no
     /// stage to put it in, and on a device with `Features::MESH_SHADER` and no
@@ -266,10 +266,10 @@ impl ForwardRenderer {
     /// [`Geometry::Dag`] mesh an object is drawn at, and therefore whether
     /// [`ForwardRenderer::add_instance`] may be given one at all.
     ///
-    /// Topic 25's selection happens in the amplification stage where
-    /// there is one, and in the cull pass where the tail is indirect and a level
-    /// is an ordinary index range. **One device shape has neither**: a mesh stage
-    /// with [`Features::MESH_SHADER`](crcbl_hal::Features::MESH_SHADER) and no
+    /// LOD selection happens in the amplification stage where there is one, and
+    /// in the cull pass where the tail is indirect and a level is an ordinary
+    /// index range. **One device shape has neither**: a mesh stage with
+    /// [`Features::MESH_SHADER`](crcbl_hal::Features::MESH_SHADER) and no
     /// [`Features::TASK_SHADER`](crcbl_hal::Features::TASK_SHADER) draws through
     /// `mesh_cluster.slang`'s un-amplified `meshMain`, which emits every cluster
     /// of the bucket — and a DAG's bucket is every level end to end, so the frame
@@ -392,11 +392,11 @@ impl ForwardRenderer {
 
     /// What the camera's cull kept, on the frame the ring has reached.
     ///
-    /// Topic 03 §3.6's one permitted readback, and [`None`] until it has come
-    /// round — see [`crate::cull_stats`] for the latency and for what makes it
-    /// free of any wait. [`counters`](Self::counters) is where this reaches the
-    /// panel; it is exposed on its own because the frame number and the cluster
-    /// word are both things a test asserts about directly.
+    /// The one permitted readback, and [`None`] until it has come round — see
+    /// [`crate::cull_stats`] for the latency and for what makes it free of any
+    /// wait. [`counters`](Self::counters) is where this reaches the panel; it
+    /// is exposed on its own because the frame number and the cluster word are
+    /// both things a test asserts about directly.
     #[must_use]
     pub fn cull_stats(&self) -> Option<crate::cull_stats::CullStats> {
         self.cull_stats.as_ref().and_then(CullStatsRing::latest)

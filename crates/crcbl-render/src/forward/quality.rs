@@ -29,8 +29,7 @@ impl ForwardRenderer {
     pub const LOD_HOLD_RATIO: f32 = LOD_HOLD_RATIO;
 
     /// How far below the budget an already-expanded group is held before it
-    /// collapses again — topic 25's hysteresis, as a fraction of
-    /// the budget.
+    /// collapses again — LOD's hysteresis, as a fraction of the budget.
     ///
     /// [`LOD_HOLD_RATIO`](Self::LOD_HOLD_RATIO) until this is called. **A ratio
     /// of one removes the band**, which makes the two budgets equal and the
@@ -61,8 +60,8 @@ impl ForwardRenderer {
 
     /// The same three numbers the **shadow cascades** selected under, which is
     /// [`lod_params`](Self::lod_params) with both budgets multiplied by
-    /// [`SHADOW_LOD_BIAS`] — topic 25's shadow LOD bias, as the
-    /// parameters it actually reaches the GPU as.
+    /// [`SHADOW_LOD_BIAS`] — the shadow LOD bias, as the parameters it actually
+    /// reaches the GPU as.
     ///
     /// The pixels-per-unit is the camera's, unchanged, because the cascades
     /// select from the camera's eye at the camera's scale; see
@@ -161,8 +160,8 @@ impl ForwardRenderer {
     /// before the upscale costs what its extent costs, so a scale of `0.7` is
     /// roughly half the shading work of `1.0`; the UI is composited onto the
     /// target afterwards at native resolution, so text stays sharp while the 3D
-    /// frame gets cheap. `docs/rendering.md` (_What the deleted
-    /// 48-post-processing plan left behind_) is where that trade is written down.
+    /// frame gets cheap. `docs/rendering.md` (_What the deleted post-processing
+    /// plan left behind_) is where that trade is written down.
     ///
     /// **`1.0` is not a special case with a fast path, it is the absence of the
     /// feature.** At full scale the internal extent *is* the caller's, the post
@@ -200,7 +199,7 @@ impl ForwardRenderer {
     /// The anisotropy the base-colour page is sampled with, in force from the
     /// next [`begin_frame`](Self::begin_frame).
     ///
-    /// Topic 43's filtering rung, the player's half:
+    /// The filtering rung, the player's half:
     /// [`anisotropy_for`](Self::anisotropy_for) is what a renderer nobody has
     /// called this on samples with, and this is what a settings row moves it
     /// to. Clamped to `1.0..=max_sampler_anisotropy` where the device was
@@ -291,13 +290,12 @@ impl ForwardRenderer {
     /// at build, [`set_anisotropy`](Self::set_anisotropy)'s clamp after.
     ///
     /// **Trilinear over the whole chain, anisotropic where the device is** —
-    /// topic 43's filtering rung: a minified surface
-    /// reads the level its footprint matches instead of shimmering through
-    /// level 0, a magnified one blends four texels instead of stepping between
-    /// them, and a surface at a grazing angle keeps its detail along the long
-    /// axis of its footprint rather than blurring to the short one. A second
-    /// sampler object rather than sharing the tonemap's, so a capture names
-    /// each for what it filters.
+    /// the filtering rung: a minified surface reads the level its footprint
+    /// matches instead of shimmering through level 0, a magnified one blends
+    /// four texels instead of stepping between them, and a surface at a grazing
+    /// angle keeps its detail along the long axis of its footprint rather than
+    /// blurring to the short one. A second sampler object rather than sharing
+    /// the tonemap's, so a capture names each for what it filters.
     ///
     /// **`Repeat`, not `ClampToEdge`**, and that is what `mesh.slang`'s
     /// `TILING_PHYSICAL` needs: a physical UV runs to `world_extent /

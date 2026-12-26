@@ -6,12 +6,11 @@ impl ForwardRenderer {
     /// The lights in the frame **beside the sun**, which
     /// [`begin_frame`](Self::begin_frame) still takes on its own.
     ///
-    /// Topic 44's light list, minus its first row: the
-    /// sun is row 0 of every frame's list and the ones set here follow it, in
-    /// the order given. That order is the one a froxel keeps a prefix of when it
-    /// runs out of budget — see [`ForwardRenderer::light_capacity`] and the
-    /// overflow counter beside it — so it is a caller's lever and not an
-    /// accident.
+    /// The light list, minus its first row: the sun is row 0 of every frame's
+    /// list and the ones set here follow it, in the order given. That order is
+    /// the one a froxel keeps a prefix of when it runs out of budget — see
+    /// [`ForwardRenderer::light_capacity`] and the overflow counter beside it —
+    /// so it is a caller's lever and not an accident.
     ///
     /// The sun keeps a parameter of its own because it is the light that owns
     /// the ambient term and the shadow cascades, neither of which a [`Light`]
@@ -206,9 +205,9 @@ impl ForwardRenderer {
     /// Sets the exponential height fog the colour pass composites over every
     /// shaded surface.
     ///
-    /// Topic 43 §4's cheapest large win: distance
-    /// reads as distance, a valley fills while a hilltop stays clear, and it
-    /// costs four numbers in a block every pipeline already binds.
+    /// The cheapest large win in volumetrics: distance reads as distance, a
+    /// valley fills while a hilltop stays clear, and it costs four numbers in a
+    /// block every pipeline already binds.
     ///
     /// # It adds no pass and cannot fail
     ///
@@ -240,11 +239,10 @@ impl ForwardRenderer {
     /// Lights the scene with a gradient sky, on top of whatever ambient and
     /// irradiance grid it already has.
     ///
-    /// Topic 43 §8's rung. [`Sky`] is three
-    /// radiances — zenith, horizon, ground — and what reaches a surface is that
-    /// gradient projected onto the L1 basis the probe grid already uses, so a
-    /// surface facing up receives the sky and one facing down the ground's
-    /// bounce. Three colours, no extra pass.
+    /// [`Sky`] is three radiances — zenith, horizon, ground — and what reaches
+    /// a surface is that gradient projected onto the L1 basis the probe grid
+    /// already uses, so a surface facing up receives the sky and one facing
+    /// down the ground's bounce. Three colours, no extra pass.
     ///
     /// # It adds no pass and cannot fail
     ///
@@ -274,11 +272,11 @@ impl ForwardRenderer {
     /// Replaces the gradient with Hillaire's atmosphere, or `None` to put the
     /// gradient back.
     ///
-    /// Topic 43 §8. A frame with an atmosphere takes
-    /// it for all three of the things a sky is: the background the sky pass
-    /// draws, the L1 ambient term `mesh.slang` adds, and the environment
-    /// `ssr.slang` falls back to when a ray hits nothing. The
-    /// [`Sky`] a caller may also have set is not read on those frames.
+    /// A frame with an atmosphere takes it for all three of the things a sky
+    /// is: the background the sky pass draws, the L1 ambient term `mesh.slang`
+    /// adds, and the environment `ssr.slang` falls back to when a ray hits
+    /// nothing. The [`Sky`] a caller may also have set is not read on those
+    /// frames.
     ///
     /// # What it costs
     ///
@@ -352,8 +350,8 @@ impl ForwardRenderer {
         self.water.bodies()
     }
 
-    /// The field of grass every view draws — `docs/plan/grass.md`'s rungs G1
-    /// and G3, and this crate's `grass` module for how.
+    /// The field of grass every view draws — see `docs/plan/grass.md`, and this
+    /// crate's `grass` module for how.
     ///
     /// Replaces whatever was set before. The field's ground, cover map, blade
     /// table and per-tile blocks are uploaded here, and the buffers a dispatch

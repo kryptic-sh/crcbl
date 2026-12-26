@@ -16,7 +16,7 @@ use crcbl_hal::{
 pub(super) enum EmitTail {
     /// [`GeometryPath::MeshShader`]: one `draw_mesh_tasks` per bucket, of a
     /// **mesh** pipeline — no vertex stage, no index buffer and no indirect
-    /// arguments anywhere in the call. §3.5's primary geometry path; see
+    /// arguments anywhere in the call. The primary geometry path; see
     /// `shaders/mesh_cluster.slang`.
     Mesh,
     /// [`GeometryPath::IndirectCount`]: the draw count comes from GPU memory
@@ -181,7 +181,7 @@ impl BucketDraws {
             // The index pool is bound whole, at offset zero, for every mesh in
             // it: the mesh's place is the draw's first index and its table entry,
             // not a buffer offset. That is what makes one bind enough for the
-            // scene P7 puts in here.
+            // whole scene.
             //
             // A mesh pipeline has no index buffer at all — the corner triples
             // come out of the cluster records — so binding one would be a bind no
@@ -203,9 +203,10 @@ impl BucketDraws {
     ///
     /// One call per bucket, or one per range of buckets where
     /// [`ranges`](Self::ranges) is set — either way the number the CPU records
-    /// does not depend on what is in the scene, which is the whole of what
-    /// topic 03 §3.3 asks for. An empty bucket's arguments carry an instance
-    /// count of zero, and a draw of a range with nothing in it draws nothing.
+    /// does not depend on what is in the scene, which is the whole of what the
+    /// GPU-driven rendering plan (`docs/rendering.md`) asks for. An empty
+    /// bucket's arguments carry an instance count of zero, and a draw of a
+    /// range with nothing in it draws nothing.
     pub(super) fn record(
         &self,
         encoder: &mut dyn crcbl_hal::CommandEncoder,

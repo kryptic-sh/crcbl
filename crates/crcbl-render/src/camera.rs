@@ -4,19 +4,19 @@
 //! ```text
 //! Camera { view, Projection::Perspective { .. } }  ──▶ view_proj  ──▶ FrameUniforms
 //!          ^                Projection::Orthographic { .. }
-//!          └── the only thing milestone 5 changes
+//!          └── the only thing the 2D camera changes
 //! ```
 //!
 //! # Reversed-Z is produced *here*, and nowhere else
 //!
-//! Stage 2 locked the convention — "`D32_SFLOAT`,
-//! projection uses an **infinite far plane with reversed depth**, compare op
-//! `GREATER`, clear to 0.0" — and `crcbl-hal` bakes three of those four into its
-//! defaults: [`DepthStencilState::default`](crcbl_hal::DepthStencilState) is
-//! `Greater` on `D32Float`, [`ClearValue::default`](crcbl_hal::ClearValue)
-//! clears to `0.0`, and [`Viewport::default`](crcbl_hal::Viewport) keeps the
-//! depth range `0.0..1.0` *unreversed* because reversing the viewport is the
-//! well-known trap that looks right and throws the precision away.
+//! Reversed-Z is locked (`docs/backends.md`): `D32_SFLOAT`, an **infinite far
+//! plane with reversed depth**, compare op `GREATER`, clear to 0.0. `crcbl-hal`
+//! bakes three of those four into its defaults:
+//! [`DepthStencilState::default`](crcbl_hal::DepthStencilState) is `Greater` on
+//! `D32Float`, [`ClearValue::default`](crcbl_hal::ClearValue) clears to `0.0`,
+//! and [`Viewport::default`](crcbl_hal::Viewport) keeps the depth range
+//! `0.0..1.0` *unreversed* because reversing the viewport is the well-known
+//! trap that looks right and throws the precision away.
 //!
 //! The fourth is the projection matrix, and it lives in this module. Everything
 //! else in the engine inherits the convention by using what this produces.
@@ -25,9 +25,8 @@
 //!
 //! Not aesthetics: **precision**. A conventional `0..1` depth buffer spends most
 //! of a float's mantissa near the near plane, where nothing needs it, and runs
-//! out at distance. Stage 2's stated case is "a
-//! sector-tiled world with 300 m+ sightlines z-fights immediately on a
-//! conventional `0..1` buffer".
+//! out at distance. The stated case is a sector-tiled world with 300 m+
+//! sightlines, which z-fights at once on a conventional `0..1` buffer.
 //!
 //! That is a *measurable* claim, and this module's
 //! `reversed_z_resolves_a_centimetre_at_300_metres_and_standard_z_does_not`
@@ -52,12 +51,12 @@ const RAY_DEPTH: f32 = 0.5;
 
 /// How a camera flattens the world into clip space.
 ///
-/// Two variants and one code path: stage 2's milestone
-/// 5 is "orthographic camera mode proving the 2D story (z = z-index) is just a
-/// projection matrix swap", and this enum is that proof's shape. Nothing
-/// downstream of [`Camera::view_projection`] — not the shader, not the pipeline,
-/// not the render graph — can tell which variant produced the matrix it was
-/// handed.
+/// Two variants and one code path: the last rung of the ladder in
+/// `docs/backends.md` is an orthographic camera, which shows that 2D is only a
+/// projection-matrix swap, and this enum is that proof's shape. Nothing
+/// downstream of [`Camera::view_projection`] — not the shader, not the
+/// pipeline, not the render graph — can tell which variant produced the matrix
+/// it was handed.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Projection {
     /// Infinite-far reversed-Z perspective.
@@ -170,9 +169,9 @@ impl Projection {
     /// How many pixels one unit of length subtends one unit from the eye, in a
     /// viewport `height` pixels tall.
     ///
-    /// Topic 25's scale factor: the number that carries a frame's
-    /// size and field of view into a screen-space error, so a level's stored
-    /// error in world units becomes the pixels its simplification would cost.
+    /// LOD's scale factor: the number that carries a frame's size and field of
+    /// view into a screen-space error, so a level's stored error in world units
+    /// becomes the pixels its simplification would cost.
     /// [`ClusterSelect::is_drawn`] divides it by the distance to the group's
     /// sphere, which is where the perspective falloff comes from.
     ///
@@ -220,8 +219,8 @@ impl Projection {
 /// [`WorldPos`](crcbl_core::WorldPos). That is deliberate and is
 /// the `WorldPos` rule recorded in `docs/backends.md`: every simulation
 /// position is a `WorldPos`, and plain `Vec3` is only ever camera-relative
-/// render space. Converting one to the other is the renderer's job at P2, when
-/// something other than a hardcoded cube has a position at all.
+/// render space. Converting one to the other is the renderer's job;
+/// `docs/backlog/rendering-camera-relative.md` has what is not built.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Camera {
     /// Eye position in render space.
@@ -295,7 +294,8 @@ impl Camera {
         self.projection.matrix(aspect) * self.view()
     }
 
-    /// The same camera with a different projection — **milestone 5, entire**.
+    /// The same camera with a different projection — **which is the whole of 2D
+    /// mode**.
     #[must_use]
     pub fn with_projection(mut self, projection: Projection) -> Self {
         self.projection = projection;
@@ -456,14 +456,12 @@ pub struct ViewRay {
     pub direction: Vec3,
 }
 
-/// A directional light: the whole of milestone 4's lighting model.
+/// A directional light: the frame's sun and its ambient term.
 ///
-/// One light, no shadows, no attenuation. Stage 2's rung
-/// 4 is "single directional light, Lambert+Blinn — enough to see geometry
-/// properly; real material model comes with stage 3/5", and cascaded shadow maps
-/// are explicitly P7 (topic 18). The real material model arrived: `mesh.slang`
-/// shades with a Cook-Torrance GGX lobe against a glTF metallic-roughness row,
-/// and the rung's Blinn wording is what it replaced.
+/// One light, no attenuation; `crate::shadow` fits the cascades it casts. It
+/// began as rung 4 of the ladder in `docs/backends.md`, one directional light
+/// with Lambert plus Blinn; `mesh.slang` now shades it with a Cook-Torrance GGX
+/// lobe against a glTF metallic-roughness row.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct DirectionalLight {
     /// Direction **towards** the light, in render space. Normalised on the way
@@ -477,7 +475,7 @@ pub struct DirectionalLight {
     /// Colour premultiplied by intensity. **May exceed 1.0** — the scene target
     /// is `Rgba16Float` precisely so that it can.
     pub color: Vec3,
-    /// Flat ambient term. A real irradiance probe is P7's.
+    /// Flat ambient term; the irradiance probes add to it.
     pub ambient: Vec3,
 }
 
@@ -490,13 +488,13 @@ impl Default for DirectionalLight {
     ///   the default camera rather than from behind the geometry that camera can
     ///   see. A light pointing away from every visible face renders a technically
     ///   correct picture of an unlit cube, which is a confusing first result and
-    ///   was in fact P1.3's first result.
+    ///   was in fact the first result.
     /// * The intensity is **above 1.0**, so the brightest lit surface exceeds
     ///   what the swapchain can hold. That is what makes the `Rgba16Float` scene
     ///   target carry something an `Rgba8` one could not, and it is what
-    ///   `crcbl-vk`'s e2e suite reads back to prove HDR-from-P1 is a pipeline
-    ///   rather than a format enum. A key light brighter than the display is
-    ///   also simply what daylight is.
+    ///   `crcbl-vk`'s e2e suite reads back to prove HDR is a pipeline rather
+    ///   than a format enum. A key light brighter than the display is also
+    ///   simply what daylight is.
     ///
     /// The ambient is small but non-zero, so a face turned away from the light
     /// is dark rather than black.
@@ -511,10 +509,10 @@ impl Default for DirectionalLight {
 
 /// Exponential height fog: how thick the air is, and what colour it scatters.
 ///
-/// Topic 43 §4's cheapest large win. Density falls
-/// off exponentially with height above [`reference_height`](Self::reference_height),
-/// and `mesh.slang`'s fragment stage integrates it along the ray from the eye
-/// to each shaded point — so a distant surface fades towards
+/// The cheapest large win in volumetrics. Density falls off exponentially with
+/// height above [`reference_height`](Self::reference_height), and
+/// `mesh.slang`'s fragment stage integrates it along the ray from the eye to
+/// each shaded point — so a distant surface fades towards
 /// [`color`](Self::color) and a valley fills while a hilltop stays clear, from
 /// four numbers and no extra pass.
 ///
@@ -625,12 +623,12 @@ impl Default for Fog {
 
 /// A gradient sky: three radiances, and the environment they light with.
 ///
-/// Topic 43 §8. The sky is a smoothstep blend from
-/// [`ground`](Self::ground) through [`horizon`](Self::horizon) to
-/// [`zenith`](Self::zenith) in a direction's `y`, and what reaches the scene is
-/// that field projected onto the L1 spherical-harmonic basis the irradiance
-/// grid already speaks — so a surface facing up is lit by the sky and one
-/// facing down by the ground, from three colours and no extra pass.
+/// The sky is a smoothstep blend from [`ground`](Self::ground) through
+/// [`horizon`](Self::horizon) to [`zenith`](Self::zenith) in a direction's `y`,
+/// and what reaches the scene is that field projected onto the L1
+/// spherical-harmonic basis the irradiance grid already speaks — so a surface
+/// facing up is lit by the sky and one facing down by the ground, from three
+/// colours and no extra pass.
 ///
 /// **It is added to the flat ambient and to the probe grid, not chosen between
 /// them**, because all three are the same term: what a diffuse surface receives
@@ -702,11 +700,10 @@ impl Default for Sky {
 /// Hillaire's atmosphere: a sun, an exposure and a viewpoint, over the planet
 /// `crcbl_shaders::atmosphere`'s committed tables describe.
 ///
-/// Topic 43 §8. Where [`Sky`] is three authored
-/// colours, this is the light a real planet's air scatters — so the sky is blue
-/// overhead because Rayleigh scattering is, and red at a low sun because the
-/// slant path has already taken the blue out, rather than because somebody
-/// picked those colours.
+/// Where [`Sky`] is three authored colours, this is the light a real planet's
+/// air scatters — so the sky is blue overhead because Rayleigh scattering is,
+/// and red at a low sun because the slant path has already taken the blue out,
+/// rather than because somebody picked those colours.
 ///
 /// **It replaces the gradient rather than adding to it.** A renderer given an
 /// atmosphere draws it, lights with its L1 projection and reflects with its
@@ -883,11 +880,11 @@ mod tests {
 
     /// **The reason reversed-Z is locked**, measured rather than asserted.
     ///
-    /// Stage 2's design review: "a sector-tiled world with 300 m+
-    /// sightlines z-fights immediately on a conventional 0..1 buffer". This test
-    /// puts two surfaces one centimetre apart at 300 m and quantises both depths
-    /// to `f32` — which is what a `D32_SFLOAT` attachment stores — under *both*
-    /// projections.
+    /// The reversed-Z rule (`docs/backends.md`): a sector-tiled world with 300
+    /// m+ sightlines z-fights at once on a conventional 0..1 buffer. This test
+    /// puts two surfaces one centimetre apart at 300 m and quantises both
+    /// depths to `f32` — which is what a `D32_SFLOAT` attachment stores — under
+    /// *both* projections.
     ///
     /// Under the engine's reversed projection they are distinguishable. Under
     /// the conventional one they are the *same float*, which is z-fighting with
@@ -956,7 +953,7 @@ mod tests {
         }
     }
 
-    /// Milestone 5's claim, checked: **nothing but the projection changes**.
+    /// Checked: **nothing but the projection changes**.
     #[test]
     fn switching_to_orthographic_changes_only_the_projection() {
         let perspective = Camera::default();
@@ -1118,11 +1115,11 @@ mod tests {
             "ambient must not flatten the shading"
         );
 
-        // **HDR from P1 needs something above 1.0 to carry.** The brightest
-        // albedo in the engine's demo cube is 0.9, so an intensity below
-        // `1 / 0.9` could never push any surface past what an `Rgba8` target
-        // holds, and the e2e suite's HDR assertion would be checking a format
-        // enum rather than a pipeline.
+        // **HDR needs something above 1.0 to carry.** The brightest albedo in
+        // the engine's demo cube is 0.9, so an intensity below `1 / 0.9` could
+        // never push any surface past what an `Rgba8` target holds, and the e2e
+        // suite's HDR assertion would be checking a format enum rather than a
+        // pipeline.
         assert!(
             light.color.max_element() > 1.0 / 0.9,
             "the key light must have HDR headroom, got {:?}",

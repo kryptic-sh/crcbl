@@ -1,13 +1,13 @@
 //! Where each shadow map looks, and how far: the sun's cascades, a spot light's
 //! cone and a point light's six faces.
 //!
-//! Topic 45's shadows (`docs/rendering.md`), arithmetic half. This
-//! module owns the matrices and the tile budget; [`crate::forward`] owns the
-//! atlas, the depth-only pipeline and the per-tile cull that fills them. The
-//! split is where the testable part is: a cascade matrix is a pure function of a
-//! camera and a light direction, a spot's is a pure function of the light, and
-//! the tile budget is a pure function of the light list — so every claim below
-//! is checked here without a device in the room.
+//! The shadows (`docs/rendering.md`), arithmetic half. This module owns the
+//! matrices and the tile budget; [`crate::forward`] owns the atlas, the
+//! depth-only pipeline and the per-tile cull that fills them. The split is
+//! where the testable part is: a cascade matrix is a pure function of a camera
+//! and a light direction, a spot's is a pure function of the light, and the
+//! tile budget is a pure function of the light list — so every claim below is
+//! checked here without a device in the room.
 //!
 //! # One atlas, [`TILES`] slots, and an allocator behind them
 //!
@@ -20,19 +20,20 @@
 //! `mesh.slang`'s `shadow_atlas` says the same from the sampling side.
 //!
 //! A **slot** is one map: an index into the frame block's matrices, and the
-//! number a light's row carries. The split of them is topic 18's 2026-08-13
-//! decision: **the sun's cascades take the first [`CASCADES`] slots and the rest
-//! are handed out one per shadowed spot and [`POINT_FACES`] per shadowed
-//! point**, with [`LIGHT_TILES`] of them. A light that gets no slots still lights
-//! and simply does not occlude, which is what makes the budget a quality knob
-//! rather than a correctness cliff — see [`Selection`].
+//! number a light's row carries. The split of them is the shadows plan's
+//! (`docs/rendering.md`) 2026-08-13 decision: **the sun's cascades take the
+//! first [`CASCADES`] slots and the rest are handed out one per shadowed spot
+//! and [`POINT_FACES`] per shadowed point**, with [`LIGHT_TILES`] of them. A
+//! light that gets no slots still lights and simply does not occlude, which is
+//! what makes the budget a quality knob rather than a correctness cliff — see
+//! [`Selection`].
 //!
 //! **Where a slot's map lives in the image is a separate question, and
-//! [`AtlasAllocator`] answers it.** Topic 45's atlas rung: the
-//! image is a quadtree over [`ATLAS_COLUMNS`] by [`ATLAS_ROWS`] root cells of
-//! [`TILE`] texels, a map takes a whole cell or a halving of one down to
-//! [`MIN_TILE`], and the shader reads the rectangle it landed in — see
-//! [`Selection::atlas_rect`] and `mesh.slang`'s `atlas_uv`.
+//! [`AtlasAllocator`] answers it.** The atlas rung: the image is a quadtree
+//! over [`ATLAS_COLUMNS`] by [`ATLAS_ROWS`] root cells of [`TILE`] texels, a
+//! map takes a whole cell or a halving of one down to [`MIN_TILE`], and the
+//! shader reads the rectangle it landed in — see [`Selection::atlas_rect`] and
+//! `mesh.slang`'s `atlas_uv`.
 //!
 //! **What asks for a halving is the priority rung, and it is `coverage`**:
 //! how much of the frame's height a light's map covers on screen decides both
@@ -56,12 +57,12 @@
 //!   two cones fit side by side.
 //! * A slot is one shadowed *light*, and what it costs is a
 //!   [`DrawGen`](crate::draw_gen::DrawGen) — roughly five megabytes, most of it
-//!   per-instance LOD hysteresis state that is device-local and permanent. Topic
-//!   18's fourth decision is that a point light gets **one** of these rather than
-//!   one per face: the six faces' union is the light's sphere, which is what the
-//!   cull tests against anyway, so one visible set feeds all six draws through
-//!   six matrices into six tiles. A face draws what is behind it and the
-//!   rasteriser discards it.
+//!   per-instance LOD hysteresis state that is device-local and permanent. The
+//!   shadows plan's fourth decision is that a point light gets **one** of these
+//!   rather than one per face: the six faces' union is the light's sphere,
+//!   which is what the cull tests against anyway, so one visible set feeds all
+//!   six draws through six matrices into six tiles. A face draws what is behind
+//!   it and the rasteriser discards it.
 //!
 //! So the light region holds two point lights *and* two spots, or [`LIGHT_SLOTS`]
 //! spots, and a frame with more shadow-worthy lights than either budget covers
@@ -84,7 +85,7 @@
 //! # Which filter samples them, and the seam that shows two at once
 //!
 //! [`r_shadow_filter`] is the one knob here that reaches into `mesh.slang`'s
-//! sampling rather than into this module's arithmetic: topic 45's ladder
+//! sampling rather than into this module's arithmetic: the shadow filter ladder
 //! has three filter rungs and, until it existed, only the top one was in the
 //! tree. [`Filter`] is the set, [`filter()`] is the near side of the comparison
 //! and [`shipped_filter`] is the far one.
@@ -262,7 +263,7 @@ const PUNCTUAL_NEAR: f32 = 0.05;
 ///
 /// Not a field on [`DirectionalLight`](crate::DirectionalLight): it is a
 /// property of how much shadow detail a *view* is willing to pay for, which
-/// topic 18 puts on the per-camera stack when there is one to put it on.
+/// belongs on the per-camera stack when there is one to put it on.
 pub const DISTANCE: f32 = 24.0;
 
 /// How much of the practical split scheme is logarithmic rather than uniform.
@@ -407,13 +408,13 @@ const CASTER_REACH: f32 = crcbl_shaders::mesh::SHADOW_CASTER_REACH;
 /// [`r_shadow_bias`] declares this value as its own default and
 /// [`Cascades::params`] reads that variable, so the count a frame is drawn with
 /// is whatever the console holds. It is there for
-/// `apps/sundial`'s milestone 2 — the comparison, not the
-/// rung: acne and peter-panning are pulled in opposite directions by this number
-/// and a fixture is the only place that trade can be looked at. The variable's
-/// range starts at zero, which is where the acne it covers is read, and stops
-/// comfortably past 112 texels, which is where `apps/sundial`'s plinth has lost
-/// its shadow over the whole strip that fixture's camera can see — so nothing at
-/// the top of it draws anything the walk has not already drawn.
+/// `apps/sundial`'s comparison: acne and peter-panning are pulled in opposite
+/// directions by this number and a fixture is the only place that trade can be
+/// looked at. The variable's range starts at zero, which is where the acne it
+/// covers is read, and stops comfortably past 112 texels, which is where
+/// `apps/sundial`'s plinth has lost its shadow over the whole strip that
+/// fixture's camera can see — so nothing at the top of it draws anything the
+/// walk has not already drawn.
 const DEPTH_BIAS_TEXELS: f32 = 1.5;
 
 /// How far along its own geometric normal a receiver is moved before the sun's
@@ -861,13 +862,13 @@ pub fn point_matrix(point: &PointLight, face: usize) -> Mat4 {
 /// The frustum a point light's **one** cull runs against: the axis-aligned box
 /// around its sphere of influence.
 ///
-/// Topic 18's fourth decision, in the only place it has arithmetic. A cascade and
-/// a spot cull against `Frustum::from_view_projection` of the matrix they render
-/// with, and a point light has six of those — so it culls against what all six
-/// share instead, which is the sphere the light reaches at all. Conservative
-/// against every face and against the sphere itself (a box is larger), which is
-/// the safe direction: a caster wrongly kept costs vertex work on one face, and
-/// one wrongly rejected is a missing shadow.
+/// The shadows plan's fourth decision, in the only place it has arithmetic. A
+/// cascade and a spot cull against `Frustum::from_view_projection` of the
+/// matrix they render with, and a point light has six of those — so it culls
+/// against what all six share instead, which is the sphere the light reaches at
+/// all. Conservative against every face and against the sphere itself (a box is
+/// larger), which is the safe direction: a caster wrongly kept costs vertex
+/// work on one face, and one wrongly rejected is a missing shadow.
 #[must_use]
 pub fn point_frustum(point: &PointLight) -> Frustum {
     let (centre, radius) = (point.position, point.radius);

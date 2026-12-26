@@ -56,8 +56,7 @@ pub const fn display_color(extent: (u32, u32), format: Format) -> TransientImage
     }
 }
 
-/// One level of topic 48's bloom chain:
-/// `Rgba16Float`, rendered into and then sampled.
+/// One level of the bloom chain: `Rgba16Float`, rendered into and then sampled.
 ///
 /// [`scene_color`]'s description without the `TRANSFER_SRC` — nothing reads
 /// a chain level back, and a usage flag naming a use nothing makes is a
@@ -90,10 +89,10 @@ pub const fn bloom_mip(extent: (u32, u32)) -> TransientImageDesc {
 /// The depth buffer: `D32Float`, reversed-Z, written by the depth prepass
 /// and **sampled** by the screen-space occlusion pass.
 ///
-/// `SAMPLED` since topic 46's AO slice, which is the
-/// prepass that made this image something downstream reads. It costs nothing
-/// on a frame that adds no such pass: a usage flag is a promise about what
-/// the image may be bound as, not a copy or a layout.
+/// `SAMPLED` since the AO slice, which is the prepass that made this image
+/// something downstream reads. It costs nothing on a frame that adds no such
+/// pass: a usage flag is a promise about what the image may be bound as, not a
+/// copy or a layout.
 #[must_use]
 pub const fn scene_depth(extent: (u32, u32)) -> TransientImageDesc {
     TransientImageDesc {
@@ -135,10 +134,9 @@ pub const fn hiz_level(extent: (u32, u32)) -> TransientImageDesc {
 /// A screen-space occlusion channel: `Rgba8Unorm`, rendered into and then
 /// fetched.
 ///
-/// Topic 46's AO chain — `ssao.slang` writes one of
-/// these, `ssao_blur.slang` reads it and writes another and
-/// `ssao_upsample.slang` writes the last, which is why this is one
-/// description rather than three that agree today.
+/// The AO chain — `ssao.slang` writes one of these, `ssao_blur.slang` reads it
+/// and writes another and `ssao_upsample.slang` writes the last, which is why
+/// this is one description rather than three that agree today.
 ///
 /// **`r` is the visibility and `gba` are the bent direction.** Eight bits
 /// each: the scalar is a fraction of a hemisphere a 4×4 kernel has just
@@ -179,12 +177,11 @@ pub const fn contact_shadows(extent: (u32, u32)) -> TransientImageDesc {
 /// The reflectivity channel: `Rgba8Unorm`, `rgb` the surface's `F0` and `a`
 /// its roughness, written by the forward pass beside its colour target.
 ///
-/// Topic 47's screen-space reflections run after
-/// that pass, so the only per-pixel data they would otherwise have are the
-/// depth buffer and the scene colour — neither of which says which surfaces
-/// reflect or how sharply. `mesh.slang`'s `FragmentOutput` is the other half
-/// of this description, and it carries the material's *inputs* rather than an
-/// evaluated shading term.
+/// Screen-space reflections run after that pass, so the only per-pixel data
+/// they would otherwise have are the depth buffer and the scene colour —
+/// neither of which says which surfaces reflect or how sharply. `mesh.slang`'s
+/// `FragmentOutput` is the other half of this description, and it carries the
+/// material's *inputs* rather than an evaluated shading term.
 ///
 /// Eight bits per channel on the argument [`ambient_occlusion`] already
 /// makes for its one: every value here is bounded in `0..=1`, and the
@@ -216,12 +213,12 @@ pub const fn reflectivity(extent: (u32, u32)) -> TransientImageDesc {
 /// The motion-vector channel: `crate::forward`'s `MOTION_FORMAT`, written
 /// by the forward pass beside its colour and reflectivity targets.
 ///
-/// Topic 43 §9's third attachment — the one that
-/// blocked TAA, temporal SSR, temporal upscaling, per-object motion blur and
-/// SSGI's accumulation. What it holds is **current minus previous, in
-/// texture coordinates, `+y` down**: a pass holding the previous frame reads
-/// its history at `uv - motion`. `mesh.slang`'s `motion_vector` writes it
-/// and `MOTION_FORMAT` states the convention on the host side.
+/// The third attachment — the one that blocked TAA, temporal SSR, temporal
+/// upscaling, per-object motion blur and SSGI's accumulation. What it holds is
+/// **current minus previous, in texture coordinates, `+y` down**: a pass
+/// holding the previous frame reads its history at `uv - motion`.
+/// `mesh.slang`'s `motion_vector` writes it and `MOTION_FORMAT` states the
+/// convention on the host side.
 ///
 /// The format is named there rather than here for [`ambient_occlusion`]'s
 /// reason inverted: the shader's return struct and the pipeline's colour

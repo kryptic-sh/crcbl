@@ -8,11 +8,11 @@
 //!                                            mesh.slang's fragment ◀─┘
 //! ```
 //!
-//! Topic 44's "Many lights" (`docs/rendering.md`): a light is a row in a
-//! storage buffer, the sun included. The sun keeps a type of its own on this
-//! side — it is the light that owns the ambient term and the shadow cascades,
-//! and [`ForwardRenderer::begin_frame`] has always taken one — but it stops
-//! being a special case where it mattered, which is in the shader.
+//! "Many lights" (`docs/rendering.md`): a light is a row in a storage buffer,
+//! the sun included. The sun keeps a type of its own on this side — it is the
+//! light that owns the ambient term and the shadow cascades, and
+//! [`ForwardRenderer::begin_frame`] has always taken one — but it stops being a
+//! special case where it mattered, which is in the shader.
 //!
 //! [`ForwardRenderer::begin_frame`]: crate::forward::ForwardRenderer::begin_frame
 
@@ -24,9 +24,9 @@ use crate::camera::DirectionalLight;
 /// A light that lives somewhere, as distinct from the sun, which does not.
 ///
 /// Three variants and one row: the shader loop shades all four kinds with one
-/// BRDF, which is topic 44's "one material table, one
-/// BRDF, one set of inputs" holding by construction rather than by four copies
-/// of it agreeing.
+/// BRDF, which is `docs/rendering.md`'s "one material table, one BRDF, one set
+/// of inputs" holding by construction rather than by four copies of it
+/// agreeing.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Light {
     /// Radiates equally in every direction, out to its radius.
@@ -56,10 +56,10 @@ pub struct PointLight {
     /// Whether this is a **fill** light: one that lights but casts no shadow and
     /// adds no specular.
     ///
-    /// Topic 44's rung 5 asked for it beside the area lights.
-    /// It is how a stack with no baked bounce lights the far end of a room
-    /// without paying for a shadow map or leaving a highlight where no fixture
-    /// is. `crcbl_shaders::light::FLAG_FILL` is the row's bit;
+    /// The lighting plan's rung 5 (`docs/rendering.md`) asked for it beside the
+    /// area lights. It is how a stack with no baked bounce lights the far end
+    /// of a room without paying for a shadow map or leaving a highlight where
+    /// no fixture is. `crcbl_shaders::light::FLAG_FILL` is the row's bit;
     /// [`shadow::Selection`](crate::shadow::Selection) refuses such a light a
     /// tile and `mesh.slang` refuses it a lobe.
     ///
@@ -99,8 +99,8 @@ pub struct SpotLight {
     pub fill: bool,
 }
 
-/// A rectangle that radiates from one of its faces — topic 44's
-/// rung 5, shaded through the linearly transformed cosine fit in
+/// A rectangle that radiates from one of its faces — the lighting plan's rung
+/// 5, shaded through the linearly transformed cosine fit in
 /// [`crcbl_shaders::ltc`].
 ///
 /// # What a rectangle is here
@@ -232,9 +232,8 @@ impl Light {
     /// `None` is a light with no map of its own, which is the ordinary case: the
     /// atlas holds [`shadow::LIGHT_TILES`](crate::shadow::LIGHT_TILES) light
     /// tiles and a scene may want more than they hold. Such a light still lights
-    /// and simply does not occlude — topic 45's honest
-    /// degradation, and the reason the budget is a quality knob rather than a
-    /// correctness cliff.
+    /// and simply does not occlude — the shadows plan's honest degradation, and
+    /// the reason the budget is a quality knob rather than a correctness cliff.
     #[must_use]
     pub fn row(&self, base_tile: Option<usize>) -> GpuLight {
         let shadow_tile = base_tile.map_or(light::NO_SHADOW_TILE, |base| {
@@ -313,8 +312,8 @@ impl Light {
     }
 }
 
-/// The sun as a row: topic 44's "a light is a row, and so is the sun" — "a
-/// directional light is flagged as affecting every cluster".
+/// The sun as a row: `docs/rendering.md`'s "a light is a row, and so is the
+/// sun" — "a directional light is flagged as affecting every cluster".
 ///
 /// The direction is normalised here and nowhere else, which is what lets
 /// `mesh.slang`'s `normalize` of it be the same arithmetic the single-light form

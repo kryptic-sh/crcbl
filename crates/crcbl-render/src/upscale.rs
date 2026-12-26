@@ -1,5 +1,5 @@
-//! Topic 43's render-scale row: the spatial upscale
-//! that carries an internal render target to the caller's own extent.
+//! The spatial upscale behind the render scale: it carries an internal render
+//! target to the caller's own extent.
 //!
 //! # It is the second pass in this crate that changes the frame's shape
 //!

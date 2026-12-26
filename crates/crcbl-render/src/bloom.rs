@@ -1,5 +1,5 @@
-//! Topic 48's bloom (`docs/rendering.md`): the threshold-free
-//! down/upsample chain between the reflection composite and the tonemap.
+//! Bloom (`docs/rendering.md`): the threshold-free down/upsample chain between
+//! the reflection composite and the tonemap.
 //!
 //! ```text
 //! scene ──▶ bloom-down-1 ──▶ bloom-down-2 ──▶ … ──▶ bloom-down-N
@@ -35,10 +35,10 @@
 //!
 //! # How long the chain is
 //!
-//! Topic 18 asks for five or six mips. That is a statement about a 1080p-ish
-//! frame rather than a constant: halving a 97×61 offscreen six times reaches
-//! zero, and a zero-extent image is not a resource any backend will create. So
-//! the count is **derived from the extent** — halve while both axes stay at
+//! Five or six mips is a statement about a 1080p-ish frame rather than a
+//! constant: halving a 97×61 offscreen six times reaches zero, and a
+//! zero-extent image is not a resource any backend will create. So the count is
+//! **derived from the extent** — halve while both axes stay at
 //! [`MIN_MIP_EXTENT`] or above, and stop at [`MAX_MIPS`] — which gives six at
 //! 1080p and 1440p, four at the golden suite's 256×192, and three at its awkward
 //! 97×61.
@@ -97,7 +97,7 @@ type GroupCache = Option<(Vec<ImageViewHandle>, BindGroupHandle)>;
 
 /// The longest chain, in levels below the scene target.
 ///
-/// Topic 18's "5–6 mips", capped at the top of that range. A seventh level of a
+/// The top of the five-or-six range the module docs give. A seventh level of a
 /// 4K frame would be sixteen texels across and contribute a term that is
 /// indistinguishable from a constant added to the whole image, for another pair
 /// of passes.
@@ -818,7 +818,7 @@ mod tests {
     use super::*;
 
     /// **The chain stops before a level degenerates, and never runs longer than
-    /// topic 18 asks for.**
+    /// [`MAX_MIPS`].**
     ///
     /// The two ends of the rule, and the extents that decide them are the ones
     /// this engine actually renders at: the golden suite's two sizes, a 16×16

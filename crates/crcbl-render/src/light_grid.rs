@@ -10,9 +10,9 @@
 //!                          the caller's render pass ◀────┘  ShaderRead
 //! ```
 //!
-//! Topic 44's clustered forward (`docs/rendering.md`), on the same
-//! discipline as [`crate::draw_gen`]: a compute pass produces a compacted list,
-//! the draw reads it, the CPU uploads deltas and nothing else.
+//! Clustered forward (`docs/rendering.md`), on the same discipline as
+//! [`crate::draw_gen`]: a compute pass produces a compacted list, the draw
+//! reads it, the CPU uploads deltas and nothing else.
 //!
 //! # The grid is device-local, and that is a seam rule rather than a preference
 //!
@@ -27,9 +27,9 @@
 //!
 //! `light_cluster.slang` adds every assignment its budget refused into
 //! [`CLUSTER_OVERFLOW_WORD`](crcbl_shaders::light::CLUSTER_OVERFLOW_WORD), which is the third word of the buffer
-//! `cull.slang` counts survivors into. Topic 03 §3.6 allows the frame loop one
-//! readback and that buffer is it; a counter of its own would be a second one to
-//! zero, to barrier and to copy back every frame. `clear_counters.slang` already
+//! `cull.slang` counts survivors into. The frame loop is allowed one readback
+//! and that buffer is it; a counter of its own would be a second one to zero,
+//! to barrier and to copy back every frame. `clear_counters.slang` already
 //! zeroes the whole buffer because it is *told* how many words it has.
 //!
 //! # How large the grid gets, and what happens past that

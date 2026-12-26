@@ -1,5 +1,5 @@
-//! Topic 45's screen-space contact shadows: the one full-screen
-//! pass between the depth prepass and the forward pass.
+//! Screen-space contact shadows: the one full-screen pass between the depth
+//! prepass and the forward pass.
 //!
 //! ```text
 //! depth-prepass ──▶ scene-depth ──▶ contact-shadows ──▶ contact

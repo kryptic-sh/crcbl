@@ -190,8 +190,8 @@ pub(super) fn upload_page(
 /// Written here rather than in [`crate::scene`] because the two answers are the
 /// device's: the format is the one [`base_color_page_import`] and
 /// [`normal_page_import`] have to declare, and the filter is the one
-/// [`crate::mip`] builds the chain with. A kind added by
-/// topic 43 §2's rung 3 is a new arm in each.
+/// [`crate::mip`] builds the chain with. A kind added later is a new arm in
+/// each.
 ///
 /// [`base_color_page_import`]: ForwardRenderer::base_color_page_import
 /// [`normal_page_import`]: ForwardRenderer::normal_page_import
@@ -484,7 +484,7 @@ impl ForwardRenderer {
         }
     }
 
-    /// Topic 43 §2's **normal** page, the raw handles.
+    /// The **normal** page, the raw handles.
     ///
     /// [`base_color_page`](Self::base_color_page)'s counterpart, on every one of
     /// its terms: one `D2Array` image, one layer per
@@ -493,8 +493,8 @@ impl ForwardRenderer {
     /// [`ImageUsage::TRANSFER_DST`](crcbl_hal::ImageUsage::TRANSFER_DST) so a
     /// per-frame copy into a layer needs no new usage flag. What it is *not* is
     /// the same format: it is `Rgba8Unorm`, where the base-colour page is
-    /// `Rgba8UnormSrgb`, and topic 44's rung 2 is where that
-    /// is argued.
+    /// `Rgba8UnormSrgb`, and the lighting plan's rung 2 (`docs/rendering.md`)
+    /// is where that is argued.
     #[must_use]
     pub const fn normal_page(&self) -> UploadedTexture {
         self.normal_page
@@ -522,8 +522,7 @@ impl ForwardRenderer {
         }
     }
 
-    /// Topic 43 §2's packed
-    /// **metallic-roughness-occlusion** page, the raw handles.
+    /// The packed **metallic-roughness-occlusion** page, the raw handles.
     ///
     /// [`normal_page`](Self::normal_page)'s counterpart, on every one of its
     /// terms and at the same `Rgba8Unorm` format: a layer of it is glTF's
@@ -555,8 +554,7 @@ impl ForwardRenderer {
         }
     }
 
-    /// Topic 43 §2's **emissive** page, the raw
-    /// handles.
+    /// The **emissive** page, the raw handles.
     ///
     /// [`base_color_page`](Self::base_color_page)'s counterpart down to the
     /// format: an emissive texel is a colour, so this image is

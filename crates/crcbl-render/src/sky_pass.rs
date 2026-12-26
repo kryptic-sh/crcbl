@@ -1,5 +1,5 @@
-//! Topic 43 §8's second half: the pass that **draws**
-//! the sky, where §8's first half only lit and reflected with it.
+//! The sky's second half: the pass that **draws** it, where the first half only
+//! lit and reflected with it.
 //!
 //! [`crcbl_shaders::sky`] projects a [`crate::Sky`] into an L1 probe for the
 //! forward pass's ambient term and hands the raw gradient to `ssr.slang` for a

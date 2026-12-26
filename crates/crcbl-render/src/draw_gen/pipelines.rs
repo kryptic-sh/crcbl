@@ -293,9 +293,8 @@ impl DrawGenPipelines {
             // survivor count and adds to nothing.
             storage(3, ShaderStages::COMPUTE, true, UINT_STRIDE),
             // Every host-written table in one buffer, read only: the bucket
-            // table, the per-bucket cluster counts and topic 25's
-            // three selection tables were all decided when a mesh became
-            // resident.
+            // table, the per-bucket cluster counts and the three LOD selection
+            // tables were all decided when a mesh became resident.
             storage(4, ShaderStages::COMPUTE, true, UINT_STRIDE),
             // The survivor list, its routes, the per-bucket runs and their
             // starts. Writable, and read through the same descriptor — binding

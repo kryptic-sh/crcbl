@@ -247,13 +247,13 @@ impl DrawGen {
     /// and surviving clusters in
     /// [`CLUSTER_SURVIVOR_WORD`](crcbl_shaders::cull::CLUSTER_SURVIVOR_WORD).
     ///
-    /// **Topic 03 §3.6's culling-stats readback is this buffer, on a delayed
-    /// ring — the one readback the frame loop is allowed.** Both counters live
-    /// here rather than in a buffer each so that stays one copy per frame.
+    /// **The culling-stats readback is this buffer, on a delayed ring — the one
+    /// readback the frame loop is allowed.** Both counters live here rather
+    /// than in a buffer each so that stays one copy per frame.
     ///
     /// The instance count is the **true** one, which can exceed
     /// [`DrawGen::visible_capacity`] — so it is also where a scene that outgrew
-    /// the list says so. The cluster count is what §3.5's amplification stage
+    /// the list says so. The cluster count is what the amplification stage
     /// kept, and is zero on every path that has no amplification stage: the two
     /// indirect tails, and a device with `Features::MESH_SHADER` and no
     /// `Features::TASK_SHADER`.
@@ -290,8 +290,8 @@ impl DrawGen {
     }
 
     /// Every host-written table the draw-argument pass reads, in one buffer —
-    /// the bucket table, the per-bucket cluster counts and
-    /// topic 25's three selection tables.
+    /// the bucket table, the per-bucket cluster counts and the three LOD
+    /// selection tables.
     ///
     /// Shared by every frame, because all five are decided when a mesh becomes
     /// resident. Exposed for the reason the per-frame buffers are: the cluster
@@ -327,8 +327,8 @@ impl DrawGen {
         self.counts[frame]
     }
 
-    /// Topic 25's hysteresis state, for a caller binding it into a
-    /// mesh pipeline that reads it.
+    /// The LOD hysteresis state, for a caller binding it into a mesh pipeline
+    /// that reads it.
     ///
     /// One buffer for every frame in flight, unlike everything else here that a
     /// caller binds — see [`DrawGen::group_state`](Self::group_state)'s field

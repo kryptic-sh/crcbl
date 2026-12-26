@@ -105,7 +105,8 @@ impl ForwardRenderer {
         // `mesh::MAX_PAGE_LAYER`, so no page can grow to hold it — and the
         // fragment stage never reads a page for it. Exempting it here is what
         // lets a material name no texture without the page having to carry a
-        // layer for it to point at — or, since row (d), having to exist at all.
+        // layer for it to point at — or, since a page nothing names became one
+        // texel, having to exist at all.
         //
         // **Per kind**, because the kinds are separate images with separate
         // layer lists and separate extents: a row pointed at a base-colour layer
@@ -355,7 +356,7 @@ impl ForwardRenderer {
     /// Uploads every mesh of `scene` and returns their mesh ids — **only** once
     /// the transfers have completed.
     ///
-    /// The calls are §3.1's upload path in order: the copies are recorded and
+    /// The calls are the upload path in order: the copies are recorded and
     /// submitted against timeline values, [`MeshPool::flush`] is what makes those
     /// values pass, and [`MeshPool::mesh`] is what refuses to hand out a range
     /// before they have.
@@ -550,15 +551,16 @@ impl ForwardRenderer {
         let queue = env.queue;
         let scene = env.scene;
 
-        // §3.2's texture side, before the table that indexes it: a material row
-        // is written with a layer number, so the layer has to exist to be named.
+        // The texture side, before the table that indexes it: a material row is
+        // written with a layer number, so the layer has to exist to be named.
         //
         // **One loop over [`PageKind::ALL`]**, because the kinds differ only in
         // three answers the kind itself owns — its format, its mip filter and
         // its device label — and everything else about creating a page is the
         // same code. Two hand-written copies were what let the normal page be
         // created through the colour page's filter for as long as nobody
-        // compared the two, and rung 3 adds two more kinds to get wrong.
+        // compared the two, and the packed and emissive kinds are two more to
+        // get wrong.
         //
         // **`Rgba8UnormSrgb` on the base-colour page, `Rgba8Unorm` on the
         // normal page, and that is the colour-space decision.** A base-colour
@@ -567,17 +569,18 @@ impl ForwardRenderer {
         // decode them — and `mesh.slang` then multiplies a linear texel by a
         // linear `base_color` and lights in linear, exactly as it did before
         // there was a texture. A normal texel is a *number* and nothing decodes
-        // it. See `PageKind::format`, and topic 44's rung 2.
+        // it. See `PageKind::format`, and the lighting plan's rung 2
+        // (`docs/rendering.md`).
         //
         // Every layer's length against its kind's extent was settled by
         // `check_scene` above, before this device object existed.
         //
         // **Every layer goes up with its mip chain**, built here on the host by
-        // [`crate::mip`] — topic 43's filtering rung.
-        // The chain is what a trilinear sampler needs to stop shimmering on a
-        // minified surface, and it is built at upload rather than by a compute
-        // pass because the page's format is what decodes it and a host chain is
-        // the same bytes on every backend.
+        // [`crate::mip`] — the filtering rung. The chain is what a trilinear
+        // sampler needs to stop shimmering on a minified surface, and it is
+        // built at upload rather than by a compute pass because the page's
+        // format is what decodes it and a host chain is the same bytes on every
+        // backend.
         //
         // **A kind with no layers takes one texel.** `upload_texture_mip_layers`
         // refuses a zero-layer image and every bind group has to fill both page
@@ -660,7 +663,7 @@ impl ForwardRenderer {
         let queue = env.queue;
         let scene = env.scene;
 
-        // Topic 50's irradiance grid: the table is created here once, and
+        // The irradiance grid: the table is created here once, and
         // `crate::probe_gather`'s compute pass rewrites its rows every frame —
         // see [`crate::probe`]. **Created even for a description with no probes**, because
         // every group of this layout has to fill [`bindings::PROBE_TABLE_BINDING`] and the

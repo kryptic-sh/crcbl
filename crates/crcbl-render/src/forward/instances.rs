@@ -91,15 +91,15 @@ impl ForwardRenderer {
     ///
     /// # The index it lands at is not decoration
     ///
-    /// `draw_gen.slang` keys topic 25's hysteresis state by the
-    /// instance's **array index**, at `instance_index * group_stride`, and
-    /// `mesh_cluster.slang`'s amplification stage reads the same address. So the
-    /// record of which of a DAG's groups an object had expanded belongs to the
-    /// *slot*, not to the object — and a slot that [`remove_instance`] freed is
-    /// handed to the next `add_instance`, which inherits it. What that costs is
-    /// one frame selected against a history that is not this object's, and the
-    /// next frame's own judgement replaces it; it is never a wrong picture,
-    /// because every group is judged afresh whatever the state said.
+    /// `draw_gen.slang` keys the LOD hysteresis state by the instance's **array
+    /// index**, at `instance_index * group_stride`, and `mesh_cluster.slang`'s
+    /// amplification stage reads the same address. So the record of which of a
+    /// DAG's groups an object had expanded belongs to the *slot*, not to the
+    /// object — and a slot that [`remove_instance`] freed is handed to the next
+    /// `add_instance`, which inherits it. What that costs is one frame selected
+    /// against a history that is not this object's, and the next frame's own
+    /// judgement replaces it; it is never a wrong picture, because every group
+    /// is judged afresh whatever the state said.
     ///
     /// That inheritance is inert while the scene holds **one** instance of a DAG
     /// mesh, which is every frame the engine has drawn so far — one instance's

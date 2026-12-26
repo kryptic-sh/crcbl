@@ -244,11 +244,11 @@ impl ForwardRenderer {
         // the pages and the sampler in force — see `adopt_pages`.
         self.adopt_pages(device)?;
 
-        // Topic 39's four layers, applied here and nowhere
-        // else. Frozen for the frame because this call and `add_passes` have to
-        // agree: the loops below skip a shadow cull's parameter write when
-        // shadows are off, and a request changed between the two would dispatch
-        // that cull against numbers nothing zeroed.
+        // The four effect layers, applied here and nowhere else. Frozen for the
+        // frame because this call and `add_passes` have to agree: the loops
+        // below skip a shadow cull's parameter write when shadows are off, and
+        // a request changed between the two would dispatch that cull against
+        // numbers nothing zeroed.
         self.frame_effects = self.resolved_effects();
         // The render scale, frozen for the same reason: every view's
         // internal extent this frame is taken at it — see
@@ -282,11 +282,10 @@ impl ForwardRenderer {
         // viewer are sized by it — see [`ForwardRenderer::frame_extents`].
         let (_, extent) = self.frame_extents(target_extent);
         let direction = light.direction.normalize_or_zero();
-        // Topic 25's two selection numbers, from this frame's
-        // viewport and this frame's camera. An orthographic projection has no
-        // distance falloff for the metric to divide by, so it selects under a
-        // budget nothing satisfies and draws the base level whole — see
-        // [`LOD_BUDGET_NONE`].
+        // The two LOD selection numbers, from this frame's viewport and this
+        // frame's camera. An orthographic projection has no distance falloff
+        // for the metric to divide by, so it selects under a budget nothing
+        // satisfies and draws the base level whole — see [`LOD_BUDGET_NONE`].
         let lod_scale = camera.projection.pixels_per_unit(extent.1 as f32);
         let lod_budget = if camera.projection.is_orthographic() {
             LOD_BUDGET_NONE
@@ -294,9 +293,9 @@ impl ForwardRenderer {
             self.lod_error_budget
         };
         // **The cascades select from this same camera at this same scale**, and
-        // differ from it in the budgets alone — topic 25's shadow
-        // LOD bias, and see [`SHADOW_LOD_BIAS`] for why the bias is one factor
-        // over the whole pass rather than a level count.
+        // differ from it in the budgets alone — the shadow LOD bias, and see
+        // [`SHADOW_LOD_BIAS`] for why the bias is one factor over the whole
+        // pass rather than a level count.
         //
         // `LOD_BUDGET_NONE` survives the scaling, which is what an orthographic
         // camera needs: negative infinity times a positive constant is still
@@ -308,7 +307,7 @@ impl ForwardRenderer {
             lod_budget * SHADOW_LOD_BIAS,
             lod_budget * self.lod_hold_ratio * SHADOW_LOD_BIAS,
         ];
-        // Topic 18's cascades. Built from the camera and the light alone, so a
+        // The shadow cascades. Built from the camera and the light alone, so a
         // frame that culls against them and a fragment that samples through them
         // cannot disagree about where they are.
         let cascades = Cascades::new(camera, direction);
@@ -344,8 +343,8 @@ impl ForwardRenderer {
         cascades: Cascades,
         shadow_view_proj: [[f32; 16]; shadow::CASCADES],
     ) -> FrameScene {
-        // **Topic 18's light list, and the sun is row 0 of it.** Its direction
-        // and colour were two fields of the block below until the list existed;
+        // **The light list, and the sun is row 0 of it.** Its direction and
+        // colour were two fields of the block below until the list existed;
         // `sun_row` normalises exactly as this function did, so the row carries
         // the same bits and `mesh.slang`'s loop over one directional light is
         // the same arithmetic the single-light form performed. The goldens are
@@ -355,10 +354,10 @@ impl ForwardRenderer {
         // cached list would be a second place for it to be stale.
         //
         // **The tile budget is spent first**, because a row carries the tile it
-        // was given. Topic 18's rule — projected screen influence, ties by index,
-        // an incumbent held until a challenger clearly beats it — lives in
-        // `shadow::Selection`, and a light it refuses is a light whose row says
-        // `NO_SHADOW_TILE`: it still lights, it just does not occlude.
+        // was given. The selection rule — projected screen influence, ties by
+        // index, an incumbent held until a challenger clearly beats it — lives
+        // in `shadow::Selection`, and a light it refuses is a light whose row
+        // says `NO_SHADOW_TILE`: it still lights, it just does not occlude.
         self.shadow.shadow_lights.update(&self.extra_lights, camera);
         let mut rows = Vec::with_capacity(1 + self.extra_lights.len());
         rows.push(sun_row(light));
@@ -440,10 +439,10 @@ impl ForwardRenderer {
         let instance_count = self.instances.slot_count();
         // The camera and the two selection numbers go to the cull/draw-argument
         // pair as well as into the block above, and they are handed over rather
-        // than re-derived: topic 25's uniform cut runs there, the
-        // mesh path's per-cluster descent runs off the block, and a frame that
-        // selected detail against one camera while drawing with another is a
-        // difference nothing in the frame can see.
+        // than re-derived: LOD's uniform cut runs there, the mesh path's
+        // per-cluster descent runs off the block, and a frame that selected
+        // detail against one camera while drawing with another is a difference
+        // nothing in the frame can see.
         //
         // **The eye is the selection's, which is the camera's unless a caller
         // pinned it** — `set_frozen_selection_eye`, and the whole of what that
@@ -549,9 +548,10 @@ impl ForwardRenderer {
         // the same reason.
         //
         // **A point light culls against its sphere rather than against a
-        // matrix**, which is topic 18's fourth decision: its six faces have six
-        // matrices and one visible set between them, so what they share is the
-        // reach of the light. `shadow::point_frustum` is that box.
+        // matrix**, which is the shadows plan's (`docs/rendering.md`) fourth
+        // decision: its six faces have six matrices and one visible set between
+        // them, so what they share is the reach of the light.
+        // `shadow::point_frustum` is that box.
         //
         // A free slot takes neither a write nor a dispatch: nothing samples
         // through its tiles, and `add_shadow_pass` records no pass for it
@@ -583,10 +583,10 @@ impl ForwardRenderer {
         // mean that is the camera's. The bias above is then a statement about
         // shadows rather than a side effect of where a light was placed — and it
         // is the same statement for a spot or a point light, whose maps are
-        // looked at through the camera's pixels just as a cascade's is.
-        // Topic 45's static-caching rung, and the whole of the
-        // decision it makes: everything below is assembled first and written
-        // only if it differs from what the atlas was last *drawn* from. See
+        // looked at through the camera's pixels just as a cascade's is. The
+        // static-caching rung, and the whole of the decision it makes:
+        // everything below is assembled first and written only if it differs
+        // from what the atlas was last *drawn* from. See
         // [`ForwardRenderer::shadow_atlas_record`] for what the comparison
         // covers and what it deliberately does not.
         let shadows = self.frame_effects.contains(RenderEffects::SHADOWS);
