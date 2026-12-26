@@ -9449,6 +9449,32 @@ fn exercise(headless: &Headless, capability: crcbl::hal::Capability) -> Exercise
     }
 }
 
+/// Prints the failures `capability` added, and says whether the device is gone,
+/// adding that to the failures if it is.
+///
+/// `failed_before` is how many failures there were when the capability began.
+/// Asking the device only after a failure is what tells one broken capability
+/// apart from a device nothing more can be asked of.
+fn report_failures_and_device_loss(
+    headless: &Headless,
+    capability: crcbl::hal::Capability,
+    failures: &mut Vec<String>,
+    failed_before: usize,
+) -> bool {
+    // Printed before the device is waited on: an exercise that panicked with a
+    // submission still held would hang the wait, and the report with it.
+    for failure in &failures[failed_before..] {
+        eprintln!("crcbl hal seam e2e: {failure}");
+    }
+    let Err(HalError::DeviceLost(detail)) = headless.device.wait_idle() else {
+        return false;
+    };
+    failures.push(format!(
+        "the device was lost at {capability} ({detail}), so no capability after it was exercised"
+    ));
+    true
+}
+
 /// **A backend does what it says it does.** Both directions, per capability.
 ///
 /// The half the compiler cannot check. `Device::supports` is an exhaustive
@@ -9460,6 +9486,9 @@ fn exercise(headless: &Headless, capability: crcbl::hal::Capability) -> Exercise
 /// A capability with no exercise is reported by name, not skipped: the run
 /// prints what it covered and what it did not, so "this passed" never silently
 /// means "this asked nothing".
+///
+/// A failure, a panic included, does not end the list: every capability is
+/// still exercised and the test fails at the end naming each one that did.
 #[test]
 #[ignore = "needs a real GPU and a backend pin; run tests/run-hal-seam-e2e.sh"]
 fn every_declared_capability_behaves_the_way_it_was_declared() {
@@ -9474,7 +9503,35 @@ fn every_declared_capability_behaves_the_way_it_was_declared() {
 
     for capability in Capability::ALL {
         let declared = headless.device.supports(*capability);
-        let outcome = exercise(&headless, *capability);
+        // **A panic costs this capability its verdict and no other one.** The
+        // exercises are built out of `expect` and `assert`, so without this the
+        // first to fail ends the test with the rest of the list never asked.
+        // Unwind safety is asserted because all that outlives a panic is the
+        // fixture, whose device is asked below whether it survived.
+        let caught = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            exercise(&headless, *capability)
+        }));
+        let failed_before = failures.len();
+        let outcome = match caught {
+            Ok(outcome) => outcome,
+            Err(payload) => {
+                let message = payload
+                    .downcast_ref::<String>()
+                    .map(String::as_str)
+                    .or_else(|| payload.downcast_ref::<&str>().copied())
+                    .unwrap_or("a panic payload that is not a string");
+                failures.push(format!("{capability}: its exercise panicked — {message}"));
+                if report_failures_and_device_loss(
+                    &headless,
+                    *capability,
+                    &mut failures,
+                    failed_before,
+                ) {
+                    break;
+                }
+                continue;
+            }
+        };
         match (&declared, &outcome) {
             // The reason is printed, not counted. A coverage gap nobody can act
             // on is worse than one nobody wrote down, so the run has to carry
@@ -9527,15 +9584,21 @@ fn every_declared_capability_behaves_the_way_it_was_declared() {
         // `InvalidHandle` or a lost device means this exercise broke rather than
         // the backend refused, which would make every `No` above pass for the
         // wrong reason.
-        if let Exercise::Refused(error) = &outcome {
-            assert!(
-                matches!(error, HalError::Unsupported { .. }),
+        if let Exercise::Refused(error) = &outcome
+            && !matches!(error, HalError::Unsupported { .. })
+        {
+            failures.push(format!(
                 "{capability}: {backend} refused with {error}, which is not the \
                  HalError::Unsupported the seam documents for \"this backend cannot\". A caller \
                  branching on that variant to pick a fallback would miss this refusal entirely — \
                  and an InvalidHandle or a lost device here means this exercise is broken, not \
                  the backend."
-            );
+            ));
+        }
+        if failures.len() > failed_before
+            && report_failures_and_device_loss(&headless, *capability, &mut failures, failed_before)
+        {
+            break;
         }
     }
 
@@ -9552,7 +9615,7 @@ fn every_declared_capability_behaves_the_way_it_was_declared() {
     // which is what happened the first time this order was the other way round.
     assert!(
         failures.is_empty(),
-        "{} of {backend}'s capability declarations do not match what it does:\n  {}",
+        "{} failure(s) holding {backend}'s capability declarations to what it does:\n  {}",
         failures.len(),
         failures.join("\n  ")
     );
