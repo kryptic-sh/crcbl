@@ -49,6 +49,7 @@ path = "junit.xml"
 [test-groups]
 windows-desktop = { max-threads = 1 }
 gpu = { max-threads = 8 }
+d3d12-device = { max-threads = 4 }
 
 [[profile.default.overrides]]
 filter = 'test(/^win32::shell::tests::/)'
@@ -74,6 +75,20 @@ test-group = 'windows-desktop'
 filter = 'binary_id(crcbl::*_e2e) | binary_id(crcbl-vk::vk_e2e) | binary_id(crcbl-cli::cli_e2e) | binary_id(quarry::device) | binary_id(*::golden)'
 test-group = 'gpu'
 
+# `crcbl-dx12`'s device tests each open a D3D12 device, and with many opening
+# at once `D3D12CreateDevice` itself fails now and then, with
+# `DXGI_ERROR_DEVICE_REMOVED` or `E_OUTOFMEMORY`, on a test that had nothing
+# wrong with it. The cap was chosen on an RX 9060 XT (driver 32.0.32031.5009,
+# 2026-12-26): opens failed with 12 of these tests at a time, and never in 40
+# rounds with 4 or with 1.
+# The whole crate rather than the device tests alone: a filterset cannot select
+# on `#[ignore]`, they sit in more than one module, and the pure tests held back
+# beside them cost next to nothing. Off Windows the crate holds only pure tests.
+[[profile.default.overrides]]
+platform = 'cfg(windows)'
+filter = 'binary_id(crcbl-dx12)'
+test-group = 'd3d12-device'
+
 # Repeated for the same reason `slow-timeout` is: a profile does not inherit
 # the default profile's overrides, and CI runs `--profile ci`.
 [[profile.ci.overrides]]
@@ -83,3 +98,8 @@ test-group = 'windows-desktop'
 [[profile.ci.overrides]]
 filter = 'binary_id(crcbl::*_e2e) | binary_id(crcbl-vk::vk_e2e) | binary_id(crcbl-cli::cli_e2e) | binary_id(quarry::device) | binary_id(*::golden)'
 test-group = 'gpu'
+
+[[profile.ci.overrides]]
+platform = 'cfg(windows)'
+filter = 'binary_id(crcbl-dx12)'
+test-group = 'd3d12-device'

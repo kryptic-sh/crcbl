@@ -150,6 +150,13 @@ and forward 53/53 on both. CI's runners have four cores, so nextest runs four
 threads there and the cap never binds.
 [Lost devices](backlog/gpu-lost-device-gaps.md) has what is left.
 
+**D3D12 fails opens on an RX 9060 XT** (2026-12-26, driver 32.0.32031.5009,
+debug layer off). With 12 `crcbl-dx12` device tests at a time,
+`D3D12CreateDevice` failed now and then, with `DXGI_ERROR_DEVICE_REMOVED` or
+`E_OUTOFMEMORY`; with 4 or 1 it never failed in 40 rounds each. The
+`d3d12-device` test group in `.config/nextest.toml` holds that crate's tests to
+4 on Windows.
+
 On Linux (2026-10-22, one process, validation off) Mesa's ANV and lavapipe each
 held 64 devices, the probe's cap, and NVIDIA 615.78 (MX550) segfaulted inside
 `vkCreateDevice` on the 43rd.
