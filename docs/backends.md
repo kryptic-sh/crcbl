@@ -1544,7 +1544,7 @@ empty rather than omitting it — matching the raster path — changed nothing: 
 32421732642 removed the device exactly as before. That change stayed anyway, as
 consistency, and its comment says it is not the fix.
 
-**Two repros are in the tree**, in `crates/crcbl-dx12/src/device.rs`.
+**Two repros are in the tree**, in `crates/crcbl-dx12/src/device/tests/`.
 `crates/crcbl-dx12/tests/known-red.txt` named both until 2026-10-27 and is empty
 since. `a_depth_only_mesh_pipeline_draws_the_toy_triangle_on_this_device` is the
 minimal one, and `the_cluster_shaders_dag_descent_draws_the_cut_it_chose` drives
@@ -1609,7 +1609,8 @@ evidence (2026-08-21).** "The renderer's larger use of one" was never narrow
 enough to act on, and the difference turns out to be a single call:
 
 - the probe that **passes** on WARP issues `encoder.draw_mesh_tasks(1, 1, 1)` —
-  a **direct** `DispatchMesh` (`crcbl-dx12/src/device.rs`, in the mesh probe);
+  a **direct** `DispatchMesh` (`crcbl-dx12/src/device/tests/mesh.rs`, in the
+  mesh probe);
 - the renderer that **kills** it issues `encoder.draw_mesh_tasks_indirect(..)` —
   an **`ExecuteIndirect`** with a `DISPATCH_MESH` command signature whose
   extents come from a GPU-written buffer (`crcbl-render/src/forward.rs`, the
@@ -1624,12 +1625,12 @@ implementation would look like, before any command-list work is recorded.
 
 **The experiment is in the tree**:
 `an_indirect_mesh_dispatch_of_the_same_extents_draws_the_same_triangle` in
-`crates/crcbl-dx12/src/device.rs`. Both mesh tests now go through one shared
-`MeshProbe`, so the difference is structural rather than two copies staying in
-step: same module, layout, bind group, attachment and one workgroup, and the
-_only_ thing that varies is the dispatch closure — `draw_mesh_tasks(1, 1, 1)`
-against `draw_mesh_tasks_indirect` reading three `u32`s from a device-local
-buffer in `ResourceState::IndirectArgument`.
+`crates/crcbl-dx12/src/device/tests/mesh.rs`. Both mesh tests now go through one
+shared `MeshProbe`, so the difference is structural rather than two copies
+staying in step: same module, layout, bind group, attachment and one workgroup,
+and the _only_ thing that varies is the dispatch closure —
+`draw_mesh_tasks(1, 1, 1)` against `draw_mesh_tasks_indirect` reading three
+`u32`s from a device-local buffer in `ResourceState::IndirectArgument`.
 
 It asserts the same three texels the direct probe does, and the centre one is
 what makes a pass mean something: a device that survived the dispatch and
@@ -1776,7 +1777,7 @@ mesh path it builds exactly the pipeline these two probes build, every frame.
 its amplification stage, both together at a thousand groups, a dispatch count of
 zero, and an atomic plus a plain store from that stage all work. Anything that
 begins "WARP cannot do mesh shading" is contradicted by the probes in
-`crates/crcbl-dx12/src/device.rs`.
+`crates/crcbl-dx12/src/device/tests/`.
 
 **Worth stating because it is the shape of the whole exercise:** every one of
 these is a _negative_ result, and each is still progress. The entry started at

@@ -1,8 +1,8 @@
 # File splits: Native GPU
 
-**Status:** planned 2026-12-23, on the owner's request. N1 to N3 are done; the
-later slices are not. The frame, the sizes and the checks every area shares are
-in [file splits](file-splits.md).
+**Status:** planned 2026-12-23, on the owner's request. N1 to N3 and N5 are
+done; the other slices are not. The frame, the sizes and the checks every area
+shares are in [file splits](file-splits.md).
 
 The area is `crcbl-hal`, `crcbl-vk`, `crcbl-mtl`, `crcbl-dx12`, `crcbl-dcomp`
 and the seam suite, `crates/crcbl/tests/hal_seam_e2e.rs`.
@@ -27,32 +27,32 @@ corrected.
 
 ## Verdicts
 
-| File                                  | Production | Tests | Verdict (slice)                  |
-| ------------------------------------- | ---------: | ----: | -------------------------------- |
-| `crates/crcbl-dx12/src/device.rs`     |      5,220 | 9,961 | tests out, modules (N5, N6, N22) |
-| `crates/crcbl/tests/hal_seam_e2e.rs`  |          0 | 9,596 | by subject (N20)                 |
-| `crates/crcbl-hal/src/null/tests.rs`  |          0 | 5,748 | pre-split size; by subject (N2)  |
-| `crates/crcbl-vk/src/device.rs`       |      4,632 |   118 | modules, `handle.rs` (N4, N21)   |
-| `crates/crcbl-mtl/src/device.rs`      |      3,400 | 4,453 | tests out, modules (N7, N8, N23) |
-| `crates/crcbl-mtl/src/command.rs`     |      3,517 |   224 | modules (N11)                    |
-| `crates/crcbl-hal/src/null.rs`        |      3,434 |     0 | pre-split size; modules (N1)     |
-| `crates/crcbl-dx12/src/command.rs`    |      3,266 |    37 | modules (N10)                    |
-| `crates/crcbl-vk/src/command.rs`      |      1,954 |    75 | modules (N9)                     |
-| `crates/crcbl-hal/src/null/record.rs` |      1,725 |   332 | pre-split size; modules (N3)     |
-| `crates/crcbl-hal/src/pipeline.rs`    |      1,546 |   662 | `bindings`, `state` (N18)        |
-| `crates/crcbl-vk/src/pipeline.rs`     |      1,535 |    83 | `bindings`, `graphics` (N12)     |
-| `crates/crcbl-mtl/src/binding.rs`     |      1,514 | 1,649 | `plan`, `apply` (N13)            |
-| `crates/crcbl-vk/src/instance.rs`     |      1,457 |   431 | `surface.rs` (N16); a cut (N24)  |
-| `crates/crcbl-hal/src/device.rs`      |      1,452 |   135 | leave                            |
-| `crates/crcbl-mtl/src/swapchain.rs`   |      1,244 | 1,293 | `surface.rs` (N15)               |
-| `crates/crcbl-mtl/src/pipeline.rs`    |      1,291 |     0 | leave                            |
-| `crates/crcbl-hal/src/capability.rs`  |      1,239 |   680 | `parity` (N19)                   |
-| `crates/crcbl-dx12/src/pipeline.rs`   |      1,198 |   172 | leave                            |
-| `crates/crcbl-dx12/src/binding.rs`    |      1,151 |   655 | `heap`, `plan`, `write` (N14)    |
-| `crates/crcbl-dx12/src/instance.rs`   |      1,085 |   906 | `surface.rs` (N17)               |
-| `crates/crcbl-dx12/src/adapter.rs`    |      1,068 |   664 | leave                            |
-| `crates/crcbl-vk/src/adapter.rs`      |      1,067 |   967 | leave; a cut (N24)               |
-| `crates/crcbl-dx12/src/debug.rs`      |      1,025 |   524 | leave                            |
+| File                                  | Production | Tests | Verdict (slice)                   |
+| ------------------------------------- | ---------: | ----: | --------------------------------- |
+| `crates/crcbl-dx12/src/device.rs`     |      5,220 | 9,961 | pre-split size; modules (N6, N22) |
+| `crates/crcbl/tests/hal_seam_e2e.rs`  |          0 | 9,596 | by subject (N20)                  |
+| `crates/crcbl-hal/src/null/tests.rs`  |          0 | 5,748 | pre-split size; by subject (N2)   |
+| `crates/crcbl-vk/src/device.rs`       |      4,632 |   118 | modules, `handle.rs` (N4, N21)    |
+| `crates/crcbl-mtl/src/device.rs`      |      3,400 | 4,453 | tests out, modules (N7, N8, N23)  |
+| `crates/crcbl-mtl/src/command.rs`     |      3,517 |   224 | modules (N11)                     |
+| `crates/crcbl-hal/src/null.rs`        |      3,434 |     0 | pre-split size; modules (N1)      |
+| `crates/crcbl-dx12/src/command.rs`    |      3,266 |    37 | modules (N10)                     |
+| `crates/crcbl-vk/src/command.rs`      |      1,954 |    75 | modules (N9)                      |
+| `crates/crcbl-hal/src/null/record.rs` |      1,725 |   332 | pre-split size; modules (N3)      |
+| `crates/crcbl-hal/src/pipeline.rs`    |      1,546 |   662 | `bindings`, `state` (N18)         |
+| `crates/crcbl-vk/src/pipeline.rs`     |      1,535 |    83 | `bindings`, `graphics` (N12)      |
+| `crates/crcbl-mtl/src/binding.rs`     |      1,514 | 1,649 | `plan`, `apply` (N13)             |
+| `crates/crcbl-vk/src/instance.rs`     |      1,457 |   431 | `surface.rs` (N16); a cut (N24)   |
+| `crates/crcbl-hal/src/device.rs`      |      1,452 |   135 | leave                             |
+| `crates/crcbl-mtl/src/swapchain.rs`   |      1,244 | 1,293 | `surface.rs` (N15)                |
+| `crates/crcbl-mtl/src/pipeline.rs`    |      1,291 |     0 | leave                             |
+| `crates/crcbl-hal/src/capability.rs`  |      1,239 |   680 | `parity` (N19)                    |
+| `crates/crcbl-dx12/src/pipeline.rs`   |      1,198 |   172 | leave                             |
+| `crates/crcbl-dx12/src/binding.rs`    |      1,151 |   655 | `heap`, `plan`, `write` (N14)     |
+| `crates/crcbl-dx12/src/instance.rs`   |      1,085 |   906 | `surface.rs` (N17)                |
+| `crates/crcbl-dx12/src/adapter.rs`    |      1,068 |   664 | leave                             |
+| `crates/crcbl-vk/src/adapter.rs`      |      1,067 |   967 | leave; a cut (N24)                |
+| `crates/crcbl-dx12/src/debug.rs`      |      1,025 |   524 | leave                             |
 
 Why each file is left:
 
@@ -169,9 +169,10 @@ The rest have these homes. In `crcbl-dx12`: `label_object`, `creation_error`,
 `submit`. In `crcbl-mtl` `to_ns`, `MAX_SAMPLER_ANISOTROPY`, `pack_pipeline`,
 `build_pack_pipeline` and `timestamp_noop` stay in the root.
 
-Test subjects of `crcbl-dx12`: harness, raster and copy, mesh, cluster,
-commands, resources, semaphores and fences, swapchains, queries, compute and
-bindings. Of `crcbl-mtl`: harness, handles, resources, pipelines, submission,
+Test subjects of `crcbl-dx12`, under `device/tests/`: `harness`,
+`compute_probe`, `raster`, `copies`, `mesh`, `cluster`, `commands`, `resources`,
+`caps`, `semaphores`, `swapchains`, `queries`, `compute`, `bindings` and
+`refusals`. Of `crcbl-mtl`: harness, handles, resources, pipelines, submission,
 bindings and compute, indirect command buffers, and the native mesh proof. The
 helpers other modules use stay at `crate::device::tests::`, among them
 `open_device`, `drain`, `readback_buffer`, `fill_mapped` and `POISON`.

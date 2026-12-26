@@ -1,7 +1,7 @@
 # Files into modules
 
 **Status:** planned 2026-12-23, on the owner's request. In progress: the WebGPU,
-render and engine splits are done, and slices N1 to N3 of the
+render and engine splits are done, and slices N1 to N3 and N5 of the
 [native GPU splits](file-splits-native-gpu.md). The rules are in `AGENTS.md`:
 "File size", "Finding a seam", "Splitting is a move", "Naming" and "Rust".
 
@@ -128,7 +128,7 @@ functions and names are there.
 | `crates/crcbl/src/debug_console.rs`                |      1,224 |    175 | Engine     | `commands` (E10)                      |
 | `crates/crcbl/src/web.rs`                          |      1,187 |    635 | Engine     | `logger`, `exports` (E11)             |
 | `crates/crcbl/src/registry.rs`                     |      1,177 |      0 | Engine     | leave: one job                        |
-| `crates/crcbl-dx12/src/device.rs`                  |      5,220 |  9,961 | Native GPU | tests out, modules (N5, N6, N22)      |
+| `crates/crcbl-dx12/src/device.rs`                  |      5,220 |  9,961 | Native GPU | pre-split size; modules (N6, N22)     |
 | `crates/crcbl/tests/hal_seam_e2e.rs`               |          0 |  9,596 | Native GPU | by subject (N20)                      |
 | `crates/crcbl-hal/src/null/tests.rs`               |          0 |  5,748 | Native GPU | pre-split size; by subject (N2)       |
 | `crates/crcbl-vk/src/device.rs`                    |      4,632 |    118 | Native GPU | modules, `handle.rs` (N4, N21)        |

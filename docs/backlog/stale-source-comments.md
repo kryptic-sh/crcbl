@@ -87,8 +87,9 @@ comments in `mesh.slang` and `grass.slang` name it.
   `apps/viewer`'s `shelf.rs` writes and uses it.
 - `null_pixel.slang` cites a D3D12 mesh-shading entry of `docs/backlog.md`; the
   record is in [the backends notes](../backends.md).
-- Not comments: two `#[ignore]` reasons in `crates/crcbl-dx12/src/device.rs`
-  name `docs/backlog.md` for the same record.
+- Not comments: two `#[ignore]` reasons in
+  `crates/crcbl-dx12/src/device/tests/`, one in `mesh.rs` and one in
+  `cluster.rs`, name `docs/backlog.md` for the same record.
 - `crcbl-hal/src/query.rs` says a backend without `TIMESTAMP_QUERY` returns
   zeros from `query_results`, which no caller can reach: `create_query_set`
   refuses, so there is no set to ask with.
