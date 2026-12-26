@@ -43,7 +43,7 @@ const PROBE_DEPTH: f32 = 0.5;
 /// real cluster DAG over synthetic data and rasterising the one cluster the
 /// cut keeps.**
 ///
-/// The five probes above grew a toy shader one feature at a time and every
+/// The five mesh probes grew a toy shader one feature at a time and every
 /// one passed, which left this bisect three suspects: the real shader's
 /// twenty-two bindings against their one or three, the cluster-DAG descent —
 /// the only real control flow in either stage, and a task-stage container of
@@ -197,6 +197,8 @@ const PROBE_DEPTH: f32 = 0.5;
 ///
 /// All of it. This crate compiles on Windows alone and the development box
 /// is Linux.
+///
+/// [`a_depth_only_mesh_pipeline_draws_the_toy_triangle_on_this_device`]: super::mesh::a_depth_only_mesh_pipeline_draws_the_toy_triangle_on_this_device
 #[test]
 #[ignore = "known-red: no pixel shader removes the WARP device, and an RX 7900 XTX culls every cluster (docs/backlog.md)"]
 fn the_cluster_shaders_dag_descent_draws_the_cut_it_chose() {

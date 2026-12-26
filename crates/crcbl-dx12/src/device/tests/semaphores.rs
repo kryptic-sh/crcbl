@@ -153,8 +153,8 @@ fn a_queue_wait_for_an_unsignalled_value_blocks_until_the_cpu_signals_it() {
 /// has no CPU side at all.**
 ///
 /// The seam calls a timeout "a normal outcome for a frame-pacing poll, not
-/// an error". A backend that answered `Err` there would compile, pass every
-/// other test in this file, and turn a pacing poll into a lost device — so
+/// an error". A backend that answered `Err` there would compile, pass all
+/// the rest of these tests, and turn a pacing poll into a lost device — so
 /// this is what separates `WAIT_TIMEOUT` from the failure codes beside it,
 /// and it goes red if they are ever folded together.
 ///

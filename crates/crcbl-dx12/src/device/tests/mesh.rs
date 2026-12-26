@@ -21,6 +21,8 @@ use super::*;
 /// `D3D12_SHADER_VISIBILITY_ALL`, which does reach the amplification and
 /// mesh stages; the slice that reports the flag is what lets this say `MESH`
 /// and get `D3D12_SHADER_VISIBILITY_MESH` instead.
+///
+/// [`IndexedTriangle`]: super::raster::IndexedTriangle
 struct MeshProbe {
     vertices: BufferHandle,
     set_layout: BindGroupLayoutHandle,
@@ -362,6 +364,8 @@ impl MeshProbe {
     /// [`the_cluster_shaders_dag_descent_draws_the_cut_it_chose`] uses.
     ///
     /// Returns the attachment's texels, one `f32` each, in row order.
+    ///
+    /// [`the_cluster_shaders_dag_descent_draws_the_cut_it_chose`]: super::cluster::the_cluster_shaders_dag_descent_draws_the_cut_it_chose
     fn depth_frame(
         &self,
         device: &Dx12Device,
@@ -815,6 +819,8 @@ fn a_pass_counted_after_a_mesh_draw_in_the_same_list() {
 ///
 /// All of it. This crate compiles on Windows alone and the development box
 /// is Linux, so nothing here has ever executed outside a CI runner.
+///
+/// [`the_entry_points_that_landed_never_answer_unsupported_again`]: super::refusals::the_entry_points_that_landed_never_answer_unsupported_again
 #[test]
 #[ignore = "needs a real D3D12 device; run tests/run-dx12-e2e.sh"]
 fn an_indirect_mesh_dispatch_of_the_same_extents_draws_the_same_triangle() {
@@ -1442,7 +1448,7 @@ fn storage_writes_from_the_amplification_stage_do_not_remove_the_device() {
 /// mesh probe above already runs — the discriminator for what removes the
 /// WARP device.**
 ///
-/// [`the_cluster_shaders_dag_descent_draws_the_cut_it_chose`] below runs
+/// [`the_cluster_shaders_dag_descent_draws_the_cut_it_chose`] runs
 /// `mesh_cluster.slang`'s own containers and **reproduces the removal**, and
 /// that is the first repro in this investigation with no renderer in it. But
 /// it changes two things at once, and only one of them is the shader.
@@ -1467,7 +1473,7 @@ fn storage_writes_from_the_amplification_stage_do_not_remove_the_device() {
 ///
 /// * **The toy dies too.** The depth-only mesh pipeline, or the `D32Float`
 ///   readback, is the defect. `mesh_cluster.slang` is then **unjudged** —
-///   the probe below proves nothing about it — and the bisect moves into
+///   the cluster probe proves nothing about it — and the bisect moves into
 ///   `crcbl-dx12`'s own pipeline construction: the null pixel shader, the
 ///   `DSVFormat` on a mesh state stream, and `plan_copy`'s depth aspect.
 /// * **The toy draws.** The depth-only shape is sound, and
@@ -1500,6 +1506,8 @@ fn storage_writes_from_the_amplification_stage_do_not_remove_the_device() {
 ///
 /// All of it. This crate compiles on Windows alone and the development box
 /// is Linux.
+///
+/// [`the_cluster_shaders_dag_descent_draws_the_cut_it_chose`]: super::cluster::the_cluster_shaders_dag_descent_draws_the_cut_it_chose
 #[test]
 #[ignore = "known-red: a mesh pipeline with no pixel shader removes the WARP device (docs/backlog.md)"]
 fn a_depth_only_mesh_pipeline_draws_the_toy_triangle_on_this_device() {
@@ -1593,6 +1601,8 @@ fn a_depth_only_mesh_pipeline_draws_the_toy_triangle_on_this_device() {
 ///
 /// All of it. This crate compiles on Windows alone and the development box
 /// is Linux.
+///
+/// [`a_cleared_depth_attachment_copies_back_as_the_clear_with_no_pipeline`]: super::raster::a_cleared_depth_attachment_copies_back_as_the_clear_with_no_pipeline
 #[test]
 #[ignore = "needs a real D3D12 device; run tests/run-dx12-e2e.sh"]
 fn a_mesh_pipeline_with_a_fragment_stage_and_a_depth_attachment_draws_both() {

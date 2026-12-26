@@ -38,7 +38,7 @@ pub(super) const TARGET: Extent3d = Extent3d::d2(64, 4);
 /// Bytes one whole [`TARGET`] readback occupies.
 pub(super) const TARGET_BYTES: usize = 64 * 4 * 4;
 
-/// A byte no clear and no copy in this file ever writes, so "left untouched"
+/// A byte no clear and no copy in these tests ever writes, so "left untouched"
 /// is distinguishable from "written with zeros".
 pub(crate) const POISON: u8 = 0xA5;
 
@@ -347,7 +347,7 @@ pub(super) fn prime(device: &Dx12Device, handle: BufferHandle, data: &[u8]) {
 
 /// The square target the triangle is drawn into.
 ///
-/// Square rather than [`TARGET`]'s 64×4, because the assertions below sample
+/// Square rather than [`TARGET`]'s 64×4, because the assertions sample
 /// *inside* the triangle near each of its three corners and a four-row target
 /// has nowhere to put them. 64 texels wide keeps the row pitch at exactly
 /// [`D3D12_TEXTURE_DATA_PITCH_ALIGNMENT`], which is the rule `plan_copy`
@@ -369,17 +369,19 @@ pub(super) fn texel(bytes: &[u8], x: usize, y: usize) -> [u8; 4] {
 /// `mesh_cluster.slang` has no fragment entry point, so the probe that runs
 /// it takes `ForwardRenderer::depth_pipeline`'s shape — `fragment: None`, no
 /// colour target, and the depth attachment as the only observable. That
-/// shape is machinery `crcbl-dx12` had never built before: no test here had
-/// created a mesh pipeline without a pixel shader, and none had copied a
-/// `D32Float` image back. So it is a suspect in its own right, and
+/// shape is machinery `crcbl-dx12` had never built before: none of these
+/// tests had created a mesh pipeline without a pixel shader, and none had
+/// copied a `D32Float` image back. So it is a suspect in its own right, and
 /// [`a_depth_only_mesh_pipeline_draws_the_toy_triangle_on_this_device`]
-/// drives exactly it with the toy shader every passing mesh probe above
+/// drives exactly it with the toy shader every passing mesh probe
 /// runs.
 ///
 /// This type is what makes those two runs the *same* shape rather than two
 /// spellings of it: one image, one view, one readback, one pass descriptor,
 /// one pair of barriers and one copy, shared by both. What each test owns is
 /// its pipeline, its bindings and its dispatch.
+///
+/// [`a_depth_only_mesh_pipeline_draws_the_toy_triangle_on_this_device`]: super::mesh::a_depth_only_mesh_pipeline_draws_the_toy_triangle_on_this_device
 pub(super) struct DepthProbe {
     target: ImageHandle,
     view: ImageViewHandle,
@@ -430,6 +432,8 @@ impl DepthProbe {
     /// pass with a colour attachment beside this one cannot use that
     /// descriptor: [`MeshProbe::frame`] builds its own and asks for this
     /// half.
+    ///
+    /// [`MeshProbe::frame`]: super::mesh::MeshProbe::frame
     pub(super) fn attachment(&self) -> crcbl_hal::DepthStencilAttachment {
         crcbl_hal::DepthStencilAttachment {
             view: self.view,
@@ -442,9 +446,9 @@ impl DepthProbe {
         }
     }
 
-    /// The pass every depth-only probe here draws through: no colour
-    /// attachment, a cleared and stored depth attachment, and the whole
-    /// [`SQUARE`].
+    /// The pass every depth-only probe in these tests draws through: no
+    /// colour attachment, a cleared and stored depth attachment, and the
+    /// whole [`SQUARE`].
     pub(super) fn pass(&self, label: &'static str) -> RenderPassDesc<'static> {
         RenderPassDesc {
             label: Some(label),
@@ -515,16 +519,17 @@ impl DepthProbe {
     }
 }
 
-/// The three texels of a depth attachment every depth probe here asserts,
-/// and the one place the discipline is written down.
+/// The three texels of a depth attachment every depth probe in these tests
+/// asserts, and the one place the discipline is written down.
 ///
 /// The centre must hold `emitted` and both corners the clear. **The centre
 /// is what makes a pass mean something**: a device that survived the
 /// dispatch and rasterised nothing leaves the clear in all three, which is
 /// the failure a "the frame came back" assertion cannot see. The corners are
 /// what makes it a triangle rather than a full-target write. Every triangle
-/// here is flat in Z, so these are equalities and there is deliberately no
-/// tolerance, skip or catch on either side of a call to this.
+/// in these tests is flat in Z, so these are equalities and there is
+/// deliberately no tolerance, skip or catch on either side of a call to
+/// this.
 pub(super) fn assert_depth_triangle(depths: &[f32], emitted: f32, what: &str) {
     assert_eq!(
         depths.len(),
@@ -553,10 +558,10 @@ pub(super) fn assert_depth_triangle(depths: &[f32], emitted: f32, what: &str) {
 /// The NDC depth a flat triangle of `positions` rasterises to, **derived
 /// from the shader's own vertices rather than written here**.
 ///
-/// Every depth probe here asserts this value at the centre texel, over
-/// `crcbl_shaders::mesh_shader`'s vertices or `crcbl_shaders::triangle`'s,
-/// so the derivation lives in one place: two copies could disagree about
-/// what the same triangle emits and still both pass.
+/// Every depth probe in these tests asserts this value at the centre texel,
+/// over `crcbl_shaders::mesh_shader`'s vertices or `crcbl_shaders::triangle`'s,
+/// so the derivation lives in one place: two copies could disagree about what
+/// the same triangle emits and still both pass.
 ///
 /// The two assertions are what keep it honest: all three vertices must carry
 /// one clip-space depth, or the centre texel would hold an interpolation

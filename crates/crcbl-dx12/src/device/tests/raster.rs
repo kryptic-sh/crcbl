@@ -405,7 +405,7 @@ fn a_pulled_triangle_is_drawn_by_d3d12_and_read_back_texel_by_texel() {
 ///   shading. The defect is the depth image, its view or its copy, and the
 ///   bisect moves out of pipeline construction entirely.
 /// * **It reads back as the clear.** The depth attachment and its readback
-///   are sound on their own, and the two siblings below decide whether the
+///   are sound on their own, and the two sibling probes decide whether the
 ///   trigger is `fragment: None`, the mesh pipeline, or the pair.
 ///
 /// # What makes it able to fail
@@ -422,6 +422,8 @@ fn a_pulled_triangle_is_drawn_by_d3d12_and_read_back_texel_by_texel() {
 ///
 /// All of it. This crate compiles on Windows alone and the development box
 /// is Linux.
+///
+/// [`a_depth_only_mesh_pipeline_draws_the_toy_triangle_on_this_device`]: super::mesh::a_depth_only_mesh_pipeline_draws_the_toy_triangle_on_this_device
 #[test]
 #[ignore = "needs a real D3D12 device; run tests/run-dx12-e2e.sh"]
 fn a_cleared_depth_attachment_copies_back_as_the_clear_with_no_pipeline() {
@@ -747,6 +749,8 @@ impl IndexedTriangle {
     /// after it still sees the colour target in the state it left it.
     ///
     /// Returns the attachment's texels, one `f32` each, in row order.
+    ///
+    /// [`MeshProbe::depth_frame`]: super::mesh::MeshProbe::depth_frame
     fn depth_run(
         &self,
         device: &Dx12Device,
@@ -913,8 +917,8 @@ fn a_d3d12_indexed_draw_reads_the_index_buffer_it_was_bound() {
 ///
 /// # What it asserts
 ///
-/// The same three texels every depth probe here asserts, at the depth
-/// [`flat_triangle_depth`] derives from `crcbl_shaders::triangle`'s own
+/// The same three texels every depth probe in these tests asserts, at the
+/// depth [`flat_triangle_depth`] derives from `crcbl_shaders::triangle`'s own
 /// vertices. The raster triangle is apex-**up** where the mesh one is
 /// apex-down, and both cover the centre with both sampled corners outside
 /// them, which is what lets one assertion serve both.
@@ -927,6 +931,8 @@ fn a_d3d12_indexed_draw_reads_the_index_buffer_it_was_bound() {
 ///
 /// All of it. This crate compiles on Windows alone and the development box
 /// is Linux.
+///
+/// [`a_depth_only_mesh_pipeline_draws_the_toy_triangle_on_this_device`]: super::mesh::a_depth_only_mesh_pipeline_draws_the_toy_triangle_on_this_device
 #[test]
 #[ignore = "needs a real D3D12 device; run tests/run-dx12-e2e.sh"]
 fn a_depth_only_raster_pipeline_draws_the_triangle_into_depth() {
@@ -1376,7 +1382,7 @@ fn a_d3d12_load_op_preserves_what_clear_replaces() {
 /// attachment whatever the pass's area. D3D12's clears take a rectangle
 /// list, so this backend passes the area through — and that is a claim worth
 /// an assertion rather than a sentence, because a backend that dropped the
-/// rectangle would clear everything and pass every other test in this file.
+/// rectangle would clear everything and pass all the rest of these tests.
 ///
 /// The falsifying value is the right-hand half: it must still hold the
 /// colour the *first* pass wrote.

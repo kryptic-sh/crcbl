@@ -8,8 +8,8 @@ use super::*;
 /// This is the half that rots. The test above asserts that what this backend
 /// refuses still refuses; without its inverse, an entry point that was
 /// implemented and then *regressed* to a refusal — a merge that reverted a
-/// match arm, a refactor that reinstated a stub — would go on passing every
-/// test in this file. `crcbl-mtl` added this after exactly that happened.
+/// match arm, a refactor that reinstated a stub — would go on passing all
+/// of these tests. `crcbl-mtl` added this after exactly that happened.
 ///
 /// Each call below is given deliberately bad arguments, because the claim is
 /// not that they succeed: it is that they now *diagnose*. A stale handle is
