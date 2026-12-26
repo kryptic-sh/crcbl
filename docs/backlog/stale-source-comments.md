@@ -119,3 +119,13 @@ comments in `mesh.slang` and `grass.slang` name it.
   [the debug layer](windows-graphics-tools.md). Assertion messages in
   `crcbl-vk`'s `vk_e2e` `mesh.rs` and `mesh_shader.rs` send a driver without
   mesh shaders there too; it belongs in [the backlog](README.md).
+- `GpuMaterial` has a column for each page kind, and comments still describe one
+  texture: `crcbl-render`'s `material_table.rs` (the "one texture" heading, the
+  "a texture index" sentence under it, and "Still absent" naming normal,
+  metallic-roughness and emissive) and `lib.rs` ("one base-colour texture
+  layer").
+- `crcbl-render`'s `forward/bindings.rs` and `scene.rs` say `crcbl-mtl`
+  withdraws `DESCRIPTOR_INDEXING`; it reports it again on macOS 13 and later.
+- `crcbl-render`'s `draw_gen.rs` names `CommandEncoder::fill_buffer` and says
+  `crcbl-dx12` refuses one. The method is `clear_buffer`, and `crcbl-dx12`
+  implements it.

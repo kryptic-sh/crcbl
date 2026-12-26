@@ -958,16 +958,6 @@ The `cargo tree` guard is built: `tools/check-no-renderer-deps.sh`, run by
   reactions to `Host::events` happen outside the module and are not replayed
   ([replay recording's gaps](backlog/net-replay-recording-gaps.md)).
 
-Code comments still cite the plan as "stage 4". Those resolve here:
-
-| Citation                                  | What it specified                                                               |
-| ----------------------------------------- | ------------------------------------------------------------------------------- |
-| The stage 4 system registry, inspector    | `Inspector::collect`: name, entity count and tick time per system               |
-| The stage 4 snapshot machinery            | Per-system `replicate`, ack-baseline deltas, full state on join                 |
-| The stage 4 determinism harness           | `crcbl sim` and `hash_world` over 1000 ticks, same input, same hash             |
-| The stage 4 exit criterion: no render dep | `crcbl-server` names no renderer; `tools/check-no-renderer-deps.sh` enforces it |
-| The stage 4 hooks (prediction, interest)  | Prediction hooks on the interpolation buffer; sector-keyed interest             |
-
 ## What the deleted physics plan left behind (2026-09-24)
 
 Record; the plan designed `crcbl-phys`, the from-scratch physics pillar, for
