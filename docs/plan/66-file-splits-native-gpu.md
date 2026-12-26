@@ -1,6 +1,6 @@
 # File splits: Native GPU
 
-**Status:** planned 2026-12-23, on the owner's request. N1 and N2 are done; the
+**Status:** planned 2026-12-23, on the owner's request. N1 to N3 are done; the
 later slices are not. The frame, the sizes and the checks every area shares are
 in [62-file-splits.md](62-file-splits.md).
 
@@ -38,7 +38,7 @@ corrected.
 | `crates/crcbl-hal/src/null.rs`        |      3,434 |     0 | pre-split size; modules (N1)     |
 | `crates/crcbl-dx12/src/command.rs`    |      3,266 |    37 | modules (N10)                    |
 | `crates/crcbl-vk/src/command.rs`      |      1,954 |    75 | modules (N9)                     |
-| `crates/crcbl-hal/src/null/record.rs` |      1,725 |   332 | three modules (N3)               |
+| `crates/crcbl-hal/src/null/record.rs` |      1,725 |   332 | pre-split size; modules (N3)     |
 | `crates/crcbl-hal/src/pipeline.rs`    |      1,546 |   662 | `bindings`, `state` (N18)        |
 | `crates/crcbl-vk/src/pipeline.rs`     |      1,535 |    83 | `bindings`, `graphics` (N12)     |
 | `crates/crcbl-mtl/src/binding.rs`     |      1,514 | 1,649 | `plan`, `apply` (N13)            |
@@ -194,9 +194,10 @@ and the `include!` goes. The path of its tests keeps the segment that
   about 1,740 lines, so one module cannot take them.
 - `null/encoder` (about 750): `NullEncoder`'s methods and its `CommandEncoder`.
 - `null/record/command`, `event` and `state` (about 240, 290 and 310), with
-  `Recorder` left in `record.rs` (about 890). `Event` and `ValidationError` go
-  together. `State`, `Object` and `Detail` become `pub(in crate::null)`, since
-  `pub(super)` would reach `record` only.
+  `Recorder`, `PipelineRecord`, `StageRecord` and `ObjectKind` left in
+  `record.rs` (about 890). `Event` and `ValidationError` go together. `State`,
+  `Object` and `Detail` become `pub(in crate::null)`, since `pub(super)` would
+  reach `record` only.
 
 `null/tests.rs` splits by subject into `devices`, `resources`, `pipelines`,
 `mesh`, `bindings`, `swapchain`, `recording`, `queries`, `semaphores`,

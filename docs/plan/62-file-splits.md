@@ -1,7 +1,7 @@
 # 62 — Files into modules
 
 **Status:** planned 2026-12-23, on the owner's request. In progress: areas 63 to
-65 are done, and slices N1 and N2 of 66. The rules are in `AGENTS.md`: "File
+65 are done, and slices N1 to N3 of 66. The rules are in `AGENTS.md`: "File
 size", "Finding a seam", "Splitting is a move", "Naming" and "Rust".
 
 The work is too large for one writer, so it is planned area by area. This file
@@ -136,7 +136,7 @@ functions and names are there.
 | `crates/crcbl-hal/src/null.rs`                     |      3,434 |      0 | Native GPU | pre-split size; modules (N1)          |
 | `crates/crcbl-dx12/src/command.rs`                 |      3,266 |     37 | Native GPU | modules (N10)                         |
 | `crates/crcbl-vk/src/command.rs`                   |      1,954 |     75 | Native GPU | modules (N9)                          |
-| `crates/crcbl-hal/src/null/record.rs`              |      1,725 |    332 | Native GPU | three modules (N3)                    |
+| `crates/crcbl-hal/src/null/record.rs`              |      1,725 |    332 | Native GPU | pre-split size; modules (N3)          |
 | `crates/crcbl-mtl/src/binding.rs`                  |      1,514 |  1,649 | Native GPU | `plan`, `apply` (N13)                 |
 | `crates/crcbl-hal/src/pipeline.rs`                 |      1,546 |    662 | Native GPU | `bindings`, `state` (N18)             |
 | `crates/crcbl-vk/src/pipeline.rs`                  |      1,535 |     83 | Native GPU | `bindings`, `graphics` (N12)          |

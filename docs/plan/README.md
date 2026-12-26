@@ -106,7 +106,7 @@ build order: 53 comes before ray tracing, and 62 orders the splits. Samples have
 - 63 Splits: WebGPU: done
 - 64 Splits: render: done
 - 65 Splits: engine: done
-- [66 Splits: native GPU](66-file-splits-native-gpu.md): in progress; N1 and N2
+- [66 Splits: native GPU](66-file-splits-native-gpu.md): in progress; N1 to N3
   done
 - [67 Splits: shell](67-file-splits-shell.md): not started; next in plan 62's
   order; owner decisions open in the plan
