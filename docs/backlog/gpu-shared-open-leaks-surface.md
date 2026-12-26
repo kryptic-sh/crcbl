@@ -14,5 +14,5 @@ Read from the code, not reproduced (`crcbl-app/src/present/open.rs`,
   there, since the instance is dropped (read in `crcbl-vk`); on WebGPU nothing
   sends `DestroySurface`, so the replayer keeps its canvas context.
 
-Slice E15 of [plan 65](../plan/65-file-splits-engine.md) cuts `start_device` and
-keeps its behaviour, so each of these is a change of its own.
+The split kept `start_device`'s behaviour, so each of these is a change of its
+own.

@@ -1129,8 +1129,7 @@ packed.
 
 ## The browser entry point is shared; what the move left behind (2026-08-15)
 
-Record; `crates/crcbl/src/web.rs`'s size is slice E11 of
-[plan 65](plan/65-file-splits-engine.md).
+Record; `crates/crcbl/src/web.rs`'s size was split by Plan 65.
 
 S1B finding 2 is closed: `crcbl::web_exports!` writes the ten
 `#[unsafe(no_mangle)]` symbols and the page state, and every sample's `web.rs`
