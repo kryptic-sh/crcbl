@@ -9,6 +9,8 @@ mod harness;
 #[cfg(feature = "mtl-e2e")]
 mod indirect_commands;
 mod pipelines;
+#[cfg(feature = "mtl-e2e")]
+mod query_reads;
 mod raster;
 mod refusals;
 mod resources;
