@@ -432,6 +432,8 @@ mod registers;
 #[cfg(any(target_os = "windows", test))]
 mod stream;
 #[cfg(target_os = "windows")]
+mod surface;
+#[cfg(target_os = "windows")]
 mod swapchain;
 // What value a submission's semaphore wait and signal carry. Not Windows-only
 // for the reason `present` above is not — it holds no `windows` type — and that

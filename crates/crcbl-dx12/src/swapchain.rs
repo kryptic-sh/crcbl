@@ -166,7 +166,7 @@ pub(crate) struct SwapchainEntry {
     /// attempt to move the swapchain to a different surface — and so the entry
     /// survives its surface handle being destroyed, which obligation 2 permits.
     ///
-    /// Zero for an offscreen ring, matching what `crate::instance`'s
+    /// Zero for an offscreen ring, matching what `crate::surface`'s
     /// `SurfaceEntry` records, so the same comparison catches a reconfigure
     /// that tried to move a ring onto a window or the other way round.
     pub(crate) hwnd: usize,
