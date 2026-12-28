@@ -229,6 +229,7 @@ pub(crate) mod quirks;
 pub(crate) mod shader_stats;
 pub(crate) mod spirv;
 pub(crate) mod statistics;
+pub(crate) mod surface;
 pub(crate) mod swapchain;
 #[cfg(target_os = "windows")]
 pub(crate) mod win32_interop;

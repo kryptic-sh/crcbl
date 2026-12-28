@@ -26,7 +26,7 @@
 //! This module is also explicit about the half it cannot reach. An offscreen
 //! surface is `VK_NULL_HANDLE`, so there is no `vkDestroySurfaceKHR` to defer
 //! and 2b's zombie list never engages here; that bookkeeping is asserted in
-//! `instance.rs` instead, because the only surfaces this suite can create are
+//! `surface.rs` instead, because the only surfaces this suite can create are
 //! the ones it cannot exercise.
 //!
 //! One refusal is here too, because it is Vulkan's alone: a transparent Win32
@@ -106,7 +106,7 @@ fn a_vulkan_device_outlives_the_instance_that_made_it() {
 /// The half that cannot be reached from here is the one whose failure mode is
 /// undefined behaviour: an offscreen "surface" is `VK_NULL_HANDLE`, so there is
 /// no `vkDestroySurfaceKHR` to defer and the zombie list never engages. That
-/// bookkeeping is asserted directly in `instance.rs`
+/// bookkeeping is asserted directly in `surface.rs`
 /// (`a_surface_with_a_live_swapchain_defers_its_driver_object`), because the
 /// only surfaces this suite can create are the ones it cannot exercise.
 ///

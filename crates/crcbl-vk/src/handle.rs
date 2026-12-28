@@ -37,7 +37,7 @@ pub(crate) trait Owned {
 // lookup. The generation half is left alone, so `Pool`'s generation-exhaustion
 // rule is untouched.
 //
-// These primitives are `pub(crate)` because `instance.rs` applies the same
+// These primitives are `pub(crate)` because `surface.rs` applies the same
 // scheme to `SurfaceHandle`, where two `VkInstance`s have exactly the colliding
 // pools described above.
 
@@ -48,7 +48,7 @@ pub(crate) const POOL_INDEX_MASK: u32 = (1 << OWNER_TAG_SHIFT) - 1;
 /// How many distinct owner tags exist. Tag `0` is reserved for "nobody", so a
 /// hand-made or un-stamped handle is foreign to every owner.
 ///
-/// `pub(crate)` for `instance.rs`'s
+/// `pub(crate)` for `surface.rs`'s
 /// `a_surface_belongs_to_the_owner_that_filled_it_even_when_two_tags_collide`,
 /// which has to name the distance between two ids that stamp the same tag
 /// rather than write the number down beside it.
