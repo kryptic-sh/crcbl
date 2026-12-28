@@ -2,6 +2,7 @@
 //! type.
 
 use core::ops::Deref;
+use crcbl::adapter::ADAPTER_ENV_VAR;
 use crcbl::backend::{
     BACKEND_ENV_VAR,
     GpuBackend,
@@ -166,7 +167,7 @@ impl DeviceSlot {
     /// Destroys the device. Emptying the slot is the point: a second call does
     /// nothing, and every later deref panics with the message below rather than
     /// reaching a dangling handle.
-    fn destroy(&mut self) {
+    pub(super) fn destroy(&mut self) {
         drop(self.0.take());
     }
 }
