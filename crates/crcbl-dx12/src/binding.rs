@@ -118,66 +118,54 @@
 //! holds for it is the buffer's plus the entry's offset.
 
 use crcbl_hal::{
-    BackendKind,
-    BindGroupDesc,
-    BindGroupEntry,
-    BindGroupLayoutDesc,
     BindGroupLayoutEntry,
     BindGroupLayoutHandle,
-    BindingFlags,
-    BindingKind,
-    DeviceCaps,
-    HalError,
     MemoryLocation,
     ShaderStages,
 };
+#[cfg(doc)]
+use crcbl_hal::{
+    BindingFlags,
+    BindingKind,
+    HalError,
+};
 use windows::Win32::Graphics::Direct3D12::{
-    D3D12_BUFFER_SRV,
-    D3D12_BUFFER_SRV_FLAG_NONE,
-    D3D12_BUFFER_SRV_FLAG_RAW,
-    D3D12_BUFFER_UAV,
-    D3D12_BUFFER_UAV_FLAG_NONE,
-    D3D12_CONSTANT_BUFFER_VIEW_DESC,
     D3D12_CPU_DESCRIPTOR_HANDLE,
-    D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING,
-    D3D12_DESCRIPTOR_HEAP_DESC,
-    D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE,
-    D3D12_DESCRIPTOR_HEAP_TYPE,
-    D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV,
-    D3D12_DESCRIPTOR_HEAP_TYPE_SAMPLER,
     D3D12_DESCRIPTOR_RANGE,
     D3D12_DESCRIPTOR_RANGE_TYPE,
     D3D12_DESCRIPTOR_RANGE_TYPE_CBV,
-    D3D12_DESCRIPTOR_RANGE_TYPE_SAMPLER,
     D3D12_DESCRIPTOR_RANGE_TYPE_SRV,
-    D3D12_DESCRIPTOR_RANGE_TYPE_UAV,
-    D3D12_GPU_DESCRIPTOR_HANDLE,
     D3D12_MAX_SHADER_VISIBLE_SAMPLER_HEAP_SIZE,
     D3D12_ROOT_DESCRIPTOR,
     D3D12_ROOT_PARAMETER_TYPE,
     D3D12_ROOT_PARAMETER_TYPE_CBV,
     D3D12_ROOT_PARAMETER_TYPE_SRV,
     D3D12_ROOT_PARAMETER_TYPE_UAV,
-    D3D12_SHADER_RESOURCE_VIEW_DESC,
-    D3D12_SHADER_RESOURCE_VIEW_DESC_0,
-    D3D12_SRV_DIMENSION_BUFFER,
-    D3D12_UAV_DIMENSION_BUFFER,
-    D3D12_UNORDERED_ACCESS_VIEW_DESC,
-    D3D12_UNORDERED_ACCESS_VIEW_DESC_0,
-    ID3D12DescriptorHeap,
-    ID3D12Device,
     ID3D12Resource,
 };
-use windows::Win32::Graphics::Dxgi::Common::{
-    DXGI_FORMAT_R32_TYPELESS,
-    DXGI_FORMAT_UNKNOWN,
+
+use crate::handle::Owned;
+#[cfg(doc)]
+use crate::{
+    buffer,
+    conv,
+    root,
 };
 
-use crate::buffer;
-use crate::conv;
-use crate::dxil;
-use crate::handle::Owned;
-use crate::root;
+mod heap;
+mod plan;
+mod write;
+
+pub(crate) use heap::{
+    VisibleHeaps,
+    allocate_group,
+    free_group,
+};
+pub(crate) use plan::{
+    plan_layout,
+    ranges,
+};
+pub(crate) use write::write_entry;
 
 /// Descriptors in the one shader-visible CBV/SRV/UAV heap.
 ///
@@ -299,7 +287,7 @@ pub(crate) struct BindGroupLayoutRecord {
     /// The same for the sampler heap.
     sampler_descriptors: u32,
     /// The unbounded binding, if any: its binding number, and whether it lives
-    /// in the view heap. At most one, and [`check_entry`] makes it the last.
+    /// in the view heap. At most one, and [`plan::check_entry`] makes it the last.
     variable: Option<(u32, bool)>,
     /// The union of every entry's visibility, which is what a root parameter
     /// takes.
@@ -350,324 +338,6 @@ impl Owned for BindGroupRecord {
     }
 }
 
-/// One shader-visible heap and the blocks handed out of it.
-#[derive(Debug)]
-struct VisibleHeap {
-    kind: D3D12_DESCRIPTOR_HEAP_TYPE,
-    capacity: u32,
-    /// Created on the first allocation, so a device that never makes a bind
-    /// group never allocates a heap.
-    heap: Option<ID3D12DescriptorHeap>,
-    stride: usize,
-    cpu_base: usize,
-    gpu_base: u64,
-    issued: u32,
-    /// Freed blocks, reused only at exactly their own size. See the module docs.
-    recycled: Vec<Block>,
-}
-
-impl VisibleHeap {
-    const fn new(kind: D3D12_DESCRIPTOR_HEAP_TYPE, capacity: u32) -> Self {
-        Self {
-            kind,
-            capacity,
-            heap: None,
-            stride: 0,
-            cpu_base: 0,
-            gpu_base: 0,
-            issued: 0,
-            recycled: Vec::new(),
-        }
-    }
-
-    /// Takes a block of `count` descriptors, creating the heap if this is the
-    /// first.
-    fn allocate(&mut self, device: &ID3D12Device, count: u32) -> Result<Block, HalError> {
-        self.ensure(device)?;
-        self.take(count)
-    }
-
-    /// The allocation itself, with no device in it.
-    ///
-    /// Split out so the arithmetic is testable: a block that overlapped a live
-    /// one is a descriptor two bind groups share, which D3D12 never reports and
-    /// which this backend has no other way to see.
-    fn take(&mut self, count: u32) -> Result<Block, HalError> {
-        if let Some(index) = self.recycled.iter().position(|block| block.count == count) {
-            return Ok(self.recycled.swap_remove(index));
-        }
-        let start = self.issued;
-        if count > self.capacity - start {
-            return Err(HalError::OutOfDeviceMemory);
-        }
-        self.issued = start + count;
-        Ok(Block { start, count })
-    }
-
-    fn free(&mut self, block: Block) {
-        self.recycled.push(block);
-    }
-
-    /// Creates the heap, once.
-    fn ensure(&mut self, device: &ID3D12Device) -> Result<(), HalError> {
-        if self.heap.is_some() {
-            return Ok(());
-        }
-        let desc = D3D12_DESCRIPTOR_HEAP_DESC {
-            Type: self.kind,
-            NumDescriptors: self.capacity,
-            Flags: D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE,
-            // Node zero, as everywhere else in this crate: the seam has no
-            // multi-adapter vocabulary.
-            NodeMask: 0,
-        };
-        // SAFETY: `desc` is a live, fully initialised descriptor borrowed for
-        // the call, and `ID3D12DescriptorHeap` is the IID asked for, so the call
-        // either writes that interface or fails.
-        let heap: ID3D12DescriptorHeap =
-            unsafe { device.CreateDescriptorHeap(&desc) }.map_err(|error| {
-                HalError::Backend(format!(
-                    "CreateDescriptorHeap({:?}, shader-visible, {} descriptors) failed: {error}",
-                    self.kind, self.capacity
-                ))
-            })?;
-        // SAFETY: `heap` is the interface the call just returned and `device` is
-        // live. All three report values the driver guarantees are stable for the
-        // heap's lifetime, which is what makes caching them sound.
-        unsafe {
-            self.stride = device.GetDescriptorHandleIncrementSize(self.kind) as usize;
-            self.cpu_base = heap.GetCPUDescriptorHandleForHeapStart().ptr;
-            self.gpu_base = heap.GetGPUDescriptorHandleForHeapStart().ptr;
-        }
-        self.heap = Some(heap);
-        Ok(())
-    }
-
-    /// The CPU address of one descriptor in a block.
-    fn cpu(&self, block: Block, index: u32) -> D3D12_CPU_DESCRIPTOR_HANDLE {
-        D3D12_CPU_DESCRIPTOR_HANDLE {
-            ptr: self.cpu_base + (block.start + index) as usize * self.stride,
-        }
-    }
-
-    /// The GPU address a descriptor table is bound at.
-    fn gpu(&self, block: Block) -> D3D12_GPU_DESCRIPTOR_HANDLE {
-        D3D12_GPU_DESCRIPTOR_HANDLE {
-            ptr: self.gpu_base + u64::from(block.start) * self.stride as u64,
-        }
-    }
-}
-
-/// The shader-visible heaps a device binds.
-#[derive(Debug)]
-pub(crate) struct VisibleHeaps {
-    views: VisibleHeap,
-    samplers: VisibleHeap,
-}
-
-impl VisibleHeaps {
-    pub(crate) const fn new() -> Self {
-        Self {
-            views: VisibleHeap::new(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, VIEW_DESCRIPTORS),
-            samplers: VisibleHeap::new(D3D12_DESCRIPTOR_HEAP_TYPE_SAMPLER, SAMPLER_DESCRIPTORS),
-        }
-    }
-
-    /// Every heap that exists, in the order `SetDescriptorHeaps` takes them.
-    ///
-    /// A heap that was never created is absent rather than null: the call
-    /// rejects a null entry, and a device that has bound no sampler yet has no
-    /// sampler heap.
-    pub(crate) fn bound(&self) -> Vec<Option<ID3D12DescriptorHeap>> {
-        [self.views.heap.clone(), self.samplers.heap.clone()]
-            .into_iter()
-            .flatten()
-            .map(Some)
-            .collect()
-    }
-
-    /// Where a group's view table is bound.
-    pub(crate) fn gpu_views(&self, block: Block) -> D3D12_GPU_DESCRIPTOR_HANDLE {
-        self.views.gpu(block)
-    }
-
-    /// Where a group's sampler table is bound.
-    pub(crate) fn gpu_samplers(&self, block: Block) -> D3D12_GPU_DESCRIPTOR_HANDLE {
-        self.samplers.gpu(block)
-    }
-}
-
-/// Turns a [`BindGroupLayoutDesc`] into the ranges a root signature declares.
-///
-/// Every rule the seam states is checked first, by
-/// [`BindGroupLayoutDesc::check_entries`] — including the visibility check,
-/// which is what refuses a mesh- or task-visible entry on a device reporting no
-/// `Features::MESH_SHADER`, one that did not ask for it or has no mesh tier. It is
-/// called here rather than by `create_bind_group_layout` so that the refusal is
-/// reachable from this module's own tests, which have no D3D12 device to open.
-///
-/// (This used to add that [`conv::shader_visibility`] would otherwise widen a
-/// mesh stage to `D3D12_SHADER_VISIBILITY_ALL` and say nothing. The mesh slice
-/// took that reason away: `shader_visibility` now answers
-/// `D3D12_SHADER_VISIBILITY_MESH` and `_AMPLIFICATION`, so the check above is
-/// the seam's rule being enforced and no longer this backend covering for a
-/// mapping it did not have.)
-///
-/// # Errors
-///
-/// Whatever [`BindGroupLayoutDesc::check_entries`] returns, plus
-/// [`HalError::InvalidDescriptor`] for a dynamic-offset binding that is an
-/// array or carries a [`BindingFlags`] — neither of which a root descriptor can
-/// encode, see [`check_entry`] — and for an array whose registers would run
-/// into a later binding's, see [`root::check_registers`].
-pub(crate) fn plan_layout(
-    desc: &BindGroupLayoutDesc<'_>,
-    caps: &DeviceCaps,
-    owner: u64,
-) -> Result<BindGroupLayoutRecord, HalError> {
-    desc.check_entries(caps, BackendKind::Dx12)?;
-
-    let mut views: Vec<RangePlan> = Vec::new();
-    let mut samplers: Vec<RangePlan> = Vec::new();
-    let mut roots: Vec<RootPlan> = Vec::new();
-    let mut visibility = ShaderStages::empty();
-    let mut variable = None;
-
-    for entry in desc.entries {
-        check_entry(entry)?;
-        // A `VARIABLE_COUNT` binding becomes D3D12's own unbounded range, so
-        // the seam's `u32::MAX` needs no number there. Anywhere else it does:
-        // the table offsets below are sums of counts, and a raw sentinel makes
-        // the next offset overflow and the heap block unallocatable.
-        let count = entry.resolved_count(&caps.limits);
-        let range_type = conv::descriptor_range_type(entry.kind);
-        if is_dynamic(entry.kind) {
-            roots.push(RootPlan {
-                binding: entry.binding,
-                range_type: range_type
-                    .unwrap_or_else(|| unreachable!("a dynamic binding is a buffer")),
-                visibility: entry.visibility,
-            });
-            continue;
-        }
-        // The union is what a *descriptor table* takes, so a root descriptor's
-        // stage is left out of it: the root parameter carries its own.
-        visibility |= entry.visibility;
-        let unbounded = entry.flags.contains(BindingFlags::VARIABLE_COUNT);
-        let in_views = range_type.is_some();
-        let table = if in_views { &mut views } else { &mut samplers };
-        table.push(RangePlan {
-            binding: entry.binding,
-            range_type: range_type.unwrap_or(D3D12_DESCRIPTOR_RANGE_TYPE_SAMPLER),
-            count: if unbounded { 0 } else { count },
-            offset: next_offset(table),
-            declared: if unbounded { u32::MAX } else { count },
-            stride: storage_stride(entry.kind),
-        });
-        if unbounded {
-            variable = Some((entry.binding, in_views));
-        }
-    }
-    // Ascending, because that is the order the seam delivers dynamic offsets in
-    // and `desc.entries` is not required to be sorted.
-    roots.sort_by_key(|root| root.binding);
-
-    let record = BindGroupLayoutRecord {
-        owner,
-        view_descriptors: next_offset(&views),
-        sampler_descriptors: next_offset(&samplers),
-        views,
-        samplers,
-        roots,
-        variable,
-        visibility,
-        entries: desc.entries.to_vec(),
-    };
-    root::check_registers(&register_bindings(&record))?;
-    Ok(record)
-}
-
-/// Every binding a layout declares, reduced to what register assignment needs,
-/// in a fixed order: views, then samplers, then root descriptors.
-///
-/// One list for the tables and the root descriptors together, because they
-/// share the `b`/`t`/`u` register files and an overlap between the two is as
-/// real as one inside a table.
-fn register_bindings(layout: &BindGroupLayoutRecord) -> Vec<root::Binding> {
-    layout
-        .views
-        .iter()
-        .chain(&layout.samplers)
-        .map(|plan| root::Binding {
-            binding: plan.binding,
-            class: register_class(plan.range_type),
-            declared: plan.declared,
-        })
-        .chain(layout.roots.iter().map(|plan| root::Binding {
-            binding: plan.binding,
-            class: register_class(plan.range_type),
-            // A root descriptor is exactly one resource; there is no unbounded
-            // form of it.
-            declared: 1,
-        }))
-        .collect()
-}
-
-/// A storage buffer's declared element stride, or zero for any other kind,
-/// whose view never reads it.
-const fn storage_stride(kind: BindingKind) -> u32 {
-    match kind {
-        BindingKind::StorageBuffer { stride, .. } => stride,
-        _ => 0,
-    }
-}
-
-/// Whether a binding takes one of `bind_group`'s dynamic offsets.
-const fn is_dynamic(kind: BindingKind) -> bool {
-    matches!(
-        kind,
-        BindingKind::UniformBuffer { dynamic: true }
-            | BindingKind::StorageBuffer { dynamic: true, .. }
-    )
-}
-
-/// Where the next range starts in a table.
-fn next_offset(ranges: &[RangePlan]) -> u32 {
-    ranges.last().map_or(0, |range| range.offset + range.count)
-}
-
-/// What only **D3D12** cannot express about one layout entry, named.
-///
-/// The portable rules — a zero count, a duplicate binding number, the two
-/// halves of the `VARIABLE_COUNT` rule — are
-/// [`BindGroupLayoutDesc::check_entries`]'s, and were stated here a second time
-/// until they drifted. What is left is the root descriptor, which is a concept
-/// this API has and the others do not.
-fn check_entry(entry: &BindGroupLayoutEntry) -> Result<(), HalError> {
-    if is_dynamic(entry.kind) {
-        // A root descriptor is one address, so there is nothing for a second
-        // element to be reached by — and the seam gives one offset per dynamic
-        // *binding*, not per element, so an array of them could not be offset
-        // either. `crcbl-mtl` refuses the same shape for the same reason.
-        if entry.count != 1 {
-            return Err(HalError::InvalidDescriptor(format!(
-                "binding {} takes a dynamic offset and has count {}; a root descriptor is one \
-                 GPU address, and bind_group carries one offset per dynamic binding rather than \
-                 per element",
-                entry.binding, entry.count
-            )));
-        }
-        if !entry.flags.is_empty() {
-            return Err(HalError::InvalidDescriptor(format!(
-                "binding {} takes a dynamic offset and declares {:?}; every one of those flags \
-                 describes a descriptor heap, and a root descriptor is not in one",
-                entry.binding, entry.flags
-            )));
-        }
-    }
-    Ok(())
-}
-
 /// Every root parameter one set contributes, and the registers its bindings
 /// take.
 pub(crate) struct SetTables {
@@ -689,280 +359,6 @@ pub(crate) struct RootDescriptor {
     pub(crate) parameter_type: D3D12_ROOT_PARAMETER_TYPE,
     pub(crate) descriptor: D3D12_ROOT_DESCRIPTOR,
     pub(crate) visibility: ShaderStages,
-}
-
-/// The root parameters one set contributes: its two tables' ranges, and a root
-/// descriptor per dynamic binding.
-///
-/// **The register is the binding number, and the space is the set** — `space`,
-/// which the caller takes from [`root::space_of`]. See the module docs.
-pub(crate) fn ranges(layout: &BindGroupLayoutRecord, space: u32) -> SetTables {
-    // The registers come back in `register_bindings`' order — views, then
-    // samplers, then root descriptors — and are indexed by it below.
-    let assigned = root::assign_registers(&register_bindings(layout));
-
-    let mut tables: Vec<D3D12_DESCRIPTOR_RANGE> = layout
-        .views
-        .iter()
-        .chain(&layout.samplers)
-        .zip(&assigned)
-        .map(|(plan, register)| D3D12_DESCRIPTOR_RANGE {
-            RangeType: plan.range_type,
-            NumDescriptors: plan.declared,
-            BaseShaderRegister: *register,
-            RegisterSpace: space,
-            OffsetInDescriptorsFromTableStart: plan.offset,
-        })
-        .collect();
-    let samplers = tables.split_off(layout.views.len());
-    let views = tables;
-    let roots = layout
-        .roots
-        .iter()
-        .zip(assigned.iter().skip(views.len() + samplers.len()))
-        .map(|(plan, register)| RootDescriptor {
-            parameter_type: plan.parameter_type(),
-            descriptor: D3D12_ROOT_DESCRIPTOR {
-                ShaderRegister: *register,
-                RegisterSpace: space,
-            },
-            visibility: plan.visibility,
-        })
-        .collect();
-
-    SetTables {
-        views,
-        samplers,
-        roots,
-        visibility: layout.visibility,
-    }
-}
-
-/// Which HLSL register file a descriptor range takes its register from.
-fn register_class(range: D3D12_DESCRIPTOR_RANGE_TYPE) -> dxil::RegisterClass {
-    match range {
-        D3D12_DESCRIPTOR_RANGE_TYPE_CBV => dxil::RegisterClass::Cbv,
-        D3D12_DESCRIPTOR_RANGE_TYPE_SRV => dxil::RegisterClass::Srv,
-        D3D12_DESCRIPTOR_RANGE_TYPE_UAV => dxil::RegisterClass::Uav,
-        // The enum has four values and `descriptor_range_type` produces the
-        // three above, so this is the sampler and cannot be anything else.
-        _ => dxil::RegisterClass::Sampler,
-    }
-}
-
-/// Allocates a bind group's blocks, and fills every view descriptor with a null
-/// view.
-///
-/// The pre-fill is what makes [`BindingFlags::PARTIALLY_BOUND`] mean something
-/// here: a heap slot is uninitialised memory until something writes it, and the
-/// flag is a caller saying it will not write every slot — not a promise that
-/// reading one is safe.
-///
-/// # Errors
-///
-/// [`HalError::OutOfDeviceMemory`] when a shader-visible heap is full. See the
-/// module docs for why the heap does not grow.
-pub(crate) fn allocate_group(
-    device: &ID3D12Device,
-    heaps: &mut VisibleHeaps,
-    layout: &BindGroupLayoutRecord,
-    desc: &BindGroupDesc<'_>,
-) -> Result<(Option<Block>, Option<Block>), HalError> {
-    let extra = variable_count(layout, desc);
-    let in_views = layout.variable.is_none_or(|(_, in_views)| in_views);
-    let view_count = layout.view_descriptors + if in_views { extra } else { 0 };
-    let sampler_count = layout.sampler_descriptors + if in_views { 0 } else { extra };
-
-    let views = match view_count {
-        0 => None,
-        count => Some(heaps.views.allocate(device, count)?),
-    };
-    let samplers = match sampler_count {
-        0 => None,
-        count => match heaps.samplers.allocate(device, count) {
-            Ok(block) => Some(block),
-            Err(error) => {
-                // The view block was already taken, and returning here without
-                // it would leak it for the device's lifetime.
-                if let Some(block) = views {
-                    heaps.views.free(block);
-                }
-                return Err(error);
-            }
-        },
-    };
-
-    if let Some(block) = views {
-        for index in 0..block.count {
-            null_view(device, heaps.views.cpu(block, index));
-        }
-    }
-    Ok((views, samplers))
-}
-
-/// Returns a group's blocks to their heaps.
-pub(crate) fn free_group(heaps: &mut VisibleHeaps, record: &BindGroupRecord) {
-    if let Some(block) = record.views {
-        heaps.views.free(block);
-    }
-    if let Some(block) = record.samplers {
-        heaps.samplers.free(block);
-    }
-}
-
-impl BindGroupLayoutRecord {
-    /// The plan for a binding number, and whether it lives in the view heap.
-    fn plan(&self, binding: u32) -> Option<(&RangePlan, bool)> {
-        self.views
-            .iter()
-            .map(|plan| (plan, true))
-            .chain(self.samplers.iter().map(|plan| (plan, false)))
-            .find(|(plan, _)| plan.binding == binding)
-    }
-
-    /// Where a dynamic binding sits in [`Self::roots`], and so in a group's
-    /// addresses and in the layout's root parameter indices.
-    fn root(&self, binding: u32) -> Option<(usize, &RootPlan)> {
-        self.roots
-            .iter()
-            .enumerate()
-            .find(|(_, plan)| plan.binding == binding)
-    }
-}
-
-/// How many descriptors the layout's unbounded binding gets in this group.
-fn variable_count(layout: &BindGroupLayoutRecord, desc: &BindGroupDesc<'_>) -> u32 {
-    let Some((binding, _)) = layout.variable else {
-        return 0;
-    };
-    if let Some(count) = desc.variable_count {
-        return count;
-    }
-    // "Infer from entries", which the seam documents as the meaning of `None`:
-    // one past the highest array index written into the variable binding.
-    desc.entries
-        .iter()
-        .filter(|entry| entry.binding == binding)
-        .map(|entry| entry.array_index + 1)
-        .max()
-        .unwrap_or(0)
-}
-
-/// Writes one entry's descriptor into a group's block, or resolves it to the
-/// address a root descriptor is bound at.
-///
-/// A dynamic binding has no descriptor to write: it is a root CBV/SRV/UAV, and
-/// what the group keeps for it is a GPU virtual address. Returning it rather
-/// than storing it is what lets one function serve both `create_bind_group`,
-/// which holds the record by value, and `update_bind_group`, which holds it
-/// through the pool.
-///
-/// # Errors
-///
-/// [`HalError::InvalidDescriptor`] when the entry names a binding the layout
-/// does not declare, a slot past the block the group holds, or a resource of the
-/// wrong shape for the binding's kind.
-pub(crate) fn write_entry(
-    device: &ID3D12Device,
-    heaps: &VisibleHeaps,
-    layout: &BindGroupLayoutRecord,
-    group: &BindGroupRecord,
-    entry: &BindGroupEntry,
-    resource: &Resolved,
-) -> Result<Option<(usize, BoundBuffer)>, HalError> {
-    if let Some((index, plan)) = layout.root(entry.binding) {
-        return write_root(plan, entry, resource).map(|bound| Some((index, bound)));
-    }
-    let Some((plan, in_views)) = layout.plan(entry.binding) else {
-        return Err(HalError::InvalidDescriptor(format!(
-            "binding {} is not declared by this bind group's layout",
-            entry.binding
-        )));
-    };
-    let (block, heap) = if in_views {
-        (group.views, &heaps.views)
-    } else {
-        (group.samplers, &heaps.samplers)
-    };
-    let Some(block) = block else {
-        return Err(HalError::InvalidDescriptor(format!(
-            "binding {} names a heap this bind group allocated no block in",
-            entry.binding
-        )));
-    };
-    let Some(slot) = plan.offset.checked_add(entry.array_index) else {
-        return Err(HalError::InvalidDescriptor(format!(
-            "binding {} index {} overflows a descriptor index",
-            entry.binding, entry.array_index
-        )));
-    };
-    if slot >= block.count {
-        return Err(HalError::InvalidDescriptor(format!(
-            "binding {} index {} is past the {} descriptor(s) this bind group holds",
-            entry.binding, entry.array_index, block.count
-        )));
-    }
-    resource.write(
-        device,
-        plan.range_type,
-        heap.cpu(block, slot),
-        entry.binding,
-        plan.stride,
-    )?;
-    Ok(None)
-}
-
-/// Resolves a dynamic binding's entry to the address its root descriptor takes.
-///
-/// # Errors
-///
-/// [`HalError::InvalidDescriptor`] when the entry names an array element a root
-/// descriptor does not have, or a resource that is not a buffer — a root
-/// CBV/SRV/UAV is an address into one, and there is no image or sampler form.
-fn write_root(
-    plan: &RootPlan,
-    entry: &BindGroupEntry,
-    resource: &Resolved,
-) -> Result<BoundBuffer, HalError> {
-    if entry.array_index != 0 {
-        return Err(HalError::InvalidDescriptor(format!(
-            "binding {} index {} was written, and a dynamic binding is one root descriptor with \
-             no array to index",
-            entry.binding, entry.array_index
-        )));
-    }
-    let Resolved::Buffer {
-        address,
-        offset,
-        size,
-        capacity,
-        location,
-        ..
-    } = resource
-    else {
-        return Err(HalError::InvalidDescriptor(format!(
-            "binding {} takes a dynamic offset and was given a {}; a root {:?} is an address \
-             into a buffer",
-            entry.binding,
-            resource.what(),
-            plan.parameter_type(),
-        )));
-    };
-    // A root unordered access view is subject to D3D12's heap rule exactly as a
-    // descriptor-table one is: the address it takes has to be a resource created
-    // for unordered access, which no host-visible heap can be.
-    if plan.parameter_type() == D3D12_ROOT_PARAMETER_TYPE_UAV {
-        buffer::check_unordered_access(*location, entry.binding)?;
-    }
-    Ok(BoundBuffer {
-        // The buffer's **base**, not the bound range's start: `crate::root`
-        // adds the entry's offset and the dynamic one together, because it is
-        // their sum that has to satisfy D3D12's address alignment.
-        address: Some(*address),
-        offset: *offset,
-        size: *size,
-        capacity: *capacity,
-    })
 }
 
 /// A [`BindingResource`](crcbl_hal::BindingResource) resolved against the
@@ -1008,189 +404,32 @@ pub(crate) enum Resolved {
     },
 }
 
-impl Resolved {
-    /// The resource a descriptor written from this points into, if any.
-    pub(crate) fn resource(&self) -> Option<&ID3D12Resource> {
-        match self {
-            Self::Buffer { raw, .. } | Self::View { raw, .. } => Some(raw),
-            Self::Sampler { .. } => None,
-        }
-    }
-
-    fn write(
-        &self,
-        device: &ID3D12Device,
-        range_type: D3D12_DESCRIPTOR_RANGE_TYPE,
-        at: D3D12_CPU_DESCRIPTOR_HANDLE,
-        binding: u32,
-        stride: u32,
-    ) -> Result<(), HalError> {
-        match self {
-            Self::Buffer {
-                address,
-                offset,
-                size,
-                allocation,
-                ..
-            } if range_type == D3D12_DESCRIPTOR_RANGE_TYPE_CBV => {
-                // Rounded **up** to D3D12's block, which is legal only because
-                // `create_buffer` padded the allocation to the same block —
-                // `crate::buffer` owns both halves of that rule and checks this
-                // one against the allocation rather than assuming it.
-                let bytes = buffer::constant_view_size(*offset, *size, *allocation, binding)?;
-                let desc = D3D12_CONSTANT_BUFFER_VIEW_DESC {
-                    BufferLocation: address + offset,
-                    SizeInBytes: bytes,
-                };
-                // SAFETY: `desc` is a live local borrowed for the call, and `at`
-                // is a descriptor inside this device's own shader-visible
-                // CBV/SRV/UAV heap, which is the heap type this call writes.
-                unsafe { device.CreateConstantBufferView(Some(&raw const desc), at) };
-                Ok(())
-            }
-            Self::Buffer {
-                raw,
-                offset,
-                size,
-                location,
-                ..
-            } if range_type == D3D12_DESCRIPTOR_RANGE_TYPE_SRV
-                || range_type == D3D12_DESCRIPTOR_RANGE_TYPE_UAV =>
-            {
-                // A **structured** view, carrying the stride the layout declared:
-                // Slang emits `StructuredBuffer<T>`, and a driver addresses its
-                // elements by the view's `StructureByteStride`. `crate::buffer`
-                // owns the arithmetic and says why a raw view was wrong.
-                let (first, elements) =
-                    buffer::structured_view_range(*offset, *size, stride, binding)?;
-                if range_type == D3D12_DESCRIPTOR_RANGE_TYPE_SRV {
-                    let desc = D3D12_SHADER_RESOURCE_VIEW_DESC {
-                        Format: DXGI_FORMAT_UNKNOWN,
-                        ViewDimension: D3D12_SRV_DIMENSION_BUFFER,
-                        Shader4ComponentMapping: D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING,
-                        Anonymous: D3D12_SHADER_RESOURCE_VIEW_DESC_0 {
-                            Buffer: D3D12_BUFFER_SRV {
-                                FirstElement: first,
-                                NumElements: elements,
-                                StructureByteStride: stride,
-                                Flags: D3D12_BUFFER_SRV_FLAG_NONE,
-                            },
-                        },
-                    };
-                    // SAFETY: `raw` is a live buffer resource this device owns a
-                    // reference to, `desc` is a live local borrowed for the call
-                    // whose `Buffer` union member is the one its `BUFFER`
-                    // dimension names, and `at` is a descriptor in this device's
-                    // own shader-visible CBV/SRV/UAV heap.
-                    unsafe { device.CreateShaderResourceView(raw, Some(&raw const desc), at) };
-                } else {
-                    // D3D12 admits an unordered access view only on the default
-                    // heap, and a host-visible buffer bound for writing is a
-                    // combination the seam permits and D3D12 cannot express.
-                    // Refused here, where the binding can be named, rather than
-                    // left to `CreateUnorderedAccessView` — which returns `void`
-                    // and takes the device down at the next call.
-                    buffer::check_unordered_access(*location, binding)?;
-                    let desc = D3D12_UNORDERED_ACCESS_VIEW_DESC {
-                        Format: DXGI_FORMAT_UNKNOWN,
-                        ViewDimension: D3D12_UAV_DIMENSION_BUFFER,
-                        Anonymous: D3D12_UNORDERED_ACCESS_VIEW_DESC_0 {
-                            Buffer: D3D12_BUFFER_UAV {
-                                FirstElement: first,
-                                NumElements: elements,
-                                StructureByteStride: stride,
-                                CounterOffsetInBytes: 0,
-                                Flags: D3D12_BUFFER_UAV_FLAG_NONE,
-                            },
-                        },
-                    };
-                    // SAFETY: as the shader resource view above. The counter
-                    // resource is `None`, which is what a buffer with no append
-                    // counter takes.
-                    unsafe {
-                        device.CreateUnorderedAccessView(raw, None, Some(&raw const desc), at);
-                    }
-                }
-                Ok(())
-            }
-            Self::View { descriptor, .. } if range_type != D3D12_DESCRIPTOR_RANGE_TYPE_SAMPLER => {
-                // SAFETY: both handles are descriptors in heaps of this device's
-                // `CBV_SRV_UAV` type — the source written by
-                // `create_image_view`, the destination allocated above — and one
-                // descriptor is copied.
-                unsafe {
-                    device.CopyDescriptorsSimple(
-                        1,
-                        at,
-                        *descriptor,
-                        D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV,
-                    );
-                }
-                Ok(())
-            }
-            Self::Sampler { descriptor } if range_type == D3D12_DESCRIPTOR_RANGE_TYPE_SAMPLER => {
-                // SAFETY: as above, for the `SAMPLER` heap type — the source
-                // written by `create_sampler`.
-                unsafe {
-                    device.CopyDescriptorsSimple(
-                        1,
-                        at,
-                        *descriptor,
-                        D3D12_DESCRIPTOR_HEAP_TYPE_SAMPLER,
-                    );
-                }
-                Ok(())
-            }
-            _ => Err(HalError::InvalidDescriptor(format!(
-                "binding {binding} was given a {} for a {range_type:?} range",
-                self.what()
-            ))),
-        }
-    }
-
-    /// What a mismatch message calls this resource.
-    const fn what(&self) -> &'static str {
-        match self {
-            Self::Buffer { .. } => "buffer",
-            Self::View { .. } => "image view",
-            Self::Sampler { .. } => "sampler",
-        }
-    }
-}
-
-/// Writes a null shader resource view, which reads as zero.
-///
-/// D3D12 defines a null view as `CreateShaderResourceView` with no resource and
-/// a concrete descriptor. See [`allocate_group`] for why every slot gets one.
-fn null_view(device: &ID3D12Device, at: D3D12_CPU_DESCRIPTOR_HANDLE) {
-    let desc = D3D12_SHADER_RESOURCE_VIEW_DESC {
-        Format: DXGI_FORMAT_R32_TYPELESS,
-        ViewDimension: D3D12_SRV_DIMENSION_BUFFER,
-        Shader4ComponentMapping: D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING,
-        Anonymous: D3D12_SHADER_RESOURCE_VIEW_DESC_0 {
-            Buffer: D3D12_BUFFER_SRV {
-                FirstElement: 0,
-                NumElements: 0,
-                StructureByteStride: 0,
-                Flags: D3D12_BUFFER_SRV_FLAG_RAW,
-            },
-        },
-    };
-    // SAFETY: a null resource with a non-null descriptor is exactly what D3D12
-    // documents as a null view. `desc` is a live local borrowed for the call
-    // whose `Buffer` member is the one its `BUFFER` dimension names, and `at` is
-    // a descriptor in this device's own shader-visible CBV/SRV/UAV heap.
-    unsafe { device.CreateShaderResourceView(None, Some(&raw const desc), at) };
-}
-
 #[cfg(test)]
 mod tests {
+    use super::heap::{
+        VisibleHeap,
+        variable_count,
+    };
+    use super::plan::register_bindings;
     use super::*;
+    use crate::root;
     use crcbl_core::Handle;
     use crcbl_hal::{
+        BackendKind,
+        BindGroupDesc,
+        BindGroupEntry,
+        BindGroupLayoutDesc,
+        BindingFlags,
+        BindingKind,
         BindingResource,
+        DeviceCaps,
+        HalError,
         ImageViewType,
         SampleType,
+    };
+    use windows::Win32::Graphics::Direct3D12::{
+        D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV,
+        D3D12_DESCRIPTOR_RANGE_TYPE_UAV,
     };
 
     /// A device with the resource-binding tier this backend targets: bindless,
