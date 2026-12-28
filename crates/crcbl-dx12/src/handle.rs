@@ -83,7 +83,6 @@ pub(crate) struct Owner {
 impl Owner {
     /// The owner a device with this id stamps with.
     pub(crate) fn new(id: u64) -> Self {
-        #[allow(clippy::cast_possible_truncation)]
         let tag = 1 + (id % DEVICE_TAG_COUNT) as u32;
         Self { id, tag }
     }

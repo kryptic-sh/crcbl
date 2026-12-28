@@ -503,7 +503,6 @@ impl Dx12Device {
         // spelling of the same knob. Truncating rather than rounding keeps the
         // promise a limit makes: never sample with more taps than the caller
         // asked for.
-        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
         let anisotropy = desc.anisotropy as u32;
         let sampler_desc = D3D12_SAMPLER_DESC {
             Filter: filter,

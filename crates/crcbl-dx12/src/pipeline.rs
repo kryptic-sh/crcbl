@@ -1279,9 +1279,7 @@ fn depth_stencil_state(
         // D3D12's masks are 8-bit where the seam's are 32; a mask that does not
         // fit is truncated to the plane that exists, which is every bit D3D12
         // has.
-        #[allow(clippy::cast_possible_truncation)]
         StencilReadMask: faces.map_or(0, |(stencil, ..)| stencil.read_mask as u8),
-        #[allow(clippy::cast_possible_truncation)]
         StencilWriteMask: faces.map_or(0, |(stencil, ..)| stencil.write_mask as u8),
         FrontFace: faces.map_or_else(Default::default, |(_, front, _)| front),
         BackFace: faces.map_or_else(Default::default, |(_, _, back)| back),

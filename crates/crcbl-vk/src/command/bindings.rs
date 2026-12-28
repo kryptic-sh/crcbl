@@ -207,7 +207,6 @@ impl VkCommandEncoder {
             return;
         }
         let _ = stages;
-        #[allow(clippy::cast_possible_truncation)]
         let end = offset.saturating_add(data.len() as u32);
         if end > push_constant_size {
             self.fail(HalError::InvalidDescriptor(format!(

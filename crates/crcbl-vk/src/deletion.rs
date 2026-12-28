@@ -301,7 +301,6 @@ mod tests {
     fn retirement_is_in_submission_order() {
         let mut queue = RetireQueue::new();
         for value in 1..=5_u64 {
-            #[allow(clippy::cast_possible_truncation)]
             queue.push(value, value as u32 * 10);
         }
         assert_eq!(drained(&mut queue, 5), vec![10, 20, 30, 40, 50]);

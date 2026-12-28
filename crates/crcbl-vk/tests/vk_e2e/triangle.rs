@@ -410,7 +410,6 @@ fn a_triangle_pulled_from_a_vulkan_storage_buffer_reaches_memory() {
         vertices.iter().map(|v| v.position[0]).sum::<f32>() / 3.0,
         vertices.iter().map(|v| v.position[1]).sum::<f32>() / 3.0,
     ];
-    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
     let sample_near = |index: usize| -> (u32, u32) {
         let vertex = vertices[index].position;
         let x = vertex[0].mul_add(0.75, centroid[0] * 0.25);

@@ -458,10 +458,7 @@ impl DeviceInner {
         ring.ready_value = value;
         let done = ring.presenter.present(index, value, ring.sync_interval)?;
         ring.done_values[index as usize] = done;
-        #[allow(clippy::cast_possible_truncation)]
-        {
-            entry.next_offscreen = (index + 1) % entry.images.len() as u32;
-        }
+        entry.next_offscreen = (index + 1) % entry.images.len() as u32;
         Ok(())
     }
 }

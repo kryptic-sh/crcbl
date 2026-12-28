@@ -819,7 +819,6 @@ pub fn timestamp_nanos(ticks: u64, period_ns: f32) -> u64 {
     // for any clock that exists and the cast is exact well before that. A
     // negative or NaN period is not a period; `max(0.0)` makes it zero ticks
     // rather than a wrapped multiplier.
-    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
     let multiplier =
         (f64::from(period_ns).max(0.0) * f64::exp2(f64::from(TIMESTAMP_FRACTION_BITS))) as u128;
     let half = 1u128 << (TIMESTAMP_FRACTION_BITS - 1);

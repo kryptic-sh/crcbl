@@ -91,7 +91,6 @@ pub(crate) fn find_memory_type(
     let count = properties.memory_type_count as usize;
     let candidates = |flags: vk::MemoryPropertyFlags| {
         (0..count).find(|index| {
-            #[allow(clippy::cast_possible_truncation)]
             let selected = type_bits & (1u32 << (*index as u32)) != 0;
             selected
                 && properties.memory_types[*index]
@@ -99,7 +98,6 @@ pub(crate) fn find_memory_type(
                     .contains(flags)
         })
     };
-    #[allow(clippy::cast_possible_truncation)]
     candidates(request.preferred)
         .or_else(|| candidates(request.required))
         .map(|index| index as u32)

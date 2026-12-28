@@ -98,7 +98,6 @@ impl Dx12CommandEncoder {
         // a pass that never calls `set_viewport` would rasterise nothing. The
         // render area is the only defensible default and is what the caller
         // already said the pass covers.
-        #[allow(clippy::cast_precision_loss)]
         let viewport = D3D12_VIEWPORT {
             TopLeftX: desc.render_area.x as f32,
             TopLeftY: desc.render_area.y as f32,

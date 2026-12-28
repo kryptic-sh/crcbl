@@ -906,10 +906,7 @@ pub(crate) fn limits_of(features: Features) -> Limits {
             floor.max_bindless_descriptors
         },
         max_sampler_anisotropy: if features.contains(Features::SAMPLER_ANISOTROPY) {
-            #[allow(clippy::cast_precision_loss)]
-            {
-                D3D12_REQ_MAXANISOTROPY as f32
-            }
+            D3D12_REQ_MAXANISOTROPY as f32
         } else {
             floor.max_sampler_anisotropy
         },

@@ -73,7 +73,14 @@ impl DeviceInner {
     /// `VUID-vkDestroySemaphore-semaphore-05149`, and on a real driver it is a
     /// use-after-free in the WSI layer. [`FrameSync::acquire_armed`] already
     /// records which slots are outstanding; this waits on those.
-    fn retire_swapchain(&self, #[allow(unused_mut)] mut entry: SwapchainEntry) {
+    fn retire_swapchain(
+        &self,
+        #[allow(
+            unused_mut,
+            reason = "entry.composed.take() mutates entry only on Windows"
+        )]
+        mut entry: SwapchainEntry,
+    ) {
         self.drain_pending_acquires(entry.sync.as_ref());
         // D3D11 may still be copying out of the ring's images; those copies
         // finish before the images can go.
@@ -416,10 +423,7 @@ impl VkDevice {
             // "Presenting" a ring image is advancing the ring. The image stays
             // valid and is reused when the cursor comes back round, exactly as
             // a real swapchain image is.
-            #[allow(clippy::cast_possible_truncation)]
-            {
-                entry.next_offscreen = (index + 1) % entry.images.len() as u32;
-            }
+            entry.next_offscreen = (index + 1) % entry.images.len() as u32;
             // A ring's present is still a present: a frame was recorded,
             // submitted and advanced past. The lock goes first because the
             // provocation takes it again.

@@ -213,7 +213,6 @@ impl QueueFamilies {
                     && !flags(*index).intersects(vk::QueueFlags::GRAPHICS | vk::QueueFlags::COMPUTE)
             });
 
-        #[allow(clippy::cast_possible_truncation)]
         Self {
             graphics: graphics.map(|index| index as u32),
             async_compute: async_compute.map(|index| index as u32),
@@ -575,7 +574,6 @@ pub(crate) fn features_of(
 
 /// Maps Vulkan limits onto the seam's.
 #[must_use]
-#[allow(clippy::cast_possible_truncation)]
 pub(crate) fn limits_of(
     limits: &vk::PhysicalDeviceLimits,
     vulkan_1_2_props: &vk::PhysicalDeviceVulkan12Properties<'_>,
@@ -786,10 +784,7 @@ pub(crate) fn enumerate(
         (openable, speed)
     });
     for (index, record) in records.iter_mut().enumerate() {
-        #[allow(clippy::cast_possible_truncation)]
-        {
-            record.info.id = AdapterId(index as u32);
-        }
+        record.info.id = AdapterId(index as u32);
     }
     records
 }
@@ -1284,10 +1279,7 @@ mod tests {
         let mut properties = vk::ExtensionProperties::default();
         let bytes = name.to_bytes_with_nul();
         for (slot, byte) in properties.extension_name.iter_mut().zip(bytes) {
-            #[allow(clippy::cast_possible_wrap)]
-            {
-                *slot = *byte as core::ffi::c_char;
-            }
+            *slot = *byte as core::ffi::c_char;
         }
         properties
     }

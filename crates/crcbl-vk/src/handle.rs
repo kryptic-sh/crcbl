@@ -56,10 +56,7 @@ pub(crate) const OWNER_TAG_COUNT: u64 = (u32::MAX >> OWNER_TAG_SHIFT) as u64;
 
 /// The tag an owner with this id stamps into its handles. Never zero.
 pub(crate) fn owner_tag(id: u64) -> u32 {
-    #[allow(clippy::cast_possible_truncation)]
-    {
-        1 + (id % OWNER_TAG_COUNT) as u32
-    }
+    1 + (id % OWNER_TAG_COUNT) as u32
 }
 
 /// The owner tag a handle carries, or `0` if it carries none.

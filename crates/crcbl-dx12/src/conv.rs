@@ -806,10 +806,7 @@ pub(crate) fn color_write_mask(writes: ColorWrites) -> u8 {
         (ColorWrites::A, D3D12_COLOR_WRITE_ENABLE_ALPHA),
     ] {
         if writes.contains(bit) {
-            #[allow(clippy::cast_sign_loss, clippy::cast_possible_truncation)]
-            {
-                mask |= enable.0 as u8;
-            }
+            mask |= enable.0 as u8;
         }
     }
     mask

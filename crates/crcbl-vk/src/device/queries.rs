@@ -43,7 +43,6 @@ impl VkDevice {
         // ash's typed wrapper takes its stride from the element type, and a
         // statistics query is as wide as its pool's counters, so the entry
         // point is called with that stride directly.
-        #[allow(clippy::cast_possible_truncation)]
         // SAFETY: the caller bounds-checked the range against the set, both of
         // whose pools hold its query count, and `values` holds exactly `count`
         // queries of `stride` words, which is the stride passed.
@@ -226,7 +225,6 @@ impl VkDevice {
         if out.is_empty() {
             return Ok(());
         }
-        #[allow(clippy::cast_possible_truncation)]
         // SAFETY: the range was bounds-checked against the pool's query count,
         // and `out` is a live slice of exactly that many `u64`s.
         let result = unsafe {

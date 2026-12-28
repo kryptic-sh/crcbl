@@ -99,7 +99,6 @@ fn quadrant_vertex_bytes() -> Vec<u8> {
 }
 
 /// Where a quadrant's triangle should be sampled, in pixels.
-#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
 fn quadrant_pixel(quadrant: usize) -> (u32, u32) {
     let (width, height) = TRIANGLE_EXTENT;
     let centre = QUADRANT_CENTRES[quadrant];

@@ -120,7 +120,6 @@ fn walk(
     let mut index = 5;
     while index < words.len() {
         let instruction = words[index];
-        #[allow(clippy::cast_possible_truncation)]
         let opcode = (instruction & 0xffff) as u16;
         let word_count = (instruction >> 16) as usize;
         if word_count == 0 {
@@ -531,7 +530,6 @@ fn literal_string(words: &[u32]) -> Option<String> {
     let mut bytes = Vec::with_capacity(words.len() * 4);
     for word in words {
         for shift in [0, 8, 16, 24] {
-            #[allow(clippy::cast_possible_truncation)]
             let byte = ((word >> shift) & 0xff) as u8;
             if byte == 0 {
                 // The terminator ends the string even mid-word, which is what
@@ -558,7 +556,6 @@ mod tests {
             operands.extend(pack(name));
             // One interface id, so the instruction is longer than its name.
             operands.push(7);
-            #[allow(clippy::cast_possible_truncation)]
             let word_count = (operands.len() + 1) as u32;
             words.push((word_count << 16) | u32::from(OP_ENTRY_POINT));
             words.extend(operands);

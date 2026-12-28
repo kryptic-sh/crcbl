@@ -502,7 +502,6 @@ fn render_mesh_shader(
 /// for the reason the triangle suite gives: round fractions put the "apex"
 /// sample outside the triangle, which is a test bug that looks exactly like a
 /// Y flip.
-#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
 fn sample_near(index: usize) -> (u32, u32) {
     let positions = crcbl_shaders::mesh_shader::POSITIONS;
     let (width, height) = MESH_SHADER_EXTENT;

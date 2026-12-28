@@ -440,10 +440,7 @@ pub(super) fn expected_level(linear: f32, format: Format) -> u8 {
     } else {
         linear
     };
-    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-    {
-        (value * 255.0).round().clamp(0.0, 255.0) as u8
-    }
+    (value * 255.0).round().clamp(0.0, 255.0) as u8
 }
 
 /// How far a channel may sit from [`expected_level`].

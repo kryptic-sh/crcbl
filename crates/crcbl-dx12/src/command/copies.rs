@@ -263,7 +263,6 @@ fn check_region_bounds(
             "{what}'s image offset {offset:?} is negative; D3D12's copy box is unsigned"
         )));
     }
-    #[allow(clippy::cast_sign_loss)]
     let (offset_x, offset_y, offset_z) = (offset.x as u32, offset.y as u32, offset.z as u32);
     let depth = if is_3d { extent.depth_or_layers } else { 1 };
     if !is_3d && extent.depth_or_layers != 1 {

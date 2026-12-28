@@ -472,7 +472,6 @@ impl VkInstance {
                 .get_physical_device_queue_family_properties(record.physical)
         };
         for family in 0..families.len() {
-            #[allow(clippy::cast_possible_truncation)]
             let family = family as u32;
             // SAFETY: `record.physical` and `raw` both came from this instance.
             if unsafe {

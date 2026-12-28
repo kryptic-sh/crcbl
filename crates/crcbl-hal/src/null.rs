@@ -234,10 +234,7 @@ const QUEUE_KIND_BITS: u32 = 8;
 /// bits is more device identity than a process will ever use and leaves the low
 /// byte for the kind.
 fn queue_tag(device_id: u64) -> u32 {
-    #[allow(clippy::cast_possible_truncation)]
-    {
-        (device_id % (1 << 24)) as u32
-    }
+    (device_id % (1 << 24)) as u32
 }
 
 /// Deterministic queue handles.
