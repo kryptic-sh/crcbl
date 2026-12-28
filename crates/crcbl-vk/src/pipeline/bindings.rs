@@ -47,7 +47,7 @@ use super::{
 /// This function is the fallback: the highest slot written, plus one
 /// (minimum 1). Safe for fixed-size arrays; wrong for deferred fill.
 #[must_use]
-pub fn variable_count_from_entries(binding: u32, entries: &[BindGroupEntry]) -> u32 {
+pub(super) fn variable_count_from_entries(binding: u32, entries: &[BindGroupEntry]) -> u32 {
     entries
         .iter()
         .filter(|entry| entry.binding == binding)

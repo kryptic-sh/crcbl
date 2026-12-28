@@ -1,9 +1,8 @@
 //! Compute passes: pipeline binding, direct and indirect dispatches.
 
-#[cfg(doc)]
-use crcbl_hal::CommandEncoder;
 use crcbl_hal::{
     BufferHandle,
+    CommandEncoder,
     ComputePassDesc,
     ComputePipelineHandle,
     HalError,

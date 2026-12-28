@@ -128,7 +128,7 @@
 //!   The group now provides the actual array length explicitly rather than
 //!   having the backend infer it from entries — which is what the bindless
 //!   model (allocate N, write a subset, stream the rest through
-//!   `update_bind_group` later) needs. See `pipeline::variable_count_from_entries`
+//!   `update_bind_group` later) needs. See `pipeline::bindings::variable_count_from_entries`
 //!   for the fallback inference path.
 //! * **Vertex pulling needs `shaderDrawParameters`** — closed at P5.9, from the
 //!   other end. `SV_VertexID` lowers to `gl_VertexIndex - gl_BaseVertex`, which

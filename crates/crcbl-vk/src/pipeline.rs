@@ -103,8 +103,6 @@ use crate::spirv;
 mod bindings;
 mod graphics;
 
-pub(crate) use bindings::variable_count_from_entries;
-
 /// A compiled shader module, and what it contains.
 #[derive(Debug)]
 pub(crate) struct ShaderModuleEntry {
@@ -602,7 +600,10 @@ fn entry_name(
 
 #[cfg(test)]
 mod tests {
-    use super::bindings::check_resource_kind;
+    use super::bindings::{
+        check_resource_kind,
+        variable_count_from_entries,
+    };
     use super::*;
     use crcbl_hal::{
         BindGroupEntry,

@@ -2,6 +2,7 @@
 
 use crcbl_hal::{
     ColorAttachment,
+    CommandEncoder,
     DepthStencilAttachment,
     Format,
     HalError,
