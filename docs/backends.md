@@ -343,12 +343,13 @@ The rules, each with its _why_:
   wasm.
 - **The feature matrix is a design record; `crcbl_hal::Capability` is the live
   answer**, driven both ways by `crates/crcbl/tests/hal_seam_e2e.rs`, with
-  `DIVERGENCES` and `REVIEWED_BLOCKERS` in `crcbl-hal`'s `capability.rs` as what
-  is still owed. Three cells carry reasons worth keeping: **draw-indirect-count
-  on Metal is absent from the API** (the count lives in GPU memory and Metal's
-  only count-reading execution needs its commands to already exist; `wgpu`
-  reached the same answer), so `crcbl-mtl` serves the count with a compute
-  kernel (`crcbl_mtl::indirect_count`) and still prefers another `GeometryPath`
+  `DIVERGENCES` in `crcbl-hal`'s `capability/parity.rs` and `REVIEWED_BLOCKERS`
+  in `capability.rs` as what is still owed. Three cells carry reasons worth
+  keeping: **draw-indirect-count on Metal is absent from the API** (the count
+  lives in GPU memory and Metal's only count-reading execution needs its
+  commands to already exist; `wgpu` reached the same answer), so `crcbl-mtl`
+  serves the count with a compute kernel (`crcbl_mtl::indirect_count`) and still
+  prefers another `GeometryPath`
   ([metal-geometry-preference](metal-geometry-preference.md)); **ray tracing on
   Metal is blocked on Slang**, which does not emit it for the Metal target; and
   **persistent mapped buffers are a native-only principle** — on the browser
@@ -1332,8 +1333,8 @@ mesh slice landed one; `DIVERGENCES` now says the calls exist and no device has
 run them, which is why `crcbl_mtl::adapter` reports no `Features::MESH_SHADER`
 and the rows stay `Unwritten`. The runner's `Metal3 = false` is why they cannot
 be _verified_ here, not why they are reported unsupported today, and those are
-different claims — read `crates/crcbl-hal/src/capability.rs` for the current
-wording rather than this file.
+different claims — read `crates/crcbl-hal/src/capability/parity.rs` for the
+current wording rather than this file.
 
 ### The `crcbl-wgpu` deletion bar was already answered — what it costs, measured
 
@@ -2169,7 +2170,7 @@ rows per backend, counted from `DIVERGENCES`:
 **The bookkeeping this entry opened is closed, and only the coverage half is
 still live** (re-checked 2026-09-02). The `crcbl-wgpu` crate is gone,
 `BackendKind::is_parity_target` with it, and `parity_blockers()` in
-`crates/crcbl-hal/src/capability.rs` now filters on
+`crates/crcbl-hal/src/capability/parity.rs` now filters on
 `entry.backend.is_gpu() && entry.kind.blocks_parity()`. The prediction this
 entry made held: the blocker count is still six — two `Dx12` and four `Metal` —
 because wgpu's rows were deleted rather than closed, and WebGPU has none left.
@@ -2867,14 +2868,14 @@ every Apple family above `Apple5`; the highest it claims are `Apple5` and
 **What this changes, and what it does not.** (Both rows left `REVIEWED_BLOCKERS`
 on 2026-09-11, proven on an M3 Pro; this is the record as it stood.)
 `Capability::MeshShading` and `Capability::TaskShaderStage` for Metal are
-`DivergenceKind::Unrun` (`crates/crcbl-hal/src/capability.rs`): `crcbl-mtl`'s
-mesh half is written and compiled, and what is missing is a device that will run
-it. What changes is the _cost_ of finishing them — the work could be done and CI
-could never show it working, so it would land as code no gate exercises. That is
-the same shape as the two `Unclassified` counter-sampled query rows, which wait
-on a Mac that advertises a counter set.
+`DivergenceKind::Unrun` (`crates/crcbl-hal/src/capability/parity.rs`):
+`crcbl-mtl`'s mesh half is written and compiled, and what is missing is a device
+that will run it. What changes is the _cost_ of finishing them — the work could
+be done and CI could never show it working, so it would land as code no gate
+exercises. That is the same shape as the two `Unclassified` counter-sampled
+query rows, which wait on a Mac that advertises a counter set.
 
-Both rows' `why` in `crates/crcbl-hal/src/capability.rs` now carry the
+Both rows' `why` in `crates/crcbl-hal/src/capability/parity.rs` now carry the
 measurement, so the parity report says it rather than leaving the next reader to
 rediscover it.
 
