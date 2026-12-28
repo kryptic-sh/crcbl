@@ -84,14 +84,14 @@ impl VkDevice {
     #[cfg(debug_assertions)]
     fn provoke_validation(&self, queue: QueueHandle) {
         /// Both buffers, deliberately far smaller than the copy.
-        const SIZE: u64 = 64;
+        const SIZE_BYTES: u64 = 64;
         /// The copy, which fits in neither of them. That is the violation.
-        const OVERRUN: u64 = 4096;
+        const OVERRUN_BYTES: u64 = 4096;
 
         let small = |label| {
             self.create_buffer(&BufferDesc {
                 label: Some(label),
-                size: SIZE,
+                size: SIZE_BYTES,
                 usage: crcbl_hal::BufferUsage::TRANSFER_SRC,
                 memory: MemoryLocation::DeviceLocal,
             })
@@ -126,9 +126,10 @@ impl VkDevice {
         // — a run where the layer said nothing would then read exactly like one
         // where it spoke, which is the whole distinction being drawn here.
         crcbl_core::log::info!(
-            "crcbl-vk: {} records a deliberate {OVERRUN}-byte copy between two {SIZE}-byte \
-             buffers, after the first present; a layer that is checking reports the copy-size \
-             violation below this line, and one that is merely loaded says nothing",
+            "crcbl-vk: {} records a deliberate {OVERRUN_BYTES}-byte copy between two \
+             {SIZE_BYTES}-byte buffers, after the first present; a layer that is checking \
+             reports the copy-size violation below this line, and one that is merely loaded says \
+             nothing",
             debug::PROVOKE_VALIDATION_ENV_VAR
         );
         encoder.copy_buffer_to_buffer(&crcbl_hal::BufferCopy {
@@ -136,7 +137,7 @@ impl VkDevice {
             src_offset: 0,
             dst: destination,
             dst_offset: 0,
-            size: OVERRUN,
+            size: OVERRUN_BYTES,
         });
         match encoder.finish() {
             // Never submitted: the violation has already been reported by the
