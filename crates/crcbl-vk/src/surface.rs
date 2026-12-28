@@ -281,7 +281,7 @@ impl InstanceInner {
 impl VkInstance {
     /// # Safety
     ///
-    /// Same as [`Instance::create_surface`](crcbl_hal::Instance::create_surface):
+    /// Same as [`Instance::create_surface`]:
     /// any raw window-system pointers in `target` must name live objects of
     /// the expected kinds and outlive the returned surface.
     pub(crate) unsafe fn create_surface_impl(

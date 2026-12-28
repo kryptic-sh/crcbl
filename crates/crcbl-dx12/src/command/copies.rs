@@ -200,15 +200,15 @@ fn plan_region(
         )));
     }
     let (base_layer, layers) = check_region_layers(image, subresource, what)?;
-    let (offset, size) = check_region_bounds(image, offset, extent, mip, what)?;
+    let RegionBounds { origin, extent } = check_region_bounds(image, offset, extent, mip, what)?;
     Ok(ImageRegion {
         plane,
         texel_size,
         mip,
         base_layer,
         layers,
-        offset,
-        size,
+        offset: origin,
+        size: extent,
     })
 }
 
@@ -246,6 +246,12 @@ fn check_region_layers(
     Ok((base_layer, layers))
 }
 
+/// Validated texel origin and extent of a copy region.
+struct RegionBounds {
+    origin: (u32, u32, u32),
+    extent: (u32, u32, u32),
+}
+
 /// Checks the copy's offset, extent, mip bounds, and block alignment.
 fn check_region_bounds(
     image: &ImageRef,
@@ -253,7 +259,7 @@ fn check_region_bounds(
     extent: Extent3d,
     mip: u32,
     what: &str,
-) -> Result<((u32, u32, u32), (u32, u32, u32)), HalError> {
+) -> Result<RegionBounds, HalError> {
     let format = image.format;
     let is_3d = matches!(image.image_type, ImageType::D3);
     let (mip_width, mip_height, mip_depth) = image.mip_extent(mip);
@@ -313,10 +319,10 @@ fn check_region_bounds(
              {block_width}x{block_height} block boundary nor at the edge of mip {mip}"
         )));
     }
-    Ok((
-        (offset_x, offset_y, offset_z),
-        (extent.width, extent.height, depth),
-    ))
+    Ok(RegionBounds {
+        origin: (offset_x, offset_y, offset_z),
+        extent: (extent.width, extent.height, depth),
+    })
 }
 
 /// Validated row dimensions, pitch, and per-layer byte size of a buffer copy.
