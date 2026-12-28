@@ -44,7 +44,7 @@ use std::collections::HashMap;
 
 /// `DxilProgramHeader` is eight bytes, then `DxilBitcodeHeader`'s magic,
 /// version, offset and size.
-const BITCODE_HEADER: usize = 8;
+const BITCODE_HEADER_BYTES: usize = 8;
 
 /// The four-byte bitcode magic, `BC` `0xC0DE`.
 const BITCODE_MAGIC: [u8; 4] = [b'B', b'C', 0xC0, 0xDE];
@@ -125,11 +125,11 @@ pub(crate) struct StructuredBuffer {
 /// abbreviation this format does not define, a `!dx.resources` whose shape is
 /// not the schema's, or a structured buffer with no stride tag.
 pub(crate) fn structured_buffers(part: &[u8]) -> Result<Vec<StructuredBuffer>, String> {
-    let offset = word(part, BITCODE_HEADER + 8)
+    let offset = word(part, BITCODE_HEADER_BYTES + 8)
         .ok_or("the DXIL part is too short to hold its bitcode header")? as usize;
-    let size = word(part, BITCODE_HEADER + 12)
+    let size = word(part, BITCODE_HEADER_BYTES + 12)
         .ok_or("the DXIL part is too short to hold its bitcode header")? as usize;
-    let start = BITCODE_HEADER
+    let start = BITCODE_HEADER_BYTES
         .checked_add(offset)
         .ok_or("the DXIL part's bitcode offset overflows")?;
     let bitcode = start
