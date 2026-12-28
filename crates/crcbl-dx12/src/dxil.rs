@@ -31,7 +31,7 @@
 //! length of the `PSVRuntimeInfo` that follows, and every version of that struct
 //! extends the previous one — the format's own rule, not a convention adopted
 //! here. `PSVRuntimeInfo2` is the first to carry `NumThreadsX/Y/Z`, so a
-//! container whose runtime info is shorter than [`PSV_RUNTIME_INFO_2`] simply
+//! container whose runtime info is shorter than [`PSV_RUNTIME_INFO_2_BYTES`] simply
 //! does not say, and [`Dxil::numthreads`] is `None`. Every artifact
 //! `crcbl-shaders` commits does say — see this module's tests, which read the
 //! real files.
@@ -80,7 +80,7 @@ pub(crate) const KIND_AMPLIFICATION: u32 = 14;
 
 /// Bytes of `PSVRuntimeInfo2`, the first version of the struct to carry a
 /// thread-group size. Fixed by the container format.
-const PSV_RUNTIME_INFO_2: usize = 48;
+const PSV_RUNTIME_INFO_2_BYTES: usize = 48;
 
 /// Byte offset of `NumThreadsX` within `PSVRuntimeInfo2`; `Y` and `Z` follow it.
 /// Fixed by the container format.
@@ -504,7 +504,7 @@ fn word(bytes: &[u8], at: usize) -> Option<u32> {
 /// before anything asks.
 fn psv_numthreads(bytes: &[u8], data: usize) -> Option<[u32; 3]> {
     let info_size = word(bytes, data)? as usize;
-    if info_size < PSV_RUNTIME_INFO_2 {
+    if info_size < PSV_RUNTIME_INFO_2_BYTES {
         return None;
     }
     let info = data.checked_add(4)?.checked_add(PSV_NUM_THREADS)?;
@@ -607,9 +607,9 @@ pub(crate) struct PsvResource {
 /// binds nothing.
 fn psv_table(bytes: &[u8], data: usize) -> Result<Vec<PsvResource>, String> {
     /// Bytes of a `PSVResourceBindInfo0`.
-    const BIND_INFO_0: usize = 16;
+    const BIND_INFO_0_BYTES: usize = 16;
     /// Bytes of a `PSVResourceBindInfo1`, the first record to carry a kind.
-    const BIND_INFO_1: usize = 24;
+    const BIND_INFO_1_BYTES: usize = 24;
     let truncated = || String::from("the PSV0 resource table runs past the container");
     let info_size = word(bytes, data).ok_or_else(truncated)? as usize;
     let mut at = data
@@ -623,7 +623,7 @@ fn psv_table(bytes: &[u8], data: usize) -> Result<Vec<PsvResource>, String> {
     }
     let stride = word(bytes, at).ok_or_else(truncated)? as usize;
     at += 4;
-    if stride < BIND_INFO_0 {
+    if stride < BIND_INFO_0_BYTES {
         return Err(format!(
             "the PSV0 resource records are {stride} bytes, too short to hold a register"
         ));
@@ -651,7 +651,7 @@ fn psv_table(bytes: &[u8], data: usize) -> Result<Vec<PsvResource>, String> {
                 space: field(4)?,
                 lower: field(8)?,
                 upper: field(12)?,
-                kind: if stride >= BIND_INFO_1 {
+                kind: if stride >= BIND_INFO_1_BYTES {
                     Some(field(16)?)
                 } else {
                     None
