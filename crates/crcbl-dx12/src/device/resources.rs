@@ -23,6 +23,7 @@ use windows::Win32::Graphics::Direct3D12::{
     D3D12_SAMPLER_DESC,
     D3D12_TEXTURE_LAYOUT_ROW_MAJOR,
     D3D12_TEXTURE_LAYOUT_UNKNOWN,
+    ID3D12Device,
     ID3D12Resource,
 };
 use windows::Win32::Graphics::Dxgi::Common::{
@@ -36,6 +37,7 @@ use super::refs::{
 };
 use super::{
     BufferEntry,
+    DeviceState,
     Dx12Device,
     ImageEntry,
     SamplerEntry,
@@ -72,6 +74,122 @@ impl ViewDescriptors {
         ]
         .into_iter()
         .flatten()
+    }
+}
+
+/// Reserves every descriptor slot an image view needs, freeing all of them if
+/// any heap refuses to grow.
+///
+/// Kept under the caller's single `DeviceState` lock so the slots are reserved
+/// atomically with the image lookup and view insertion.
+fn allocate_view_descriptors(
+    device: &ID3D12Device,
+    state: &mut DeviceState,
+    built: &validate::BuiltViews,
+) -> Result<ViewDescriptors, HalError> {
+    // Every slot is taken before any descriptor is written, so a heap that
+    // will not grow leaves nothing half-created — and the ones already taken
+    // go back rather than leaking.
+    let mut descriptors = ViewDescriptors::default();
+    let mut failure = None;
+    for (wanted, kind, out) in [
+        (
+            built.shader_resource.is_some(),
+            Kind::ShaderResource,
+            &mut descriptors.shader_resource,
+        ),
+        (
+            built.unordered_access.is_some(),
+            Kind::ShaderResource,
+            &mut descriptors.unordered_access,
+        ),
+        (
+            built.render_target.is_some(),
+            Kind::RenderTarget,
+            &mut descriptors.render_target,
+        ),
+        (
+            built.depth_stencil.is_some(),
+            Kind::DepthStencil,
+            &mut descriptors.depth_stencil,
+        ),
+        (
+            built.depth_stencil_read_only.is_some(),
+            Kind::DepthStencil,
+            &mut descriptors.depth_stencil_read_only,
+        ),
+    ] {
+        if !wanted || failure.is_some() {
+            continue;
+        }
+        match state.descriptors.allocate(device, kind) {
+            Ok(slot) => *out = Some(slot),
+            Err(error) => failure = Some(error),
+        }
+    }
+    if let Some(error) = failure {
+        for slot in descriptors.slots() {
+            state.descriptors.free(slot);
+        }
+        return Err(error);
+    }
+    Ok(descriptors)
+}
+
+/// Writes the built descriptors into `descriptors`'s CPU-visible slots.
+///
+/// Writing a descriptor cannot fail and cannot report: every one of these
+/// D3D12 calls returns `void`, which is why the whole descriptor was validated
+/// in `validate::build_views` before any slot was taken.
+fn write_view_descriptors(
+    device: &ID3D12Device,
+    state: &mut DeviceState,
+    image: &ID3D12Resource,
+    built: validate::BuiltViews,
+    descriptors: &ViewDescriptors,
+) {
+    if let (Some(view_desc), Some(slot)) = (built.shader_resource, descriptors.shader_resource) {
+        let at = state.descriptors.cpu_handle(slot);
+        // SAFETY: `image` is a live resource this device created, `view_desc`
+        // is a fully initialised descriptor borrowed for the call, and `at`
+        // is a descriptor this device just allocated out of a
+        // `CBV_SRV_UAV` heap — which is the heap type
+        // `CreateShaderResourceView` writes into.
+        unsafe {
+            device.CreateShaderResourceView(image, Some(&view_desc), at);
+        }
+    }
+    if let (Some(view_desc), Some(slot)) = (built.unordered_access, descriptors.unordered_access) {
+        let at = state.descriptors.cpu_handle(slot);
+        // SAFETY: as above. The counter resource is `None`, which is the
+        // only legal value for a texture UAV — append/consume counters are
+        // a buffer feature.
+        unsafe {
+            device.CreateUnorderedAccessView(image, None, Some(&view_desc), at);
+        }
+    }
+    if let (Some(view_desc), Some(slot)) = (built.render_target, descriptors.render_target) {
+        let at = state.descriptors.cpu_handle(slot);
+        // SAFETY: as above, into an `RTV` heap.
+        unsafe {
+            device.CreateRenderTargetView(image, Some(&view_desc), at);
+        }
+    }
+    for (view_desc, slot) in [
+        (built.depth_stencil, descriptors.depth_stencil),
+        (
+            built.depth_stencil_read_only,
+            descriptors.depth_stencil_read_only,
+        ),
+    ] {
+        let (Some(view_desc), Some(slot)) = (view_desc, slot) else {
+            continue;
+        };
+        let at = state.descriptors.cpu_handle(slot);
+        // SAFETY: as above, into a `DSV` heap.
+        unsafe {
+            device.CreateDepthStencilView(image, Some(&view_desc), at);
+        }
     }
 }
 
@@ -345,110 +463,8 @@ impl Dx12Device {
             extent: mip_extent(extent, image_type, sub.base_mip),
         };
 
-        // Every slot is taken before any descriptor is written, so a heap that
-        // will not grow leaves nothing half-created — and the ones already taken
-        // go back rather than leaking.
-        let mut descriptors = ViewDescriptors::default();
-        let mut failure = None;
-        for (wanted, kind, out) in [
-            (
-                built.shader_resource.is_some(),
-                Kind::ShaderResource,
-                &mut descriptors.shader_resource,
-            ),
-            (
-                built.unordered_access.is_some(),
-                Kind::ShaderResource,
-                &mut descriptors.unordered_access,
-            ),
-            (
-                built.render_target.is_some(),
-                Kind::RenderTarget,
-                &mut descriptors.render_target,
-            ),
-            (
-                built.depth_stencil.is_some(),
-                Kind::DepthStencil,
-                &mut descriptors.depth_stencil,
-            ),
-            (
-                built.depth_stencil_read_only.is_some(),
-                Kind::DepthStencil,
-                &mut descriptors.depth_stencil_read_only,
-            ),
-        ] {
-            if !wanted || failure.is_some() {
-                continue;
-            }
-            match state.descriptors.allocate(&self.inner.raw, kind) {
-                Ok(slot) => *out = Some(slot),
-                Err(error) => failure = Some(error),
-            }
-        }
-        if let Some(error) = failure {
-            for slot in descriptors.slots() {
-                state.descriptors.free(slot);
-            }
-            return Err(error);
-        }
-
-        // Writing a descriptor cannot fail and cannot report: every one of these
-        // returns `void`. That is why the whole descriptor was validated in
-        // `build_views` above.
-        if let (Some(view_desc), Some(slot)) = (built.shader_resource, descriptors.shader_resource)
-        {
-            let at = state.descriptors.cpu_handle(slot);
-            // SAFETY: `image` is a live resource this device created, `view_desc`
-            // is a fully initialised descriptor borrowed for the call, and `at`
-            // is a descriptor this device just allocated out of a
-            // `CBV_SRV_UAV` heap — which is the heap type
-            // `CreateShaderResourceView` writes into.
-            unsafe {
-                self.inner
-                    .raw
-                    .CreateShaderResourceView(&image, Some(&view_desc), at);
-            }
-        }
-        if let (Some(view_desc), Some(slot)) =
-            (built.unordered_access, descriptors.unordered_access)
-        {
-            let at = state.descriptors.cpu_handle(slot);
-            // SAFETY: as above. The counter resource is `None`, which is the
-            // only legal value for a texture UAV — append/consume counters are
-            // a buffer feature.
-            unsafe {
-                self.inner
-                    .raw
-                    .CreateUnorderedAccessView(&image, None, Some(&view_desc), at);
-            }
-        }
-        if let (Some(view_desc), Some(slot)) = (built.render_target, descriptors.render_target) {
-            let at = state.descriptors.cpu_handle(slot);
-            // SAFETY: as above, into an `RTV` heap.
-            unsafe {
-                self.inner
-                    .raw
-                    .CreateRenderTargetView(&image, Some(&view_desc), at);
-            }
-        }
-        for (view_desc, slot) in [
-            (built.depth_stencil, descriptors.depth_stencil),
-            (
-                built.depth_stencil_read_only,
-                descriptors.depth_stencil_read_only,
-            ),
-        ] {
-            let (Some(view_desc), Some(slot)) = (view_desc, slot) else {
-                continue;
-            };
-            let at = state.descriptors.cpu_handle(slot);
-            // SAFETY: as above, into a `DSV` heap.
-            unsafe {
-                self.inner
-                    .raw
-                    .CreateDepthStencilView(&image, Some(&view_desc), at);
-            }
-        }
+        let descriptors = allocate_view_descriptors(&self.inner.raw, &mut state, &built)?;
+        write_view_descriptors(&self.inner.raw, &mut state, &image, built, &descriptors);
 
         let handle = state.views.insert(ViewEntry {
             owner: self.inner.owner.id,

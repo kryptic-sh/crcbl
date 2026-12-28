@@ -1,5 +1,6 @@
 //! Opening a device: the queue, the fence and what every device holds.
 
+use std::num::NonZeroU64;
 use std::sync::{
     Arc,
     Mutex,
@@ -132,6 +133,115 @@ fn zero_source(device: &ID3D12Device) -> Result<ID3D12Resource, HalError> {
     Ok(raw)
 }
 
+/// Capabilities, queue frequency, and adapter quirks resolved when opening a device.
+#[derive(Debug)]
+struct OpenedCapabilities {
+    caps: DeviceCaps,
+    timestamp_frequency: NonZeroU64,
+    gpu_upload_heap: bool,
+    mesh_statistics: bool,
+    task_draws_end_counting: bool,
+    null_pixel: Option<Dxil>,
+}
+
+/// Creates the device's single direct command queue and its monotonic fence.
+fn create_queue_and_fence(
+    raw: &ID3D12Device,
+) -> Result<(ID3D12CommandQueue, ID3D12Fence), HalError> {
+    let queue_desc = D3D12_COMMAND_QUEUE_DESC {
+        Type: D3D12_COMMAND_LIST_TYPE_DIRECT,
+        Priority: D3D12_COMMAND_QUEUE_PRIORITY_NORMAL.0,
+        // `DISABLE_GPU_TIMEOUT` is the only other flag and it turns off the
+        // driver's watchdog, which is how a hung shader becomes a hung
+        // desktop instead of a device removal this backend can report.
+        Flags: D3D12_COMMAND_QUEUE_FLAG_NONE,
+        NodeMask: FIRST_NODE,
+    };
+    // SAFETY: `queue_desc` is a live, fully initialised descriptor borrowed
+    // for the duration of the call, and `ID3D12CommandQueue` is the IID
+    // asked for.
+    let queue: ID3D12CommandQueue = unsafe { raw.CreateCommandQueue(&queue_desc) }
+        .map_err(|error| HalError::Backend(format!("CreateCommandQueue failed: {error}")))?;
+
+    // SAFETY: `raw` is the device just created. `CreateFence` takes only
+    // scalars and writes the interface it returns.
+    let fence: ID3D12Fence = unsafe { raw.CreateFence(0, D3D12_FENCE_FLAG_NONE) }
+        .map_err(|error| HalError::Backend(format!("CreateFence failed: {error}")))?;
+
+    Ok((queue, fence))
+}
+
+/// Resolves the granted capabilities, queue timestamp frequency, and adapter-specific flags.
+fn device_capabilities(
+    raw: &ID3D12Device,
+    queue: &ID3D12CommandQueue,
+    record: &AdapterRecord,
+    caps: DeviceCaps,
+    desc: &DeviceDesc<'_>,
+) -> Result<OpenedCapabilities, HalError> {
+    // **D3D12 has no `pEnabledFeatures`, and grants only what was asked
+    // all the same.** An `ID3D12Device` can do whatever `CheckFeatureSupport`
+    // answered, always, but a caller that declines a feature has to find it
+    // off: a renderer opened without the task stage takes it wherever the
+    // caps report it. So this device reports what `crcbl-vk`'s does, the
+    // adapter's features intersected with the request
+    // (`DeviceDesc::granted`), with the limits narrowed to match.
+    // `required_features` was checked in `open_device` before this call.
+    let caps = {
+        let features = desc.granted(caps.features);
+        DeviceCaps {
+            features,
+            limits: adapter::limits_of(features),
+        }
+    };
+    // **The timestamp clock's rate is a *queue* question**, and
+    // `crate::adapter` computes its caps before any device or queue exists.
+    // So `Features::TIMESTAMP_QUERY` is reported there, where
+    // `DeviceDesc::required_features` is checked against it, and the rate is
+    // read here, where there is finally something to ask. It does not reach
+    // the seam at all — `Device::query_results` spends it converting a tick
+    // to the nanoseconds the seam reports.
+    //
+    // SAFETY: `queue` is the live `ID3D12CommandQueue` created immediately
+    // above. `GetTimestampFrequency` takes no pointer of ours and writes the
+    // `u64` it returns.
+    let frequency = unsafe { queue.GetTimestampFrequency() }.map_err(|error| {
+        HalError::Backend(format!(
+            "ID3D12CommandQueue::GetTimestampFrequency failed on a DIRECT queue, which is \
+             where D3D12 defines it: {error}{}",
+            debug::diagnosis(raw)
+        ))
+    })?;
+    let timestamp_frequency = query::timestamp_frequency(frequency)?;
+    let gpu_upload_heap = adapter::gpu_upload_heap(raw);
+    let mesh_statistics = adapter::mesh_statistics(raw);
+    let task_draws_end_counting =
+        record.info.vendor_id == PCI_VENDOR_AMD && record.info.device_type != DeviceType::Cpu;
+    let null_pixel = if record.info.device_type == DeviceType::Cpu {
+        let (_, bytes) = crcbl_shaders::NULL_PIXEL
+            .dxil_containers()
+            .into_iter()
+            .find(|(entry, _)| *entry == "fragmentMain")
+            .ok_or_else(|| {
+                HalError::Backend(
+                    "crcbl-shaders carries no DXIL for null_pixel.slang's fragmentMain".to_string(),
+                )
+            })?;
+        Some(Dxil::parse(bytes, "null_pixel")?)
+    } else {
+        None
+    };
+
+    Ok(OpenedCapabilities {
+        caps,
+        timestamp_frequency,
+        gpu_upload_heap,
+        mesh_statistics,
+        task_draws_end_counting,
+        null_pixel,
+    })
+}
+
 impl Dx12Device {
     /// Opens a device on `record`'s adapter.
     ///
@@ -189,25 +299,7 @@ impl Dx12Device {
         // What comes back writes them to the log when this device goes.
         let teardown = debug::attach(&raw);
 
-        let queue_desc = D3D12_COMMAND_QUEUE_DESC {
-            Type: D3D12_COMMAND_LIST_TYPE_DIRECT,
-            Priority: D3D12_COMMAND_QUEUE_PRIORITY_NORMAL.0,
-            // `DISABLE_GPU_TIMEOUT` is the only other flag and it turns off the
-            // driver's watchdog, which is how a hung shader becomes a hung
-            // desktop instead of a device removal this backend can report.
-            Flags: D3D12_COMMAND_QUEUE_FLAG_NONE,
-            NodeMask: FIRST_NODE,
-        };
-        // SAFETY: `queue_desc` is a live, fully initialised descriptor borrowed
-        // for the duration of the call, and `ID3D12CommandQueue` is the IID
-        // asked for.
-        let queue: ID3D12CommandQueue = unsafe { raw.CreateCommandQueue(&queue_desc) }
-            .map_err(|error| HalError::Backend(format!("CreateCommandQueue failed: {error}")))?;
-
-        // SAFETY: `raw` is the device just created. `CreateFence` takes only
-        // scalars and writes the interface it returns.
-        let fence: ID3D12Fence = unsafe { raw.CreateFence(0, D3D12_FENCE_FLAG_NONE) }
-            .map_err(|error| HalError::Backend(format!("CreateFence failed: {error}")))?;
+        let (queue, fence) = create_queue_and_fence(&raw)?;
 
         // Before any command list exists, because `clear_buffer` may not fail
         // for want of it: an encoder has nowhere to report an allocation failure
@@ -222,59 +314,14 @@ impl Dx12Device {
             label_object(&queue, label);
         }
 
-        // **D3D12 has no `pEnabledFeatures`, and grants only what was asked
-        // all the same.** An `ID3D12Device` can do whatever `CheckFeatureSupport`
-        // answered, always, but a caller that declines a feature has to find it
-        // off: a renderer opened without the task stage takes it wherever the
-        // caps report it. So this device reports what `crcbl-vk`'s does, the
-        // adapter's features intersected with the request
-        // (`DeviceDesc::granted`), with the limits narrowed to match.
-        // `required_features` was checked in `open_device` before this call.
-        let caps = {
-            let features = desc.granted(caps.features);
-            DeviceCaps {
-                features,
-                limits: adapter::limits_of(features),
-            }
-        };
-        // **The timestamp clock's rate is a *queue* question**, and
-        // `crate::adapter` computes its caps before any device or queue exists.
-        // So `Features::TIMESTAMP_QUERY` is reported there, where
-        // `DeviceDesc::required_features` is checked against it, and the rate is
-        // read here, where there is finally something to ask. It does not reach
-        // the seam at all — `Device::query_results` spends it converting a tick
-        // to the nanoseconds the seam reports.
-        //
-        // SAFETY: `queue` is the live `ID3D12CommandQueue` created immediately
-        // above. `GetTimestampFrequency` takes no pointer of ours and writes the
-        // `u64` it returns.
-        let frequency = unsafe { queue.GetTimestampFrequency() }.map_err(|error| {
-            HalError::Backend(format!(
-                "ID3D12CommandQueue::GetTimestampFrequency failed on a DIRECT queue, which is \
-                 where D3D12 defines it: {error}{}",
-                debug::diagnosis(&raw)
-            ))
-        })?;
-        let timestamp_frequency = query::timestamp_frequency(frequency)?;
-        let gpu_upload_heap = adapter::gpu_upload_heap(&raw);
-        let mesh_statistics = adapter::mesh_statistics(&raw);
-        let task_draws_end_counting =
-            record.info.vendor_id == PCI_VENDOR_AMD && record.info.device_type != DeviceType::Cpu;
-        let null_pixel = if record.info.device_type == DeviceType::Cpu {
-            let (_, bytes) = crcbl_shaders::NULL_PIXEL
-                .dxil_containers()
-                .into_iter()
-                .find(|(entry, _)| *entry == "fragmentMain")
-                .ok_or_else(|| {
-                    HalError::Backend(
-                        "crcbl-shaders carries no DXIL for null_pixel.slang's fragmentMain"
-                            .to_string(),
-                    )
-                })?;
-            Some(Dxil::parse(bytes, "null_pixel")?)
-        } else {
-            None
-        };
+        let OpenedCapabilities {
+            caps,
+            timestamp_frequency,
+            gpu_upload_heap,
+            mesh_statistics,
+            task_draws_end_counting,
+            null_pixel,
+        } = device_capabilities(&raw, &queue, record, caps, desc)?;
         let owner = Owner::new(next_owner_id());
         let state = DeviceState {
             buffers: Pool::new(),

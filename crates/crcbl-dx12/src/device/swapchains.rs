@@ -18,6 +18,7 @@ use crcbl_hal::{
     ImageViewHandle,
     ImageViewType,
     PresentInfo,
+    PresentMode,
     QueueHandle,
     SurfaceError,
     SwapchainDesc,
@@ -279,6 +280,58 @@ impl Dx12Device {
         Ok(handle::stamp(self.inner.owner, handle))
     }
 
+    /// Resizes or recreates a swapchain's backing images and their views, after
+    /// the old ones have been destroyed and cleared.
+    ///
+    /// Holds no lock across [`register_ring_images`](Self::register_ring_images)
+    /// or [`register_backbuffers`](Self::register_backbuffers), because both
+    /// call `create_image_view`, which locks `DeviceState` itself.
+    fn recreate_swapchain_buffers(
+        &self,
+        swapchain: SwapchainHandle,
+        desc: &SwapchainDesc<'_>,
+        offscreen: bool,
+        extent: (u32, u32),
+        buffers: u32,
+    ) -> Result<(PresentMode, Vec<ImageHandle>, Vec<ImageViewHandle>), SurfaceError> {
+        if offscreen {
+            // There is nothing to resize: a ring is plain images, and the new
+            // extent is simply what the replacements are created at. The old
+            // ones are already gone, which is the same precondition
+            // `ResizeBuffers` has and the reason both paths destroy first.
+            let (images, views) = self.register_ring_images(extent, buffers, desc)?;
+            return Ok((
+                present::resolve_offscreen_present_mode(desc.present_mode),
+                images,
+                views,
+            ));
+        }
+
+        let present_mode =
+            present::resolve_present_mode(desc.present_mode, self.inner.instance.allow_tearing);
+        // Re-fetched and released before `register_backbuffers`, because
+        // `create_image_view` takes the device's one non-reentrant `Mutex`.
+        let created = {
+            let state = self.state();
+            let entry =
+                handle::lookup(&state.swapchains, "swapchain", swapchain, self.inner.owner)?;
+            swapchain::resize(&self.inner.raw, entry, extent, buffers, desc.format)?;
+            swapchain::Created {
+                raw: entry
+                    .raw
+                    .clone()
+                    .unwrap_or_else(|| unreachable!("a windowed swapchain has a DXGI object")),
+                waitable: Arc::clone(&entry.waitable),
+                extent,
+                buffers,
+                present_mode,
+                flags: entry.flags,
+            }
+        };
+        let (images, views) = self.register_backbuffers(&created, desc)?;
+        Ok((present_mode, images, views))
+    }
+
     pub(super) fn reconfigure_swapchain_impl(
         &self,
         swapchain: SwapchainHandle,
@@ -380,48 +433,8 @@ impl Dx12Device {
             entry.acquired = None;
         }
 
-        let (present_mode, images, views) = if offscreen {
-            // There is nothing to resize: a ring is plain images, and the new
-            // extent is simply what the replacements are created at. The old
-            // ones are already gone, which is the same precondition
-            // `ResizeBuffers` has and the reason both paths destroy first.
-            let (images, views) = self.register_ring_images(extent, buffers, desc)?;
-            (
-                present::resolve_offscreen_present_mode(desc.present_mode),
-                images,
-                views,
-            )
-        } else {
-            let present_mode =
-                present::resolve_present_mode(desc.present_mode, self.inner.instance.allow_tearing);
-            {
-                let state = self.state();
-                let entry =
-                    handle::lookup(&state.swapchains, "swapchain", swapchain, self.inner.owner)?;
-                swapchain::resize(&self.inner.raw, entry, extent, buffers, desc.format)?;
-            }
-
-            // Re-fetched after the lock was released, because `create_image_view`
-            // takes it: this device has one non-reentrant `Mutex`.
-            let created = {
-                let state = self.state();
-                let entry =
-                    handle::lookup(&state.swapchains, "swapchain", swapchain, self.inner.owner)?;
-                swapchain::Created {
-                    raw: entry
-                        .raw
-                        .clone()
-                        .unwrap_or_else(|| unreachable!("a windowed swapchain has a DXGI object")),
-                    waitable: Arc::clone(&entry.waitable),
-                    extent,
-                    buffers,
-                    present_mode,
-                    flags: entry.flags,
-                }
-            };
-            let (images, views) = self.register_backbuffers(&created, desc)?;
-            (present_mode, images, views)
-        };
+        let (present_mode, images, views) =
+            self.recreate_swapchain_buffers(swapchain, desc, offscreen, extent, buffers)?;
 
         let mut state = self.state();
         let entry = handle::lookup_mut(
