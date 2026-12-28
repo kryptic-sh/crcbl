@@ -911,29 +911,31 @@ pub(crate) fn mesh(
         }
     })?;
 
-    let mesh_dxil = mesh.container(desc.mesh.entry_point)?;
-    mesh_dxil.expect(ShaderStages::MESH, desc.mesh.entry_point)?;
-    // Registers before strides, as in `graphics`.
-    mesh_dxil.require_registers(&layout.registers, label, desc.mesh.entry_point)?;
-    mesh_dxil.require_storage_strides(&layout.registers, desc.mesh.entry_point)?;
+    let mesh_dxil = checked_dxil(
+        mesh,
+        ShaderStages::MESH,
+        desc.mesh.entry_point,
+        &layout.registers,
+        label,
+    )?;
     let task_dxil = match (task, desc.task) {
-        (Some(module), Some(entry)) => {
-            let dxil = module.container(entry.entry_point)?;
-            dxil.expect(ShaderStages::TASK, entry.entry_point)?;
-            dxil.require_registers(&layout.registers, label, entry.entry_point)?;
-            dxil.require_storage_strides(&layout.registers, entry.entry_point)?;
-            Some(dxil)
-        }
+        (Some(module), Some(entry)) => Some(checked_dxil(
+            module,
+            ShaderStages::TASK,
+            entry.entry_point,
+            &layout.registers,
+            label,
+        )?),
         _ => None,
     };
     let fragment_dxil = match (fragment, desc.fragment) {
-        (Some(module), Some(entry)) => {
-            let dxil = module.container(entry.entry_point)?;
-            dxil.expect(ShaderStages::FRAGMENT, entry.entry_point)?;
-            dxil.require_registers(&layout.registers, label, entry.entry_point)?;
-            dxil.require_storage_strides(&layout.registers, entry.entry_point)?;
-            Some(dxil)
-        }
+        (Some(module), Some(entry)) => Some(checked_dxil(
+            module,
+            ShaderStages::FRAGMENT,
+            entry.entry_point,
+            &layout.registers,
+            label,
+        )?),
         // **On WARP, a pixel shader that does nothing rather than none.** WARP
         // removes the device when a mesh pipeline with a null pixel shader
         // draws, while the same pipeline with any real one draws; `null_pixel`
@@ -942,29 +944,70 @@ pub(crate) fn mesh(
         _ => null_pixel,
     };
 
-    if desc.color_targets.len() > RENDER_TARGETS {
-        return Err(HalError::InvalidDescriptor(format!(
-            "{} colour targets exceed the {RENDER_TARGETS} a D3D12 pipeline state declares",
-            desc.color_targets.len()
-        )));
-    }
-    for (index, target) in desc.color_targets.iter().enumerate() {
-        if target.format.is_depth_stencil() {
-            return Err(HalError::InvalidDescriptor(format!(
-                "colour target {index} is {:?}, which is a depth/stencil format",
-                target.format
-            )));
-        }
-    }
+    let mut stream = build_mesh_stream(desc, layout, task_dxil, mesh_dxil, fragment_dxil)?;
+
+    let bytes = stream.as_mut_slice();
+    let stream_desc = D3D12_PIPELINE_STATE_STREAM_DESC {
+        SizeInBytes: bytes.len(),
+        pPipelineStateSubobjectStream: bytes.as_mut_ptr().cast(),
+    };
+    // SAFETY: `stream_desc` names `stream`'s own live allocation and its own
+    // length, and both outlive the call. Every subobject in it was written by
+    // `add`, so each is one of D3D12's own structs under the tag that names it.
+    // Every stage's bytecode borrows `mesh`, `task` or `fragment`, which are
+    // parameters and therefore outlive this statement, and the root signature
+    // pointer borrows `layout` on the same terms. `ID3D12PipelineState` is the
+    // IID asked for.
+    let raw: ID3D12PipelineState = unsafe { device2.CreatePipelineState(&raw const stream_desc) }
+        .map_err(|error| {
+        HalError::PipelineCreation(format!(
+            "ID3D12Device2::CreatePipelineState rejected the mesh pipeline `{label}`: {error}"
+        ))
+    })?;
+
+    Ok(GraphicsPipelineEntry {
+        owner,
+        raw,
+        root_signature: layout.raw.clone(),
+        // A mesh pipeline has no input assembly to set a topology on; see the
+        // doc comment.
+        topology: None,
+        amplified: task.is_some(),
+    })
+}
+
+/// Resolves `entry_point` from `module` and checks its stage, registers, and
+/// storage strides against `registers`.
+fn checked_dxil<'a>(
+    module: &'a ShaderModuleEntry,
+    stage: ShaderStages,
+    entry_point: &str,
+    registers: &crate::registers::LayoutRegisters,
+    label: &str,
+) -> Result<&'a Dxil, HalError> {
+    let dxil = module.container(entry_point)?;
+    dxil.expect(stage, entry_point)?;
+    // Registers before strides, as in `graphics`.
+    dxil.require_registers(registers, label, entry_point)?;
+    dxil.require_storage_strides(registers, entry_point)?;
+    Ok(dxil)
+}
+
+/// Validates colour/depth state and packs a mesh pipeline's subobject stream.
+///
+/// The bytecode and root-signature pointers written into the stream borrow
+/// `layout` and the stage `Dxil` containers; callers must keep all of them
+/// alive across `CreatePipelineState`.
+fn build_mesh_stream(
+    desc: &MeshPipelineDesc<'_>,
+    layout: &PipelineLayoutEntry,
+    task_dxil: Option<&Dxil>,
+    mesh_dxil: &Dxil,
+    fragment_dxil: Option<&Dxil>,
+) -> Result<Stream, HalError> {
+    let formats = render_target_formats(desc.color_targets)?;
     let samples = desc.multisample.samples.max(1);
     let depth_stencil = depth_stencil_state(desc.depth_stencil.as_ref())?;
-    let mut formats = D3D12_RT_FORMAT_ARRAY {
-        RTFormats: [DXGI_FORMAT_UNKNOWN; RENDER_TARGETS],
-        NumRenderTargets: u32::try_from(desc.color_targets.len()).unwrap_or(0),
-    };
-    for (slot, target) in formats.RTFormats.iter_mut().zip(desc.color_targets) {
-        *slot = conv::dxgi_format(target.format);
-    }
 
     let mut stream = Stream::new();
     add(&mut stream, D3D12_PIPELINE_STATE_FLAG_NONE);
@@ -1007,35 +1050,33 @@ pub(crate) fn mesh(
             Quality: 0,
         },
     );
+    Ok(stream)
+}
 
-    let bytes = stream.as_mut_slice();
-    let stream_desc = D3D12_PIPELINE_STATE_STREAM_DESC {
-        SizeInBytes: bytes.len(),
-        pPipelineStateSubobjectStream: bytes.as_mut_ptr().cast(),
+/// Validates colour-target formats and packs them into `D3D12_RT_FORMAT_ARRAY`.
+fn render_target_formats(targets: &[ColorTargetState]) -> Result<D3D12_RT_FORMAT_ARRAY, HalError> {
+    if targets.len() > RENDER_TARGETS {
+        return Err(HalError::InvalidDescriptor(format!(
+            "{} colour targets exceed the {RENDER_TARGETS} a D3D12 pipeline state declares",
+            targets.len()
+        )));
+    }
+    for (index, target) in targets.iter().enumerate() {
+        if target.format.is_depth_stencil() {
+            return Err(HalError::InvalidDescriptor(format!(
+                "colour target {index} is {:?}, which is a depth/stencil format",
+                target.format
+            )));
+        }
+    }
+    let mut formats = D3D12_RT_FORMAT_ARRAY {
+        RTFormats: [DXGI_FORMAT_UNKNOWN; RENDER_TARGETS],
+        NumRenderTargets: u32::try_from(targets.len()).unwrap_or(0),
     };
-    // SAFETY: `stream_desc` names `stream`'s own live allocation and its own
-    // length, and both outlive the call. Every subobject in it was written by
-    // `add`, so each is one of D3D12's own structs under the tag that names it.
-    // Every stage's bytecode borrows `mesh`, `task` or `fragment`, which are
-    // parameters and therefore outlive this statement, and the root signature
-    // pointer borrows `layout` on the same terms. `ID3D12PipelineState` is the
-    // IID asked for.
-    let raw: ID3D12PipelineState = unsafe { device2.CreatePipelineState(&raw const stream_desc) }
-        .map_err(|error| {
-        HalError::PipelineCreation(format!(
-            "ID3D12Device2::CreatePipelineState rejected the mesh pipeline `{label}`: {error}"
-        ))
-    })?;
-
-    Ok(GraphicsPipelineEntry {
-        owner,
-        raw,
-        root_signature: layout.raw.clone(),
-        // A mesh pipeline has no input assembly to set a topology on; see the
-        // doc comment.
-        topology: None,
-        amplified: task.is_some(),
-    })
+    for (slot, target) in formats.RTFormats.iter_mut().zip(targets) {
+        *slot = conv::dxgi_format(target.format);
+    }
+    Ok(formats)
 }
 
 /// Builds a `D3D12_COMPUTE_PIPELINE_STATE_DESC` and the object from it.

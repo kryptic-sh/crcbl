@@ -199,9 +199,26 @@ fn plan_region(
             image.mip_levels
         )));
     }
-    let is_3d = matches!(image.image_type, ImageType::D3);
-    let (mip_width, mip_height, mip_depth) = image.mip_extent(mip);
+    let (base_layer, layers) = check_region_layers(image, subresource, what)?;
+    let (offset, size) = check_region_bounds(image, offset, extent, mip, what)?;
+    Ok(ImageRegion {
+        plane,
+        texel_size,
+        mip,
+        base_layer,
+        layers,
+        offset,
+        size,
+    })
+}
 
+/// Checks the subresource's array-layer range against `image`.
+fn check_region_layers(
+    image: &ImageRef,
+    subresource: ImageSubresourceLayers,
+    what: &str,
+) -> Result<(u32, u32), HalError> {
+    let is_3d = matches!(image.image_type, ImageType::D3);
     let base_layer = subresource.base_layer;
     let layers = subresource.layer_count;
     if layers == 0 {
@@ -226,6 +243,20 @@ fn plan_region(
             )));
         }
     }
+    Ok((base_layer, layers))
+}
+
+/// Checks the copy's offset, extent, mip bounds, and block alignment.
+fn check_region_bounds(
+    image: &ImageRef,
+    offset: Offset3d,
+    extent: Extent3d,
+    mip: u32,
+    what: &str,
+) -> Result<((u32, u32, u32), (u32, u32, u32)), HalError> {
+    let format = image.format;
+    let is_3d = matches!(image.image_type, ImageType::D3);
+    let (mip_width, mip_height, mip_depth) = image.mip_extent(mip);
 
     if offset.x < 0 || offset.y < 0 || offset.z < 0 {
         return Err(HalError::InvalidDescriptor(format!(
@@ -283,14 +314,71 @@ fn plan_region(
              {block_width}x{block_height} block boundary nor at the edge of mip {mip}"
         )));
     }
-    Ok(ImageRegion {
-        plane,
-        texel_size,
-        mip,
-        base_layer,
-        layers,
-        offset: (offset_x, offset_y, offset_z),
-        size: (extent.width, extent.height, depth),
+    Ok((
+        (offset_x, offset_y, offset_z),
+        (extent.width, extent.height, depth),
+    ))
+}
+
+/// Validated row dimensions, pitch, and per-layer byte size of a buffer copy.
+#[derive(Clone, Copy, Debug)]
+struct BufferLayout {
+    row_texels: u32,
+    column_texels: u32,
+    row_pitch: u32,
+    slice_bytes: u64,
+}
+
+/// Computes and validates the buffer row pitch and per-layer size of a copy.
+fn plan_buffer_layout(
+    format: Format,
+    texel_size: u32,
+    copy: &BufferImageCopy,
+    depth: u32,
+) -> Result<BufferLayout, HalError> {
+    let (block_width, block_height) = format.block_extent();
+    let extent = copy.image_extent;
+    // Zero means tightly packed, which is the copy's own extent.
+    let row_texels = if copy.buffer_row_length == 0 {
+        extent.width
+    } else {
+        copy.buffer_row_length
+    };
+    let column_texels = if copy.buffer_image_height == 0 {
+        extent.height
+    } else {
+        copy.buffer_image_height
+    };
+    if row_texels < extent.width || column_texels < extent.height {
+        return Err(HalError::InvalidDescriptor(format!(
+            "a copy's buffer layout is {row_texels}x{column_texels} texels, smaller than the \
+             {}x{} region it must hold",
+            extent.width, extent.height
+        )));
+    }
+    let row_pitch = row_texels
+        .div_ceil(block_width)
+        .checked_mul(texel_size)
+        .ok_or_else(|| HalError::InvalidDescriptor("a copy's row pitch overflows".to_string()))?;
+    if row_pitch % D3D12_TEXTURE_DATA_PITCH_ALIGNMENT != 0 {
+        return Err(HalError::InvalidDescriptor(format!(
+            "a copy's row pitch is {row_pitch} bytes, and D3D12 requires a multiple of \
+             {D3D12_TEXTURE_DATA_PITCH_ALIGNMENT}: set BufferImageCopy::buffer_row_length to a \
+             width whose rows are that wide"
+        )));
+    }
+    let rows = column_texels.div_ceil(block_height);
+    let slice_bytes = u64::from(row_pitch)
+        .checked_mul(u64::from(rows))
+        .and_then(|bytes| bytes.checked_mul(u64::from(depth)))
+        .ok_or_else(|| {
+            HalError::InvalidDescriptor("a copy's per-layer size overflows".to_string())
+        })?;
+    Ok(BufferLayout {
+        row_texels,
+        column_texels,
+        row_pitch,
+        slice_bytes,
     })
 }
 
@@ -350,48 +438,13 @@ fn plan_copy(
             what: NO_D24_DEPTH_FOOTPRINT,
         });
     };
-    let (block_width, block_height) = format.block_extent();
     let extent = copy.image_extent;
-    // Zero means tightly packed, which is the copy's own extent.
-    let row_texels = if copy.buffer_row_length == 0 {
-        extent.width
-    } else {
-        copy.buffer_row_length
-    };
-    let column_texels = if copy.buffer_image_height == 0 {
-        extent.height
-    } else {
-        copy.buffer_image_height
-    };
-    if row_texels < extent.width || column_texels < extent.height {
-        return Err(HalError::InvalidDescriptor(format!(
-            "a copy's buffer layout is {row_texels}x{column_texels} texels, smaller than the \
-             {}x{} region it must hold",
-            extent.width, extent.height
-        )));
-    }
-    let row_pitch = row_texels
-        .div_ceil(block_width)
-        .checked_mul(texel_size)
-        .ok_or_else(|| HalError::InvalidDescriptor("a copy's row pitch overflows".to_string()))?;
-    if row_pitch % D3D12_TEXTURE_DATA_PITCH_ALIGNMENT != 0 {
-        return Err(HalError::InvalidDescriptor(format!(
-            "a copy's row pitch is {row_pitch} bytes, and D3D12 requires a multiple of \
-             {D3D12_TEXTURE_DATA_PITCH_ALIGNMENT}: set BufferImageCopy::buffer_row_length to a \
-             width whose rows are that wide"
-        )));
-    }
-    let rows = column_texels.div_ceil(block_height);
-    let slice_bytes = u64::from(row_pitch)
-        .checked_mul(u64::from(rows))
-        .and_then(|bytes| bytes.checked_mul(u64::from(depth)))
-        .ok_or_else(|| {
-            HalError::InvalidDescriptor("a copy's per-layer size overflows".to_string())
-        })?;
+    let layout = plan_buffer_layout(format, texel_size, copy, depth)?;
 
     let mut regions = Vec::with_capacity(layers as usize);
     for layer in 0..layers {
-        let buffer_offset = slice_bytes
+        let buffer_offset = layout
+            .slice_bytes
             .checked_mul(u64::from(layer))
             .and_then(|skip| copy.buffer_offset.checked_add(skip))
             .ok_or_else(|| {
@@ -403,9 +456,11 @@ fn plan_copy(
                  a multiple of {D3D12_TEXTURE_DATA_PLACEMENT_ALIGNMENT}"
             )));
         }
-        let end = buffer_offset.checked_add(slice_bytes).ok_or_else(|| {
-            HalError::InvalidDescriptor("a copy's buffer range overflows".to_string())
-        })?;
+        let end = buffer_offset
+            .checked_add(layout.slice_bytes)
+            .ok_or_else(|| {
+                HalError::InvalidDescriptor("a copy's buffer range overflows".to_string())
+            })?;
         if end > buffer.size {
             return Err(HalError::InvalidDescriptor(format!(
                 "a copy needs bytes {buffer_offset}..{end} of a {}-byte buffer",
@@ -423,10 +478,10 @@ fn plan_copy(
                     // bytes and a reinterpretation would move them wrongly. For
                     // a colour format that is the image's format itself.
                     Format: footprint_format,
-                    Width: row_texels,
-                    Height: column_texels,
+                    Width: layout.row_texels,
+                    Height: layout.column_texels,
                     Depth: depth,
-                    RowPitch: row_pitch,
+                    RowPitch: layout.row_pitch,
                 },
             },
             image_offset: (offset_x, offset_y, offset_z),

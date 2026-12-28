@@ -1,6 +1,8 @@
 //! Render passes: viewport, scissor, stencil state and MSAA resolves.
 
 use crcbl_hal::{
+    ColorAttachment,
+    DepthStencilAttachment,
     Format,
     HalError,
     LoadOp,
@@ -18,6 +20,7 @@ use windows::Win32::Graphics::Direct3D12::{
     D3D12_RESOURCE_STATE_RESOLVE_DEST,
     D3D12_RESOURCE_STATE_RESOLVE_SOURCE,
     D3D12_VIEWPORT,
+    ID3D12GraphicsCommandList,
 };
 use windows::core::Interface;
 
@@ -65,168 +68,31 @@ impl Dx12CommandEncoder {
             }
         };
 
-        // A pass records its own resolves and nothing carries over from the last
-        // one, including a pass that failed partway through this loop.
-        self.resolves.clear();
-        let mut colors: Vec<AttachmentRef> = Vec::with_capacity(desc.color_attachments.len());
-        // Every subresource the pass's resolve barriers will name, tagged with
-        // the attachment that asked for it. See `resolve::check_unique`, which
-        // is the one rule no single attachment can be checked against.
-        let mut touched: Vec<(usize, usize, u32)> = Vec::new();
-        for (index, attachment) in desc.color_attachments.iter().enumerate() {
-            let reference = match self.device.color_attachment(attachment.view) {
-                Ok(reference) => reference,
-                Err(error) => {
-                    self.fail(error);
-                    return;
-                }
-            };
-            self.retain(&reference.image);
-            if let Some(view) = attachment.resolve {
-                // An MSAA resolve is `ResolveSubresource` after the pass rather
-                // than a field of the attachment, so all that happens here is
-                // that the pairing is settled while both views are still named.
-                // `end_render_pass` records it.
-                let target = match self.device.color_attachment(view) {
-                    Ok(target) => target,
-                    Err(error) => {
-                        self.fail(error);
-                        return;
-                    }
-                };
-                self.retain(&target.image);
-                let subresources = match resolve::plan(index, &reference.attached, &target.attached)
-                {
-                    Ok(subresources) => subresources,
-                    Err(error) => {
-                        self.fail(error);
-                        return;
-                    }
-                };
-                // The interface pointers are identities to compare and are never
-                // dereferenced, which is what lets the rule live in a module
-                // that compiles anywhere.
-                let source_id = reference.image.as_raw() as usize;
-                let target_id = target.image.as_raw() as usize;
-                for &(from, to) in &subresources {
-                    touched.push((index, source_id, from));
-                    touched.push((index, target_id, to));
-                }
-                self.resolves.push(PendingResolve {
-                    source: reference.image.clone(),
-                    target: target.image,
-                    format: conv::dxgi_format(target.attached.format),
-                    subresources,
-                });
+        let colors = match self.resolve_color_attachments(desc.color_attachments) {
+            Ok(colors) => colors,
+            Err(error) => {
+                self.fail(error);
+                return;
             }
-            colors.push(reference);
-        }
-        if let Err(error) = resolve::check_unique(&touched) {
-            self.fail(error);
-            return;
-        }
-        let depth_stencil = match desc.depth_stencil_attachment {
-            None => None,
-            Some(attachment) => {
-                let clears = matches!(attachment.depth_load, LoadOp::Clear)
-                    || matches!(attachment.stencil_load, LoadOp::Clear);
-                if attachment.read_only && clears {
-                    // `ClearDepthStencilView` writes the plane, and a read-only
-                    // DSV is the descriptor that says this pass will not. D3D12
-                    // reports that as a debug-layer message and nothing else,
-                    // so the clear is dropped on a driver with no debug layer
-                    // and the pass tests whatever the last one left.
-                    self.fail(HalError::InvalidDescriptor(
-                        "a read-only depth/stencil attachment cannot be cleared: the pass \
-                         declared it will only test the plane it is asking to overwrite"
-                            .to_string(),
-                    ));
-                    return;
-                }
-                // `read_only` picks the DSV whose flags say this pass only
-                // tests depth; `create_image_view` builds both. Binding the
-                // writable descriptor for a read-only pass would be the silent
-                // version: the pass reads correctly and the image is in the
-                // wrong state.
-                match self
-                    .device
-                    .depth_attachment(attachment.view, attachment.read_only)
-                {
-                    Ok(reference) => {
-                        self.retain(&reference.image);
-                        Some(reference)
-                    }
-                    Err(error) => {
-                        self.fail(error);
-                        return;
-                    }
-                }
+        };
+        let depth_stencil = match self.resolve_depth_attachment(desc.depth_stencil_attachment) {
+            Ok(depth_stencil) => depth_stencil,
+            Err(error) => {
+                self.fail(error);
+                return;
             }
         };
 
-        let descriptors: Vec<D3D12_CPU_DESCRIPTOR_HANDLE> =
-            colors.iter().map(|color| color.descriptor).collect();
-        let Some(list) = self.list() else { return };
-        // SAFETY: `list` is live and recording. `descriptors` is a live array of
-        // exactly `len` render target descriptors, each allocated out of this
-        // device's own RTV heap and still live because the view that owns it is;
-        // the pointer is borrowed for the duration of the call only. `false`
-        // says the handles are separate rather than a contiguous range, which is
-        // what a `Vec` of independently allocated slots is. The depth pointer is
-        // `None` when there is no depth attachment.
-        unsafe {
-            list.OMSetRenderTargets(
-                descriptors.len() as u32,
-                if descriptors.is_empty() {
-                    None
-                } else {
-                    Some(descriptors.as_ptr())
-                },
-                false,
-                depth_stencil
-                    .as_ref()
-                    .map(|attachment| core::ptr::from_ref(&attachment.descriptor)),
-            );
-        }
-
-        for (attachment, reference) in desc.color_attachments.iter().zip(&colors) {
-            if !matches!(attachment.load, LoadOp::Clear) {
-                continue;
-            }
-            let color = attachment.clear.color;
-            // SAFETY: `reference.descriptor` is a render target view this device
-            // wrote into its own non-shader-visible RTV heap, which is the heap
-            // this call requires; the resource behind it is retained by this
-            // encoder. `color` and the rectangle are live locals borrowed for the
-            // call.
-            unsafe { list.ClearRenderTargetView(reference.descriptor, &color, Some(&[area])) };
-        }
-        if let (Some(attachment), Some(reference)) = (desc.depth_stencil_attachment, &depth_stencil)
-            && let Some(flags) = clear_flags(
-                reference.attached.format,
-                attachment.depth_load,
-                attachment.stencil_load,
-            )
         {
-            let Ok(stencil) = u8::try_from(attachment.clear.stencil) else {
-                self.fail(HalError::InvalidDescriptor(format!(
-                    "a stencil clear value of {} does not fit D3D12's 8-bit stencil plane",
-                    attachment.clear.stencil
-                )));
+            let Some(list) = self.list() else { return };
+            if let Err(error) =
+                bind_and_clear_targets(list, desc, &colors, depth_stencil.as_ref(), area)
+            {
+                self.fail(error);
                 return;
-            };
-            // SAFETY: as the colour clear above, into this device's own DSV
-            // heap. `flags` names only planes `reference.format` has.
-            unsafe {
-                list.ClearDepthStencilView(
-                    reference.descriptor,
-                    flags,
-                    attachment.clear.depth,
-                    stencil,
-                    Some(&[area]),
-                );
             }
         }
+        let Some(list) = self.list() else { return };
 
         // A D3D12 command list starts with no viewport and no scissor at all, so
         // a pass that never calls `set_viewport` would rasterise nothing. The
@@ -261,6 +127,86 @@ impl Dx12CommandEncoder {
         self.open_pass_timestamps("begin_render_pass", desc.timestamp_writes);
         self.open_pass_statistics("begin_render_pass", desc.statistics_writes);
         self.in_render_pass = true;
+    }
+
+    /// Resolves and retains colour attachments and plans their MSAA resolves.
+    fn resolve_color_attachments(
+        &mut self,
+        attachments: &[ColorAttachment],
+    ) -> Result<Vec<AttachmentRef>, HalError> {
+        // A pass records its own resolves and nothing carries over from the last
+        // one, including a pass that failed partway through this loop.
+        self.resolves.clear();
+        let mut colors: Vec<AttachmentRef> = Vec::with_capacity(attachments.len());
+        // Every subresource the pass's resolve barriers will name, tagged with
+        // the attachment that asked for it. See `resolve::check_unique`, which
+        // is the one rule no single attachment can be checked against.
+        let mut touched: Vec<(usize, usize, u32)> = Vec::new();
+        for (index, attachment) in attachments.iter().enumerate() {
+            let reference = self.device.color_attachment(attachment.view)?;
+            self.retain(&reference.image);
+            if let Some(view) = attachment.resolve {
+                // An MSAA resolve is `ResolveSubresource` after the pass rather
+                // than a field of the attachment, so all that happens here is
+                // that the pairing is settled while both views are still named.
+                // `end_render_pass` records it.
+                let target = self.device.color_attachment(view)?;
+                self.retain(&target.image);
+                let subresources = resolve::plan(index, &reference.attached, &target.attached)?;
+                // The interface pointers are identities to compare and are never
+                // dereferenced, which is what lets the rule live in a module
+                // that compiles anywhere.
+                let source_id = reference.image.as_raw() as usize;
+                let target_id = target.image.as_raw() as usize;
+                for &(from, to) in &subresources {
+                    touched.push((index, source_id, from));
+                    touched.push((index, target_id, to));
+                }
+                self.resolves.push(PendingResolve {
+                    source: reference.image.clone(),
+                    target: target.image,
+                    format: conv::dxgi_format(target.attached.format),
+                    subresources,
+                });
+            }
+            colors.push(reference);
+        }
+        resolve::check_unique(&touched)?;
+        Ok(colors)
+    }
+
+    /// Resolves and retains the pass's depth/stencil attachment, if any.
+    fn resolve_depth_attachment(
+        &mut self,
+        attachment: Option<DepthStencilAttachment>,
+    ) -> Result<Option<AttachmentRef>, HalError> {
+        let Some(attachment) = attachment else {
+            return Ok(None);
+        };
+        let clears = matches!(attachment.depth_load, LoadOp::Clear)
+            || matches!(attachment.stencil_load, LoadOp::Clear);
+        if attachment.read_only && clears {
+            // `ClearDepthStencilView` writes the plane, and a read-only
+            // DSV is the descriptor that says this pass will not. D3D12
+            // reports that as a debug-layer message and nothing else,
+            // so the clear is dropped on a driver with no debug layer
+            // and the pass tests whatever the last one left.
+            return Err(HalError::InvalidDescriptor(
+                "a read-only depth/stencil attachment cannot be cleared: the pass declared it \
+                 will only test the plane it is asking to overwrite"
+                    .to_string(),
+            ));
+        }
+        // `read_only` picks the DSV whose flags say this pass only
+        // tests depth; `create_image_view` builds both. Binding the
+        // writable descriptor for a read-only pass would be the silent
+        // version: the pass reads correctly and the image is in the
+        // wrong state.
+        let reference = self
+            .device
+            .depth_attachment(attachment.view, attachment.read_only)?;
+        self.retain(&reference.image);
+        Ok(Some(reference))
     }
 
     pub(super) fn end_render_pass_impl(&mut self) {
@@ -421,6 +367,77 @@ impl Dx12CommandEncoder {
         }
         self.barrier(&back);
     }
+}
+
+/// Binds the pass's attachments to the output merger and records any requested
+/// colour or depth/stencil clears.
+fn bind_and_clear_targets(
+    list: &ID3D12GraphicsCommandList,
+    desc: &RenderPassDesc<'_>,
+    colors: &[AttachmentRef],
+    depth_stencil: Option<&AttachmentRef>,
+    area: RECT,
+) -> Result<(), HalError> {
+    let descriptors: Vec<D3D12_CPU_DESCRIPTOR_HANDLE> =
+        colors.iter().map(|color| color.descriptor).collect();
+    // SAFETY: `list` is live and recording. `descriptors` is a live array of
+    // exactly `len` render target descriptors, each allocated out of this
+    // device's own RTV heap and still live because the view that owns it is;
+    // the pointer is borrowed for the duration of the call only. `false`
+    // says the handles are separate rather than a contiguous range, which is
+    // what a `Vec` of independently allocated slots is. The depth pointer is
+    // `None` when there is no depth attachment.
+    unsafe {
+        list.OMSetRenderTargets(
+            descriptors.len() as u32,
+            if descriptors.is_empty() {
+                None
+            } else {
+                Some(descriptors.as_ptr())
+            },
+            false,
+            depth_stencil.map(|attachment| core::ptr::from_ref(&attachment.descriptor)),
+        );
+    }
+
+    for (attachment, reference) in desc.color_attachments.iter().zip(colors) {
+        if !matches!(attachment.load, LoadOp::Clear) {
+            continue;
+        }
+        let color = attachment.clear.color;
+        // SAFETY: `reference.descriptor` is a render target view this device
+        // wrote into its own non-shader-visible RTV heap, which is the heap
+        // this call requires; the resource behind it is retained by this
+        // encoder. `color` and the rectangle are live locals borrowed for the
+        // call.
+        unsafe { list.ClearRenderTargetView(reference.descriptor, &color, Some(&[area])) };
+    }
+    if let (Some(attachment), Some(reference)) = (desc.depth_stencil_attachment, depth_stencil)
+        && let Some(flags) = clear_flags(
+            reference.attached.format,
+            attachment.depth_load,
+            attachment.stencil_load,
+        )
+    {
+        let Ok(stencil) = u8::try_from(attachment.clear.stencil) else {
+            return Err(HalError::InvalidDescriptor(format!(
+                "a stencil clear value of {} does not fit D3D12's 8-bit stencil plane",
+                attachment.clear.stencil
+            )));
+        };
+        // SAFETY: as the colour clear above, into this device's own DSV
+        // heap. `flags` names only planes `reference.format` has.
+        unsafe {
+            list.ClearDepthStencilView(
+                reference.descriptor,
+                flags,
+                attachment.clear.depth,
+                stencil,
+                Some(&[area]),
+            );
+        }
+    }
+    Ok(())
 }
 
 /// A scissor or render area as D3D12 spells it.
