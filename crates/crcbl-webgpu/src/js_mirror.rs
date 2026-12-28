@@ -187,11 +187,22 @@ const HAL_SHADER_RS: &[SourceFile] = &[(
     include_str!("../../crcbl-hal/src/shader.rs"),
 )];
 
-/// `crcbl-hal`'s `pipeline` module, for [`HAL_RESOURCE_RS`]'s reason.
-const HAL_PIPELINE_RS: &[SourceFile] = &[(
-    "crates/crcbl-hal/src/pipeline.rs",
-    include_str!("../../crcbl-hal/src/pipeline.rs"),
-)];
+/// `crcbl-hal`'s `pipeline` module (and its split submodules), for
+/// [`HAL_RESOURCE_RS`]'s reason.
+const HAL_PIPELINE_RS: &[SourceFile] = &[
+    (
+        "crates/crcbl-hal/src/pipeline.rs",
+        include_str!("../../crcbl-hal/src/pipeline.rs"),
+    ),
+    (
+        "crates/crcbl-hal/src/pipeline/bindings.rs",
+        include_str!("../../crcbl-hal/src/pipeline/bindings.rs"),
+    ),
+    (
+        "crates/crcbl-hal/src/pipeline/state.rs",
+        include_str!("../../crcbl-hal/src/pipeline/state.rs"),
+    ),
+];
 
 /// [`crate::writer`]'s own text (and its split modules once extracted), for
 /// [`writer_flag_sites`].
@@ -1261,7 +1272,7 @@ fn stream_flag_mirrors() -> Vec<FlagMirror> {
         FlagMirror {
             table: "BINDING_FLAGS",
             rust: "BindingFlags",
-            module: "crcbl-hal/src/pipeline.rs",
+            module: "crcbl-hal/src/pipeline/bindings.rs",
             files: HAL_PIPELINE_RS,
             bits: flag_bits![
                 BindingFlags,
@@ -1299,7 +1310,7 @@ fn stream_flag_mirrors() -> Vec<FlagMirror> {
         FlagMirror {
             table: "COLOR_WRITES",
             rust: "ColorWrites",
-            module: "crcbl-hal/src/pipeline.rs",
+            module: "crcbl-hal/src/pipeline/state.rs",
             files: HAL_PIPELINE_RS,
             bits: flag_bits![ColorWrites, R, G, B, A],
             composites: flag_unions![
@@ -2870,6 +2881,20 @@ fn webgpu_writer_rs_list_covers_every_file_under_writer_dir() {
         "WEBGPU_WRITER_RS",
         WEBGPU_WRITER_RS,
         "crates/crcbl-webgpu/src/writer",
+        "rs",
+        true,
+    );
+}
+
+/// Every production `.rs` file placed in `crcbl-hal`'s `pipeline` split
+/// directory must appear in [`HAL_PIPELINE_RS`], so a moved `bitflags` type
+/// cannot silently escape [`bitflags_names`].
+#[test]
+fn hal_pipeline_rs_list_covers_every_file_under_pipeline_dir() {
+    assert_file_list_complete(
+        "HAL_PIPELINE_RS",
+        HAL_PIPELINE_RS,
+        "crates/crcbl-hal/src/pipeline",
         "rs",
         true,
     );

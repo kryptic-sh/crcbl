@@ -25,11 +25,12 @@ system builds on and the constraints that decide its shape:
   [transparency](transparency.md)'s first step. Blended grass does not exist and
   is not wanted.
 - **MSAA is in the seam and off by default.** `MultisampleState` in
-  `crates/crcbl-hal/src/pipeline.rs` carries `samples` and `alpha_to_coverage`;
-  the antialiasing ladder ([rendering notes](../rendering.md)) prices MSAA and
-  keeps it off because SSAO and SSR read single-sample depth. So
-  alpha-to-coverage — the antialiased cutout every card-grass reference relies
-  on — is available only on a view that pays for MSAA.
+  `crates/crcbl-hal/src/pipeline/state.rs` carries `samples` and
+  `alpha_to_coverage`; the antialiasing ladder
+  ([rendering notes](../rendering.md)) prices MSAA and keeps it off because SSAO
+  and SSR read single-sample depth. So alpha-to-coverage — the antialiased
+  cutout every card-grass reference relies on — is available only on a view that
+  pays for MSAA.
 - **The instance pool is not a grass pool.** `ForwardRenderer`'s instances are
   full transforms culled and bucketed by `cull.slang` and `draw_gen.slang`, and
   `Capacities` (`crates/crcbl-render/src/scene.rs`) sizes them once. A field of
