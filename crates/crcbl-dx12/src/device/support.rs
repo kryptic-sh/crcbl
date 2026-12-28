@@ -40,12 +40,12 @@ impl Dx12Device {
             // and DeviceInner::zero.
             Capability::BufferFillZero => Support::Yes,
             // Both sides are subresource-index locations, which is the copy
-            // `crate::command::plan_image_copy` builds — including the plane
+            // `crate::command::copies::plan_image_copy` builds — including the plane
             // slice a depth format's aspect names, since an image-to-image copy
             // needs no placed footprint at all.
             Capability::ImageToImageCopy => Support::Yes,
             // `crate::conv::copy_footprint_format` is the placed footprint's
-            // fourth column and `crate::command::plan_copy` lays the rows out
+            // fourth column and `crate::command::copies::plan_copy` lays the rows out
             // against the plane's own texel, so a depth plane copies both ways.
             // The capability asks whether the backend has an expression for the
             // copy at all; the one pair D3D12 withholds — `D24UnormS8Uint`'s

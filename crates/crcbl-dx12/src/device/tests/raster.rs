@@ -399,7 +399,7 @@ fn a_pulled_triangle_is_drawn_by_d3d12_and_read_back_texel_by_texel() {
 /// render pass clears the attachment and ends.
 ///
 /// So what runs is `crate::conv::copy_footprint_format` on a depth format,
-/// `crate::command`'s `plan_copy` on a depth aspect, the `DSV` this
+/// `crate::command::copies`'s `plan_copy` on a depth aspect, the `DSV` this
 /// backend creates for the attachment, and `ClearDepthStencilView`.
 ///
 /// # What each outcome says

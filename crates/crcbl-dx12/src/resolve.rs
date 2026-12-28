@@ -18,7 +18,7 @@
 //! resource and index, and one format. It has no array range and no scaling: an
 //! attachment view covering several array layers is several calls, exactly as
 //! an image-to-image copy of several layers is several `CopyTextureRegion`s —
-//! see `crate::command`'s `plan_image_copy`, which reaches the same shape from
+//! see `crate::command::copies`'s `plan_image_copy`, which reaches the same shape from
 //! the same restriction.
 //!
 //! # What it refuses, and why refusing beats approximating

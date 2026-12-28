@@ -396,7 +396,7 @@ pub(crate) const fn depth_read_format(format: Format) -> Option<DXGI_FORMAT> {
 /// is untested here and no backend read for this was willing to find out; and
 /// `R32_UINT`, the typed format of the right width, is a reinterpretation that
 /// would hand the caller the plane's eight `X8` padding bits mixed into every
-/// depth value. `crate::command::plan_copy` refuses the pair by name instead.
+/// depth value. `crate::command::copies::plan_copy` refuses the pair by name instead.
 pub(crate) const fn copy_footprint_format(
     format: Format,
     aspect: ImageAspect,
@@ -1179,7 +1179,7 @@ mod tests {
     /// **The one pair D3D12 has no placed footprint for, pinned as the only
     /// one.**
     ///
-    /// `crate::command::plan_copy` refuses a `None` from
+    /// `crate::command::copies::plan_copy` refuses a `None` from
     /// [`copy_footprint_format`] with a single sentence naming
     /// `D24UnormS8Uint`'s depth plane, and a sentence is only true if that pair
     /// is the sole hole. So this asserts the hole is exactly one and exactly
@@ -1216,8 +1216,8 @@ mod tests {
             holes,
             vec![(Format::D24UnormS8Uint, ImageAspect::DEPTH)],
             "the set of copies this backend has no footprint for changed, and \
-             crate::command::plan_copy still refuses all of them with one sentence naming \
-             D24UnormS8Uint's depth plane"
+             crate::command::copies::plan_copy still refuses all of them with one sentence \
+             naming D24UnormS8Uint's depth plane"
         );
         // An aspect set naming both planes is not one plane, so it has no
         // footprint however many of its planes the format has.
@@ -1235,7 +1235,7 @@ mod tests {
     }
 
     /// **A footprint's format is as wide as the plane's texel**, which is what
-    /// makes the row pitch `crate::command::plan_copy` computes from
+    /// makes the row pitch `crate::command::copies::plan_copy` computes from
     /// [`Format::texel_size`] describe the same rows D3D12 will read.
     ///
     /// The failure this closes is silent and is the reason the fourth column
