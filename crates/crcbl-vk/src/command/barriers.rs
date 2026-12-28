@@ -5,11 +5,18 @@ use ash::vk::Handle as _;
 
 use crcbl_hal::{
     Barriers,
+    BufferBarrier,
     HalError,
+    ImageBarrier,
+    QueueTransfer,
     ResourceState,
 };
 
 use crate::conv;
+use crate::device::{
+    DeviceInner,
+    DeviceState,
+};
 
 use super::VkCommandEncoder;
 
@@ -19,108 +26,19 @@ impl VkCommandEncoder {
             return;
         }
         let state = self.device.state();
-        let mut buffer_barriers = Vec::with_capacity(barriers.buffers.len());
-        for barrier in barriers.buffers {
-            let Ok(raw) = self.device.buffer_raw(&state, barrier.buffer) else {
-                drop(state);
-                self.fail(HalError::invalid_handle("buffer", barrier.buffer));
-                return;
-            };
-            let from = conv::state_masks(barrier.from);
-            let to = conv::state_masks(barrier.to);
-            let mut vk_barrier = vk::BufferMemoryBarrier2::default()
-                .src_stage_mask(from.stage)
-                .src_access_mask(from.access)
-                .dst_stage_mask(to.stage)
-                .dst_access_mask(to.access)
-                .src_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
-                .dst_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
-                .buffer(raw)
-                .offset(0)
-                .size(vk::WHOLE_SIZE);
-            if let Some(transfer) = barrier.queue_transfer {
-                let families = (
-                    self.device.queue_family(transfer.from),
-                    self.device.queue_family(transfer.to),
-                );
-                let (Ok(from_family), Ok(to_family)) = families else {
-                    drop(state);
-                    self.fail(queue_transfer_failure("buffer", families));
-                    return;
-                };
-                vk_barrier = vk_barrier
-                    .src_queue_family_index(from_family)
-                    .dst_queue_family_index(to_family);
-            }
-            buffer_barriers.push(vk_barrier);
-        }
-
-        let mut image_barriers = Vec::with_capacity(barriers.images.len());
-        for barrier in barriers.images {
-            let Ok((raw, format)) = self.device.image_raw(&state, barrier.image) else {
-                drop(state);
-                self.fail(HalError::invalid_handle("image", barrier.image));
-                return;
-            };
-            let mut from = conv::state_masks(barrier.from);
-            let to = conv::state_masks(barrier.to);
-            // `Undefined` normally means "wait for nothing": the contents are
-            // being discarded, and on a WSI image the acquire semaphore is what
-            // separates this write from whatever read the image last. An
-            // offscreen ring image has no such semaphore — the seam hands one
-            // back with an implicit acquire — so with `NONE` here nothing at all
-            // orders this layout transition against the previous trip round the
-            // ring, whose last act is typically the copy a headless caller reads
-            // its pixels back with. That is a write-after-read, and validation
-            // reports it as one with `read_barriers: 0`, which is this mask.
-            //
-            // A barrier's first synchronisation scope covers everything
-            // submitted earlier to the same queue, so widening the *stage* to
-            // `ALL_COMMANDS` is exactly the missing dependency and nothing more:
-            // the access mask stays empty, because a write-after-read needs
-            // execution ordering and no cache flush, and the contents are still
-            // discarded.
-            if barrier.from == ResourceState::Undefined
-                && self.device.image_ring_reuse(&state, barrier.image)
-            {
-                from.stage = vk::PipelineStageFlags2::ALL_COMMANDS;
-            }
-            // The range's aspect comes from the caller, but a caller that used
-            // `ImageSubresourceRange::all(swapchain_format)` and a backend that
-            // knows the real format must not disagree — so the image's own
-            // format wins when the caller left the default in place.
-            let mut range = conv::subresource_range(barrier.range);
-            if range.aspect_mask.is_empty() {
-                range.aspect_mask = conv::aspect(crcbl_hal::ImageAspect::of(format));
-            }
-            let mut vk_barrier = vk::ImageMemoryBarrier2::default()
-                .src_stage_mask(from.stage)
-                .src_access_mask(from.access)
-                .dst_stage_mask(to.stage)
-                .dst_access_mask(to.access)
-                .old_layout(from.layout)
-                .new_layout(to.layout)
-                .src_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
-                .dst_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
-                .image(raw)
-                .subresource_range(range);
-            if let Some(transfer) = barrier.queue_transfer {
-                let families = (
-                    self.device.queue_family(transfer.from),
-                    self.device.queue_family(transfer.to),
-                );
-                let (Ok(from_family), Ok(to_family)) = families else {
-                    drop(state);
-                    self.fail(queue_transfer_failure("image", families));
-                    return;
-                };
-                vk_barrier = vk_barrier
-                    .src_queue_family_index(from_family)
-                    .dst_queue_family_index(to_family);
-            }
-            image_barriers.push(vk_barrier);
-        }
+        let resolved =
+            resolve_buffer_barriers(&self.device, &state, barriers.buffers).and_then(|buffers| {
+                resolve_image_barriers(&self.device, &state, barriers.images)
+                    .map(|images| (buffers, images))
+            });
         drop(state);
+        let (buffer_barriers, image_barriers) = match resolved {
+            Ok(pair) => pair,
+            Err(error) => {
+                self.fail(error);
+                return;
+            }
+        };
 
         // The raw values were moved into the barriers above, so read them back
         // for the reference list — this is the last point before the driver
@@ -182,4 +100,111 @@ pub(super) fn queue_transfer_failure(
         )),
         (Ok(_), Ok(_)) => unreachable!("only called when one of the two failed"),
     }
+}
+
+fn resolve_queue_families(
+    device: &DeviceInner,
+    what: &'static str,
+    transfer: Option<QueueTransfer>,
+) -> Result<(u32, u32), HalError> {
+    let Some(transfer) = transfer else {
+        return Ok((vk::QUEUE_FAMILY_IGNORED, vk::QUEUE_FAMILY_IGNORED));
+    };
+    let families = (
+        device.queue_family(transfer.from),
+        device.queue_family(transfer.to),
+    );
+    match families {
+        (Ok(from), Ok(to)) => Ok((from, to)),
+        _ => Err(queue_transfer_failure(what, families)),
+    }
+}
+
+fn resolve_buffer_barriers(
+    device: &DeviceInner,
+    state: &DeviceState,
+    barriers: &[BufferBarrier],
+) -> Result<Vec<vk::BufferMemoryBarrier2<'static>>, HalError> {
+    let mut resolved = Vec::with_capacity(barriers.len());
+    for barrier in barriers {
+        let Ok(raw) = device.buffer_raw(state, barrier.buffer) else {
+            return Err(HalError::invalid_handle("buffer", barrier.buffer));
+        };
+        let from = conv::state_masks(barrier.from);
+        let to = conv::state_masks(barrier.to);
+        let (src_family, dst_family) =
+            resolve_queue_families(device, "buffer", barrier.queue_transfer)?;
+        resolved.push(
+            vk::BufferMemoryBarrier2::default()
+                .src_stage_mask(from.stage)
+                .src_access_mask(from.access)
+                .dst_stage_mask(to.stage)
+                .dst_access_mask(to.access)
+                .src_queue_family_index(src_family)
+                .dst_queue_family_index(dst_family)
+                .buffer(raw)
+                .offset(0)
+                .size(vk::WHOLE_SIZE),
+        );
+    }
+    Ok(resolved)
+}
+
+fn resolve_image_barriers(
+    device: &DeviceInner,
+    state: &DeviceState,
+    barriers: &[ImageBarrier],
+) -> Result<Vec<vk::ImageMemoryBarrier2<'static>>, HalError> {
+    let mut resolved = Vec::with_capacity(barriers.len());
+    for barrier in barriers {
+        let Ok((raw, format)) = device.image_raw(state, barrier.image) else {
+            return Err(HalError::invalid_handle("image", barrier.image));
+        };
+        let mut from = conv::state_masks(barrier.from);
+        let to = conv::state_masks(barrier.to);
+        // `Undefined` normally means "wait for nothing": the contents are
+        // being discarded, and on a WSI image the acquire semaphore is what
+        // separates this write from whatever read the image last. An
+        // offscreen ring image has no such semaphore — the seam hands one
+        // back with an implicit acquire — so with `NONE` here nothing at all
+        // orders this layout transition against the previous trip round the
+        // ring, whose last act is typically the copy a headless caller reads
+        // its pixels back with. That is a write-after-read, and validation
+        // reports it as one with `read_barriers: 0`, which is this mask.
+        //
+        // A barrier's first synchronisation scope covers everything
+        // submitted earlier to the same queue, so widening the *stage* to
+        // `ALL_COMMANDS` is exactly the missing dependency and nothing more:
+        // the access mask stays empty, because a write-after-read needs
+        // execution ordering and no cache flush, and the contents are still
+        // discarded.
+        if barrier.from == ResourceState::Undefined && device.image_ring_reuse(state, barrier.image)
+        {
+            from.stage = vk::PipelineStageFlags2::ALL_COMMANDS;
+        }
+        // The range's aspect comes from the caller, but a caller that used
+        // `ImageSubresourceRange::all(swapchain_format)` and a backend that
+        // knows the real format must not disagree — so the image's own
+        // format wins when the caller left the default in place.
+        let mut range = conv::subresource_range(barrier.range);
+        if range.aspect_mask.is_empty() {
+            range.aspect_mask = conv::aspect(crcbl_hal::ImageAspect::of(format));
+        }
+        let (src_family, dst_family) =
+            resolve_queue_families(device, "image", barrier.queue_transfer)?;
+        resolved.push(
+            vk::ImageMemoryBarrier2::default()
+                .src_stage_mask(from.stage)
+                .src_access_mask(from.access)
+                .dst_stage_mask(to.stage)
+                .dst_access_mask(to.access)
+                .old_layout(from.layout)
+                .new_layout(to.layout)
+                .src_queue_family_index(src_family)
+                .dst_queue_family_index(dst_family)
+                .image(raw)
+                .subresource_range(range),
+        );
+    }
+    Ok(resolved)
 }

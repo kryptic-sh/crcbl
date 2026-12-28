@@ -5,13 +5,18 @@ use ash::vk::Handle as _;
 
 use crcbl_hal::{
     CommandEncoder,
+    DepthStencilAttachment,
+    Format,
     HalError,
+    LoadOp,
     Rect2d,
     RenderPassDesc,
+    StoreOp,
     Viewport,
 };
 
 use crate::conv;
+use crate::device::DeviceInner;
 
 use super::VkCommandEncoder;
 
@@ -27,56 +32,16 @@ impl VkCommandEncoder {
             return;
         }
 
-        let state = self.device.state();
-        let mut colors = Vec::with_capacity(desc.color_attachments.len());
-        for attachment in desc.color_attachments {
-            let Ok((view, _)) = self.device.view_raw(&state, attachment.view) else {
-                drop(state);
-                self.fail(HalError::invalid_handle("image view", attachment.view));
+        let PassAttachments {
+            colors,
+            depth_stencil,
+        } = match resolve_pass_attachments(&self.device, desc) {
+            Ok(resolved) => resolved,
+            Err(error) => {
+                self.fail(error);
                 return;
-            };
-            let resolve = match attachment.resolve {
-                Some(handle) => match self.device.view_raw(&state, handle) {
-                    Ok((raw, _)) => Some(raw),
-                    Err(_) => {
-                        drop(state);
-                        self.fail(HalError::invalid_handle("image view", handle));
-                        return;
-                    }
-                },
-                None => None,
-            };
-            let mut info = vk::RenderingAttachmentInfo::default()
-                .image_view(view)
-                .image_layout(vk::ImageLayout::COLOR_ATTACHMENT_OPTIMAL)
-                .load_op(conv::load_op(attachment.load))
-                .store_op(conv::store_op(attachment.store))
-                .clear_value(vk::ClearValue {
-                    color: vk::ClearColorValue {
-                        float32: attachment.clear.color,
-                    },
-                });
-            if let Some(resolve) = resolve {
-                info = info
-                    .resolve_mode(vk::ResolveModeFlags::AVERAGE)
-                    .resolve_image_view(resolve)
-                    .resolve_image_layout(vk::ImageLayout::COLOR_ATTACHMENT_OPTIMAL);
             }
-            colors.push(info);
-        }
-
-        let depth_stencil = match desc.depth_stencil_attachment {
-            Some(attachment) => match self.device.view_raw(&state, attachment.view) {
-                Ok((view, format)) => Some((view, format, attachment)),
-                Err(_) => {
-                    drop(state);
-                    self.fail(HalError::invalid_handle("image view", attachment.view));
-                    return;
-                }
-            },
-            None => None,
         };
-        drop(state);
 
         // The views went into the rendering info above; read them back for the
         // reference list, plus the depth/stencil view if the pass has one.
@@ -90,40 +55,13 @@ impl VkCommandEncoder {
             self.use_object(view.as_raw());
         }
 
-        // **The layout must match the one the image is actually in.** The graph
-        // transitions a read-only depth attachment to
-        // `DEPTH_STENCIL_READ_ONLY_OPTIMAL` (`conv::state_masks` for
-        // `ResourceState::DepthStencilRead`, which `PassBuilder::depth_read`
-        // emits), and hardcoding `DEPTH_STENCIL_ATTACHMENT_OPTIMAL` here began
-        // rendering with an attachment layout that did not match — a VU
-        // violation that breaks the "zero validation errors" gate and leaves
-        // the attachment contents undefined. `DepthStencilAttachment::read_only`
-        // is how the seam says which of the two states it declared.
-        let depth_layout = |read_only: bool| {
-            if read_only {
-                vk::ImageLayout::DEPTH_STENCIL_READ_ONLY_OPTIMAL
-            } else {
-                vk::ImageLayout::DEPTH_STENCIL_ATTACHMENT_OPTIMAL
-            }
-        };
         let depth_info = depth_stencil.map(|(view, _, attachment)| {
-            vk::RenderingAttachmentInfo::default()
-                .image_view(view)
-                .image_layout(depth_layout(attachment.read_only))
-                .load_op(conv::load_op(attachment.depth_load))
-                .store_op(conv::depth_store_op(
-                    attachment.read_only,
-                    attachment.depth_store,
-                ))
-                .clear_value(vk::ClearValue {
-                    depth_stencil: vk::ClearDepthStencilValue {
-                        // Reversed-Z: the seam's default is `depth::CLEAR`, and
-                        // this backend passes it through untouched. Clearing to
-                        // 1.0 with a `Greater` compare renders nothing at all.
-                        depth: attachment.clear.depth,
-                        stencil: attachment.clear.stencil,
-                    },
-                })
+            depth_stencil_attachment_info(
+                view,
+                attachment,
+                attachment.depth_load,
+                attachment.depth_store,
+            )
         });
         let stencil_info = depth_stencil
             // Keyed off the **format**, not the ops. A `D32Float` attachment
@@ -133,20 +71,12 @@ impl VkCommandEncoder {
             // caller filling the stencil fields unconditionally used to get.
             .filter(|(_, format, _)| format.has_stencil())
             .map(|(view, _, attachment)| {
-                vk::RenderingAttachmentInfo::default()
-                    .image_view(view)
-                    .image_layout(depth_layout(attachment.read_only))
-                    .load_op(conv::load_op(attachment.stencil_load))
-                    .store_op(conv::depth_store_op(
-                        attachment.read_only,
-                        attachment.stencil_store,
-                    ))
-                    .clear_value(vk::ClearValue {
-                        depth_stencil: vk::ClearDepthStencilValue {
-                            depth: attachment.clear.depth,
-                            stencil: attachment.clear.stencil,
-                        },
-                    })
+                depth_stencil_attachment_info(
+                    view,
+                    attachment,
+                    attachment.stencil_load,
+                    attachment.stencil_store,
+                )
             });
 
         let mut info = vk::RenderingInfo::default()
@@ -257,4 +187,95 @@ impl VkCommandEncoder {
             );
         }
     }
+}
+
+struct PassAttachments {
+    colors: Vec<vk::RenderingAttachmentInfo<'static>>,
+    depth_stencil: Option<(vk::ImageView, Format, DepthStencilAttachment)>,
+}
+
+fn resolve_pass_attachments(
+    device: &DeviceInner,
+    desc: &RenderPassDesc<'_>,
+) -> Result<PassAttachments, HalError> {
+    let state = device.state();
+    let mut colors = Vec::with_capacity(desc.color_attachments.len());
+    for attachment in desc.color_attachments {
+        let Ok((view, _)) = device.view_raw(&state, attachment.view) else {
+            return Err(HalError::invalid_handle("image view", attachment.view));
+        };
+        let resolve = match attachment.resolve {
+            Some(handle) => match device.view_raw(&state, handle) {
+                Ok((raw, _)) => Some(raw),
+                Err(_) => return Err(HalError::invalid_handle("image view", handle)),
+            },
+            None => None,
+        };
+        let mut info = vk::RenderingAttachmentInfo::default()
+            .image_view(view)
+            .image_layout(vk::ImageLayout::COLOR_ATTACHMENT_OPTIMAL)
+            .load_op(conv::load_op(attachment.load))
+            .store_op(conv::store_op(attachment.store))
+            .clear_value(vk::ClearValue {
+                color: vk::ClearColorValue {
+                    float32: attachment.clear.color,
+                },
+            });
+        if let Some(resolve) = resolve {
+            info = info
+                .resolve_mode(vk::ResolveModeFlags::AVERAGE)
+                .resolve_image_view(resolve)
+                .resolve_image_layout(vk::ImageLayout::COLOR_ATTACHMENT_OPTIMAL);
+        }
+        colors.push(info);
+    }
+
+    let depth_stencil = match desc.depth_stencil_attachment {
+        Some(attachment) => match device.view_raw(&state, attachment.view) {
+            Ok((view, format)) => Some((view, format, attachment)),
+            Err(_) => return Err(HalError::invalid_handle("image view", attachment.view)),
+        },
+        None => None,
+    };
+
+    Ok(PassAttachments {
+        colors,
+        depth_stencil,
+    })
+}
+
+fn depth_stencil_attachment_info(
+    view: vk::ImageView,
+    attachment: DepthStencilAttachment,
+    load: LoadOp,
+    store: StoreOp,
+) -> vk::RenderingAttachmentInfo<'static> {
+    // **The layout must match the one the image is actually in.** The graph
+    // transitions a read-only depth attachment to
+    // `DEPTH_STENCIL_READ_ONLY_OPTIMAL` (`conv::state_masks` for
+    // `ResourceState::DepthStencilRead`, which `PassBuilder::depth_read`
+    // emits), and hardcoding `DEPTH_STENCIL_ATTACHMENT_OPTIMAL` here began
+    // rendering with an attachment layout that did not match — a VU
+    // violation that breaks the "zero validation errors" gate and leaves
+    // the attachment contents undefined. `DepthStencilAttachment::read_only`
+    // is how the seam says which of the two states it declared.
+    let layout = if attachment.read_only {
+        vk::ImageLayout::DEPTH_STENCIL_READ_ONLY_OPTIMAL
+    } else {
+        vk::ImageLayout::DEPTH_STENCIL_ATTACHMENT_OPTIMAL
+    };
+    vk::RenderingAttachmentInfo::default()
+        .image_view(view)
+        .image_layout(layout)
+        .load_op(conv::load_op(load))
+        .store_op(conv::depth_store_op(attachment.read_only, store))
+        .clear_value(vk::ClearValue {
+            depth_stencil: vk::ClearDepthStencilValue {
+                // Reversed-Z: the seam's default is `depth::CLEAR`, and
+                // this backend passes it through untouched. Clearing to
+                // 1.0 with a `Greater` compare renders nothing at all.
+                depth: attachment.clear.depth,
+                stencil: attachment.clear.stencil,
+            },
+        })
 }

@@ -14,6 +14,8 @@ use crcbl_hal::{
     BindingFlags,
     BindingKind,
     BindingResource,
+    BufferHandle,
+    DeviceCaps,
     HalError,
     MemoryLocation,
 };
@@ -144,126 +146,19 @@ impl VkDevice {
         let variable_binding = layout.variable_binding;
         let entries = layout.entries.clone();
 
-        // Every entry must name a binding the layout declares, or the write
-        // below is a validation error the driver reports without saying which
-        // of the caller's entries produced it.
-        for entry in desc.entries {
-            let Some(declared) = entries.iter().find(|slot| slot.binding == entry.binding) else {
-                return Err(HalError::InvalidDescriptor(format!(
-                    "bind group entry names binding {}, which the layout does not declare",
-                    entry.binding
-                )));
-            };
-            let limit = if Some(entry.binding) == variable_binding {
-                declared.resolved_count(&caps.limits)
-            } else {
-                declared.count
-            };
-            if entry.array_index >= limit {
-                return Err(HalError::InvalidDescriptor(format!(
-                    "bind group entry writes index {} of binding {}, which holds {limit}",
-                    entry.array_index, entry.binding
-                )));
-            }
-            check_resource_kind(declared.kind, &entry.resource, entry.binding)?;
-        }
-
-        // `variable_count` sizes the pool *and* fills
-        // `VkDescriptorSetVariableDescriptorCountAllocateInfo`, so an over-large
-        // one used to fail `vkAllocateDescriptorSets` with
-        // `VUID-VkDescriptorSetVariableDescriptorCountAllocateInfo-pSetLayouts-03046`
-        // — a driver message naming neither the caller's binding nor the
-        // ceiling it broke. Checked here instead, in the vocabulary the rest of
-        // the module produces.
-        if let Some(count) = desc.variable_count {
-            let Some(binding) = variable_binding else {
-                return Err(HalError::InvalidDescriptor(
-                    "BindGroupDesc::variable_count on a layout that declares no VARIABLE_COUNT \
-                     binding"
-                        .to_string(),
-                ));
-            };
-            let declared = entries
-                .iter()
-                .find(|slot| slot.binding == binding)
-                .unwrap_or_else(|| unreachable!("the variable binding came from these entries"));
-            let ceiling = declared.resolved_count(&caps.limits);
-            if count > ceiling {
-                return Err(HalError::InvalidDescriptor(format!(
-                    "BindGroupDesc::variable_count is {count}, but binding {binding} holds at \
-                     most {ceiling} descriptors"
-                )));
-            }
-        }
-
-        let variable_count = desc.variable_count.or_else(|| {
-            variable_binding.map(|binding| variable_count_from_entries(binding, desc.entries))
-        });
-
-        // The pool holds exactly this one set, sized from the layout.
-        let mut sizes: Vec<vk::DescriptorPoolSize> = Vec::with_capacity(entries.len());
-        for slot in &entries {
-            let count = if Some(slot.binding) == variable_binding {
-                variable_count.unwrap_or(1)
-            } else {
-                slot.resolved_count(&caps.limits)
-            };
-            if count == 0 {
-                continue;
-            }
-            let ty = conv::descriptor_type(slot.kind);
-            match sizes.iter_mut().find(|size| size.ty == ty) {
-                Some(size) => size.descriptor_count += count,
-                None => sizes.push(vk::DescriptorPoolSize {
-                    ty,
-                    descriptor_count: count,
-                }),
-            }
-        }
-        if sizes.is_empty() {
-            // A layout with only zero-length variable arrays. Vulkan forbids an
-            // empty pool, and one descriptor is cheaper than a special case.
-            sizes.push(vk::DescriptorPoolSize {
-                ty: vk::DescriptorType::SAMPLER,
-                descriptor_count: 1,
-            });
-        }
-
-        let mut pool_info = vk::DescriptorPoolCreateInfo::default()
-            .max_sets(1)
-            .pool_sizes(&sizes);
-        if update_after_bind {
-            pool_info = pool_info.flags(vk::DescriptorPoolCreateFlags::UPDATE_AFTER_BIND);
-        }
-        // SAFETY: `pool_info` borrows `sizes`, which outlives the call.
-        let pool = unsafe { inner.raw.create_descriptor_pool(&pool_info, None) }
-            .map_err(|error| conv::hal_error("vkCreateDescriptorPool", error))?;
-
-        let layouts = [layout_raw];
-        let counts = [variable_count.unwrap_or(0)];
-        let mut variable_info = vk::DescriptorSetVariableDescriptorCountAllocateInfo::default()
-            .descriptor_counts(&counts);
-        let mut allocate = vk::DescriptorSetAllocateInfo::default()
-            .descriptor_pool(pool)
-            .set_layouts(&layouts);
-        if variable_count.is_some() {
-            allocate = allocate.push_next(&mut variable_info);
-        }
-        // SAFETY: `pool` was just created with room for exactly this set, and
-        // `layouts` names a live layout of this device.
-        let sets = match unsafe { inner.raw.allocate_descriptor_sets(&allocate) } {
-            Ok(sets) => sets,
-            Err(error) => {
-                // SAFETY: the pool is live, holds nothing, and is destroyed once.
-                unsafe { inner.raw.destroy_descriptor_pool(pool, None) };
-                return Err(conv::hal_error("vkAllocateDescriptorSets", error));
-            }
-        };
-        let raw = sets[0];
+        let variable_count = validate_bind_group_entries(&caps, &entries, variable_binding, desc)?;
+        let pool = create_bind_group_pool(
+            &inner,
+            &entries,
+            variable_binding,
+            variable_count,
+            update_after_bind,
+        )?;
+        let raw = allocate_descriptor_set(&inner, pool, layout_raw, variable_count)?;
         inner.set_object_name(raw, desc.label);
 
         if let Err(error) = write_descriptors(&inner, &state, raw, &entries, desc.entries) {
-            // SAFETY: as above; the set belongs to this pool and dies with it.
+            // SAFETY: the pool is live and destroyed once; the set belongs to this pool and dies with it.
             unsafe { inner.raw.destroy_descriptor_pool(pool, None) };
             return Err(error);
         }
@@ -351,11 +246,189 @@ fn write_descriptors(
     if entries.is_empty() {
         return Ok(());
     }
-    let mut buffers: Vec<vk::DescriptorBufferInfo> = Vec::with_capacity(entries.len());
-    let mut images: Vec<vk::DescriptorImageInfo> = Vec::with_capacity(entries.len());
+    let prepared = collect_descriptor_infos(inner, state, declared, entries)?;
+
+    // Nothing is pushed into either `Vec` from here on, so the borrows below
+    // are stable for the duration of the call.
+    let writes: Vec<vk::WriteDescriptorSet<'_>> = prepared
+        .plan
+        .iter()
+        .map(|(index, is_buffer, binding, array_index, ty)| {
+            let write = vk::WriteDescriptorSet::default()
+                .dst_set(set)
+                .dst_binding(*binding)
+                .dst_array_element(*array_index)
+                .descriptor_type(*ty);
+            if *is_buffer {
+                write.buffer_info(std::slice::from_ref(&prepared.buffers[*index]))
+            } else {
+                write.image_info(std::slice::from_ref(&prepared.images[*index]))
+            }
+        })
+        .collect();
+
+    // SAFETY: `set` belongs to this device, every write names a binding the
+    // layout declares with a matching descriptor type, and each write's
+    // `*_info` borrows a `Vec` element that outlives the call.
+    unsafe { inner.raw.update_descriptor_sets(&writes, &[]) };
+    Ok(())
+}
+
+fn validate_bind_group_entries(
+    caps: &DeviceCaps,
+    entries: &[BindGroupLayoutEntry],
+    variable_binding: Option<u32>,
+    desc: &BindGroupDesc<'_>,
+) -> Result<Option<u32>, HalError> {
+    // Every entry must name a binding the layout declares, or `write_descriptors`
+    // is a validation error the driver reports without saying which
+    // of the caller's entries produced it.
+    for entry in desc.entries {
+        let Some(declared) = entries.iter().find(|slot| slot.binding == entry.binding) else {
+            return Err(HalError::InvalidDescriptor(format!(
+                "bind group entry names binding {}, which the layout does not declare",
+                entry.binding
+            )));
+        };
+        let limit = if Some(entry.binding) == variable_binding {
+            declared.resolved_count(&caps.limits)
+        } else {
+            declared.count
+        };
+        if entry.array_index >= limit {
+            return Err(HalError::InvalidDescriptor(format!(
+                "bind group entry writes index {} of binding {}, which holds {limit}",
+                entry.array_index, entry.binding
+            )));
+        }
+        check_resource_kind(declared.kind, &entry.resource, entry.binding)?;
+    }
+
+    // `variable_count` sizes the pool *and* fills
+    // `VkDescriptorSetVariableDescriptorCountAllocateInfo`, so an over-large
+    // one used to fail `vkAllocateDescriptorSets` with
+    // `VUID-VkDescriptorSetVariableDescriptorCountAllocateInfo-pSetLayouts-03046`
+    // — a driver message naming neither the caller's binding nor the
+    // ceiling it broke. Checked here instead, in the vocabulary the rest of
+    // the module produces.
+    if let Some(count) = desc.variable_count {
+        let Some(binding) = variable_binding else {
+            return Err(HalError::InvalidDescriptor(
+                "BindGroupDesc::variable_count on a layout that declares no VARIABLE_COUNT \
+                 binding"
+                    .to_string(),
+            ));
+        };
+        let declared = entries
+            .iter()
+            .find(|slot| slot.binding == binding)
+            .unwrap_or_else(|| unreachable!("the variable binding came from these entries"));
+        let ceiling = declared.resolved_count(&caps.limits);
+        if count > ceiling {
+            return Err(HalError::InvalidDescriptor(format!(
+                "BindGroupDesc::variable_count is {count}, but binding {binding} holds at \
+                 most {ceiling} descriptors"
+            )));
+        }
+    }
+
+    Ok(desc.variable_count.or_else(|| {
+        variable_binding.map(|binding| variable_count_from_entries(binding, desc.entries))
+    }))
+}
+
+fn create_bind_group_pool(
+    inner: &DeviceInner,
+    entries: &[BindGroupLayoutEntry],
+    variable_binding: Option<u32>,
+    variable_count: Option<u32>,
+    update_after_bind: bool,
+) -> Result<vk::DescriptorPool, HalError> {
+    // The pool holds exactly this one set, sized from the layout.
+    let mut sizes: Vec<vk::DescriptorPoolSize> = Vec::with_capacity(entries.len());
+    for slot in entries {
+        let count = if Some(slot.binding) == variable_binding {
+            variable_count.unwrap_or(1)
+        } else {
+            slot.resolved_count(&inner.caps.limits)
+        };
+        if count == 0 {
+            continue;
+        }
+        let ty = conv::descriptor_type(slot.kind);
+        match sizes.iter_mut().find(|size| size.ty == ty) {
+            Some(size) => size.descriptor_count += count,
+            None => sizes.push(vk::DescriptorPoolSize {
+                ty,
+                descriptor_count: count,
+            }),
+        }
+    }
+    if sizes.is_empty() {
+        // A layout with only zero-length variable arrays. Vulkan forbids an
+        // empty pool, and one descriptor is cheaper than a special case.
+        sizes.push(vk::DescriptorPoolSize {
+            ty: vk::DescriptorType::SAMPLER,
+            descriptor_count: 1,
+        });
+    }
+
+    let mut pool_info = vk::DescriptorPoolCreateInfo::default()
+        .max_sets(1)
+        .pool_sizes(&sizes);
+    if update_after_bind {
+        pool_info = pool_info.flags(vk::DescriptorPoolCreateFlags::UPDATE_AFTER_BIND);
+    }
+    // SAFETY: `pool_info` borrows `sizes`, which outlives the call.
+    unsafe { inner.raw.create_descriptor_pool(&pool_info, None) }
+        .map_err(|error| conv::hal_error("vkCreateDescriptorPool", error))
+}
+
+fn allocate_descriptor_set(
+    inner: &DeviceInner,
+    pool: vk::DescriptorPool,
+    layout: vk::DescriptorSetLayout,
+    variable_count: Option<u32>,
+) -> Result<vk::DescriptorSet, HalError> {
+    let layouts = [layout];
+    let counts = [variable_count.unwrap_or(0)];
+    let mut variable_info =
+        vk::DescriptorSetVariableDescriptorCountAllocateInfo::default().descriptor_counts(&counts);
+    let mut allocate = vk::DescriptorSetAllocateInfo::default()
+        .descriptor_pool(pool)
+        .set_layouts(&layouts);
+    if variable_count.is_some() {
+        allocate = allocate.push_next(&mut variable_info);
+    }
+    // SAFETY: `pool` was just created with room for exactly this set, and
+    // `layouts` names a live layout of this device.
+    let sets = match unsafe { inner.raw.allocate_descriptor_sets(&allocate) } {
+        Ok(sets) => sets,
+        Err(error) => {
+            // SAFETY: the pool is live, holds nothing, and is destroyed once.
+            unsafe { inner.raw.destroy_descriptor_pool(pool, None) };
+            return Err(conv::hal_error("vkAllocateDescriptorSets", error));
+        }
+    };
+    Ok(sets[0])
+}
+
+struct PreparedDescriptors {
+    buffers: Vec<vk::DescriptorBufferInfo>,
+    images: Vec<vk::DescriptorImageInfo>,
     // (index into buffers/images, is_buffer, binding, array_index, type)
-    let mut plan: Vec<(usize, bool, u32, u32, vk::DescriptorType)> =
-        Vec::with_capacity(entries.len());
+    plan: Vec<(usize, bool, u32, u32, vk::DescriptorType)>,
+}
+
+fn collect_descriptor_infos(
+    inner: &DeviceInner,
+    state: &DeviceState,
+    declared: &[BindGroupLayoutEntry],
+    entries: &[BindGroupEntry],
+) -> Result<PreparedDescriptors, HalError> {
+    let mut buffers = Vec::with_capacity(entries.len());
+    let mut images = Vec::with_capacity(entries.len());
+    let mut plan = Vec::with_capacity(entries.len());
 
     for entry in entries {
         let Some(slot) = declared.iter().find(|slot| slot.binding == entry.binding) else {
@@ -373,83 +446,9 @@ fn write_descriptors(
                 offset,
                 size,
             } => {
-                // The seam's rule, not this backend's: `Limits` says the two
-                // `min_*_buffer_offset_alignment` fields are alignments a
-                // binding offset must be a multiple of, and one enforcement per
-                // backend is a rule that holds on one backend. Left to Vulkan a
-                // misaligned offset is
-                // `VUID-VkWriteDescriptorSet-descriptorType-00327`, a
-                // validation message naming a descriptor type rather than the
-                // caller's binding.
-                crcbl_hal::check_binding_offset_alignment(
-                    &inner.caps.limits,
-                    slot.kind,
-                    entry.binding,
-                    offset,
-                )?;
-                // Same story for the two range limits: a binding longer than
-                // the slot allows is
-                // `VUID-VkWriteDescriptorSet-descriptorType-00332` (uniform) or
-                // `-00333` (storage), which validation layers report and a
-                // release driver does not. `WHOLE_BUFFER` is resolved into what
-                // it actually covers first — it is the commoner spelling, and
-                // it carries no number to compare.
-                let (raw, length, location) = inner.buffer_raw_size_and_location(state, buffer)?;
-                // A buffer a shader *writes* must live in device-local memory:
-                // D3D12's upload and readback heaps refuse
-                // `ALLOW_UNORDERED_ACCESS` at creation, so the seam states the
-                // rule for every backend rather than letting one of them be the
-                // only place it holds. Vulkan itself is happy to bind a
-                // host-visible buffer to a writable storage slot, which is
-                // exactly why nothing here caught it.
-                if let BindingKind::StorageBuffer {
-                    read_only: false, ..
-                } = slot.kind
-                    && !matches!(location, MemoryLocation::DeviceLocal)
-                {
-                    return Err(HalError::InvalidDescriptor(format!(
-                        "binding {} is a writable storage buffer and was given a {location:?} \
-                         buffer; a buffer a shader writes must be MemoryLocation::DeviceLocal, \
-                         because D3D12's upload and readback heaps refuse \
-                         D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS at creation and pin the \
-                         resource to a state a shader cannot write from. Read-only storage \
-                         bindings of a host-visible buffer are unaffected",
-                        entry.binding
-                    )));
-                }
-                let ceiling = match slot.kind {
-                    BindingKind::UniformBuffer { .. } => {
-                        Some(inner.caps.limits.max_uniform_buffer_range)
-                    }
-                    BindingKind::StorageBuffer { .. } => {
-                        Some(inner.caps.limits.max_storage_buffer_range)
-                    }
-                    _ => None,
-                };
-                let bound = if size == BindingResource::WHOLE_BUFFER {
-                    length.saturating_sub(offset)
-                } else {
-                    size
-                };
-                if let Some(ceiling) = ceiling
-                    && bound > ceiling
-                {
-                    return Err(HalError::InvalidDescriptor(format!(
-                        "binding {} is given {bound} bytes of a buffer, over this device's \
-                         {ceiling}-byte limit for {:?}",
-                        entry.binding, slot.kind
-                    )));
-                }
+                let info = buffer_descriptor_info(inner, state, slot, buffer, offset, size)?;
                 plan.push((buffers.len(), true, entry.binding, entry.array_index, ty));
-                buffers.push(vk::DescriptorBufferInfo {
-                    buffer: raw,
-                    offset,
-                    range: if size == BindingResource::WHOLE_BUFFER {
-                        vk::WHOLE_SIZE
-                    } else {
-                        size
-                    },
-                });
+                buffers.push(info);
             }
             BindingResource::ImageView(view) => {
                 let (raw, _) = inner.view_raw(state, view)?;
@@ -481,27 +480,86 @@ fn write_descriptors(
         }
     }
 
-    // Nothing is pushed into either `Vec` from here on, so the borrows below
-    // are stable for the duration of the call.
-    let writes: Vec<vk::WriteDescriptorSet<'_>> = plan
-        .iter()
-        .map(|(index, is_buffer, binding, array_index, ty)| {
-            let write = vk::WriteDescriptorSet::default()
-                .dst_set(set)
-                .dst_binding(*binding)
-                .dst_array_element(*array_index)
-                .descriptor_type(*ty);
-            if *is_buffer {
-                write.buffer_info(std::slice::from_ref(&buffers[*index]))
-            } else {
-                write.image_info(std::slice::from_ref(&images[*index]))
-            }
-        })
-        .collect();
+    Ok(PreparedDescriptors {
+        buffers,
+        images,
+        plan,
+    })
+}
 
-    // SAFETY: `set` belongs to this device, every write names a binding the
-    // layout declares with a matching descriptor type, and each write's
-    // `*_info` borrows a `Vec` element that outlives the call.
-    unsafe { inner.raw.update_descriptor_sets(&writes, &[]) };
-    Ok(())
+fn buffer_descriptor_info(
+    inner: &DeviceInner,
+    state: &DeviceState,
+    slot: &BindGroupLayoutEntry,
+    buffer: BufferHandle,
+    offset: u64,
+    size: u64,
+) -> Result<vk::DescriptorBufferInfo, HalError> {
+    // The seam's rule, not this backend's: `Limits` says the two
+    // `min_*_buffer_offset_alignment` fields are alignments a
+    // binding offset must be a multiple of, and one enforcement per
+    // backend is a rule that holds on one backend. Left to Vulkan a
+    // misaligned offset is
+    // `VUID-VkWriteDescriptorSet-descriptorType-00327`, a
+    // validation message naming a descriptor type rather than the
+    // caller's binding.
+    crcbl_hal::check_binding_offset_alignment(&inner.caps.limits, slot.kind, slot.binding, offset)?;
+    // Same story for the two range limits: a binding longer than
+    // the slot allows is
+    // `VUID-VkWriteDescriptorSet-descriptorType-00332` (uniform) or
+    // `-00333` (storage), which validation layers report and a
+    // release driver does not. `WHOLE_BUFFER` is resolved into what
+    // it actually covers first — it is the commoner spelling, and
+    // it carries no number to compare.
+    let (raw, length, location) = inner.buffer_raw_size_and_location(state, buffer)?;
+    // A buffer a shader *writes* must live in device-local memory:
+    // D3D12's upload and readback heaps refuse
+    // `ALLOW_UNORDERED_ACCESS` at creation, so the seam states the
+    // rule for every backend rather than letting one of them be the
+    // only place it holds. Vulkan itself is happy to bind a
+    // host-visible buffer to a writable storage slot, which is
+    // exactly why nothing here caught it.
+    if let BindingKind::StorageBuffer {
+        read_only: false, ..
+    } = slot.kind
+        && !matches!(location, MemoryLocation::DeviceLocal)
+    {
+        return Err(HalError::InvalidDescriptor(format!(
+            "binding {} is a writable storage buffer and was given a {location:?} \
+             buffer; a buffer a shader writes must be MemoryLocation::DeviceLocal, \
+             because D3D12's upload and readback heaps refuse \
+             D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS at creation and pin the \
+             resource to a state a shader cannot write from. Read-only storage \
+             bindings of a host-visible buffer are unaffected",
+            slot.binding
+        )));
+    }
+    let ceiling = match slot.kind {
+        BindingKind::UniformBuffer { .. } => Some(inner.caps.limits.max_uniform_buffer_range),
+        BindingKind::StorageBuffer { .. } => Some(inner.caps.limits.max_storage_buffer_range),
+        _ => None,
+    };
+    let bound = if size == BindingResource::WHOLE_BUFFER {
+        length.saturating_sub(offset)
+    } else {
+        size
+    };
+    if let Some(ceiling) = ceiling
+        && bound > ceiling
+    {
+        return Err(HalError::InvalidDescriptor(format!(
+            "binding {} is given {bound} bytes of a buffer, over this device's \
+             {ceiling}-byte limit for {:?}",
+            slot.binding, slot.kind
+        )));
+    }
+    Ok(vk::DescriptorBufferInfo {
+        buffer: raw,
+        offset,
+        range: if size == BindingResource::WHOLE_BUFFER {
+            vk::WHOLE_SIZE
+        } else {
+            size
+        },
+    })
 }

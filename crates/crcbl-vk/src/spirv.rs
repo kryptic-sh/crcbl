@@ -40,6 +40,11 @@
 //! Every function here is pure and has no `unsafe`, so the interesting half is
 //! tested without a driver in the room.
 
+use std::collections::{
+    HashMap,
+    HashSet,
+};
+
 use crcbl_hal::ShaderStages;
 
 /// The SPIR-V magic number, as the first word of any valid module.
@@ -336,109 +341,43 @@ pub struct StorageBuffer {
 ///
 /// As [`walk`], plus an instruction too short for its opcode's operands.
 pub fn storage_buffers(words: &[u32]) -> Result<Vec<StorageBuffer>, String> {
-    use std::collections::{
-        HashMap,
-        HashSet,
-    };
-
-    let mut sets = HashMap::new();
-    let mut bindings = HashMap::new();
-    let mut strides = HashMap::new();
-    let mut buffer_blocks = HashSet::new();
-    let mut arrays = HashMap::new();
-    let mut runtime_arrays = HashSet::new();
-    let mut structs: HashMap<u32, Vec<u32>> = HashMap::new();
-    let mut pointers = HashMap::new();
-    let mut variables = Vec::new();
-    walk(words, |opcode, index, operands| {
-        let short = || format!("instruction {opcode} at word {index} is too short");
-        match opcode {
-            OP_DECORATE => {
-                let (&target, &decoration) = (
-                    operands.first().ok_or_else(short)?,
-                    operands.get(1).ok_or_else(short)?,
-                );
-                let literal = operands.get(2).copied();
-                match decoration {
-                    DECORATION_DESCRIPTOR_SET => {
-                        sets.insert(target, literal.ok_or_else(short)?);
-                    }
-                    DECORATION_BINDING => {
-                        bindings.insert(target, literal.ok_or_else(short)?);
-                    }
-                    DECORATION_ARRAY_STRIDE => {
-                        strides.insert(target, literal.ok_or_else(short)?);
-                    }
-                    DECORATION_BUFFER_BLOCK => {
-                        buffer_blocks.insert(target);
-                    }
-                    _ => {}
-                }
-            }
-            OP_TYPE_ARRAY => {
-                arrays.insert(
-                    *operands.first().ok_or_else(short)?,
-                    *operands.get(1).ok_or_else(short)?,
-                );
-            }
-            OP_TYPE_RUNTIME_ARRAY => {
-                let result = *operands.first().ok_or_else(short)?;
-                arrays.insert(result, *operands.get(1).ok_or_else(short)?);
-                runtime_arrays.insert(result);
-            }
-            OP_TYPE_STRUCT => {
-                structs.insert(*operands.first().ok_or_else(short)?, operands[1..].to_vec());
-            }
-            OP_TYPE_POINTER => {
-                pointers.insert(
-                    *operands.first().ok_or_else(short)?,
-                    (
-                        *operands.get(1).ok_or_else(short)?,
-                        *operands.get(2).ok_or_else(short)?,
-                    ),
-                );
-            }
-            OP_VARIABLE => {
-                variables.push((
-                    *operands.first().ok_or_else(short)?,
-                    *operands.get(1).ok_or_else(short)?,
-                    *operands.get(2).ok_or_else(short)?,
-                ));
-            }
-            _ => {}
-        }
-        Ok(())
-    })?;
+    let tables = collect_storage_tables(words)?;
 
     let mut found = Vec::new();
-    for (pointer_type, variable, storage_class) in variables {
+    for (pointer_type, variable, storage_class) in tables.variables {
         if storage_class != STORAGE_CLASS_STORAGE_BUFFER && storage_class != STORAGE_CLASS_UNIFORM {
             continue;
         }
-        let (Some(&set), Some(&binding)) = (sets.get(&variable), bindings.get(&variable)) else {
+        let (Some(&set), Some(&binding)) =
+            (tables.sets.get(&variable), tables.bindings.get(&variable))
+        else {
             continue;
         };
-        let Some(&(_, mut pointee)) = pointers.get(&pointer_type) else {
+        let Some(&(_, mut pointee)) = tables.pointers.get(&pointer_type) else {
             continue;
         };
         // A descriptor array of buffers is an array of the block type.
-        while let Some(&element) = arrays.get(&pointee) {
-            if structs.contains_key(&pointee) {
+        while let Some(&element) = tables.arrays.get(&pointee) {
+            if tables.structs.contains_key(&pointee) {
                 break;
             }
             pointee = element;
         }
-        if storage_class == STORAGE_CLASS_UNIFORM && !buffer_blocks.contains(&pointee) {
+        if storage_class == STORAGE_CLASS_UNIFORM && !tables.buffer_blocks.contains(&pointee) {
             // A uniform block, not a storage buffer.
             continue;
         }
-        let Some(last) = structs.get(&pointee).and_then(|members| members.last()) else {
+        let Some(last) = tables
+            .structs
+            .get(&pointee)
+            .and_then(|members| members.last())
+        else {
             continue;
         };
-        if !runtime_arrays.contains(last) {
+        if !tables.runtime_arrays.contains(last) {
             continue;
         }
-        let stride = *strides.get(last).ok_or_else(|| {
+        let stride = *tables.strides.get(last).ok_or_else(|| {
             format!(
                 "the storage buffer at set {set} binding {binding} ends in a runtime array with \
                  no ArrayStride decoration"
@@ -451,6 +390,87 @@ pub fn storage_buffers(words: &[u32]) -> Result<Vec<StorageBuffer>, String> {
         });
     }
     Ok(found)
+}
+
+#[derive(Default)]
+struct StorageTables {
+    sets: HashMap<u32, u32>,
+    bindings: HashMap<u32, u32>,
+    strides: HashMap<u32, u32>,
+    buffer_blocks: HashSet<u32>,
+    arrays: HashMap<u32, u32>,
+    runtime_arrays: HashSet<u32>,
+    structs: HashMap<u32, Vec<u32>>,
+    pointers: HashMap<u32, (u32, u32)>,
+    variables: Vec<(u32, u32, u32)>,
+}
+
+fn collect_storage_tables(words: &[u32]) -> Result<StorageTables, String> {
+    let mut tables = StorageTables::default();
+    walk(words, |opcode, index, operands| {
+        let short = || format!("instruction {opcode} at word {index} is too short");
+        match opcode {
+            OP_DECORATE => {
+                let (&target, &decoration) = (
+                    operands.first().ok_or_else(short)?,
+                    operands.get(1).ok_or_else(short)?,
+                );
+                let literal = operands.get(2).copied();
+                match decoration {
+                    DECORATION_DESCRIPTOR_SET => {
+                        tables.sets.insert(target, literal.ok_or_else(short)?);
+                    }
+                    DECORATION_BINDING => {
+                        tables.bindings.insert(target, literal.ok_or_else(short)?);
+                    }
+                    DECORATION_ARRAY_STRIDE => {
+                        tables.strides.insert(target, literal.ok_or_else(short)?);
+                    }
+                    DECORATION_BUFFER_BLOCK => {
+                        tables.buffer_blocks.insert(target);
+                    }
+                    _ => {}
+                }
+            }
+            OP_TYPE_ARRAY => {
+                tables.arrays.insert(
+                    *operands.first().ok_or_else(short)?,
+                    *operands.get(1).ok_or_else(short)?,
+                );
+            }
+            OP_TYPE_RUNTIME_ARRAY => {
+                let result = *operands.first().ok_or_else(short)?;
+                tables
+                    .arrays
+                    .insert(result, *operands.get(1).ok_or_else(short)?);
+                tables.runtime_arrays.insert(result);
+            }
+            OP_TYPE_STRUCT => {
+                tables
+                    .structs
+                    .insert(*operands.first().ok_or_else(short)?, operands[1..].to_vec());
+            }
+            OP_TYPE_POINTER => {
+                tables.pointers.insert(
+                    *operands.first().ok_or_else(short)?,
+                    (
+                        *operands.get(1).ok_or_else(short)?,
+                        *operands.get(2).ok_or_else(short)?,
+                    ),
+                );
+            }
+            OP_VARIABLE => {
+                tables.variables.push((
+                    *operands.first().ok_or_else(short)?,
+                    *operands.get(1).ok_or_else(short)?,
+                    *operands.get(2).ok_or_else(short)?,
+                ));
+            }
+            _ => {}
+        }
+        Ok(())
+    })?;
+    Ok(tables)
 }
 
 /// Checks each declared storage-buffer stride against the module, at the
