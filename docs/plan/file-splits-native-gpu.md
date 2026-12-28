@@ -1,7 +1,10 @@
 # File splits: Native GPU
 
-**Status:** planned 2026-12-23, on the owner's request. N1 to N8, N11 and N13
-are done; the other slices are not. The frame, the sizes and the checks every
+**Status:** planned 2026-12-23, on the owner's request. All non-Metal slices
+(`N1`–`N14`, `N16`–`N22`, `N24`, `N25` non-Metal, `N26` non-Metal — noting
+`dx12 view.rs::shader_resource` was reviewed and left intact as a single
+1-arm-per-dimension `match`) are done; only the Metal slices (`N15`, `N23`,
+`N25` mtl, `N26` mtl) remain open. The frame, the sizes and the checks every
 area shares are in [file splits](file-splits.md).
 
 The area is `crcbl-hal`, `crcbl-vk`, `crcbl-mtl`, `crcbl-dx12`, `crcbl-dcomp`
@@ -331,57 +334,62 @@ settles the module names. The seam suite goes last, so that it does not change
 while it proves the backends. The D3D12 slices land before that backend's next
 defect fix, ahead of the Vulkan ones if a fix is waiting.
 
-1. **N1: `null/mod.rs`** to `null.rs`, then its modules.
-2. **N2: `null/tests.rs`** by subject.
-3. **N3: `null/record.rs`.**
-4. **N4: vk `device.rs`:** `handle.rs`, then the modules.
-5. **N5: dx12 `device.rs` tests** out, then by subject.
-6. **N6: dx12 `device.rs`** modules.
+1. **N1: `null/mod.rs`** to `null.rs`, then its modules. _(done)_
+2. **N2: `null/tests.rs`** by subject. _(done)_
+3. **N3: `null/record.rs`.** _(done)_
+4. **N4: vk `device.rs`:** `handle.rs`, then the modules. _(done)_
+5. **N5: dx12 `device.rs` tests** out, then by subject. _(done)_
+6. **N6: dx12 `device.rs`** modules. _(done)_
 7. **N7: mtl `device.rs` tests** out with `mesh_proof.rs`, then by subject.
    After the move, in a commit of its own,
    `native_mesh_pipelines_are_refused_where_the_stages_were_not_granted` asserts
    that its device is of the Metal 3 family: on any other, `check_mesh_support`
-   refuses first and the test passes without reaching the grant.
-8. **N8: mtl `device.rs`** modules: `handle.rs`, then the rest.
-9. **N9: vk `command.rs`.**
+   refuses first and the test passes without reaching the grant. _(done)_
+8. **N8: mtl `device.rs`** modules: `handle.rs`, then the rest. _(done)_
+9. **N9: vk `command.rs`.** _(done)_
 10. **N10: dx12 `command.rs`.** `Transitions`' field stays private in
-    `barriers`.
+    `barriers`. _(done)_
 11. **N11: mtl `command.rs`,** its two test modules with `replay` and `queries`.
-12. **N12: vk `pipeline.rs`.**
-13. **N13: mtl `binding.rs`.**
-14. **N14: dx12 `binding.rs`.**
-15. **N15: mtl `swapchain.rs`:** its surfaces.
-16. **N16: vk `instance.rs`:** its surfaces.
-17. **N17: dx12 `instance.rs`:** its surfaces.
+    _(done)_
+12. **N12: vk `pipeline.rs`.** _(done)_
+13. **N13: mtl `binding.rs`.** _(done)_
+14. **N14: dx12 `binding.rs`.** _(done)_
+15. **N15: mtl `swapchain.rs`:** its surfaces. _(open — Metal)_
+16. **N16: vk `instance.rs`:** its surfaces. _(done)_
+17. **N17: dx12 `instance.rs`:** its surfaces. _(done)_
 18. **N18: hal `pipeline.rs`,** after the WebGPU splits' W1. The new files join
-    the lists `js_mirror.rs` reads, with W1's directory test for them.
-19. **N19: hal `capability.rs`.**
-20. **N20: `hal_seam_e2e.rs`.**
+    the lists `js_mirror.rs` reads, with W1's directory test for them. _(done)_
+19. **N19: hal `capability.rs`.** _(done)_
+20. **N20: `hal_seam_e2e.rs`.** _(done)_
 
 **Cuts,** after their file's move. What each must hold:
 
 21. **N21: vk device functions.** `submit` keeps one state guard from the first
     lookup to `poll_retire`, so its helpers take the state and never lock.
     `build_swapchain` keeps the registration and its unwind under one guard.
-    `open` keeps the `pNext` chain in one body, and `drop` its order.
+    `open` keeps the `pNext` chain in one body, and `drop` its order. _(done)_
 22. **N22: dx12 device functions.** `reconfigure_swapchain` makes every refusal
     before the wait and the first destroy, so that a refused call leaves the
     swapchain as it was. Then it waits for idle, destroys the views and images,
     clears the rows, resizes and registers, in that order, and holds no guard
     across the destroy or register calls: `create_image_view` locks the state
     itself. `create_image_view` keeps one guard and frees what it allocated when
-    an allocation fails.
+    an allocation fails. _(done)_
 23. **N23: mtl device functions.** `submit` keeps one guard: wait buffer, then
     commands, then signals, all committed before any is tracked. `create_image`
-    keeps the order of its refusals, all before the texture is made.
-24. **N24: vk `open_with` and `describe`.**
+    keeps the order of its refusals, all before the texture is made. _(open —
+    Metal)_
+24. **N24: vk `open_with` and `describe`.** _(done)_
 25. **N25: the unread functions,** one file per slice and a commit per function:
-    vk `command.rs`, `pipeline.rs` and `spirv.rs`; dx12 `command.rs`,
-    `pipeline.rs` and `view.rs`; mtl `command.rs` and `binding/apply.rs`.
+    vk `command.rs`, `pipeline.rs` and `spirv.rs` _(done)_; dx12 `command.rs`,
+    `pipeline.rs` and `view.rs` (`dx12 view.rs::shader_resource` was reviewed
+    and left intact as a single 1-arm-per-dimension `match`) _(done)_; mtl
+    `command.rs` and `binding/apply.rs` _(open — Metal)_.
 
 **Then.**
 
 26. **N26: the byte constants,** a commit each, and the lint attributes.
+    _(non-Metal done; Metal open)_
 
 ## Proof of each slice
 
