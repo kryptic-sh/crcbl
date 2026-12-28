@@ -812,13 +812,39 @@ fn first_of_each<T, K: PartialEq>(
     kept
 }
 
-fn describe(
+struct ProbedExtensions {
+    drm: bool,
+    present_feedback: bool,
+    present_timing: bool,
+    gpu_clock: bool,
+    stages: StageExtensions,
+    #[cfg(target_os = "windows")]
+    win32_interop: bool,
+}
+
+struct QueriedProperties {
+    properties: vk::PhysicalDeviceProperties,
+    vulkan_1_2: vk::PhysicalDeviceVulkan12Properties<'static>,
+    drm: DrmNodes,
+    luid: Option<u64>,
+    identity: ([u8; vk::UUID_SIZE], [u8; vk::UUID_SIZE]),
+}
+
+struct QueriedFeatures {
+    core: vk::PhysicalDeviceFeatures,
+    vulkan_1_2: vk::PhysicalDeviceVulkan12Features<'static>,
+    draw_index: Features,
+    core_1_3: Core13Support,
+    extensions: ExtensionSupport,
+    mesh_shader_queries: bool,
+}
+
+fn probe_extensions(
     entry: &ash::Entry,
     instance: &ash::Instance,
     physical: vk::PhysicalDevice,
-    debug_utils: bool,
     surface_caps2: bool,
-) -> AdapterRecord {
+) -> ProbedExtensions {
     // SAFETY: `physical` came from this instance; the call only reads
     // driver-owned tables.
     let device_extensions =
@@ -834,36 +860,13 @@ fn describe(
                 Vec::new()
             }
         };
-    let mut vulkan_1_2_props = vk::PhysicalDeviceVulkan12Properties::default();
-    // `VkPhysicalDeviceIDProperties` rather than `Vulkan11Properties`, which
-    // carries the same LUID: this is core since 1.1, where the other needs a
-    // 1.2 device to be chained at all.
-    let mut id_props = vk::PhysicalDeviceIDProperties::default();
     // Chained only where the driver lists the extension: a struct in the
     // chain that the device does not know is invalid usage.
-    let drm_extension = has_device_extension(&device_extensions, ext::physical_device_drm::NAME);
-    let mut drm_props = vk::PhysicalDeviceDrmPropertiesEXT::default();
-    let mut properties2 = vk::PhysicalDeviceProperties2::default()
-        .push_next(&mut vulkan_1_2_props)
-        .push_next(&mut id_props);
-    if drm_extension {
-        properties2 = properties2.push_next(&mut drm_props);
-    }
-    // SAFETY: `physical` came from this instance, and the chained structs are
-    // stack locals that outlive the call.
-    unsafe { instance.get_physical_device_properties2(physical, &mut properties2) };
-    let properties = properties2.properties;
-    let drm = if drm_extension {
-        DrmNodes::of(&drm_props)
-    } else {
-        DrmNodes::default()
-    };
-
+    let drm = has_device_extension(&device_extensions, ext::physical_device_drm::NAME);
     // Both or neither: numbering a present buys nothing without a way to wait
     // on the number, and the wait has nothing to wait for without the number.
-    let present_feedback_extensions =
-        has_device_extension(&device_extensions, khr::present_id::NAME)
-            && has_device_extension(&device_extensions, khr::present_wait::NAME);
+    let present_feedback = has_device_extension(&device_extensions, khr::present_id::NAME)
+        && has_device_extension(&device_extensions, khr::present_wait::NAME);
     // All four or none. `vk.xml` declares `VK_EXT_present_timing` as depending
     // on `VK_KHR_swapchain + VK_KHR_present_id2 +
     // VK_KHR_get_surface_capabilities2 + VK_KHR_calibrated_timestamps`, and an
@@ -877,7 +880,7 @@ fn describe(
     // `khr::swapchain::NAME` is in the list even though this backend always
     // enables it: the point is that the *dependency chain* was checked, not
     // that this call site happens to know one member is unconditional.
-    let present_timing_extensions = surface_caps2
+    let present_timing = surface_caps2
         && has_device_extension(&device_extensions, khr::swapchain::NAME)
         && has_device_extension(&device_extensions, present_timing::PRESENT_ID2_NAME)
         && has_device_extension(&device_extensions, khr::calibrated_timestamps::NAME)
@@ -890,8 +893,68 @@ fn describe(
     // The mesh-shading and ray-tracing extensions, probed once: the answer
     // decides both which feature structs may be chained below and, with those
     // structs' bits, which capabilities are real.
-    let stage_extensions = StageExtensions::probe(&device_extensions);
+    let stages = StageExtensions::probe(&device_extensions);
 
+    ProbedExtensions {
+        drm,
+        present_feedback,
+        present_timing,
+        gpu_clock,
+        stages,
+        #[cfg(target_os = "windows")]
+        win32_interop: crate::win32_interop::listed(&device_extensions),
+    }
+}
+
+fn query_properties(
+    instance: &ash::Instance,
+    physical: vk::PhysicalDevice,
+    drm_extension: bool,
+) -> QueriedProperties {
+    let mut vulkan_1_2_props = vk::PhysicalDeviceVulkan12Properties::default();
+    // `VkPhysicalDeviceIDProperties` rather than `Vulkan11Properties`, which
+    // carries the same LUID: this is core since 1.1, where the other needs a
+    // 1.2 device to be chained at all.
+    let mut id_props = vk::PhysicalDeviceIDProperties::default();
+    let mut drm_props = vk::PhysicalDeviceDrmPropertiesEXT::default();
+    let mut properties2 = vk::PhysicalDeviceProperties2::default()
+        .push_next(&mut vulkan_1_2_props)
+        .push_next(&mut id_props);
+    if drm_extension {
+        properties2 = properties2.push_next(&mut drm_props);
+    }
+    // SAFETY: `physical` came from this instance, and the chained structs are
+    // stack locals that outlive the call.
+    unsafe { instance.get_physical_device_properties2(physical, &mut properties2) };
+    let properties = properties2.properties;
+    // Detach the chain before returning `vulkan_1_2_props` as `'static`, so
+    // its `p_next` does not keep pointing at popped stack locals.
+    vulkan_1_2_props.p_next = core::ptr::null_mut();
+    let drm = if drm_extension {
+        DrmNodes::of(&drm_props)
+    } else {
+        DrmNodes::default()
+    };
+    let luid =
+        (id_props.device_luid_valid == vk::TRUE).then(|| u64::from_le_bytes(id_props.device_luid));
+    let identity = (id_props.driver_uuid, id_props.device_uuid);
+
+    QueriedProperties {
+        properties,
+        vulkan_1_2: vulkan_1_2_props,
+        drm,
+        luid,
+        identity,
+    }
+}
+
+fn query_features(
+    instance: &ash::Instance,
+    physical: vk::PhysicalDevice,
+    api_version: u32,
+    debug_utils: bool,
+    probed: &ProbedExtensions,
+) -> QueriedFeatures {
     let mut vulkan_1_1 = vk::PhysicalDeviceVulkan11Features::default();
     let mut vulkan_1_2 = vk::PhysicalDeviceVulkan12Features::default();
     let mut vulkan_1_3 = vk::PhysicalDeviceVulkan13Features::default();
@@ -912,7 +975,7 @@ fn describe(
     let mut features2 = vk::PhysicalDeviceFeatures2::default()
         .push_next(&mut vulkan_1_1)
         .push_next(&mut vulkan_1_2);
-    if properties.api_version >= vk::API_VERSION_1_3 {
+    if api_version >= vk::API_VERSION_1_3 {
         features2 = features2.push_next(&mut vulkan_1_3);
     }
     // The same rule as the 1.3 struct above, for the same reason: a feature
@@ -920,7 +983,7 @@ fn describe(
     // untouched by a conforming driver, so chaining it unconditionally reads as
     // "no" for the wrong reason — and it is the extension list, not the zeroed
     // struct, that says which.
-    if present_feedback_extensions {
+    if probed.present_feedback {
         features2 = features2
             .push_next(&mut present_id_features)
             .push_next(&mut present_wait_features);
@@ -928,7 +991,7 @@ fn describe(
     // Same rule again, and the structs are this crate's own transcriptions
     // rather than `ash`'s, because `ash` has no bindings for either extension.
     // See `crate::present_timing` for what that costs and what checks it.
-    if present_timing_extensions {
+    if probed.present_timing {
         features2 = features2
             .push_next(&mut present_timing_features)
             .push_next(&mut present_id2_features);
@@ -937,63 +1000,101 @@ fn describe(
     // shading and ray tracing from. Nothing below reads a struct that was not
     // chained here — `with_stages` takes `stage_extensions` too — so a zeroed
     // one could not be mistaken for a driver's answer even if it were.
-    if stage_extensions.mesh_shader {
+    if probed.stages.mesh_shader {
         features2 = features2.push_next(&mut mesh_features);
     }
-    if stage_extensions.acceleration_structure {
+    if probed.stages.acceleration_structure {
         features2 = features2.push_next(&mut acceleration_features);
     }
-    if stage_extensions.ray_query {
+    if probed.stages.ray_query {
         features2 = features2.push_next(&mut ray_query_features);
     }
-    if stage_extensions.ray_tracing_pipeline {
+    if probed.stages.ray_tracing_pipeline {
         features2 = features2.push_next(&mut ray_pipeline_features);
     }
-    // SAFETY: as above.
+    // SAFETY: `physical` came from this instance, and the chained structs are
+    // stack locals that outlive the call.
     unsafe { instance.get_physical_device_features2(physical, &mut features2) };
     // Copied out before any chained struct is read: the chain holds a mutable
     // borrow of each of them for as long as `features2` is used.
-    let core_features = features2.features;
-    let present_feedback = present_feedback_extensions
+    let core = features2.features;
+    // Detach the chain before returning `vulkan_1_2` as `'static`, so its
+    // `p_next` does not keep pointing at popped stack locals.
+    vulkan_1_2.p_next = core::ptr::null_mut();
+    let present_feedback = probed.present_feedback
         && present_id_features.present_id == vk::TRUE
         && present_wait_features.present_wait == vk::TRUE;
     // Belt and braces, exactly as for present feedback and for the same
     // reason: a driver that lists an extension and then answers `VK_FALSE` for
     // its feature exists, and `Features::PRESENT_TIMING` promises the query
     // actually works — not that the driver knows the name.
-    let present_timing = present_timing_extensions
+    let present_timing = probed.present_timing
         && present_timing_features.present_timing == vk::TRUE
         && present_id2_features.present_id2 == vk::TRUE;
-
-    // SAFETY: as above.
-    let family_properties =
-        unsafe { instance.get_physical_device_queue_family_properties(physical) };
-    let families = QueueFamilies::select(&family_properties);
-
-    let name = properties.device_name_as_c_str().map_or_else(
-        |_| "unnamed adapter".to_string(),
-        |name| name.to_string_lossy().into_owned(),
-    );
-
-    let mut extensions = ExtensionSupport {
+    let extensions = ExtensionSupport {
         debug_utils,
         present_feedback,
         present_timing,
-        gpu_clock,
+        gpu_clock: probed.gpu_clock,
         ..ExtensionSupport::default()
     }
     .with_stages(
-        stage_extensions,
+        probed.stages,
         &mesh_features,
         &acceleration_features,
         &ray_query_features,
         &ray_pipeline_features,
     );
+    let core_1_3 = Core13Support {
+        dynamic_rendering: vulkan_1_3.dynamic_rendering == vk::TRUE,
+        synchronization2: vulkan_1_3.synchronization2 == vk::TRUE,
+        maintenance4: vulkan_1_3.maintenance4 == vk::TRUE,
+    };
+
+    QueriedFeatures {
+        core,
+        vulkan_1_2,
+        draw_index: draw_index_of(&vulkan_1_1),
+        core_1_3,
+        extensions,
+        mesh_shader_queries: mesh_features.mesh_shader_queries == vk::TRUE,
+    }
+}
+
+fn describe(
+    entry: &ash::Entry,
+    instance: &ash::Instance,
+    physical: vk::PhysicalDevice,
+    debug_utils: bool,
+    surface_caps2: bool,
+) -> AdapterRecord {
+    let probed = probe_extensions(entry, instance, physical, surface_caps2);
+    let props = query_properties(instance, physical, probed.drm);
+    let queried_features = query_features(
+        instance,
+        physical,
+        props.properties.api_version,
+        debug_utils,
+        &probed,
+    );
+
+    // SAFETY: `physical` came from this instance; the call only reads
+    // driver-owned tables.
+    let family_properties =
+        unsafe { instance.get_physical_device_queue_family_properties(physical) };
+    let families = QueueFamilies::select(&family_properties);
+
+    let name = props.properties.device_name_as_c_str().map_or_else(
+        |_| "unnamed adapter".to_string(),
+        |name| name.to_string_lossy().into_owned(),
+    );
+
+    let mut extensions = queried_features.extensions;
     // Before anything reads `extensions`, so the features, the limits, the
     // statistics flag below and the device `device/open.rs` opens all agree
     // that this adapter has no mesh shading.
     if extensions.mesh_shader
-        && let Some(family) = crate::quirks::radv_rdna2_family(vulkan_1_2_props.driver_id, &name)
+        && let Some(family) = crate::quirks::radv_rdna2_family(props.vulkan_1_2.driver_id, &name)
     {
         if crate::quirks::mesh_on_rdna2_wanted() {
             crcbl_core::log::warn!(
@@ -1010,42 +1111,38 @@ fn describe(
             );
         }
     }
-    let mesh_shader_queries =
-        extensions.mesh_shader && mesh_features.mesh_shader_queries == vk::TRUE;
+    let mesh_shader_queries = extensions.mesh_shader && queried_features.mesh_shader_queries;
     let features = features_of(
-        &core_features,
-        &vulkan_1_2,
-        &properties.limits,
+        &queried_features.core,
+        &queried_features.vulkan_1_2,
+        &props.properties.limits,
         families,
         extensions,
-    ) | draw_index_of(&vulkan_1_1);
-    let limits = limits_of(&properties.limits, &vulkan_1_2_props, features);
-    let driver_name = vulkan_1_2_props
+    ) | queried_features.draw_index;
+    let limits = limits_of(&props.properties.limits, &props.vulkan_1_2, features);
+    let driver_name = props
+        .vulkan_1_2
         .driver_name_as_c_str()
         .ok()
         .map(|name| name.to_string_lossy().into_owned())
         .filter(|name| !name.is_empty())
-        .unwrap_or_else(|| format!("{:?}", vulkan_1_2_props.driver_id));
-    let driver_info = vulkan_1_2_props
+        .unwrap_or_else(|| format!("{:?}", props.vulkan_1_2.driver_id));
+    let driver_info = props
+        .vulkan_1_2
         .driver_info_as_c_str()
         .ok()
         .map(|info| info.to_string_lossy().into_owned())
         .filter(|info| !info.is_empty());
     let driver = match driver_info {
         Some(info) => format!("{driver_name} ({info})"),
-        None => format!("{driver_name} {}", properties.driver_version),
+        None => format!("{driver_name} {}", props.properties.driver_version),
     };
 
-    let core_1_3 = Core13Support {
-        dynamic_rendering: vulkan_1_3.dynamic_rendering == vk::TRUE,
-        synchronization2: vulkan_1_3.synchronization2 == vk::TRUE,
-        maintenance4: vulkan_1_3.maintenance4 == vk::TRUE,
-    };
-    if !core_1_3.is_complete() {
+    if !queried_features.core_1_3.is_complete() {
         crcbl_core::log::warn!(
             "crcbl-vk: adapter {name} lacks {:?}; crcbl-vk cannot open it \
              (docs/backends.md: no fallback paths in the MVP)",
-            core_1_3.missing()
+            queried_features.core_1_3.missing()
         );
     }
 
@@ -1055,25 +1152,24 @@ fn describe(
             // Rewritten by `enumerate` once the list is sorted.
             id: AdapterId(0),
             name,
-            vendor_id: properties.vendor_id,
-            device_id: properties.device_id,
-            device_type: device_type(properties.device_type),
+            vendor_id: props.properties.vendor_id,
+            device_id: props.properties.device_id,
+            device_type: device_type(props.properties.device_type),
             driver,
             backend: BackendKind::Vulkan,
             // Valid only where the driver says so: a LUID is a Windows notion,
             // and Mesa on Linux leaves it unset.
-            luid: (id_props.device_luid_valid == vk::TRUE)
-                .then(|| u64::from_le_bytes(id_props.device_luid)),
+            luid: props.luid,
         },
         caps: DeviceCaps { features, limits },
         families,
-        core_1_3,
-        timestamp_period_ns: timestamp_period_of(&properties.limits, features),
-        drm,
+        core_1_3: queried_features.core_1_3,
+        timestamp_period_ns: timestamp_period_of(&props.properties.limits, features),
+        drm: props.drm,
         mesh_shader_queries,
-        identity: (id_props.driver_uuid, id_props.device_uuid),
+        identity: props.identity,
         #[cfg(target_os = "windows")]
-        win32_interop: crate::win32_interop::listed(&device_extensions),
+        win32_interop: probed.win32_interop,
     }
 }
 

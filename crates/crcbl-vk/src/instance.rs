@@ -315,195 +315,10 @@ impl VkInstance {
     /// [`open`](Self::open), on the one driver whose
     /// `vk_icdGetInstanceProcAddr` is `direct` when there is one.
     fn open_with(direct: Option<vk::PFN_vkGetInstanceProcAddrLUNARG>) -> Result<Self, OpenError> {
-        // The loading decision, in one call. See the crate docs for why this is
-        // `load()` and not `linked()`.
-        //
-        // SAFETY: `Entry::load` `dlopen`s the system Vulkan loader and reads
-        // its exported symbols. It is `unsafe` because a hostile or mismatched
-        // `libvulkan.so.1` on the search path could export the right names with
-        // the wrong signatures; that is the same trust the process already
-        // extends to every other system library it resolves, and it is exactly
-        // the trust `crcbl-shell` extends to `libwayland-client.so.0`.
-        let entry = unsafe { ash::Entry::load() }
-            .map_err(|error| OpenError::NoLoader(error.to_string()))?;
+        let (entry, validation) = load_entry_and_layers()?;
+        let extensions = select_extensions(&entry, direct.is_some(), validation.enabled)?;
 
-        // Exclusive, as are the other pre-instance queries below: the loader
-        // answers them by loading and unloading layer and driver libraries —
-        // see `loader`.
-        //
-        // SAFETY: `entry` is a freshly loaded, valid entry table.
-        let loader_version =
-            loader::exclusive(|| unsafe { entry.try_enumerate_instance_version() })
-                .map_err(|error| OpenError::Instance(format!("{error:?}")))?
-                .unwrap_or(vk::API_VERSION_1_0);
-        if vk::api_version_major(loader_version) < 1
-            || (vk::api_version_major(loader_version) == 1
-                && vk::api_version_minor(loader_version) < 3)
-        {
-            return Err(OpenError::ApiTooOld {
-                major: vk::api_version_major(loader_version),
-                minor: vk::api_version_minor(loader_version),
-            });
-        }
-
-        // **Not asked on one driver.** The loader answers this query by loading
-        // every installed driver and every implicit layer, which is the cost
-        // opening on one driver exists to avoid: measured on the office laptop
-        // (Intel and NVIDIA), the query alone kept NVIDIA's libraries mapped
-        // and its device files open. On one driver the extensions are instead
-        // the ones every desktop driver and the loader offer
-        // (`DIRECT_EXTENSIONS`); a driver missing one fails `vkCreateInstance`,
-        // which the caller reads as a choice that no longer holds.
-        let available_extensions = if direct.is_some() {
-            Vec::new()
-        } else {
-            // SAFETY: `entry` is valid; the call only reads the loader's tables.
-            loader::exclusive(|| unsafe { entry.enumerate_instance_extension_properties(None) })
-                .map_err(|error| OpenError::Instance(format!("{error:?}")))?
-        };
-        let has_extension = |name: &CStr| {
-            if direct.is_some() {
-                return DIRECT_EXTENSIONS.contains(&name);
-            }
-            available_extensions.iter().any(|properties| {
-                properties
-                    .extension_name_as_c_str()
-                    .is_ok_and(|available| available == name)
-            })
-        };
-
-        // SAFETY: as above.
-        let available_layers =
-            loader::exclusive(|| unsafe { entry.enumerate_instance_layer_properties() })
-                .map_err(|error| OpenError::Instance(format!("{error:?}")))?;
-        let validation_available = available_layers.iter().any(|properties| {
-            properties
-                .layer_name_as_c_str()
-                .is_ok_and(|name| name == debug::VALIDATION_LAYER_C)
-        });
-        let want_validation = debug::validation_wanted();
-        if want_validation && !validation_available {
-            // A warning, never a failure: a machine without the layers package
-            // must still run the engine. The *tests* refuse a clean report from
-            // a disabled layer, which is where the strictness belongs.
-            crcbl_core::log::warn!(
-                "crcbl-vk: {} was requested but is not installed; validation is off",
-                debug::VALIDATION_LAYER
-            );
-        }
-        let validation_enabled = want_validation && validation_available;
-        if debug::fatal_validation_wanted() && !validation_enabled {
-            // **The one case where a missing layer is fatal.** Everywhere else
-            // the warning above is the whole answer, because a machine without
-            // the layers package must still run the engine. Here the caller has
-            // said the run's result is only worth having if a violation could
-            // have stopped it, and opening anyway would return a green light
-            // wired to nothing — which is what the seven CI steps setting this
-            // variable would then be.
-            return Err(OpenError::FatalValidationUnavailable(
-                debug::VALIDATION_LAYER,
-                debug::FATAL_VALIDATION_ENV_VAR,
-            ));
-        }
-        // `&&` rather than the flag alone so that the field answers the question
-        // a reader has — "will an error stop this run" — instead of the one the
-        // environment answered. The refusal above is what makes the two agree.
-        let fatal_validation = validation_enabled && debug::fatal_validation_wanted();
-
-        // Only ever the intersection of wanted and available. Requesting an
-        // absent extension fails `vkCreateInstance` outright, and this backend
-        // must degrade on a headless container with no WSI at all rather than
-        // refusing to start — offscreen rendering needs none of these.
-        let mut extensions: Vec<*const core::ffi::c_char> = Vec::new();
-        let mut enabled_names: Vec<&CStr> = Vec::new();
-        for name in [
-            khr::surface::NAME,
-            khr::wayland_surface::NAME,
-            khr::xcb_surface::NAME,
-            khr::win32_surface::NAME,
-            // Not used directly by anything here — it is a *dependency* of the
-            // device-level `VK_EXT_present_timing`, which `vk.xml` declares as
-            // `VK_KHR_swapchain+VK_KHR_present_id2+VK_KHR_get_surface_capabilities2+VK_KHR_calibrated_timestamps`.
-            // An extension chain is not partially satisfiable, so a device that
-            // wants present timing needs this one enabled on the instance under
-            // it, and instance extensions can only be asked for here.
-            khr::get_surface_capabilities2::NAME,
-        ] {
-            if has_extension(name) {
-                extensions.push(name.as_ptr());
-                enabled_names.push(name);
-            }
-        }
-        // Enabled exactly when available, by the loop above, so the two are the
-        // same question — and it is the *enabled* one the adapter probe needs,
-        // because a device extension whose instance-level dependency was never
-        // enabled must not be asked for.
-        let surface_caps2 = has_extension(khr::get_surface_capabilities2::NAME);
-        let debug_utils = has_extension(ext::debug_utils::NAME);
-        if debug_utils {
-            extensions.push(ext::debug_utils::NAME.as_ptr());
-            enabled_names.push(ext::debug_utils::NAME);
-        }
-        let want_sync_validation = validation_enabled && debug::sync_validation_wanted();
-        // **`VK_EXT_validation_features` is a *layer* extension, not an instance
-        // one.** `vkEnumerateInstanceExtensionProperties(NULL, …)` returns only
-        // what the loader and the ICDs provide, and the validation layer's own
-        // extensions are invisible to it — so probing the implicit list alone
-        // finds nothing, and synchronisation validation is silently never
-        // enabled. `CRCBL_VK_SYNC_VALIDATION=1` then buys a log line and no
-        // checking, on the developer's machine *and* in CI, which is precisely
-        // the vacuous-gate failure `ValidationReport::assert_clean` exists to
-        // prevent one level up.
-        //
-        // Found at P1.2: stage 2 named sync bugs as
-        // this stage's headline risk and sync validation as the mitigation, and
-        // the mitigation had never run.
-        let layer_extensions = if validation_enabled {
-            // SAFETY: `entry` is valid and `VALIDATION_LAYER_C` is a NUL-
-            // terminated name the loader just reported as available.
-            loader::exclusive(|| unsafe {
-                entry.enumerate_instance_extension_properties(Some(debug::VALIDATION_LAYER_C))
-            })
-            .unwrap_or_default()
-        } else {
-            Vec::new()
-        };
-        let has_layer_extension = |name: &CStr| {
-            layer_extensions.iter().any(|properties| {
-                properties
-                    .extension_name_as_c_str()
-                    .is_ok_and(|available| available == name)
-            })
-        };
-        let validation_features_ext = want_sync_validation
-            && (has_extension(ext::validation_features::NAME)
-                || has_layer_extension(ext::validation_features::NAME));
-        if validation_features_ext {
-            extensions.push(ext::validation_features::NAME.as_ptr());
-            enabled_names.push(ext::validation_features::NAME);
-        } else if want_sync_validation {
-            crcbl_core::log::warn!(
-                "crcbl-vk: synchronisation validation was asked for but {} is absent from both \
-                 the loader's extensions and {}'s",
-                ext::validation_features::NAME.to_string_lossy(),
-                debug::VALIDATION_LAYER
-            );
-        }
-        if validation_features_ext {
-            // At info, not debug: "sync validation is on" is the fact that makes
-            // a green run mean something, and a run where it is off must not
-            // look identical in the log to one where it is on.
-            crcbl_core::log::info!("crcbl-vk: synchronisation validation enabled");
-        }
-        crcbl_core::log::debug!(
-            "crcbl-vk: instance extensions {:?}",
-            enabled_names
-                .iter()
-                .map(|name| name.to_string_lossy())
-                .collect::<Vec<_>>()
-        );
-
-        let layers: Vec<*const core::ffi::c_char> = if validation_enabled {
+        let layers: Vec<*const core::ffi::c_char> = if validation.enabled {
             vec![debug::VALIDATION_LAYER_C.as_ptr()]
         } else {
             Vec::new()
@@ -514,7 +329,7 @@ impl VkInstance {
         } else {
             ValidationSink::new()
         };
-        let user_data = if validation_enabled && debug_utils {
+        let user_data = if validation.enabled && extensions.debug_utils {
             debug::messenger_user_data(&sink)
         } else {
             core::ptr::null_mut()
@@ -547,25 +362,20 @@ impl VkInstance {
         let mut direct_list = vk::DirectDriverLoadingListLUNARG::default()
             .mode(vk::DirectDriverLoadingModeLUNARG::EXCLUSIVE)
             .drivers(&direct_drivers);
-        if direct.is_some() {
-            if !has_extension(lunarg::direct_driver_loading::NAME) {
-                return Err(OpenError::NoDirectDriverLoading);
-            }
-            extensions.push(lunarg::direct_driver_loading::NAME.as_ptr());
-            enabled_names.push(lunarg::direct_driver_loading::NAME);
-        }
+        let extension_ptrs: Vec<*const core::ffi::c_char> =
+            extensions.names.iter().map(|name| name.as_ptr()).collect();
 
         let mut create_info = vk::InstanceCreateInfo::default()
             .application_info(&application)
             .enabled_layer_names(&layers)
-            .enabled_extension_names(&extensions);
+            .enabled_extension_names(&extension_ptrs);
         if direct.is_some() {
             create_info = create_info.push_next(&mut direct_list);
         }
-        if validation_enabled && debug_utils {
+        if validation.enabled && extensions.debug_utils {
             create_info = create_info.push_next(&mut messenger_info);
         }
-        if validation_features_ext {
+        if extensions.validation_features {
             create_info = create_info.push_next(&mut validation_features);
         }
 
@@ -586,93 +396,28 @@ impl VkInstance {
             }
         };
 
-        let debug_ext = debug_utils.then(|| ext::debug_utils::Instance::new(&entry, &raw));
-        let messenger = match debug_ext.as_ref().filter(|_| validation_enabled) {
-            // SAFETY: `raw` is a live instance created with `VK_EXT_debug_utils`
-            // enabled, and `messenger_info` is the same descriptor the chained
-            // one used.
-            Some(debug_ext) => {
-                unsafe { debug_ext.create_debug_utils_messenger(&messenger_info, None) }
-                    .unwrap_or_else(|error| {
-                        crcbl_core::log::warn!(
-                            "crcbl-vk: could not create the debug messenger: {error:?}"
-                        );
-                        vk::DebugUtilsMessengerEXT::null()
-                    })
-            }
-            None => vk::DebugUtilsMessengerEXT::null(),
-        };
-        if messenger != vk::DebugUtilsMessengerEXT::null() {
-            // **The half of `ValidationReport::assert_clean` a shell script can
-            // read.** A harness that greps a run's log for validation errors is
-            // vacuous unless the callback was wired, and until this line existed
-            // the log said nothing either way: the layer being absent produces a
-            // warning, a messenger that failed to be created produces another,
-            // and a run where everything worked produced neither. Every gate
-            // reading this log — `tools/run-samples-windowed.sh` and the two
-            // shell e2e harnesses — asserts this line is present before it
-            // believes the absence of errors below it. `debug` emits it rather
-            // than this module so that one log filter governs the line and the
-            // errors it vouches for; see `announce_messenger`.
-            debug::announce_messenger();
+        let (debug_ext, messenger) = create_debug_messenger(
+            &entry,
+            &raw,
+            extensions.debug_utils,
+            validation.enabled,
+            &messenger_info,
+        );
 
-            // **And, when a harness asks, one synthetic message through the
-            // messenger that line just vouched for.** The line above is half of
-            // what a harness checks; the other half is that no error line
-            // follows it, and nothing had ever shown that half able to fail —
-            // a messenger the loader never calls back, or a log record that
-            // moved out from under the harness's pattern, both read as silence.
-            // Debug builds only, and see `debug`'s "Proving the report path is
-            // live" for the limit of what it settles. Here rather than
-            // anywhere else because the messenger is what it travels through,
-            // so where that line is absent there is nothing to inject into.
-            #[cfg(debug_assertions)]
-            if debug::validation_self_test_wanted()
-                && let Some(debug_ext) = debug_ext.as_ref()
-            {
-                debug::submit_self_test_message(debug_ext);
-            }
-        }
-        // **A self-test that could not be run says so, rather than being a run
-        // that quietly did not do it.** Not a refusal to open, unlike
-        // `OpenError::FatalValidationUnavailable`: that variant exists because
-        // a run whose errors cannot stop it is indistinguishable, from the
-        // outside, from a run that had none — nothing else in the log carries
-        // the difference. Here the difference is already in the log twice over:
-        // the "validation enabled" line is missing for exactly the case below,
-        // and the harness that set this variable fails on that line's absence
-        // before it ever looks for the injected message. A second gate on an
-        // already-gated condition would only decide *which* error a developer
-        // reads first.
-        if debug::validation_self_test_wanted()
-            && (messenger == vk::DebugUtilsMessengerEXT::null() || !cfg!(debug_assertions))
-        {
-            // The two ways the request goes unhonoured, one per profile,
-            // because "not supported here" arriving as silence is the failure
-            // this whole variable exists to remove.
-            #[cfg(debug_assertions)]
-            const WHY: &str = "there is no debug messenger to put one through";
-            #[cfg(not(debug_assertions))]
-            const WHY: &str = "this is a release build, which does not carry the injection";
-            crcbl_core::log::warn!(
-                "crcbl-vk: {} asked for a validation self-test and none was injected: {}",
-                debug::SELF_TEST_VALIDATION_ENV_VAR,
-                WHY
-            );
-        }
-
-        let surface_ext =
-            has_extension(khr::surface::NAME).then(|| khr::surface::Instance::new(&entry, &raw));
-        let wayland_ext = has_extension(khr::wayland_surface::NAME)
+        let surface_ext = extensions
+            .has(khr::surface::NAME)
+            .then(|| khr::surface::Instance::new(&entry, &raw));
+        let wayland_ext = extensions
+            .has(khr::wayland_surface::NAME)
             .then(|| khr::wayland_surface::Instance::new(&entry, &raw));
-        let xcb_ext = has_extension(khr::xcb_surface::NAME)
+        let xcb_ext = extensions
+            .has(khr::xcb_surface::NAME)
             .then(|| khr::xcb_surface::Instance::new(&entry, &raw));
-        let win32_ext = has_extension(khr::win32_surface::NAME)
+        let win32_ext = extensions
+            .has(khr::win32_surface::NAME)
             .then(|| khr::win32_surface::Instance::new(&entry, &raw));
 
-        let adapters =
-            adapter::enumerate(&entry, &raw, debug_utils, surface_caps2, direct.is_some());
-        if adapters.is_empty() {
+        let Some(adapters) = enumerate_adapters(&entry, &raw, &extensions, direct.is_some()) else {
             // Tear the instance down by hand: `InstanceInner` does not exist
             // yet, so there is no `Drop` to do it.
             if let Some(debug_ext) = debug_ext.as_ref()
@@ -686,19 +431,7 @@ impl VkInstance {
             // SAFETY: the messenger is gone, so nothing can call back.
             unsafe { debug::drop_messenger_user_data(user_data) };
             return Err(OpenError::NoAdapters);
-        }
-        for record in &adapters {
-            crcbl_core::log::info!(
-                "crcbl-vk: adapter {} — {} ({:?}), {}, geometry {:?}, binding {:?}, lighting {:?}",
-                record.info.id.0,
-                record.info.name,
-                record.info.device_type,
-                record.info.driver,
-                record.caps.geometry_path(),
-                record.caps.binding_model(),
-                record.caps.lighting_path()
-            );
-        }
+        };
 
         Ok(Self {
             inner: Arc::new(InstanceInner {
@@ -712,8 +445,8 @@ impl VkInstance {
                 messenger,
                 messenger_user_data: user_data,
                 sink,
-                validation_enabled,
-                fatal_validation,
+                validation_enabled: validation.enabled,
+                fatal_validation: validation.fatal,
                 id: next_owner_id(),
                 adapters,
                 surfaces: Mutex::new(Surfaces::default()),
@@ -768,6 +501,355 @@ impl VkInstance {
             .get(adapter.0 as usize)
             .ok_or(HalError::NoSuchAdapter(adapter.0))
     }
+}
+
+struct ValidationConfig {
+    enabled: bool,
+    fatal: bool,
+}
+
+struct InstanceExtensions {
+    names: Vec<&'static CStr>,
+    surface_caps2: bool,
+    debug_utils: bool,
+    validation_features: bool,
+}
+
+impl InstanceExtensions {
+    fn has(&self, name: &CStr) -> bool {
+        self.names.contains(&name)
+    }
+}
+
+fn load_entry_and_layers() -> Result<(ash::Entry, ValidationConfig), OpenError> {
+    // The loading decision, in one call. See the crate docs for why this is
+    // `load()` and not `linked()`.
+    //
+    // SAFETY: `Entry::load` `dlopen`s the system Vulkan loader and reads
+    // its exported symbols. It is `unsafe` because a hostile or mismatched
+    // `libvulkan.so.1` on the search path could export the right names with
+    // the wrong signatures; that is the same trust the process already
+    // extends to every other system library it resolves, and it is exactly
+    // the trust `crcbl-shell` extends to `libwayland-client.so.0`.
+    let entry =
+        unsafe { ash::Entry::load() }.map_err(|error| OpenError::NoLoader(error.to_string()))?;
+
+    // Exclusive, as are the other pre-instance queries below: the loader
+    // answers them by loading and unloading layer and driver libraries —
+    // see `loader`.
+    //
+    // SAFETY: `entry` is a freshly loaded, valid entry table.
+    let loader_version = loader::exclusive(|| unsafe { entry.try_enumerate_instance_version() })
+        .map_err(|error| OpenError::Instance(format!("{error:?}")))?
+        .unwrap_or(vk::API_VERSION_1_0);
+    if vk::api_version_major(loader_version) < 1
+        || (vk::api_version_major(loader_version) == 1 && vk::api_version_minor(loader_version) < 3)
+    {
+        return Err(OpenError::ApiTooOld {
+            major: vk::api_version_major(loader_version),
+            minor: vk::api_version_minor(loader_version),
+        });
+    }
+
+    // SAFETY: `entry` is valid; the call only reads the loader's tables.
+    let available_layers =
+        loader::exclusive(|| unsafe { entry.enumerate_instance_layer_properties() })
+            .map_err(|error| OpenError::Instance(format!("{error:?}")))?;
+    let validation_available = available_layers.iter().any(|properties| {
+        properties
+            .layer_name_as_c_str()
+            .is_ok_and(|name| name == debug::VALIDATION_LAYER_C)
+    });
+    let want_validation = debug::validation_wanted();
+    if want_validation && !validation_available {
+        // A warning, never a failure: a machine without the layers package
+        // must still run the engine. The *tests* refuse a clean report from
+        // a disabled layer, which is where the strictness belongs.
+        crcbl_core::log::warn!(
+            "crcbl-vk: {} was requested but is not installed; validation is off",
+            debug::VALIDATION_LAYER
+        );
+    }
+    let validation_enabled = want_validation && validation_available;
+    if debug::fatal_validation_wanted() && !validation_enabled {
+        // **The one case where a missing layer is fatal.** Everywhere else
+        // the warning above is the whole answer, because a machine without
+        // the layers package must still run the engine. Here the caller has
+        // said the run's result is only worth having if a violation could
+        // have stopped it, and opening anyway would return a green light
+        // wired to nothing — which is what the seven CI steps setting this
+        // variable would then be.
+        return Err(OpenError::FatalValidationUnavailable(
+            debug::VALIDATION_LAYER,
+            debug::FATAL_VALIDATION_ENV_VAR,
+        ));
+    }
+    // `&&` rather than the flag alone so that the field answers the question
+    // a reader has — "will an error stop this run" — instead of the one the
+    // environment answered. The refusal above is what makes the two agree.
+    let fatal_validation = validation_enabled && debug::fatal_validation_wanted();
+
+    Ok((
+        entry,
+        ValidationConfig {
+            enabled: validation_enabled,
+            fatal: fatal_validation,
+        },
+    ))
+}
+
+fn select_extensions(
+    entry: &ash::Entry,
+    one_driver: bool,
+    validation_enabled: bool,
+) -> Result<InstanceExtensions, OpenError> {
+    // **Not asked on one driver.** The loader answers this query by loading
+    // every installed driver and every implicit layer, which is the cost
+    // opening on one driver exists to avoid: measured on the office laptop
+    // (Intel and NVIDIA), the query alone kept NVIDIA's libraries mapped
+    // and its device files open. On one driver the extensions are instead
+    // the ones every desktop driver and the loader offer
+    // (`DIRECT_EXTENSIONS`); a driver missing one fails `vkCreateInstance`,
+    // which the caller reads as a choice that no longer holds.
+    let available_extensions = if one_driver {
+        Vec::new()
+    } else {
+        // SAFETY: `entry` is valid; the call only reads the loader's tables.
+        loader::exclusive(|| unsafe { entry.enumerate_instance_extension_properties(None) })
+            .map_err(|error| OpenError::Instance(format!("{error:?}")))?
+    };
+    let has_extension = |name: &CStr| {
+        if one_driver {
+            return DIRECT_EXTENSIONS.contains(&name);
+        }
+        available_extensions.iter().any(|properties| {
+            properties
+                .extension_name_as_c_str()
+                .is_ok_and(|available| available == name)
+        })
+    };
+
+    // Only ever the intersection of wanted and available. Requesting an
+    // absent extension fails `vkCreateInstance` outright, and this backend
+    // must degrade on a headless container with no WSI at all rather than
+    // refusing to start — offscreen rendering needs none of these.
+    let mut enabled_names: Vec<&'static CStr> = Vec::new();
+    for name in [
+        khr::surface::NAME,
+        khr::wayland_surface::NAME,
+        khr::xcb_surface::NAME,
+        khr::win32_surface::NAME,
+        // Not used directly by anything here — it is a *dependency* of the
+        // device-level `VK_EXT_present_timing`, which `vk.xml` declares as
+        // `VK_KHR_swapchain+VK_KHR_present_id2+VK_KHR_get_surface_capabilities2+VK_KHR_calibrated_timestamps`.
+        // An extension chain is not partially satisfiable, so a device that
+        // wants present timing needs this one enabled on the instance under
+        // it, and instance extensions can only be asked for here.
+        khr::get_surface_capabilities2::NAME,
+    ] {
+        if has_extension(name) {
+            enabled_names.push(name);
+        }
+    }
+    // Enabled exactly when available, by the loop above, so the two are the
+    // same question — and it is the *enabled* one the adapter probe needs,
+    // because a device extension whose instance-level dependency was never
+    // enabled must not be asked for.
+    let surface_caps2 = has_extension(khr::get_surface_capabilities2::NAME);
+    let debug_utils = has_extension(ext::debug_utils::NAME);
+    if debug_utils {
+        enabled_names.push(ext::debug_utils::NAME);
+    }
+    let want_sync_validation = validation_enabled && debug::sync_validation_wanted();
+    // **`VK_EXT_validation_features` is a *layer* extension, not an instance
+    // one.** `vkEnumerateInstanceExtensionProperties(NULL, …)` returns only
+    // what the loader and the ICDs provide, and the validation layer's own
+    // extensions are invisible to it — so probing the implicit list alone
+    // finds nothing, and synchronisation validation is silently never
+    // enabled. `CRCBL_VK_SYNC_VALIDATION=1` then buys a log line and no
+    // checking, on the developer's machine *and* in CI, which is precisely
+    // the vacuous-gate failure `ValidationReport::assert_clean` exists to
+    // prevent one level up.
+    //
+    // Found at P1.2: stage 2 named sync bugs as
+    // this stage's headline risk and sync validation as the mitigation, and
+    // the mitigation had never run.
+    let layer_extensions = if validation_enabled {
+        // SAFETY: `entry` is valid and `VALIDATION_LAYER_C` is a NUL-
+        // terminated name the loader just reported as available.
+        loader::exclusive(|| unsafe {
+            entry.enumerate_instance_extension_properties(Some(debug::VALIDATION_LAYER_C))
+        })
+        .unwrap_or_default()
+    } else {
+        Vec::new()
+    };
+    let has_layer_extension = |name: &CStr| {
+        layer_extensions.iter().any(|properties| {
+            properties
+                .extension_name_as_c_str()
+                .is_ok_and(|available| available == name)
+        })
+    };
+    let validation_features = want_sync_validation
+        && (has_extension(ext::validation_features::NAME)
+            || has_layer_extension(ext::validation_features::NAME));
+    if validation_features {
+        enabled_names.push(ext::validation_features::NAME);
+    } else if want_sync_validation {
+        crcbl_core::log::warn!(
+            "crcbl-vk: synchronisation validation was asked for but {} is absent from both \
+             the loader's extensions and {}'s",
+            ext::validation_features::NAME.to_string_lossy(),
+            debug::VALIDATION_LAYER
+        );
+    }
+    if validation_features {
+        // At info, not debug: "sync validation is on" is the fact that makes
+        // a green run mean something, and a run where it is off must not
+        // look identical in the log to one where it is on.
+        crcbl_core::log::info!("crcbl-vk: synchronisation validation enabled");
+    }
+    crcbl_core::log::debug!(
+        "crcbl-vk: instance extensions {:?}",
+        enabled_names
+            .iter()
+            .map(|name| name.to_string_lossy())
+            .collect::<Vec<_>>()
+    );
+    if one_driver {
+        if !has_extension(lunarg::direct_driver_loading::NAME) {
+            return Err(OpenError::NoDirectDriverLoading);
+        }
+        enabled_names.push(lunarg::direct_driver_loading::NAME);
+    }
+
+    Ok(InstanceExtensions {
+        names: enabled_names,
+        surface_caps2,
+        debug_utils,
+        validation_features,
+    })
+}
+
+fn create_debug_messenger(
+    entry: &ash::Entry,
+    raw: &ash::Instance,
+    debug_utils: bool,
+    validation_enabled: bool,
+    messenger_info: &vk::DebugUtilsMessengerCreateInfoEXT<'_>,
+) -> (
+    Option<ext::debug_utils::Instance>,
+    vk::DebugUtilsMessengerEXT,
+) {
+    let debug_ext = debug_utils.then(|| ext::debug_utils::Instance::new(entry, raw));
+    let messenger = match debug_ext.as_ref().filter(|_| validation_enabled) {
+        Some(debug_ext) => {
+            // SAFETY: `raw` is a live instance created with `VK_EXT_debug_utils`
+            // enabled, and `messenger_info` is the same descriptor the chained
+            // one used.
+            unsafe { debug_ext.create_debug_utils_messenger(messenger_info, None) }.unwrap_or_else(
+                |error| {
+                    crcbl_core::log::warn!(
+                        "crcbl-vk: could not create the debug messenger: {error:?}"
+                    );
+                    vk::DebugUtilsMessengerEXT::null()
+                },
+            )
+        }
+        None => vk::DebugUtilsMessengerEXT::null(),
+    };
+    if messenger != vk::DebugUtilsMessengerEXT::null() {
+        // **The half of `ValidationReport::assert_clean` a shell script can
+        // read.** A harness that greps a run's log for validation errors is
+        // vacuous unless the callback was wired, and until this line existed
+        // the log said nothing either way: the layer being absent produces a
+        // warning, a messenger that failed to be created produces another,
+        // and a run where everything worked produced neither. Every gate
+        // reading this log — `tools/run-samples-windowed.sh` and the two
+        // shell e2e harnesses — asserts this line is present before it
+        // believes the absence of errors below it. `debug` emits it rather
+        // than this module so that one log filter governs the line and the
+        // errors it vouches for; see `announce_messenger`.
+        debug::announce_messenger();
+
+        // **And, when a harness asks, one synthetic message through the
+        // messenger that line just vouched for.** The line above is half of
+        // what a harness checks; the other half is that no error line
+        // follows it, and nothing had ever shown that half able to fail —
+        // a messenger the loader never calls back, or a log record that
+        // moved out from under the harness's pattern, both read as silence.
+        // Debug builds only, and see `debug`'s "Proving the report path is
+        // live" for the limit of what it settles. Here rather than
+        // anywhere else because the messenger is what it travels through,
+        // so where that line is absent there is nothing to inject into.
+        #[cfg(debug_assertions)]
+        if debug::validation_self_test_wanted()
+            && let Some(debug_ext) = debug_ext.as_ref()
+        {
+            debug::submit_self_test_message(debug_ext);
+        }
+    }
+    // **A self-test that could not be run says so, rather than being a run
+    // that quietly did not do it.** Not a refusal to open, unlike
+    // `OpenError::FatalValidationUnavailable`: that variant exists because
+    // a run whose errors cannot stop it is indistinguishable, from the
+    // outside, from a run that had none — nothing else in the log carries
+    // the difference. Here the difference is already in the log twice over:
+    // the "validation enabled" line is missing for exactly the case below,
+    // and the harness that set this variable fails on that line's absence
+    // before it ever looks for the injected message. A second gate on an
+    // already-gated condition would only decide *which* error a developer
+    // reads first.
+    if debug::validation_self_test_wanted()
+        && (messenger == vk::DebugUtilsMessengerEXT::null() || !cfg!(debug_assertions))
+    {
+        // The two ways the request goes unhonoured, one per profile,
+        // because "not supported here" arriving as silence is the failure
+        // this whole variable exists to remove.
+        #[cfg(debug_assertions)]
+        const WHY: &str = "there is no debug messenger to put one through";
+        #[cfg(not(debug_assertions))]
+        const WHY: &str = "this is a release build, which does not carry the injection";
+        crcbl_core::log::warn!(
+            "crcbl-vk: {} asked for a validation self-test and none was injected: {}",
+            debug::SELF_TEST_VALIDATION_ENV_VAR,
+            WHY
+        );
+    }
+
+    (debug_ext, messenger)
+}
+
+fn enumerate_adapters(
+    entry: &ash::Entry,
+    raw: &ash::Instance,
+    extensions: &InstanceExtensions,
+    one_driver: bool,
+) -> Option<Vec<AdapterRecord>> {
+    let adapters = adapter::enumerate(
+        entry,
+        raw,
+        extensions.debug_utils,
+        extensions.surface_caps2,
+        one_driver,
+    );
+    if adapters.is_empty() {
+        return None;
+    }
+    for record in &adapters {
+        crcbl_core::log::info!(
+            "crcbl-vk: adapter {} — {} ({:?}), {}, geometry {:?}, binding {:?}, lighting {:?}",
+            record.info.id.0,
+            record.info.name,
+            record.info.device_type,
+            record.info.driver,
+            record.caps.geometry_path(),
+            record.caps.binding_model(),
+            record.caps.lighting_path()
+        );
+    }
+    Some(adapters)
 }
 
 impl Instance for VkInstance {
