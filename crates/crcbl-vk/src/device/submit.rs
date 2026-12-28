@@ -8,6 +8,7 @@ use crcbl_hal::{
     CommandBufferHandle,
     HalError,
     QueueHandle,
+    SemaphoreHandle,
     SubmitInfo,
 };
 
@@ -20,6 +21,7 @@ use crate::handle::{
 
 use super::reclaim::trash_raw;
 use super::{
+    DeviceState,
     KeptPool,
     VkDevice,
 };
@@ -101,21 +103,11 @@ impl VkDevice {
             );
         }
 
-        let mut waits = Vec::with_capacity(submit.waits.len());
-        for wait in submit.waits {
-            let entry = lookup(&state.semaphores, "semaphore", wait.semaphore, &self.inner)?;
-            waits.push(
-                vk::SemaphoreSubmitInfo::default()
-                    .semaphore(entry.raw)
-                    // Ignored for a binary semaphore, and the seam says so.
-                    .value(if entry.timeline { wait.value } else { 0 })
-                    // The seam deliberately does not expose per-stage wait
-                    // masks (`crcbl-hal`'s sync module says why: Metal cannot
-                    // express them and the graph splits submissions instead),
-                    // so the conservative mask is the only correct one.
-                    .stage_mask(vk::PipelineStageFlags2::ALL_COMMANDS),
-            );
-        }
+        let waits = self.resolve_semaphore_infos(
+            &state,
+            submit.waits.iter().map(|wait| (wait.semaphore, wait.value)),
+            None,
+        )?;
 
         // Read, not incremented. The counter must only move once the
         // submission that signals this value is *actually in flight*: the
@@ -151,31 +143,14 @@ impl VkDevice {
                     .extend_matching(value, |item| trash_raw(item) == *raw);
             }
         }
-        let mut signals = Vec::with_capacity(submit.signals.len() + 1);
-        for signal in submit.signals {
-            let entry = lookup(
-                &state.semaphores,
-                "semaphore",
-                signal.semaphore,
-                &self.inner,
-            )?;
-            signals.push(
-                vk::SemaphoreSubmitInfo::default()
-                    .semaphore(entry.raw)
-                    .value(if entry.timeline { signal.value } else { 0 })
-                    .stage_mask(vk::PipelineStageFlags2::ALL_COMMANDS),
-            );
-        }
-        // Always last: the deletion queue's clock, and the completion point a
-        // readback without an explicit wait watches. Appending it here rather
-        // than asking callers for it is what makes `destroy_*` mean "the handle
-        // is dead now" with no cooperation from above the seam.
-        signals.push(
-            vk::SemaphoreSubmitInfo::default()
-                .semaphore(self.inner.retire_timeline)
-                .value(value)
-                .stage_mask(vk::PipelineStageFlags2::ALL_COMMANDS),
-        );
+        let signals = self.resolve_semaphore_infos(
+            &state,
+            submit
+                .signals
+                .iter()
+                .map(|signal| (signal.semaphore, signal.value)),
+            Some(value),
+        )?;
 
         let info = vk::SubmitInfo2::default()
             .wait_semaphore_infos(&waits)
@@ -224,5 +199,42 @@ impl VkDevice {
 
         self.inner.poll_retire(&mut state);
         Ok(())
+    }
+
+    fn resolve_semaphore_infos(
+        &self,
+        state: &DeviceState,
+        ops: impl ExactSizeIterator<Item = (SemaphoreHandle, u64)>,
+        retire_value: Option<u64>,
+    ) -> Result<Vec<vk::SemaphoreSubmitInfo<'static>>, HalError> {
+        let mut infos = Vec::with_capacity(ops.len() + usize::from(retire_value.is_some()));
+        for (semaphore, value) in ops {
+            let entry = lookup(&state.semaphores, "semaphore", semaphore, &self.inner)?;
+            infos.push(
+                vk::SemaphoreSubmitInfo::default()
+                    .semaphore(entry.raw)
+                    // Ignored for a binary semaphore, and the seam says so.
+                    .value(if entry.timeline { value } else { 0 })
+                    // The seam deliberately does not expose per-stage wait
+                    // masks (`crcbl-hal`'s sync module says why: Metal cannot
+                    // express them and the graph splits submissions instead),
+                    // so the conservative mask is the only correct one.
+                    .stage_mask(vk::PipelineStageFlags2::ALL_COMMANDS),
+            );
+        }
+        if let Some(value) = retire_value {
+            // Always last: the deletion queue's clock, and the completion point
+            // a readback without an explicit wait watches. Appending it here
+            // rather than asking callers for it is what makes `destroy_*`
+            // mean "the handle is dead now" with no cooperation from above the
+            // seam.
+            infos.push(
+                vk::SemaphoreSubmitInfo::default()
+                    .semaphore(self.inner.retire_timeline)
+                    .value(value)
+                    .stage_mask(vk::PipelineStageFlags2::ALL_COMMANDS),
+            );
+        }
+        Ok(infos)
     }
 }

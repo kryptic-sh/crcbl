@@ -44,52 +44,7 @@ impl VkDevice {
         desc: &DeviceDesc<'_>,
         present_surface: Option<vk::SurfaceKHR>,
     ) -> Result<Self, HalError> {
-        if !record.core_1_3.is_complete() {
-            // Stage 2's rule: "No fallback paths for missing
-            // features in MVP. If the device lacks them, error clearly and
-            // exit."
-            return Err(HalError::Backend(format!(
-                "adapter {:?} lacks Vulkan 1.3 {:?}, which crcbl-vk requires",
-                record.info.name,
-                record.core_1_3.missing()
-            )));
-        }
-        let missing = record.caps.missing(desc.required_features);
-        if !missing.is_empty() {
-            return Err(HalError::UnsupportedFeatures { missing });
-        }
-        let Some(graphics_family) = record.families.graphics else {
-            return Err(HalError::Backend(format!(
-                "adapter {:?} has no graphics+compute queue family",
-                record.info.name
-            )));
-        };
-
-        // Vulkan wants a present-capable family chosen at device-creation time,
-        // which is why `DeviceDesc` carries `compatible_surface` at all. A
-        // graphics family that cannot present is real (multi-GPU laptops), and
-        // finding out at swapchain creation instead would be far too late.
-        if let Some(surface) = present_surface.filter(|raw| *raw != vk::SurfaceKHR::null())
-            && let Some(surface_ext) = instance.surface_ext.as_ref()
-        {
-            // SAFETY: `record.physical` and `surface` both come from
-            // `instance`, which is live.
-            let supported = unsafe {
-                surface_ext.get_physical_device_surface_support(
-                    record.physical,
-                    graphics_family,
-                    surface,
-                )
-            }
-            .map_err(|error| conv::hal_error("vkGetPhysicalDeviceSurfaceSupportKHR", error))?;
-            if !supported {
-                return Err(HalError::Backend(format!(
-                    "adapter {:?}'s graphics queue family {graphics_family} cannot present \
-                     to this surface",
-                    record.info.name
-                )));
-            }
-        }
+        let graphics_family = preflight(&instance, record, desc, present_surface)?;
 
         // Only features the adapter actually has, intersected with what the
         // caller asked for, plus what those cannot be enabled without; see
@@ -176,9 +131,6 @@ impl VkDevice {
         // `VK_KHR_get_surface_capabilities2` is an instance extension the
         // instance enabled, which leaves these two to add here.
         let present_timing = granted.contains(Features::PRESENT_TIMING);
-        // `adapter::describe` reports `GPU_CLOCK` only when the extension is
-        // listed and calibrates the device domain, so asking is never a guess.
-        let gpu_clock = granted.contains(Features::GPU_CLOCK);
         // The same argument once more for the mesh-shading and ray-tracing
         // extensions: `adapter::describe` reports each of these only when the
         // extension was listed *and* its feature bit came back true, so asking
@@ -200,51 +152,7 @@ impl VkDevice {
         let acceleration_structure = granted.contains(Features::ACCELERATION_STRUCTURE);
         let ray_query = granted.contains(Features::RAY_QUERY);
         let ray_tracing_pipeline = granted.contains(Features::RAY_TRACING_PIPELINE);
-        // A named local, not a temporary in the chain: the builder stores the
-        // pointer, so `&[…]` inline would dangle by the time `vkCreateDevice`
-        // reads it.
-        let mut device_extensions = vec![khr::swapchain::NAME.as_ptr()];
-        if present_feedback {
-            device_extensions.push(khr::present_id::NAME.as_ptr());
-            device_extensions.push(khr::present_wait::NAME.as_ptr());
-        }
-        // Once, whichever of the two wanted it: present timing depends on it,
-        // and the GPU clock is read through it.
-        if present_timing || gpu_clock {
-            device_extensions.push(khr::calibrated_timestamps::NAME.as_ptr());
-        }
-        if present_timing {
-            device_extensions.push(present_timing::PRESENT_ID2_NAME.as_ptr());
-            device_extensions.push(present_timing::PRESENT_TIMING_NAME.as_ptr());
-        }
-        if mesh_shader {
-            device_extensions.push(ext::mesh_shader::NAME.as_ptr());
-        }
-        if acceleration_structure {
-            device_extensions.push(khr::deferred_host_operations::NAME.as_ptr());
-            device_extensions.push(khr::acceleration_structure::NAME.as_ptr());
-        }
-        if ray_query {
-            device_extensions.push(khr::ray_query::NAME.as_ptr());
-        }
-        if ray_tracing_pipeline {
-            device_extensions.push(khr::ray_tracing_pipeline::NAME.as_ptr());
-        }
-        // Not a seam feature: a profiling aid asked for by environment, and only
-        // enabled where the driver lists it, so an ordinary device is created as
-        // it always was.
-        let shader_stats = crate::shader_stats::wanted()
-            && crate::shader_stats::supported(&instance.raw, record.physical);
-        if shader_stats {
-            device_extensions.push(khr::pipeline_executable_properties::NAME.as_ptr());
-        }
-        // Enabled wherever the driver lists them, not only for a transparent
-        // window: the device is created before any swapchain says what it
-        // presents to. Only Windows drivers list them.
-        #[cfg(target_os = "windows")]
-        if record.win32_interop {
-            device_extensions.extend(crate::win32_interop::EXTENSIONS.map(core::ffi::CStr::as_ptr));
-        }
+        let (device_extensions, shader_stats) = device_extensions(&instance, record, granted);
         // The extension names alone enable nothing: chaining a `VkPresentIdKHR`
         // onto a present without `presentId` granted here is a validation
         // error, and `vkWaitForPresentKHR` without `presentWait` is undefined.
@@ -320,68 +228,16 @@ impl VkDevice {
         }
         .map_err(|error| conv::hal_error("vkCreateDevice", error))?;
 
-        let swapchain_ext = khr::swapchain::Device::new(&instance.raw, &raw);
-        // `Some` is the whole record that the capability is live: every present
-        // and every wait branches on it rather than re-reading `caps`.
-        let present_wait_ext =
-            present_feedback.then(|| khr::present_wait::Device::new(&instance.raw, &raw));
-        // Flattened, unlike the tables above: `ash` generates its own
-        // infallibly, but this one is resolved by hand through
-        // `vkGetDeviceProcAddr` and a null answer is possible in principle. It
-        // degrades to the same `DisplayTiming::Unknown` a device without the
-        // extension gives, rather than to a call through a null pointer.
-        let present_timing_ext = present_timing
-            .then(|| present_timing::Device::load(&instance.raw, &raw))
-            .flatten();
-        // Same idiom as `present_wait_ext`: `Some` *is* the record that the
-        // extension is live, and every mesh dispatch branches on it rather than
-        // re-reading `caps`.
-        let mesh_shader_ext =
-            mesh_shader.then(|| ext::mesh_shader::Device::new(&instance.raw, &raw));
-        #[cfg(target_os = "windows")]
-        let win32_interop = record
-            .win32_interop
-            .then(|| crate::win32_interop::Win32Interop::load(&instance.raw, &raw));
-        let shader_stats_ext = shader_stats
-            .then(|| khr::pipeline_executable_properties::Device::new(&instance.raw, &raw));
-        // Same idiom again: `Some` is the record that `gpu_clock` can read.
-        let calibration_ext =
-            gpu_clock.then(|| khr::calibrated_timestamps::Device::new(&instance.raw, &raw));
-        let debug_ext = instance
-            .debug_ext
-            .as_ref()
-            .map(|_| ext::debug_utils::Device::new(&instance.raw, &raw));
-
-        let queue_of = |family: Option<u32>| {
-            family.map(|family| QueueSlot {
-                family,
-                // SAFETY: `family` was named in `queue_infos` above with one
-                // queue, so index 0 exists.
-                raw: unsafe { raw.get_device_queue(family, 0) },
-            })
-        };
-        let queues = [
-            queue_of(Some(graphics_family)),
-            queue_of(
-                record
-                    .families
-                    .async_compute
-                    .filter(|_| granted.contains(Features::ASYNC_COMPUTE_QUEUE)),
-            ),
-            queue_of(
-                record
-                    .families
-                    .transfer
-                    .filter(|_| granted.contains(Features::TRANSFER_QUEUE)),
-            ),
-        ];
-
-        let mut timeline_info =
-            vk::SemaphoreTypeCreateInfo::default().semaphore_type(vk::SemaphoreType::TIMELINE);
-        let semaphore_info = vk::SemaphoreCreateInfo::default().push_next(&mut timeline_info);
-        // SAFETY: `raw` is a live device with `timelineSemaphore` enabled.
-        let retire_timeline = unsafe { raw.create_semaphore(&semaphore_info, None) }
-            .map_err(|error| conv::hal_error("vkCreateSemaphore (retire timeline)", error))?;
+        let loaders = ExtensionLoaders::load(
+            &instance,
+            &raw,
+            granted,
+            shader_stats,
+            #[cfg(target_os = "windows")]
+            record.win32_interop,
+        );
+        let queues = open_queues(&raw, record, graphics_family, granted);
+        let retire_timeline = create_retire_timeline(&raw)?;
 
         // SAFETY: `record.physical` came from `instance`.
         let memory_properties = unsafe {
@@ -395,18 +251,18 @@ impl VkDevice {
             instance,
             raw,
             physical: record.physical,
-            swapchain_ext,
-            present_wait_ext,
-            present_timing_ext,
-            mesh_shader_ext,
+            swapchain_ext: loaders.swapchain,
+            present_wait_ext: loaders.present_wait,
+            present_timing_ext: loaders.present_timing,
+            mesh_shader_ext: loaders.mesh_shader,
             #[cfg(target_os = "windows")]
-            win32_interop,
-            shader_stats_ext,
+            win32_interop: loaders.win32_interop,
+            shader_stats_ext: loaders.shader_stats,
             mesh_queries,
             first_display_timing: Once::new(),
             first_present_wait: Once::new(),
             first_validation_provocation: Once::new(),
-            debug_ext,
+            debug_ext: loaders.debug,
             caps: DeviceCaps {
                 features: granted,
                 // The adapter's limits, narrowed to what this device was
@@ -427,7 +283,7 @@ impl VkDevice {
             // declined the optional feature still opened a device whose clock
             // ticks at the rate the adapter reported.
             timestamp_period_ns: record.timestamp_period_ns,
-            calibration_ext,
+            calibration_ext: loaders.calibration,
             id,
             tag: owner_tag(id),
             memory_properties,
@@ -466,4 +322,233 @@ impl VkDevice {
         );
         Ok(Self { inner })
     }
+}
+
+fn preflight(
+    instance: &InstanceInner,
+    record: &AdapterRecord,
+    desc: &DeviceDesc<'_>,
+    present_surface: Option<vk::SurfaceKHR>,
+) -> Result<u32, HalError> {
+    if !record.core_1_3.is_complete() {
+        // Stage 2's rule: "No fallback paths for missing
+        // features in MVP. If the device lacks them, error clearly and
+        // exit."
+        return Err(HalError::Backend(format!(
+            "adapter {:?} lacks Vulkan 1.3 {:?}, which crcbl-vk requires",
+            record.info.name,
+            record.core_1_3.missing()
+        )));
+    }
+    let missing = record.caps.missing(desc.required_features);
+    if !missing.is_empty() {
+        return Err(HalError::UnsupportedFeatures { missing });
+    }
+    let Some(graphics_family) = record.families.graphics else {
+        return Err(HalError::Backend(format!(
+            "adapter {:?} has no graphics+compute queue family",
+            record.info.name
+        )));
+    };
+
+    // Vulkan wants a present-capable family chosen at device-creation time,
+    // which is why `DeviceDesc` carries `compatible_surface` at all. A
+    // graphics family that cannot present is real (multi-GPU laptops), and
+    // finding out at swapchain creation instead would be far too late.
+    if let Some(surface) = present_surface.filter(|raw| *raw != vk::SurfaceKHR::null())
+        && let Some(surface_ext) = instance.surface_ext.as_ref()
+    {
+        // SAFETY: `record.physical` and `surface` both come from
+        // `instance`, which is live.
+        let supported = unsafe {
+            surface_ext.get_physical_device_surface_support(
+                record.physical,
+                graphics_family,
+                surface,
+            )
+        }
+        .map_err(|error| conv::hal_error("vkGetPhysicalDeviceSurfaceSupportKHR", error))?;
+        if !supported {
+            return Err(HalError::Backend(format!(
+                "adapter {:?}'s graphics queue family {graphics_family} cannot present \
+                 to this surface",
+                record.info.name
+            )));
+        }
+    }
+
+    Ok(graphics_family)
+}
+
+fn device_extensions(
+    instance: &InstanceInner,
+    record: &AdapterRecord,
+    granted: Features,
+) -> (Vec<*const core::ffi::c_char>, bool) {
+    let present_feedback = granted.contains(Features::PRESENT_FEEDBACK);
+    let present_timing = granted.contains(Features::PRESENT_TIMING);
+    // `adapter::describe` reports `GPU_CLOCK` only when the extension is
+    // listed and calibrates the device domain, so asking is never a guess.
+    let gpu_clock = granted.contains(Features::GPU_CLOCK);
+    let mesh_shader = granted.contains(Features::MESH_SHADER);
+    let acceleration_structure = granted.contains(Features::ACCELERATION_STRUCTURE);
+    let ray_query = granted.contains(Features::RAY_QUERY);
+    let ray_tracing_pipeline = granted.contains(Features::RAY_TRACING_PIPELINE);
+
+    // A named local, not a temporary in the chain: the builder stores the
+    // pointer, so `&[…]` inline would dangle by the time `vkCreateDevice`
+    // reads it.
+    let mut device_extensions = vec![khr::swapchain::NAME.as_ptr()];
+    if present_feedback {
+        device_extensions.push(khr::present_id::NAME.as_ptr());
+        device_extensions.push(khr::present_wait::NAME.as_ptr());
+    }
+    // Once, whichever of the two wanted it: present timing depends on it,
+    // and the GPU clock is read through it.
+    if present_timing || gpu_clock {
+        device_extensions.push(khr::calibrated_timestamps::NAME.as_ptr());
+    }
+    if present_timing {
+        device_extensions.push(present_timing::PRESENT_ID2_NAME.as_ptr());
+        device_extensions.push(present_timing::PRESENT_TIMING_NAME.as_ptr());
+    }
+    if mesh_shader {
+        device_extensions.push(ext::mesh_shader::NAME.as_ptr());
+    }
+    if acceleration_structure {
+        device_extensions.push(khr::deferred_host_operations::NAME.as_ptr());
+        device_extensions.push(khr::acceleration_structure::NAME.as_ptr());
+    }
+    if ray_query {
+        device_extensions.push(khr::ray_query::NAME.as_ptr());
+    }
+    if ray_tracing_pipeline {
+        device_extensions.push(khr::ray_tracing_pipeline::NAME.as_ptr());
+    }
+    // Not a seam feature: a profiling aid asked for by environment, and only
+    // enabled where the driver lists it, so an ordinary device is created as
+    // it always was.
+    let shader_stats = crate::shader_stats::wanted()
+        && crate::shader_stats::supported(&instance.raw, record.physical);
+    if shader_stats {
+        device_extensions.push(khr::pipeline_executable_properties::NAME.as_ptr());
+    }
+    // Enabled wherever the driver lists them, not only for a transparent
+    // window: the device is created before any swapchain says what it
+    // presents to. Only Windows drivers list them.
+    #[cfg(target_os = "windows")]
+    if record.win32_interop {
+        device_extensions.extend(crate::win32_interop::EXTENSIONS.map(core::ffi::CStr::as_ptr));
+    }
+
+    (device_extensions, shader_stats)
+}
+
+struct ExtensionLoaders {
+    swapchain: khr::swapchain::Device,
+    present_wait: Option<khr::present_wait::Device>,
+    present_timing: Option<present_timing::Device>,
+    mesh_shader: Option<ext::mesh_shader::Device>,
+    #[cfg(target_os = "windows")]
+    win32_interop: Option<crate::win32_interop::Win32Interop>,
+    shader_stats: Option<khr::pipeline_executable_properties::Device>,
+    calibration: Option<khr::calibrated_timestamps::Device>,
+    debug: Option<ext::debug_utils::Device>,
+}
+
+impl ExtensionLoaders {
+    fn load(
+        instance: &InstanceInner,
+        raw: &ash::Device,
+        granted: Features,
+        shader_stats: bool,
+        #[cfg(target_os = "windows")] win32_interop: bool,
+    ) -> Self {
+        let present_feedback = granted.contains(Features::PRESENT_FEEDBACK);
+        let present_timing = granted.contains(Features::PRESENT_TIMING);
+        let gpu_clock = granted.contains(Features::GPU_CLOCK);
+        let mesh_shader = granted.contains(Features::MESH_SHADER);
+
+        let swapchain = khr::swapchain::Device::new(&instance.raw, raw);
+        // `Some` is the whole record that the capability is live: every present
+        // and every wait branches on it rather than re-reading `caps`.
+        let present_wait =
+            present_feedback.then(|| khr::present_wait::Device::new(&instance.raw, raw));
+        // Flattened, unlike the tables above: `ash` generates its own
+        // infallibly, but this one is resolved by hand through
+        // `vkGetDeviceProcAddr` and a null answer is possible in principle. It
+        // degrades to the same `DisplayTiming::Unknown` a device without the
+        // extension gives, rather than to a call through a null pointer.
+        let present_timing = present_timing
+            .then(|| present_timing::Device::load(&instance.raw, raw))
+            .flatten();
+        // Same idiom as `present_wait_ext`: `Some` *is* the record that the
+        // extension is live, and every mesh dispatch branches on it rather than
+        // re-reading `caps`.
+        let mesh_shader = mesh_shader.then(|| ext::mesh_shader::Device::new(&instance.raw, raw));
+        #[cfg(target_os = "windows")]
+        let win32_interop =
+            win32_interop.then(|| crate::win32_interop::Win32Interop::load(&instance.raw, raw));
+        let shader_stats = shader_stats
+            .then(|| khr::pipeline_executable_properties::Device::new(&instance.raw, raw));
+        // Same idiom again: `Some` is the record that `gpu_clock` can read.
+        let calibration =
+            gpu_clock.then(|| khr::calibrated_timestamps::Device::new(&instance.raw, raw));
+        let debug = instance
+            .debug_ext
+            .as_ref()
+            .map(|_| ext::debug_utils::Device::new(&instance.raw, raw));
+
+        Self {
+            swapchain,
+            present_wait,
+            present_timing,
+            mesh_shader,
+            #[cfg(target_os = "windows")]
+            win32_interop,
+            shader_stats,
+            calibration,
+            debug,
+        }
+    }
+}
+
+fn open_queues(
+    raw: &ash::Device,
+    record: &AdapterRecord,
+    graphics_family: u32,
+    granted: Features,
+) -> [Option<QueueSlot>; 3] {
+    let queue_of = |family: Option<u32>| {
+        family.map(|family| QueueSlot {
+            family,
+            // SAFETY: `family` was named in `queue_infos` above with one
+            // queue, so index 0 exists.
+            raw: unsafe { raw.get_device_queue(family, 0) },
+        })
+    };
+    [
+        queue_of(Some(graphics_family)),
+        queue_of(
+            record
+                .families
+                .async_compute
+                .filter(|_| granted.contains(Features::ASYNC_COMPUTE_QUEUE)),
+        ),
+        queue_of(
+            record
+                .families
+                .transfer
+                .filter(|_| granted.contains(Features::TRANSFER_QUEUE)),
+        ),
+    ]
+}
+
+fn create_retire_timeline(raw: &ash::Device) -> Result<vk::Semaphore, HalError> {
+    let mut timeline_info =
+        vk::SemaphoreTypeCreateInfo::default().semaphore_type(vk::SemaphoreType::TIMELINE);
+    let semaphore_info = vk::SemaphoreCreateInfo::default().push_next(&mut timeline_info);
+    // SAFETY: `raw` is a live device with `timelineSemaphore` enabled.
+    unsafe { raw.create_semaphore(&semaphore_info, None) }
+        .map_err(|error| conv::hal_error("vkCreateSemaphore (retire timeline)", error))
 }

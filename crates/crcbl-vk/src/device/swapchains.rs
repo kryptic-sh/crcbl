@@ -572,6 +572,59 @@ impl VkDevice {
         if surface_raw == vk::SurfaceKHR::null() {
             return self.build_offscreen_ring(desc);
         }
+        let choices = self.surface_choices(surface_raw, desc)?;
+
+        let info = swapchain::swapchain_create_info(
+            surface_raw,
+            desc,
+            &choices.capabilities,
+            choices.extent.configured,
+            choices.image_count,
+            choices.present_mode,
+            old,
+        );
+        // SAFETY: `info` names a live surface of this device's instance and
+        // borrows nothing beyond the call.
+        let raw = unsafe { self.inner.swapchain_ext.create_swapchain(&info, None) }
+            .map_err(|error| conv::surface_error("vkCreateSwapchainKHR", error))?;
+        self.inner.set_object_name(raw, desc.label);
+
+        // SAFETY: `raw` was just created by this device.
+        let images = unsafe { self.inner.swapchain_ext.get_swapchain_images(raw) }
+            .map_err(|error| conv::surface_error("vkGetSwapchainImagesKHR", error))?;
+
+        let mut state = self.inner.state();
+        let resources = self.register_swapchain_resources(&mut state, raw, &images, desc)?;
+        drop(state);
+
+        crcbl_core::log::info!(
+            "crcbl-vk: swapchain {}x{} {:?} {:?}, {} image(s)",
+            choices.extent.configured.0,
+            choices.extent.configured.1,
+            desc.format,
+            choices.present_mode,
+            images.len()
+        );
+        Ok(SwapchainEntry {
+            surface_raw,
+            raw,
+            sync: Some(resources.sync),
+            ..SwapchainEntry::fresh(
+                self.inner.id,
+                choices.extent.configured,
+                images,
+                resources.views,
+                resources.view_handles,
+                resources.image_handles,
+            )
+        })
+    }
+
+    fn surface_choices(
+        &self,
+        surface_raw: vk::SurfaceKHR,
+        desc: &SwapchainDesc<'_>,
+    ) -> Result<SurfaceChoices, SurfaceError> {
         let Some(surface_ext) = self.inner.instance.surface_ext.as_ref() else {
             return Err(SurfaceError::Hal(HalError::Unsupported {
                 backend: BackendKind::Vulkan,
@@ -661,26 +714,23 @@ impl VkDevice {
         };
         let image_count = swapchain::resolve_image_count(desc.image_count, &capabilities);
 
-        let info = swapchain::swapchain_create_info(
-            surface_raw,
-            desc,
-            &capabilities,
-            extent.configured,
+        Ok(SurfaceChoices {
+            capabilities,
+            extent,
             image_count,
             present_mode,
-            old,
-        );
-        // SAFETY: `info` names a live surface of this device's instance and
-        // borrows nothing beyond the call.
-        let raw = unsafe { self.inner.swapchain_ext.create_swapchain(&info, None) }
-            .map_err(|error| conv::surface_error("vkCreateSwapchainKHR", error))?;
-        self.inner.set_object_name(raw, desc.label);
+        })
+    }
 
-        // SAFETY: `raw` was just created by this device.
-        let images = unsafe { self.inner.swapchain_ext.get_swapchain_images(raw) }
-            .map_err(|error| conv::surface_error("vkGetSwapchainImagesKHR", error))?;
-
-        let mut state = self.inner.state();
+    /// Registers a swapchain's images, views and sync under one state guard,
+    /// unwinding every partial entry and driver object on failure.
+    fn register_swapchain_resources(
+        &self,
+        state: &mut DeviceState,
+        raw: vk::SwapchainKHR,
+        images: &[vk::Image],
+        desc: &SwapchainDesc<'_>,
+    ) -> Result<SwapchainResources, SurfaceError> {
         let image_handles: Vec<ImageHandle> = images
             .iter()
             .map(|image| {
@@ -721,42 +771,26 @@ impl VkDevice {
             }
         };
 
-        let (views, view_handles) =
-            match self.build_views(&mut state, &images, desc.format, desc.label) {
-                Ok(views) => views,
-                Err(error) => {
-                    unwind(&mut state, &image_handles, &[], &[]);
-                    return Err(error);
-                }
-            };
-        let sync = match self.build_sync(&mut state, images.len()) {
-            Ok(sync) => sync,
+        let (views, view_handles) = match self.build_views(state, images, desc.format, desc.label) {
+            Ok(views) => views,
             Err(error) => {
-                unwind(&mut state, &image_handles, &views, &view_handles);
+                unwind(state, &image_handles, &[], &[]);
                 return Err(error);
             }
         };
-        drop(state);
+        let sync = match self.build_sync(state, images.len()) {
+            Ok(sync) => sync,
+            Err(error) => {
+                unwind(state, &image_handles, &views, &view_handles);
+                return Err(error);
+            }
+        };
 
-        crcbl_core::log::info!(
-            "crcbl-vk: swapchain {}x{} {:?} {present_mode:?}, {} image(s)",
-            extent.configured.0,
-            extent.configured.1,
-            desc.format,
-            images.len()
-        );
-        Ok(SwapchainEntry {
-            surface_raw,
-            raw,
-            sync: Some(sync),
-            ..SwapchainEntry::fresh(
-                self.inner.id,
-                extent.configured,
-                images,
-                views,
-                view_handles,
-                image_handles,
-            )
+        Ok(SwapchainResources {
+            image_handles,
+            views,
+            view_handles,
+            sync,
         })
     }
 
@@ -786,53 +820,8 @@ impl VkDevice {
             .image_count
             .clamp(caps.min_image_count, caps.max_image_count);
 
-        let info = vk::ImageCreateInfo::default()
-            .image_type(vk::ImageType::TYPE_2D)
-            .format(conv::format(desc.format))
-            .extent(vk::Extent3D {
-                width: extent.configured.0,
-                height: extent.configured.1,
-                depth: 1,
-            })
-            .mip_levels(1)
-            .array_layers(1)
-            .samples(vk::SampleCountFlags::TYPE_1)
-            .tiling(vk::ImageTiling::OPTIMAL)
-            // `TRANSFER_SRC` is what makes this a screenshot target;
-            // `SAMPLED` is what will make it a tonemap input at P1.3.
-            .usage(
-                vk::ImageUsageFlags::COLOR_ATTACHMENT
-                    | vk::ImageUsageFlags::TRANSFER_SRC
-                    | vk::ImageUsageFlags::TRANSFER_DST
-                    | vk::ImageUsageFlags::SAMPLED,
-            )
-            .sharing_mode(vk::SharingMode::EXCLUSIVE)
-            .initial_layout(vk::ImageLayout::UNDEFINED);
-
-        let mut images = Vec::with_capacity(count as usize);
-        let mut memory = Vec::with_capacity(count as usize);
-        for index in 0..count {
-            let label = desc.label.map(|label| format!("{label} [{index}]"));
-            match self.inner.create_owned_image(&info, label.as_deref()) {
-                Ok((image, block)) => {
-                    images.push(image);
-                    memory.push(block);
-                }
-                Err(error) => {
-                    // SAFETY: everything created so far belongs to this device
-                    // and has never been used.
-                    unsafe {
-                        for image in images {
-                            self.inner.raw.destroy_image(image, None);
-                        }
-                        for block in memory {
-                            self.inner.raw.free_memory(block, None);
-                        }
-                    }
-                    return Err(SurfaceError::Hal(error));
-                }
-            }
-        }
+        let (images, memory) =
+            self.create_ring_images(extent.configured, count, desc.format, desc.label)?;
 
         let mut state = self.inner.state();
         let image_handles = self.register_ring_images(&mut state, &images, desc.format);
@@ -874,6 +863,63 @@ impl VkDevice {
                 image_handles,
             )
         })
+    }
+
+    fn create_ring_images(
+        &self,
+        extent: (u32, u32),
+        count: u32,
+        format: Format,
+        label: Option<&str>,
+    ) -> Result<(Vec<vk::Image>, Vec<vk::DeviceMemory>), SurfaceError> {
+        let info = vk::ImageCreateInfo::default()
+            .image_type(vk::ImageType::TYPE_2D)
+            .format(conv::format(format))
+            .extent(vk::Extent3D {
+                width: extent.0,
+                height: extent.1,
+                depth: 1,
+            })
+            .mip_levels(1)
+            .array_layers(1)
+            .samples(vk::SampleCountFlags::TYPE_1)
+            .tiling(vk::ImageTiling::OPTIMAL)
+            // `TRANSFER_SRC` is what makes this a screenshot target;
+            // `SAMPLED` is what will make it a tonemap input at P1.3.
+            .usage(
+                vk::ImageUsageFlags::COLOR_ATTACHMENT
+                    | vk::ImageUsageFlags::TRANSFER_SRC
+                    | vk::ImageUsageFlags::TRANSFER_DST
+                    | vk::ImageUsageFlags::SAMPLED,
+            )
+            .sharing_mode(vk::SharingMode::EXCLUSIVE)
+            .initial_layout(vk::ImageLayout::UNDEFINED);
+
+        let mut images = Vec::with_capacity(count as usize);
+        let mut memory = Vec::with_capacity(count as usize);
+        for index in 0..count {
+            let label = label.map(|label| format!("{label} [{index}]"));
+            match self.inner.create_owned_image(&info, label.as_deref()) {
+                Ok((image, block)) => {
+                    images.push(image);
+                    memory.push(block);
+                }
+                Err(error) => {
+                    // SAFETY: everything created so far belongs to this device
+                    // and has never been used.
+                    unsafe {
+                        for image in images {
+                            self.inner.raw.destroy_image(image, None);
+                        }
+                        for block in memory {
+                            self.inner.raw.free_memory(block, None);
+                        }
+                    }
+                    return Err(SurfaceError::Hal(error));
+                }
+            }
+        }
+        Ok((images, memory))
     }
 
     /// Registers a ring's images, owned by this device rather than a driver
@@ -1071,4 +1117,18 @@ impl VkDevice {
             next_slot: 0,
         })
     }
+}
+
+struct SurfaceChoices {
+    capabilities: vk::SurfaceCapabilitiesKHR,
+    extent: swapchain::ExtentDecision,
+    image_count: u32,
+    present_mode: vk::PresentModeKHR,
+}
+
+struct SwapchainResources {
+    image_handles: Vec<ImageHandle>,
+    views: Vec<vk::ImageView>,
+    view_handles: Vec<ImageViewHandle>,
+    sync: FrameSync,
 }

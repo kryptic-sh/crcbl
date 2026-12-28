@@ -6,6 +6,7 @@ use crcbl_hal::Format;
 use super::reclaim::destroy_trash;
 use super::{
     DeviceInner,
+    DeviceState,
     Trash,
 };
 
@@ -17,87 +18,7 @@ impl Drop for DeviceInner {
         let _ = unsafe { self.raw.device_wait_idle() };
 
         let mut state = self.state();
-        // Anything the caller never destroyed is a leak worth naming, but it
-        // still has to be freed — the driver's own validation reports it
-        // otherwise, drowning the real signal.
-        //
-        // **Named by kind, because a bare count is not actionable.** This said
-        // only "N object(s)" until 2026-08-19, which tells a reader that
-        // something leaked and nothing about where to look; the suites that
-        // trip it have hundreds of creations between them. The kind is the one
-        // piece of information that narrows it, and it is free here.
-        let kinds = [
-            ("buffer", state.buffers.len()),
-            ("image", state.images.len()),
-            ("image view", state.views.len()),
-            ("semaphore", state.semaphores.len()),
-            ("query set", state.query_sets.len()),
-            ("command buffer", state.command_buffers.len()),
-            ("swapchain", state.swapchains.len()),
-            ("shader module", state.shader_modules.len()),
-            ("bind group layout", state.bind_group_layouts.len()),
-            ("bind group", state.bind_groups.len()),
-            ("pipeline layout", state.pipeline_layouts.len()),
-            ("pipeline", state.pipelines.len()),
-            ("sampler", state.samplers.len()),
-        ];
-        let live: usize = kinds.iter().map(|(_, count)| count).sum();
-        if live > 0 {
-            let named = kinds
-                .iter()
-                .filter(|(_, count)| *count > 0)
-                .map(|(kind, count)| format!("{count} {kind}"))
-                .collect::<Vec<_>>()
-                .join(", ");
-            // Images and views carry a format and an ownership flag already, so
-            // saying which costs nothing and is usually the whole diagnosis: a
-            // depth format is a shadow or a prepass target, and a
-            // swapchain-owned one is the ring rather than anything a caller
-            // made. Only these two kinds get it because only these two have
-            // anything to say — a leaked pipeline layout is just a leaked
-            // pipeline layout.
-            let mut shapes: Vec<String> = Vec::new();
-            for (label, formats) in [
-                (
-                    "image",
-                    state
-                        .images
-                        .iter()
-                        .map(|(_, entry)| (entry.format, entry.swapchain_owned))
-                        .collect::<Vec<_>>(),
-                ),
-                (
-                    "image view",
-                    state
-                        .views
-                        .iter()
-                        .map(|(_, entry)| (entry.format, entry.swapchain_owned))
-                        .collect::<Vec<_>>(),
-                ),
-            ] {
-                let mut seen: Vec<((Format, bool), usize)> = Vec::new();
-                for key in formats {
-                    match seen.iter_mut().find(|(had, _)| *had == key) {
-                        Some((_, count)) => *count += 1,
-                        None => seen.push((key, 1)),
-                    }
-                }
-                for ((format, owned), count) in seen {
-                    let owner = if owned { ", swapchain-owned" } else { "" };
-                    shapes.push(format!("{count} {label} {format:?}{owner}"));
-                }
-            }
-            let shapes = if shapes.is_empty() {
-                String::new()
-            } else {
-                format!("; {}", shapes.join(", "))
-            };
-            crcbl_core::log::warn!(
-                "crcbl-vk: {live} object(s) still alive at device teardown \
-                 ({named}{shapes}), and {} still parked in the deletion queue",
-                state.trash.pending()
-            );
-        }
+        warn_leaked_objects(&state);
 
         // **Order matters, and it is views first.** A `VkImageView` must not
         // outlive the `VkImage` it views, nor the `VkSwapchainKHR` that owns
@@ -276,4 +197,89 @@ impl Drop for DeviceInner {
         // SAFETY: everything created from this device is gone.
         unsafe { self.raw.destroy_device(None) };
     }
+}
+
+fn warn_leaked_objects(state: &DeviceState) {
+    // Anything the caller never destroyed is a leak worth naming, but it
+    // still has to be freed — the driver's own validation reports it
+    // otherwise, drowning the real signal.
+    //
+    // **Named by kind, because a bare count is not actionable.** This said
+    // only "N object(s)" until 2026-08-19, which tells a reader that
+    // something leaked and nothing about where to look; the suites that
+    // trip it have hundreds of creations between them. The kind is the one
+    // piece of information that narrows it, and it is free here.
+    let kinds = [
+        ("buffer", state.buffers.len()),
+        ("image", state.images.len()),
+        ("image view", state.views.len()),
+        ("semaphore", state.semaphores.len()),
+        ("query set", state.query_sets.len()),
+        ("command buffer", state.command_buffers.len()),
+        ("swapchain", state.swapchains.len()),
+        ("shader module", state.shader_modules.len()),
+        ("bind group layout", state.bind_group_layouts.len()),
+        ("bind group", state.bind_groups.len()),
+        ("pipeline layout", state.pipeline_layouts.len()),
+        ("pipeline", state.pipelines.len()),
+        ("sampler", state.samplers.len()),
+    ];
+    let live: usize = kinds.iter().map(|(_, count)| count).sum();
+    if live == 0 {
+        return;
+    }
+    let named = kinds
+        .iter()
+        .filter(|(_, count)| *count > 0)
+        .map(|(kind, count)| format!("{count} {kind}"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    // Images and views carry a format and an ownership flag already, so
+    // saying which costs nothing and is usually the whole diagnosis: a
+    // depth format is a shadow or a prepass target, and a
+    // swapchain-owned one is the ring rather than anything a caller
+    // made. Only these two kinds get it because only these two have
+    // anything to say — a leaked pipeline layout is just a leaked
+    // pipeline layout.
+    let mut shapes: Vec<String> = Vec::new();
+    for (label, formats) in [
+        (
+            "image",
+            state
+                .images
+                .iter()
+                .map(|(_, entry)| (entry.format, entry.swapchain_owned))
+                .collect::<Vec<_>>(),
+        ),
+        (
+            "image view",
+            state
+                .views
+                .iter()
+                .map(|(_, entry)| (entry.format, entry.swapchain_owned))
+                .collect::<Vec<_>>(),
+        ),
+    ] {
+        let mut seen: Vec<((Format, bool), usize)> = Vec::new();
+        for key in formats {
+            match seen.iter_mut().find(|(had, _)| *had == key) {
+                Some((_, count)) => *count += 1,
+                None => seen.push((key, 1)),
+            }
+        }
+        for ((format, owned), count) in seen {
+            let owner = if owned { ", swapchain-owned" } else { "" };
+            shapes.push(format!("{count} {label} {format:?}{owner}"));
+        }
+    }
+    let shapes = if shapes.is_empty() {
+        String::new()
+    } else {
+        format!("; {}", shapes.join(", "))
+    };
+    crcbl_core::log::warn!(
+        "crcbl-vk: {live} object(s) still alive at device teardown \
+         ({named}{shapes}), and {} still parked in the deletion queue",
+        state.trash.pending()
+    );
 }
