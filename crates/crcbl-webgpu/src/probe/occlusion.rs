@@ -105,7 +105,7 @@ pub const OCCLUSION_VALUES_READY: u32 = 2;
 // is not a count: it is that the set exists, that the seam's verbs reach the
 // browser naming it, and that a resolve of it lands where it was told to. Nor
 // could a native test witness it: the seam suite
-// (`exercise_query_set_creation` in `crates/crcbl/tests/hal_seam_e2e.rs`) is a
+// (`exercise_query_set_creation` in `crates/crcbl/tests/hal_seam_e2e/queries.rs`) is a
 // native binary and this backend runs in a browser.
 //
 // **THE SENTINEL IS WHAT MAKES THE ZERO MEAN SOMETHING.** An unwritten query

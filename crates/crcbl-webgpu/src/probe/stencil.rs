@@ -106,7 +106,7 @@ pub const STENCIL_FAILED: u32 = 6;
 //
 // It is here because `Capability::StencilReference` is declared supported on this
 // backend and no native test can witness that: the seam suite
-// (`exercise_stencil_reference` in `crates/crcbl/tests/hal_seam_e2e.rs`) is a
+// (`exercise_stencil_reference` in `crates/crcbl/tests/hal_seam_e2e/raster.rs`) is a
 // native binary and this backend runs in a browser.
 //
 // **THE OBSERVABLE IS A VALUE, NOT A SURVIVED CALL.** A frame that recorded

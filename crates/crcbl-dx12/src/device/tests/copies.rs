@@ -168,7 +168,7 @@ fn a_copy_d3d12_cannot_place_is_refused_by_name() {
 /// **The image-to-image copies D3D12 cannot express are refused by name.**
 ///
 /// The happy path is driven on this same runner by
-/// `crates/crcbl/tests/hal_seam_e2e.rs`'s `exercise_image_to_image_copy`,
+/// `crates/crcbl/tests/hal_seam_e2e/copies.rs`'s `exercise_image_to_image_copy`,
 /// which reads the destination back and compares it texel for texel — so
 /// what is left uncovered, and what this covers, is every pair the seam lets
 /// a caller write and `CopyTextureRegion` would either reject or perform

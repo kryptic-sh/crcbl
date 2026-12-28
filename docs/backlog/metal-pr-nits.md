@@ -20,8 +20,8 @@ Whoever next edits one of these files fixes its points and deletes them here.
 - `device/support.rs`, `PipelineStatisticsQuery`: "exactly as `OcclusionQuery`
   above does and for the same reason" is wrong, as that arm answers
   `Support::No`. Drop the comparison.
-- `crates/crcbl/tests/hal_seam_e2e.rs`, `exercise_update_bind_group`: "copied
-  the values onto the encoder and will not see the write" holds for flat
+- `crates/crcbl/tests/hal_seam_e2e/bindings.rs`, `exercise_update_bind_group`:
+  "copied the values onto the encoder and will not see the write" holds for flat
   bindings only.
 - `crates/crcbl/tests/mesh_e2e/area_light.rs`, on `forward_pass_prices`: "only
   while the price tests it names run, but nothing else" is garbled. Say "While a

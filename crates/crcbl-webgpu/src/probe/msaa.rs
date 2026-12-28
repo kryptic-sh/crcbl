@@ -97,7 +97,7 @@ pub const MSAA_FAILED: u32 = 7;
 //
 // It is here because `Capability::MsaaResolveAttachment` is declared supported on
 // this backend and no native test can witness that: the seam suite
-// (`exercise_msaa_resolve` in `crates/crcbl/tests/hal_seam_e2e.rs`) is a native
+// (`exercise_msaa_resolve` in `crates/crcbl/tests/hal_seam_e2e/copies.rs`) is a native
 // binary and this backend runs in a browser. Until this probe, every
 // `ColorAttachment` this crate built anywhere carried `resolve: None`, so nothing
 // on this backend had ever put a resolve view on the wire.

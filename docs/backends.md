@@ -2012,11 +2012,12 @@ diagnostic runs printed nothing but `0x887A0005`.
 
 ### Nothing in `crcbl-render` uses push constants
 
-`exercise_push_constants_on_graphics` in `crates/crcbl/tests/hal_seam_e2e.rs`
-closed the coverage gap this entry used to record: it draws twice in one render
-pass with different `push_constant_raster.slang` blocks and asserts each draw
-saw its own, with the vertex stage taking its rectangle from the block and the
-fragment stage its colour. Verified on vk against real hardware (RADV Navi31).
+`exercise_push_constants_on_graphics` in
+`crates/crcbl/tests/hal_seam_e2e/push_constants.rs` closed the coverage gap this
+entry used to record: it draws twice in one render pass with different
+`push_constant_raster.slang` blocks and asserts each draw saw its own, with the
+vertex stage taking its rectangle from the block and the fragment stage its
+colour. Verified on vk against real hardware (RADV Navi31).
 
 **The Metal and dx12 arms have since run green.** They were type-checked only
 when this was written — `--target aarch64-apple-darwin` and
