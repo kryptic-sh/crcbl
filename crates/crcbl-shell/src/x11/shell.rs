@@ -203,6 +203,104 @@ impl X11Shell {
         const SUBSTRUCTURE: u32 = (1 << 19) | (1 << 20);
         self.conn.send_event(self.conn.root, SUBSTRUCTURE, &event);
     }
+
+    /// Allocates an XID and issues `CreateWindow` for `rect`.
+    fn create_x_window(
+        &self,
+        rect: PhysicalRect,
+        transparent: bool,
+        override_redirect: bool,
+    ) -> u32 {
+        let xid = self.conn.generate_id();
+        // A transparent window is on the 32-bit visual, which is not its
+        // parent's, so it takes that visual's depth, a border pixel and a
+        // colormap of its own; the parent's would be `BadMatch`. Its background
+        // is zero, transparent black, until the first frame. A popup is
+        // override-redirect: placed here, not by a window manager.
+        let argb = self.conn.argb.filter(|_| transparent);
+        let mut attributes = vec![
+            (ffi::cw::BACK_PIXEL, 0),
+            (ffi::cw::EVENT_MASK, WINDOW_EVENT_MASK),
+        ];
+        if let Some(argb) = argb {
+            attributes.push((ffi::cw::BORDER_PIXEL, 0));
+            attributes.push((ffi::cw::COLORMAP, argb.colormap));
+        }
+        if override_redirect {
+            attributes.push((ffi::cw::OVERRIDE_REDIRECT, 1));
+        }
+        // The value list is read in **mask-bit order**, one word per set bit.
+        // Getting the order wrong makes the event mask the background colour,
+        // which produces a window that receives nothing.
+        attributes.sort_by_key(|(bit, _)| *bit);
+        let mask = attributes.iter().fold(0, |mask, (bit, _)| mask | bit);
+        let values: Vec<u32> = attributes.iter().map(|(_, value)| *value).collect();
+        let (depth, visual) = argb.map_or(
+            (ffi::value::COPY_FROM_PARENT as u8, self.conn.root_visual),
+            |argb| (32, argb.visual),
+        );
+        // SAFETY: the connection is live, `xid` is fresh from
+        // `xcb_generate_id`, the parent is the root of the screen this
+        // connection selected, `visual` is the root's or one of its 32-bit
+        // visuals at that depth, and `values` has exactly one word per bit of
+        // `mask` and outlives the call.
+        unsafe {
+            (self.conn.lib.create_window)(
+                self.conn.raw(),
+                depth,
+                xid,
+                self.conn.root,
+                i16::try_from(rect.x).unwrap_or(i16::MAX),
+                i16::try_from(rect.y).unwrap_or(i16::MAX),
+                u16::try_from(rect.width).unwrap_or(u16::MAX),
+                u16::try_from(rect.height).unwrap_or(u16::MAX),
+                0,
+                ffi::value::INPUT_OUTPUT,
+                visual,
+                mask,
+                values.as_ptr().cast::<c_void>(),
+            );
+        }
+        xid
+    }
+
+    /// Writes the initial ICCCM, EWMH, role, XDND, and borderless properties
+    /// before the window is mapped.
+    fn write_initial_properties(
+        &mut self,
+        window: &XWindow,
+        desc: &WindowDesc<'_>,
+        rect: PhysicalRect,
+    ) -> Result<(), ShellError> {
+        let xid = window.id;
+        self.write_title(xid, desc.title);
+        self.write_identity(xid, desc.app_id);
+        if let Some(popup) = &window.popup {
+            self.write_popup_properties(xid, popup);
+            if popup.input == PopupInput::Passthrough {
+                self.conn.apply_input_shape(xid, Some(&[]));
+            }
+        } else if let Some(panel) = &window.panel {
+            self.write_panel_properties(xid, panel, None, rect, false);
+            self.watch_work_area();
+        } else {
+            self.write_size_hints(window);
+        }
+        if desc.accept_drops {
+            // Before the map, so a source that reads the property the instant
+            // the window appears finds it — see `set_xdnd_aware`.
+            self.set_xdnd_aware(xid);
+        }
+        if let DisplayMode::Borderless { monitor } = desc.mode {
+            if let Some(monitor) = monitor {
+                self.move_to_monitor(xid, monitor)?;
+            }
+            // Before the first map, so the property *is* the request — see
+            // [`apply_fullscreen`](X11Shell::apply_fullscreen).
+            self.apply_fullscreen(window, true);
+        }
+        Ok(())
+    }
 }
 
 impl XWindow {
@@ -342,56 +440,7 @@ impl Shell for X11Shell {
                 "size rounds to zero physical pixels".to_string(),
             ));
         }
-        let xid = self.conn.generate_id();
-        // A transparent window is on the 32-bit visual, which is not its
-        // parent's, so it takes that visual's depth, a border pixel and a
-        // colormap of its own; the parent's would be `BadMatch`. Its background
-        // is zero, transparent black, until the first frame. A popup is
-        // override-redirect: placed here, not by a window manager.
-        let argb = self.conn.argb.filter(|_| desc.transparent);
-        let mut attributes = vec![
-            (ffi::cw::BACK_PIXEL, 0),
-            (ffi::cw::EVENT_MASK, WINDOW_EVENT_MASK),
-        ];
-        if let Some(argb) = argb {
-            attributes.push((ffi::cw::BORDER_PIXEL, 0));
-            attributes.push((ffi::cw::COLORMAP, argb.colormap));
-        }
-        if popup.is_some() {
-            attributes.push((ffi::cw::OVERRIDE_REDIRECT, 1));
-        }
-        // The value list is read in **mask-bit order**, one word per set bit.
-        // Getting the order wrong makes the event mask the background colour,
-        // which produces a window that receives nothing.
-        attributes.sort_by_key(|(bit, _)| *bit);
-        let mask = attributes.iter().fold(0, |mask, (bit, _)| mask | bit);
-        let values: Vec<u32> = attributes.iter().map(|(_, value)| *value).collect();
-        let (depth, visual) = argb.map_or(
-            (ffi::value::COPY_FROM_PARENT as u8, self.conn.root_visual),
-            |argb| (32, argb.visual),
-        );
-        // SAFETY: the connection is live, `xid` is fresh from
-        // `xcb_generate_id`, the parent is the root of the screen this
-        // connection selected, `visual` is the root's or one of its 32-bit
-        // visuals at that depth, and `values` has exactly one word per bit of
-        // `mask` and outlives the call.
-        unsafe {
-            (self.conn.lib.create_window)(
-                self.conn.raw(),
-                depth,
-                xid,
-                self.conn.root,
-                i16::try_from(rect.x).unwrap_or(i16::MAX),
-                i16::try_from(rect.y).unwrap_or(i16::MAX),
-                u16::try_from(rect.width).unwrap_or(u16::MAX),
-                u16::try_from(rect.height).unwrap_or(u16::MAX),
-                0,
-                ffi::value::INPUT_OUTPUT,
-                visual,
-                mask,
-                values.as_ptr().cast::<c_void>(),
-            );
-        }
+        let xid = self.create_x_window(rect, desc.transparent, popup.is_some());
 
         let mut window = XWindow {
             id: xid,
@@ -413,39 +462,14 @@ impl Shell for X11Shell {
             visible: desc.visible,
             transparent: desc.transparent,
             popup,
-            panel: panel.clone(),
+            panel,
             mapped: false,
             map_requested: false,
             close_pending: false,
             accept_drops: desc.accept_drops,
         };
 
-        self.write_title(xid, desc.title);
-        self.write_identity(xid, desc.app_id);
-        if let Some(popup) = &popup {
-            self.write_popup_properties(xid, popup);
-            if popup.input == PopupInput::Passthrough {
-                self.conn.apply_input_shape(xid, Some(&[]));
-            }
-        } else if let Some(panel) = &panel {
-            self.write_panel_properties(xid, panel, None, rect, false);
-            self.watch_work_area();
-        } else {
-            self.write_size_hints(&window);
-        }
-        if desc.accept_drops {
-            // Before the map, so a source that reads the property the instant
-            // the window appears finds it — see `set_xdnd_aware`.
-            self.set_xdnd_aware(xid);
-        }
-        if let DisplayMode::Borderless { monitor } = desc.mode {
-            if let Some(monitor) = monitor {
-                self.move_to_monitor(xid, monitor)?;
-            }
-            // Before the first map, so the property *is* the request — see
-            // [`apply_fullscreen`](X11Shell::apply_fullscreen).
-            self.apply_fullscreen(&window, true);
-        }
+        self.write_initial_properties(&window, desc, rect)?;
         if desc.visible {
             // SAFETY: the connection and window are live.
             unsafe { (self.conn.lib.map_window)(self.conn.raw(), xid) };
