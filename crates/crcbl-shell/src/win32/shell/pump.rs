@@ -357,203 +357,17 @@ impl Win32Shell {
         for event in self.shared.take_events() {
             let window = event.hwnd().and_then(|key| self.window_by_key(key));
             match event {
-                RawEvent::Resized { hwnd, size } => {
-                    let Some(window) = window else { continue };
-                    let showing = Self::is_showing(hwnd as Handle);
-                    let Ok(state) = self.window_mut(window) else {
-                        continue;
-                    };
-                    state.visible = showing;
-                    // The `WM_SIZE` that `CreateWindowExW` and `SetWindowPos`
-                    // send is a restatement of a size this shell already
-                    // published; only a change is an event.
-                    if state.last_size == Some(size) {
-                        continue;
-                    }
-                    state.last_size = Some(size);
-                    // The window region is in window coordinates, so a new size
-                    // moves the frame it keeps. After the restatement check, so
-                    // nothing the rebuild itself sends can start it again; a
-                    // mode change, which keeps the size, rebuilds in `set_mode`.
-                    if let Some(region) = state.input_region.as_deref()
-                        && let Err(error) = Self::apply_input_region(hwnd as Handle, Some(region))
-                    {
-                        crcbl_core::log::warn!(
-                            "the input region was not rebuilt for the new frame: {error}"
-                        );
-                    }
-                    state.pending = Some(WindowConfiguration {
-                        size,
-                        scale_factor: state.scale_factor,
-                        mode: state.effective_mode,
-                    });
-                }
-                RawEvent::Minimized { .. } => {
-                    let Some(window) = window else { continue };
-                    if let Ok(state) = self.window_mut(window) {
-                        // No size is published: a minimized window's client
-                        // area is 0×0, and that is not an extent.
-                        state.visible = false;
-                    }
-                }
-                RawEvent::DpiChanged { hwnd, dpi } => {
-                    let Some(window) = window else { continue };
-                    let hwnd = hwnd as Handle;
-                    let size = Self::client_size_of(hwnd);
-                    let scale_factor = geometry::scale_from_dpi(dpi);
-                    let Ok(state) = self.window_mut(window) else {
-                        continue;
-                    };
-                    state.dpi = dpi;
-                    state.scale_factor = scale_factor;
-                    if let Some(icons) = &mut state.icons {
-                        icons.set_dpi(hwnd, dpi);
-                    }
-                    // Set unconditionally, and after the `Resized` that the
-                    // procedure's own `SetWindowPos` produced: the two share
-                    // one `pending` slot, so the configuration published names
-                    // the new size *and* the new scale, which is the pairing
-                    // `WindowConfiguration` exists to keep together.
-                    state.last_size = Some(size);
-                    state.pending = Some(WindowConfiguration {
-                        size,
-                        scale_factor,
-                        mode: state.effective_mode,
-                    });
-                    // The frame scales with the DPI, so the constraints the
-                    // window procedure enforces are now computed from a stale
-                    // one.
-                    if let Ok(state) = self.window(window) {
-                        self.refresh_limits(state);
-                    }
-                    // A panel's size and margins are logical, so its place on
-                    // its monitor moved with the scale.
-                    self.place_panel(window);
-                }
-                RawEvent::Focus { focused, .. } => {
-                    let Some(window) = window else { continue };
-                    if let Ok(state) = self.window_mut(window) {
-                        state.focused = focused;
-                    }
-                    if !focused {
-                        self.consumed.clear();
-                    }
-                    // The window procedure has already released or re-applied
-                    // the *clip*, because one frame of a hostage desktop is one
-                    // frame too many. Both are refreshed again here, and neither
-                    // is redundant: `refresh_clip` is what establishes a
-                    // confinement that was asked for **before** the window had
-                    // the keyboard, and the visibility is what makes alt-tabbing
-                    // out of mouselook give the pointer back. See
-                    // [`input`](super::super::input).
-                    self.refresh_clip();
-                    self.refresh_cursor_visibility();
-                    self.queue.push_back(ShellEvent::Focus { window, focused });
-                    // A grabbing popup is dismissed by losing the keyboard:
-                    // a click outside it activated what was clicked.
-                    let grabbing = self.window(window).is_ok_and(|state| {
-                        state
-                            .popup
-                            .is_some_and(|popup| popup.input == crate::PopupInput::Grab)
-                    });
-                    if !focused && grabbing {
-                        self.close_requested(window);
-                    }
-                }
-                RawEvent::CloseRequested { .. } => {
-                    let Some(window) = window else { continue };
-                    self.close_requested(window);
-                }
-                RawEvent::Destroyed { .. } => {
-                    // Only reachable when the window went away without this
-                    // shell asking — `destroy_window` removes the pool entry
-                    // *before* calling `DestroyWindow`, so its own
-                    // `WM_DESTROY` finds nothing here and does not report a
-                    // second `WindowDestroyed`.
-                    let Some(window) = window else { continue };
-                    if let Some(removed) = self.windows.remove(window.cast()) {
-                        self.forget_window(window, removed.key);
-                        self.queue.push_back(ShellEvent::WindowDestroyed { window });
-                    }
-                }
+                state @ (RawEvent::Resized { .. }
+                | RawEvent::Minimized { .. }
+                | RawEvent::DpiChanged { .. }
+                | RawEvent::Focus { .. }
+                | RawEvent::CloseRequested { .. }
+                | RawEvent::Destroyed { .. }) => self.translate_window_state(state, window),
 
-                RawEvent::FilesDropped { hwnd, millis } => {
-                    // **Taken before anything can `continue`.** The payload and
-                    // its marker are one drop; leaving the payload behind when
-                    // the marker is discarded would hand it to the next marker
-                    // for that window, which is a scene importing the assets
-                    // dropped on the previous one.
-                    let Some(dropped) = self.shared.take_drop(hwnd) else {
-                        continue;
-                    };
-                    let Some(window) = window else { continue };
-                    if !self.window(window).is_ok_and(|state| state.accept_drops) {
-                        // The system does not send `WM_DROPFILES` to a window
-                        // without `WS_EX_ACCEPTFILES`, so this is the case
-                        // where something outside this backend set the bit. The
-                        // descriptor said no; that is the answer.
-                        crcbl_core::log::debug!(
-                            "discarding a drop of {} file(s) on a window created without \
-                             accept_drops",
-                            dropped.paths.len()
-                        );
-                        continue;
-                    }
-                    let time = self.event_time(millis);
-                    let position = Some(PhysicalPoint::new(
-                        f64::from(dropped.x),
-                        f64::from(dropped.y),
-                    ));
-                    // One event per file, which is what `DroppedFile`
-                    // documents: a multi-file drop is several.
-                    for path in dropped.paths {
-                        self.queue.push_back(ShellEvent::DroppedFile {
-                            window,
-                            time,
-                            path,
-                            position,
-                        });
-                    }
-                }
-                RawEvent::Preedit { hwnd, millis } => {
-                    // Taken before anything can `continue`, for the reason the
-                    // drop payload is.
-                    let Some(preedit) = self.shared.take_preedit(hwnd) else {
-                        continue;
-                    };
-                    let Some(window) = window else { continue };
-                    let (text, cursor) = crate::preedit::preedit(&preedit.units, preedit.cursor);
-                    if !self.composing.report(window, &text) {
-                        continue;
-                    }
-                    let time = self.event_time(millis);
-                    self.queue.push_back(ShellEvent::TextPreedit {
-                        window,
-                        time,
-                        text,
-                        cursor,
-                    });
-                }
-                RawEvent::Commit { hwnd, millis } => {
-                    // Taken before anything can `continue`, for the reason the
-                    // drop payload is.
-                    let Some(commit) = self.shared.take_commit(hwnd) else {
-                        continue;
-                    };
-                    // A result interrupts the `WM_CHAR` stream: a high
-                    // surrogate left pending there is dropped, as it is before
-                    // any other unit, rather than joined to a low one arriving
-                    // after the result.
-                    self.text = Utf16::default();
-                    let Some(window) = window else { continue };
-                    let text = result_text(&commit.units);
-                    if text.is_empty() {
-                        continue;
-                    }
-                    let time = self.event_time(millis);
-                    self.queue
-                        .push_back(ShellEvent::TextCommit { window, time, text });
-                }
+                payload @ (RawEvent::FilesDropped { .. }
+                | RawEvent::Preedit { .. }
+                | RawEvent::Commit { .. }) => self.translate_payload(payload, window),
+
                 RawEvent::MonitorsChanged => {
                     let monitors = self.enumerate_monitors();
                     let removed =
@@ -603,6 +417,255 @@ impl Win32Shell {
                 | RawEvent::RawMotion { .. }
                 | RawEvent::RawKey { .. }) => self.translate_input(input_event, window),
             }
+        }
+    }
+
+    /// Turns one recorded window-state or lifecycle event into shell state
+    /// updates and [`ShellEvent`]s.
+    fn translate_window_state(&mut self, event: RawEvent, window: Option<WindowId>) {
+        let Some(window) = window else { return };
+        match event {
+            RawEvent::Resized { hwnd, size } => {
+                let showing = Self::is_showing(hwnd as Handle);
+                let Ok(state) = self.window_mut(window) else {
+                    return;
+                };
+                state.visible = showing;
+                // The `WM_SIZE` that `CreateWindowExW` and `SetWindowPos`
+                // send is a restatement of a size this shell already
+                // published; only a change is an event.
+                if state.last_size == Some(size) {
+                    return;
+                }
+                state.last_size = Some(size);
+                // The window region is in window coordinates, so a new size
+                // moves the frame it keeps. After the restatement check, so
+                // nothing the rebuild itself sends can start it again; a
+                // mode change, which keeps the size, rebuilds in `set_mode`.
+                if let Some(region) = state.input_region.as_deref()
+                    && let Err(error) = Self::apply_input_region(hwnd as Handle, Some(region))
+                {
+                    crcbl_core::log::warn!(
+                        "the input region was not rebuilt for the new frame: {error}"
+                    );
+                }
+                state.pending = Some(WindowConfiguration {
+                    size,
+                    scale_factor: state.scale_factor,
+                    mode: state.effective_mode,
+                });
+            }
+            RawEvent::Minimized { .. } => {
+                if let Ok(state) = self.window_mut(window) {
+                    // No size is published: a minimized window's client
+                    // area is 0×0, and that is not an extent.
+                    state.visible = false;
+                }
+            }
+            RawEvent::DpiChanged { hwnd, dpi } => {
+                let hwnd = hwnd as Handle;
+                let size = Self::client_size_of(hwnd);
+                let scale_factor = geometry::scale_from_dpi(dpi);
+                let Ok(state) = self.window_mut(window) else {
+                    return;
+                };
+                state.dpi = dpi;
+                state.scale_factor = scale_factor;
+                if let Some(icons) = &mut state.icons {
+                    icons.set_dpi(hwnd, dpi);
+                }
+                // Set unconditionally, and after the `Resized` that the
+                // procedure's own `SetWindowPos` produced: the two share
+                // one `pending` slot, so the configuration published names
+                // the new size *and* the new scale, which is the pairing
+                // `WindowConfiguration` exists to keep together.
+                state.last_size = Some(size);
+                state.pending = Some(WindowConfiguration {
+                    size,
+                    scale_factor,
+                    mode: state.effective_mode,
+                });
+                // The frame scales with the DPI, so the constraints the
+                // window procedure enforces are now computed from a stale
+                // one.
+                if let Ok(state) = self.window(window) {
+                    self.refresh_limits(state);
+                }
+                // A panel's size and margins are logical, so its place on
+                // its monitor moved with the scale.
+                self.place_panel(window);
+            }
+            RawEvent::Focus { focused, .. } => {
+                if let Ok(state) = self.window_mut(window) {
+                    state.focused = focused;
+                }
+                if !focused {
+                    self.consumed.clear();
+                }
+                // The window procedure has already released or re-applied
+                // the *clip*, because one frame of a hostage desktop is one
+                // frame too many. Both are refreshed again here, and neither
+                // is redundant: `refresh_clip` is what establishes a
+                // confinement that was asked for **before** the window had
+                // the keyboard, and the visibility is what makes alt-tabbing
+                // out of mouselook give the pointer back. See
+                // [`input`](super::super::input).
+                self.refresh_clip();
+                self.refresh_cursor_visibility();
+                self.queue.push_back(ShellEvent::Focus { window, focused });
+                // A grabbing popup is dismissed by losing the keyboard:
+                // a click outside it activated what was clicked.
+                let grabbing = self.window(window).is_ok_and(|state| {
+                    state
+                        .popup
+                        .is_some_and(|popup| popup.input == crate::PopupInput::Grab)
+                });
+                if !focused && grabbing {
+                    self.close_requested(window);
+                }
+            }
+            RawEvent::CloseRequested { .. } => self.close_requested(window),
+            RawEvent::Destroyed { .. } => {
+                // Only reachable when the window went away without this
+                // shell asking — `destroy_window` removes the pool entry
+                // *before* calling `DestroyWindow`, so its own
+                // `WM_DESTROY` finds nothing here and does not report a
+                // second `WindowDestroyed`.
+                if let Some(removed) = self.windows.remove(window.cast()) {
+                    self.forget_window(window, removed.key);
+                    self.queue.push_back(ShellEvent::WindowDestroyed { window });
+                }
+            }
+
+            // Everything else is handled by `translate`, `translate_payload`,
+            // or `translate_input`.
+            RawEvent::FilesDropped { .. }
+            | RawEvent::Preedit { .. }
+            | RawEvent::Commit { .. }
+            | RawEvent::MonitorsChanged
+            | RawEvent::DeviceRemoved { .. }
+            | RawEvent::AppBar { .. }
+            | RawEvent::Key { .. }
+            | RawEvent::Char { .. }
+            | RawEvent::PointerMotion { .. }
+            | RawEvent::PointerFocus { .. }
+            | RawEvent::Button { .. }
+            | RawEvent::Wheel { .. }
+            | RawEvent::Touch { .. }
+            | RawEvent::RawMotion { .. }
+            | RawEvent::RawKey { .. } => {}
+            #[cfg(feature = "accesskit")]
+            RawEvent::AccessibilityActivated { .. } => {}
+        }
+    }
+
+    /// Claims and translates a recorded drop, pre-edit, or commit payload.
+    ///
+    /// Every arm takes its payload from [`Shared`](super::super::proc::Shared)
+    /// before checking `window`, so a payload for a stale or dropped window is
+    /// still drained rather than left for the next marker.
+    fn translate_payload(&mut self, event: RawEvent, window: Option<WindowId>) {
+        match event {
+            RawEvent::FilesDropped { hwnd, millis } => {
+                // **Taken before anything can `return`.** The payload and
+                // its marker are one drop; leaving the payload behind when
+                // the marker is discarded would hand it to the next marker
+                // for that window, which is a scene importing the assets
+                // dropped on the previous one.
+                let Some(dropped) = self.shared.take_drop(hwnd) else {
+                    return;
+                };
+                let Some(window) = window else { return };
+                if !self.window(window).is_ok_and(|state| state.accept_drops) {
+                    // The system does not send `WM_DROPFILES` to a window
+                    // without `WS_EX_ACCEPTFILES`, so this is the case
+                    // where something outside this backend set the bit. The
+                    // descriptor said no; that is the answer.
+                    crcbl_core::log::debug!(
+                        "discarding a drop of {} file(s) on a window created without \
+                         accept_drops",
+                        dropped.paths.len()
+                    );
+                    return;
+                }
+                let time = self.event_time(millis);
+                let position = Some(PhysicalPoint::new(
+                    f64::from(dropped.x),
+                    f64::from(dropped.y),
+                ));
+                // One event per file, which is what `DroppedFile`
+                // documents: a multi-file drop is several.
+                for path in dropped.paths {
+                    self.queue.push_back(ShellEvent::DroppedFile {
+                        window,
+                        time,
+                        path,
+                        position,
+                    });
+                }
+            }
+            RawEvent::Preedit { hwnd, millis } => {
+                // Taken before anything can `return`, for the reason the
+                // drop payload is.
+                let Some(preedit) = self.shared.take_preedit(hwnd) else {
+                    return;
+                };
+                let Some(window) = window else { return };
+                let (text, cursor) = crate::preedit::preedit(&preedit.units, preedit.cursor);
+                if !self.composing.report(window, &text) {
+                    return;
+                }
+                let time = self.event_time(millis);
+                self.queue.push_back(ShellEvent::TextPreedit {
+                    window,
+                    time,
+                    text,
+                    cursor,
+                });
+            }
+            RawEvent::Commit { hwnd, millis } => {
+                // Taken before anything can `return`, for the reason the
+                // drop payload is.
+                let Some(commit) = self.shared.take_commit(hwnd) else {
+                    return;
+                };
+                // A result interrupts the `WM_CHAR` stream: a high
+                // surrogate left pending there is dropped, as it is before
+                // any other unit, rather than joined to a low one arriving
+                // after the result.
+                self.text = Utf16::default();
+                let Some(window) = window else { return };
+                let text = result_text(&commit.units);
+                if text.is_empty() {
+                    return;
+                }
+                let time = self.event_time(millis);
+                self.queue
+                    .push_back(ShellEvent::TextCommit { window, time, text });
+            }
+
+            // Everything else is handled by `translate`,
+            // `translate_window_state`, or `translate_input`.
+            RawEvent::Resized { .. }
+            | RawEvent::Minimized { .. }
+            | RawEvent::DpiChanged { .. }
+            | RawEvent::Focus { .. }
+            | RawEvent::CloseRequested { .. }
+            | RawEvent::Destroyed { .. }
+            | RawEvent::MonitorsChanged
+            | RawEvent::DeviceRemoved { .. }
+            | RawEvent::AppBar { .. }
+            | RawEvent::Key { .. }
+            | RawEvent::Char { .. }
+            | RawEvent::PointerMotion { .. }
+            | RawEvent::PointerFocus { .. }
+            | RawEvent::Button { .. }
+            | RawEvent::Wheel { .. }
+            | RawEvent::Touch { .. }
+            | RawEvent::RawMotion { .. }
+            | RawEvent::RawKey { .. } => {}
+            #[cfg(feature = "accesskit")]
+            RawEvent::AccessibilityActivated { .. } => {}
         }
     }
 
