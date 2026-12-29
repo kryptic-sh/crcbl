@@ -63,7 +63,7 @@
 //! `interpretKeyEvents:` is the documented path, and it requires
 //! `-[NSResponder inputContext]` to be non-nil, which requires the responder to
 //! **conform to `NSTextInputClient`**, every method of which is required. They
-//! are implemented below. Marked text is sent as
+//! are implemented in the `text` module. Marked text is sent as
 //! [`TextPreedit`](crate::ShellEvent::TextPreedit) for a window whose field
 //! composes, and `firstRectForCharacterRange:` answers the area
 //! [`set_text_input_area`](crate::Shell::set_text_input_area) last gave, so the
@@ -117,12 +117,39 @@
 //! game whose player presses Escape or an arrow key would beep once per
 //! keystroke.
 
+mod drag;
+mod text;
+
+pub(super) use drag::register_dragged_types;
+pub(super) use text::{
+    allow_input_methods,
+    invalidate_caret,
+};
+
 use core::ffi::CStr;
 use core::ptr;
-use std::path::PathBuf;
 use std::sync::OnceLock;
 
 use crcbl_core::input::ButtonState;
+
+use drag::{
+    dragging_entered,
+    perform_drag_operation,
+    prepare_for_drag_operation,
+};
+use text::{
+    attributed_substring,
+    character_index_for_point,
+    do_command_by_selector,
+    first_rect,
+    has_marked_text,
+    insert_text,
+    marked_range,
+    selected_range,
+    set_marked_text,
+    unmark_text,
+    valid_attributes,
+};
 
 use super::app;
 use super::events::RawEvent;
@@ -139,9 +166,6 @@ use super::ffi::{
     Sel,
     YES,
 };
-use super::geometry;
-use super::keys;
-use super::pasteboard;
 
 /// The name of the `NSView` subclass this module builds at runtime.
 const VIEW_CLASS: &CStr = c"CrcblView";
@@ -230,45 +254,6 @@ unsafe fn first_character(event: Id) -> Option<char> {
         send(string, ffi::sel(c"characterAtIndex:"), 0)
     };
     char::from_u32(u32::from(unit))
-}
-
-/// An `NSString`'s contents, whether it arrived as one or inside an
-/// `NSAttributedString`.
-///
-/// `insertText:` and `setMarkedText:` are both documented to hand over either,
-/// and an input method really does use both — the attributed form carries the
-/// underlining a pre-edit is drawn with.
-///
-/// # Safety
-///
-/// `string` must be a live `NSString` or `NSAttributedString`, or `nil`, with an
-/// autorelease pool in scope.
-unsafe fn plain_string(string: Id) -> Option<String> {
-    if string.is_null() {
-        return None;
-    }
-    let plain = match ffi::class(c"NSAttributedString") {
-        // SAFETY: `isKindOfClass:` is on `NSObject` and takes a live class.
-        Some(attributed) if unsafe { is_kind_of(string, attributed) } => {
-            // SAFETY: `-[NSAttributedString string]` returns the backing
-            // `NSString`, autoreleased into the caller's pool.
-            unsafe { ffi::msg(string, ffi::sel(c"string")) }
-        }
-        _ => string,
-    };
-    // SAFETY: a live `NSString`, with a pool in scope.
-    unsafe { ffi::string_from_nsstring(plain) }
-}
-
-/// `-[NSObject isKindOfClass:]`.
-///
-/// # Safety
-///
-/// `object` must be a live object and `class` a live class.
-unsafe fn is_kind_of(object: Id, class: Class) -> bool {
-    // SAFETY: on `NSObject`, so every object implements it with this signature.
-    let send: unsafe extern "C" fn(Id, Sel, Class) -> ObjcBool = unsafe { ffi::msg_send() };
-    unsafe { send(object, ffi::sel(c"isKindOfClass:"), class) != ffi::NO }
 }
 
 // ---------------------------------------------------------------------------
@@ -603,460 +588,6 @@ unsafe extern "C" fn cursor_update(view: Id, _cmd: Sel, _event: Id) {
 }
 
 // ---------------------------------------------------------------------------
-// NSDraggingDestination
-// ---------------------------------------------------------------------------
-
-/// `-[NSDraggingInfo draggingLocation]`, in AppKit's window space with Y **up**
-/// — the same space `locationInWindow` is in, and converted the same way.
-///
-/// # Safety
-///
-/// `sender` must be a live object conforming to `NSDraggingInfo`.
-unsafe fn dragging_location(sender: Id) -> NSPoint {
-    // SAFETY: an `NSPoint` is 16 bytes and comes back in registers on both
-    // ABIs, so this is `msg_send` and never `msg_send_stret`.
-    let send: unsafe extern "C" fn(Id, Sel) -> NSPoint = unsafe { ffi::msg_send() };
-    unsafe { send(sender, ffi::sel(c"draggingLocation")) }
-}
-
-/// `draggingEntered:` and `draggingUpdated:` — **`NSDragOperationCopy`, with no
-/// inspection of what is being dragged.**
-///
-/// That is not laziness, it is what `registerForDraggedTypes:` already
-/// guarantees: **AppKit sends no `NSDraggingDestination` message at all for a
-/// drag that carries none of the registered types**, and this backend registers
-/// exactly [`FILE_URL`](super::pasteboard::FILE_URL). So a drag that reaches
-/// here has a file URL on it, and re-deriving that from the pasteboard would be
-/// asking a question the system has already answered — while getting it wrong
-/// would show a "no drop" cursor over a file this backend can perfectly well
-/// accept.
-///
-/// Both selectors share this implementation because the answers must agree:
-/// AppKit reuses `draggingEntered:`'s value only while `draggingUpdated:` is
-/// absent, and a destination that accepted on entry and refused on the next
-/// mouse movement is one whose drop cursor flickers.
-///
-/// # Safety
-///
-/// Called only by AppKit, on an instance of the class built below.
-unsafe extern "C" fn dragging_entered(_view: Id, _cmd: Sel, _sender: Id) -> NSUInteger {
-    ffi::value::DRAG_OPERATION_COPY
-}
-
-/// `prepareForDragOperation:` — **`YES`**.
-///
-/// The last chance to refuse before the drop happens, and there is nothing left
-/// to refuse on: whether the pasteboard yields a usable path is decided in
-/// [`perform_drag_operation`], which is where the answer can also be *reported*.
-/// Implemented rather than left out because a `NO` from the default is the
-/// difference between a drop that does nothing and a drop that is delivered,
-/// and inheriting an answer from `NSView` is not something to leave to a
-/// release note.
-///
-/// # Safety
-///
-/// Called only by AppKit, on an instance of the class built below.
-unsafe extern "C" fn prepare_for_drag_operation(_view: Id, _cmd: Sel, _sender: Id) -> ObjcBool {
-    YES
-}
-
-/// `performDragOperation:` — **the drop itself.**
-///
-/// The paths are read *here*, in the callback, for the reason the Win32
-/// backend's window procedure reads its `HDROP` there: the dragging pasteboard
-/// belongs to the drag and is not valid after this returns. That produces the
-/// one thing a [`RawEvent`] cannot carry — a `Vec<PathBuf>` in a [`Copy`] enum —
-/// so the payload goes into a queue of its own on [`Shared`](super::app::Shared)
-/// and the raw event is a **marker** that keeps the drop in its place in the
-/// event stream, exactly as a text commit's string does.
-///
-/// The payload is pushed **before** the marker, so that a marker is never in
-/// the queue with nothing behind it.
-///
-/// A drag with no local file on it — a URL from a browser, a remote
-/// `file://host/…` — answers `NO`: nothing was accepted, and saying otherwise
-/// would leave the source believing a copy happened.
-///
-/// # Safety
-///
-/// Called only by AppKit, on an instance of the class built below.
-unsafe extern "C" fn perform_drag_operation(view: Id, _cmd: Sel, sender: Id) -> ObjcBool {
-    // SAFETY: AppKit passes a live object conforming to `NSDraggingInfo`; the
-    // pasteboard it answers is autoreleased into the pool `pump` holds.
-    let pasteboard = unsafe { ffi::msg(sender, ffi::sel(c"draggingPasteboard")) };
-    if pasteboard.is_null() {
-        return ffi::NO;
-    }
-    // SAFETY: a live `NSPasteboard`, on the main thread with a pool in scope.
-    let paths: Vec<PathBuf> = unsafe { pasteboard::file_urls(pasteboard) }
-        .iter()
-        .filter_map(|url| pasteboard::path_from_file_url(url))
-        .collect();
-    if paths.is_empty() {
-        return ffi::NO;
-    }
-    // SAFETY: a live view.
-    let window = unsafe { window_of(view) };
-    if window.is_null() {
-        return ffi::NO;
-    }
-    // SAFETY: as above.
-    let delegate = unsafe { delegate_of(view) };
-    if app::with_shared(delegate, |shared| shared.push_drop(window as usize, paths)).is_none() {
-        // The window's delegate has already been cleared, so there is no shell
-        // left to deliver this to — see `delegate_of`.
-        return ffi::NO;
-    }
-    // SAFETY: takes nothing and returns a `CFTimeInterval`. A drag carries no
-    // `NSEvent` and therefore no timestamp of its own, and this is the same
-    // clock `-[NSEvent timestamp]` is measured against — see
-    // [`TimeBase`](super::TimeBase), which is why a reading of *this* clock and
-    // not of `systemUptime` is the one that rebases correctly.
-    let seconds = unsafe { ffi::CACurrentMediaTime() };
-    app::record(
-        delegate,
-        RawEvent::FilesDropped {
-            window: window as usize,
-            // SAFETY: a live `NSDraggingInfo`.
-            location: unsafe { dragging_location(sender) },
-            seconds,
-        },
-    );
-    YES
-}
-
-// ---------------------------------------------------------------------------
-// NSTextInputClient
-// ---------------------------------------------------------------------------
-
-/// `insertText:replacementRange:` — **the only place text exists.**
-///
-/// Called by the input method, from inside `interpretKeyEvents:`. A commit
-/// while text is marked replaces it, so the pre-edit ends first. The string is
-/// filtered for control characters, because the input method really does commit
-/// `\r` for Return and `\t` for Tab, and
-/// [`TextCommit`](crate::ShellEvent::TextCommit) means *text* — the same filter
-/// the other three backends apply. A commit that is entirely control characters
-/// produces no event at all, which is what keeps
-/// [`TextCommit::text`](crate::ShellEvent::TextCommit) non-empty.
-///
-/// # Safety
-///
-/// Called only by the input method, on an instance of the class built below.
-unsafe extern "C" fn insert_text(view: Id, _cmd: Sel, string: Id, _replacement: NSRange) {
-    // A commit replaces whatever was marked, so the pre-edit ends here, ahead
-    // of the commit — and only if there was one, so plain typing, which
-    // commits with nothing marked, records nothing extra per keystroke.
-    // SAFETY: a live view.
-    if unsafe { end_marked(view) } {
-        // SAFETY: a live view.
-        unsafe { record_preedit(view, String::new(), None) };
-    }
-    // SAFETY: the input method passes an `NSString` or an `NSAttributedString`,
-    // and the pool `pump` holds is in scope.
-    let Some(text) = (unsafe { plain_string(string) }) else {
-        return;
-    };
-    let text: String = text.chars().filter(|c| keys::is_text(*c)).collect();
-    if text.is_empty() {
-        return;
-    }
-    // SAFETY: a live view.
-    let window = unsafe { window_of(view) };
-    if window.is_null() {
-        return;
-    }
-    // SAFETY: as above.
-    let delegate = unsafe { delegate_of(view) };
-    let stamp = app::with_shared(delegate, |shared| {
-        shared.push_text(window as usize, text);
-        // The keystroke's own timestamp, stashed by `keyDown:` before it handed
-        // the event over — not the moment the input method got round to it.
-        shared.keying()
-    });
-    let Some(seconds) = stamp else { return };
-    app::record(
-        delegate,
-        RawEvent::TextCommitted {
-            window: window as usize,
-            seconds,
-        },
-    );
-}
-
-/// `doCommandBySelector:` — **deliberately nothing.**
-///
-/// The default implementation beeps at any command it does not recognize, and
-/// `interpretKeyEvents:` turns Escape, Tab, Return and every arrow key into one.
-/// A game would beep once per keystroke. The key edges themselves are already
-/// reported from `keyDown:`, so nothing is lost by refusing to act here.
-///
-/// # Safety
-///
-/// Called only by the input method, on an instance of the class built below.
-unsafe extern "C" fn do_command_by_selector(_view: Id, _cmd: Sel, _selector: Sel) {}
-
-/// `setMarkedText:selectedRange:replacementRange:` — the pre-edit string.
-///
-/// Its length is always recorded, because an input method cannot compose at
-/// all without something answering `hasMarkedText` and `markedRange`
-/// consistently — and that includes a dead key, whose accent is marked text
-/// until the next key. It is *reported* as a
-/// [`TextPreedit`](crate::ShellEvent::TextPreedit) only for a window whose
-/// field composes; see [`record_preedit`] and the [module docs](self). An
-/// empty string is the composition deleted back to nothing, which ends the
-/// pre-edit. The selection is the input method's cursor, in UTF-16 units of
-/// this string, and [`keys::marked_preedit`] converts it.
-///
-/// # Safety
-///
-/// Called only by the input method, on an instance of the class built below.
-unsafe extern "C" fn set_marked_text(
-    view: Id,
-    _cmd: Sel,
-    string: Id,
-    selected: NSRange,
-    _replacement: NSRange,
-) {
-    // SAFETY: the input method passes an `NSString` or `NSAttributedString`.
-    let text = unsafe { plain_string(string) }.unwrap_or_default();
-    let units = text.encode_utf16().count();
-    // SAFETY: a live view.
-    let window = unsafe { window_of(view) } as usize;
-    // SAFETY: as above.
-    unsafe { app::with_shared(delegate_of(view), |s| s.set_marked(window, units)) };
-    let (text, cursor) = keys::marked_preedit(&text, selected);
-    // SAFETY: a live view.
-    unsafe { record_preedit(view, text, cursor) };
-}
-
-/// `unmarkText` — the composition is over: committed as it stands, or given
-/// up on. Either way the pre-edit ends.
-///
-/// # Safety
-///
-/// Called only by the input method, on an instance of the class built below.
-unsafe extern "C" fn unmark_text(view: Id, _cmd: Sel) {
-    // SAFETY: a live view.
-    if unsafe { end_marked(view) } {
-        // SAFETY: a live view.
-        unsafe { record_preedit(view, String::new(), None) };
-    }
-}
-
-/// Forgets the marked text this view's window held, answering whether it held
-/// any — which is whether a pre-edit may have been reported that now has to
-/// end.
-///
-/// # Safety
-///
-/// `view` must be a live `NSView`.
-unsafe fn end_marked(view: Id) -> bool {
-    // SAFETY: a live view.
-    let window = unsafe { window_of(view) } as usize;
-    // SAFETY: as above.
-    let was = unsafe { app::with_shared(delegate_of(view), |s| s.take_marked(window)) };
-    was.unwrap_or(0) > 0
-}
-
-/// How much text this view's window holds marked.
-///
-/// # Safety
-///
-/// `view` must be a live `NSView`.
-unsafe fn marked_of(view: Id) -> usize {
-    // SAFETY: a live view.
-    let window = unsafe { window_of(view) } as usize;
-    // SAFETY: as above.
-    unsafe { app::with_shared(delegate_of(view), |s| s.marked(window)) }.unwrap_or(0)
-}
-
-/// Records a pre-edit against the shell that owns this view's window — if
-/// that window's field composes.
-///
-/// The gate is read here, at the moment the input method speaks, rather than
-/// when the pump translates: a window with no field, or a sensitive one, still
-/// composes dead keys through marked text, and what it composes is never
-/// queued. The payload goes on [`Shared`](super::app::Shared) **before** the
-/// marker, for the reason [`perform_drag_operation`] gives. Ending a pre-edit
-/// nobody was shown is filtered later, by the shell's
-/// [`Composing`](crate::preedit::Composing), as on Win32.
-///
-/// # Safety
-///
-/// `view` must be a live `NSView`.
-unsafe fn record_preedit(view: Id, text: String, cursor: Option<usize>) {
-    // SAFETY: a live view.
-    let window = unsafe { window_of(view) };
-    if window.is_null() {
-        return;
-    }
-    // SAFETY: as above.
-    let delegate = unsafe { delegate_of(view) };
-    let stamp = app::with_shared(delegate, |shared| {
-        if !keys::field_composes(shared.field_of(window as usize)) {
-            return None;
-        }
-        shared.push_preedit(window as usize, text, cursor);
-        // The keystroke's own timestamp, as `insertText:` uses.
-        Some(shared.keying())
-    })
-    .flatten();
-    let Some(seconds) = stamp else { return };
-    app::record(
-        delegate,
-        RawEvent::Preedit {
-            window: window as usize,
-            seconds,
-        },
-    );
-}
-
-/// `hasMarkedText`.
-///
-/// # Safety
-///
-/// Called only by the input method, on an instance of the class built below.
-unsafe extern "C" fn has_marked_text(view: Id, _cmd: Sel) -> ObjcBool {
-    // SAFETY: a live view.
-    if unsafe { marked_of(view) } > 0 {
-        YES
-    } else {
-        ffi::NO
-    }
-}
-
-/// `markedRange`.
-///
-/// # Safety
-///
-/// Called only by the input method, on an instance of the class built below.
-unsafe extern "C" fn marked_range(view: Id, _cmd: Sel) -> NSRange {
-    // SAFETY: a live view.
-    match unsafe { marked_of(view) } {
-        0 => NSRange::NONE,
-        units => NSRange::new(0, units),
-    }
-}
-
-/// `selectedRange` — always empty.
-///
-/// This backend has no document to select in; the seam delivers committed text
-/// and nothing else. `NSNotFound` is the documented way to say so, and a length
-/// of zero at location zero would instead claim an empty selection at the start
-/// of a document that does not exist.
-///
-/// # Safety
-///
-/// Called only by the input method, on an instance of the class built below.
-unsafe extern "C" fn selected_range(_view: Id, _cmd: Sel) -> NSRange {
-    NSRange::NONE
-}
-
-/// `attributedSubstringForProposedRange:actualRange:` — always `nil`.
-///
-/// There is no document to read back, and `nil` is what the protocol documents
-/// for a client that cannot answer.
-///
-/// # Safety
-///
-/// Called only by the input method, on an instance of the class built below.
-unsafe extern "C" fn attributed_substring(
-    _view: Id,
-    _cmd: Sel,
-    _range: NSRange,
-    _actual: *mut NSRange,
-) -> Id {
-    ptr::null_mut()
-}
-
-/// `validAttributesForMarkedText` — an empty array.
-///
-/// The attributes a client is willing to have applied to its pre-edit, and this
-/// view applies none: the pre-edit goes to the app as
-/// [`ShellEvent::TextPreedit`](crate::ShellEvent::TextPreedit), whose text
-/// input draws it.
-///
-/// # Safety
-///
-/// Called only by the input method, on an instance of the class built below.
-unsafe extern "C" fn valid_attributes(_view: Id, _cmd: Sel) -> Id {
-    let Some(class) = ffi::class(c"NSArray") else {
-        return ptr::null_mut();
-    };
-    // SAFETY: `+[NSArray array]` returns an autoreleased empty array, which is
-    // valid for the pool `pump` holds.
-    unsafe { ffi::msg(class, ffi::sel(c"array")) }
-}
-
-/// `firstRectForCharacterRange:actualRange:` — where the candidate window goes.
-///
-/// The area [`set_text_input_area`](crate::Shell::set_text_input_area) last
-/// gave for this window, in AppKit screen coordinates: points, Y up from the
-/// bottom-left of the primary display. [`geometry::text_area`] takes it from
-/// the window's client pixels to the view's points, and the window converts
-/// that to the screen — the view is the content view, at the window's origin,
-/// which [`warp_pointer`](crate::Shell::warp_pointer) relies on too. Every
-/// range is answered with the same rectangle, because the seam names a caret
-/// and not a document to measure characters in; `actualRange` is left alone,
-/// which the protocol allows.
-///
-/// With no area given — or one handed back with `None` — it is the window's
-/// own origin, and the candidate list opens at the bottom-left of the window:
-/// the one place this backend can name without a caret.
-///
-/// # Safety
-///
-/// Called only by the input method, on an instance of the class built below.
-unsafe extern "C" fn first_rect(
-    view: Id,
-    _cmd: Sel,
-    _range: NSRange,
-    _actual: *mut NSRange,
-) -> NSRect {
-    // SAFETY: a live view.
-    let window = unsafe { window_of(view) };
-    if window.is_null() {
-        return NSRect::default();
-    }
-    // SAFETY: as above.
-    let area = unsafe { app::with_shared(delegate_of(view), |s| s.area_of(window as usize)) };
-    let local = match area.flatten() {
-        // SAFETY: `bounds` and `backingScaleFactor` are accessors of the live
-        // view and its live window, answering an `NSRect` and a `CGFloat`.
-        Some(area) => unsafe {
-            let bounds = ffi::msg_rect(view, ffi::sel(c"bounds"));
-            let scale = ffi::msg_f64(window, ffi::sel(c"backingScaleFactor"));
-            geometry::text_area(area, bounds.size.height, scale)
-        },
-        None => NSRect::new(0.0, 0.0, 0.0, 0.0),
-    };
-    // SAFETY: `convertRectToScreen:` takes and returns an `NSRect`, which is 32
-    // bytes and therefore the one shape that needs the struct-return
-    // trampoline on x86_64.
-    unsafe {
-        let convert: unsafe extern "C" fn(Id, Sel, NSRect) -> NSRect = ffi::msg_send_stret();
-        convert(window, ffi::sel(c"convertRectToScreen:"), local)
-    }
-}
-
-/// `characterIndexForPoint:` — always zero.
-///
-/// Asked when the user clicks inside a pre-edit. There is no document to index
-/// into, and zero is the only in-range answer.
-///
-/// # Safety
-///
-/// Called only by the input method, on an instance of the class built below.
-unsafe extern "C" fn character_index_for_point(
-    _view: Id,
-    _cmd: Sel,
-    _point: NSPoint,
-) -> NSUInteger {
-    0
-}
-
-// ---------------------------------------------------------------------------
 // Building the class
 // ---------------------------------------------------------------------------
 
@@ -1220,7 +751,7 @@ fn install(class: Class) -> Result<(), String> {
         (c"mouseExited:", event_imp(mouse_exited), void_event),
         (c"cursorUpdate:", event_imp(cursor_update), void_event),
         // `NSDraggingDestination`. Unreachable without the
-        // `registerForDraggedTypes:` in `register_dragged_types` below, which
+        // `registerForDraggedTypes:` in `drag::register_dragged_types`, which
         // is what makes `WindowDesc::accept_drops` a gate the system enforces
         // rather than one this backend promises.
         (c"draggingEntered:", drag_imp(dragging_entered), drag_event),
@@ -1421,126 +952,6 @@ pub(super) unsafe fn add_tracking_area(view: Id) {
         // The view retains it, so this releases the one `alloc` gave us.
         ffi::msg_void(area, ffi::sel(c"release"));
     }
-}
-
-/// Turns a view's file drops on, which is the whole of
-/// [`WindowDesc::accept_drops`](crate::WindowDesc::accept_drops) here.
-///
-/// **The gate is the system's.** No `NSDraggingDestination` message is
-/// delivered to a view that has not registered — the same strength of gate as
-/// Win32's `WS_EX_ACCEPTFILES`, and stronger than Wayland's, where the backend
-/// has to record the refusal itself and answer `accept(null)`. The shell checks
-/// the descriptor's flag again when it translates a drop, for the case the
-/// system cannot cover: registration is a property of a *view*, and anything in
-/// the process could register ours.
-///
-/// Only [`FILE_URL`](super::pasteboard::FILE_URL) is asked for, because that is
-/// the only type this backend can turn into a
-/// [`DroppedFile`](crate::ShellEvent::DroppedFile). Registering for more would
-/// mean accepting drags this view then refuses at `performDragOperation:`,
-/// which shows the user a copy cursor over something that will not drop.
-///
-/// # Safety
-///
-/// `view` must be a live `NSView`, on the main thread, with an autorelease pool
-/// in scope.
-pub(super) unsafe fn register_dragged_types(view: Id) {
-    let Some(class) = ffi::class(c"NSArray") else {
-        crcbl_core::log::warn!(
-            "the Objective-C runtime has no NSArray; this window cannot register for file \
-             drops and will receive none"
-        );
-        return;
-    };
-    // SAFETY: an autoreleased string, valid for the caller's pool. `None` is a
-    // type identifier with an interior NUL, which this constant is not.
-    let Some(kind) = (unsafe { ffi::nsstring(pasteboard::FILE_URL) }) else {
-        crcbl_core::log::warn!("the dragged-type identifier could not be made into an NSString");
-        return;
-    };
-    // SAFETY: `arrayWithObject:` returns an autoreleased array holding the type,
-    // and `registerForDraggedTypes:` copies the list it is given.
-    unsafe {
-        let types = ffi::msg1(class, ffi::sel(c"arrayWithObject:"), kind);
-        ffi::msg1_void(view, ffi::sel(c"registerForDraggedTypes:"), types);
-    }
-}
-
-/// The view's `NSTextInputContext`, or null.
-///
-/// Non-nil because the class conforms to `NSTextInputClient` — see
-/// [`install`] — and kept by the view once made, so the restriction
-/// [`allow_input_methods`] sets on it lasts as long as the view.
-///
-/// # Safety
-///
-/// `view` must be a live `NSView`, on the main thread.
-unsafe fn input_context(view: Id) -> Id {
-    // SAFETY: an `NSResponder` accessor answering the view's own context.
-    unsafe { ffi::msg(view, ffi::sel(c"inputContext")) }
-}
-
-/// Lets every input method compose in this view, or only the keyboard layouts
-/// — the switch the [module docs](self) argue for.
-///
-/// Off, `allowedInputSourceLocales` is
-/// [`NSAllRomanInputSourcesLocaleIdentifier`](ffi::NSAllRomanInputSourcesLocaleIdentifier)
-/// alone, and whatever an input method was composing is discarded first, so
-/// a composition cannot outlive the field that started it. On, it is nil,
-/// which is the documented "every input source".
-///
-/// # Safety
-///
-/// `view` must be a live `NSView` of the class built here, on the main thread,
-/// with an autorelease pool in scope.
-pub(super) unsafe fn allow_input_methods(view: Id, allowed: bool) {
-    // SAFETY: the caller's obligations, forwarded.
-    let context = unsafe { input_context(view) };
-    if context.is_null() {
-        crcbl_core::log::warn!(
-            "this view has no input context, so its input method cannot be switched for a text \
-             field"
-        );
-        return;
-    }
-    let locales = if allowed {
-        ptr::null_mut()
-    } else {
-        let Some(class) = ffi::class(c"NSArray") else {
-            return;
-        };
-        // SAFETY: `discardMarkedText` takes nothing, and on a context with
-        // nothing marked does nothing. `arrayWithObject:` answers an
-        // autoreleased array holding AppKit's own constant string, valid for
-        // the caller's pool.
-        unsafe {
-            ffi::msg_void(context, ffi::sel(c"discardMarkedText"));
-            ffi::msg1(
-                class,
-                ffi::sel(c"arrayWithObject:"),
-                ffi::NSAllRomanInputSourcesLocaleIdentifier,
-            )
-        }
-    };
-    // SAFETY: the setter copies the array it is given, and nil is documented.
-    unsafe { ffi::msg1_void(context, ffi::sel(c"setAllowedInputSourceLocales:"), locales) };
-}
-
-/// Tells the input method that the caret area moved, so it asks
-/// `firstRectForCharacterRange:actualRange:` again rather than leaving its
-/// windows where the last answer put them.
-///
-/// # Safety
-///
-/// `view` must be a live `NSView` of the class built here, on the main thread.
-pub(super) unsafe fn invalidate_caret(view: Id) {
-    // SAFETY: the caller's obligations, forwarded.
-    let context = unsafe { input_context(view) };
-    if context.is_null() {
-        return;
-    }
-    // SAFETY: an `NSTextInputContext` method taking nothing.
-    unsafe { ffi::msg_void(context, ffi::sel(c"invalidateCharacterCoordinates")) };
 }
 
 /// What can be checked about this class without a window.
