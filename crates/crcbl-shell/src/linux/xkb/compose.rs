@@ -10,12 +10,12 @@ use core::ffi::{
 
 use crcbl_core::input::Keysym;
 
-use super::{
+use super::ffi::{
     Lib,
     XkbContext,
     dlsym,
-    printable,
 };
+use super::printable;
 
 /// Opaque `struct xkb_compose_table`.
 #[repr(C)]
@@ -270,7 +270,7 @@ fn locale(var: impl Fn(&'static str) -> Option<std::ffi::OsString>) -> std::ffi:
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::linux::xkb::load;
+    use crate::linux::xkb::ffi::load;
 
     /// A compose table built from `text`, through the library CI installs
     /// for this job; the locale only names the character set.
