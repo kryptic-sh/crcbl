@@ -408,6 +408,49 @@ impl Win32Shell {
     pub(super) fn translate_input(&mut self, event: RawEvent, window: Option<WindowId>) {
         let Some(window) = window else { return };
         match event {
+            event @ (RawEvent::Key { .. } | RawEvent::Char { .. }) => {
+                self.translate_key(window, event);
+            }
+
+            event @ (RawEvent::PointerMotion { .. }
+            | RawEvent::PointerFocus { .. }
+            | RawEvent::Button { .. }
+            | RawEvent::Wheel { .. }) => self.translate_pointer(window, event),
+
+            RawEvent::Touch {
+                pointer_id,
+                phase,
+                position,
+                millis,
+                ..
+            } => self.translate_touch(window, pointer_id, phase, position, millis),
+
+            event @ (RawEvent::RawKey { .. } | RawEvent::RawMotion { .. }) => {
+                self.translate_raw(window, event);
+            }
+
+            // The window-lifecycle half, which `translate` has already handled.
+            RawEvent::Resized { .. }
+            | RawEvent::Minimized { .. }
+            | RawEvent::DpiChanged { .. }
+            | RawEvent::Focus { .. }
+            | RawEvent::CloseRequested { .. }
+            | RawEvent::Destroyed { .. }
+            | RawEvent::FilesDropped { .. }
+            | RawEvent::MonitorsChanged
+            | RawEvent::Preedit { .. }
+            | RawEvent::Commit { .. }
+            | RawEvent::AppBar { .. }
+            | RawEvent::DeviceRemoved { .. } => {}
+            #[cfg(feature = "accesskit")]
+            RawEvent::AccessibilityActivated { .. } => {}
+        }
+    }
+
+    /// Translates one keyboard or character message into [`ShellEvent::Key`],
+    /// [`ShellEvent::TextCommit`], or a popup escape dismissal.
+    fn translate_key(&mut self, window: WindowId, event: RawEvent) {
+        match event {
             RawEvent::Key {
                 scancode,
                 virtual_key,
@@ -473,6 +516,33 @@ impl Win32Shell {
                 });
             }
 
+            RawEvent::PointerMotion { .. }
+            | RawEvent::PointerFocus { .. }
+            | RawEvent::Button { .. }
+            | RawEvent::Wheel { .. }
+            | RawEvent::Touch { .. }
+            | RawEvent::RawMotion { .. }
+            | RawEvent::RawKey { .. }
+            | RawEvent::Resized { .. }
+            | RawEvent::Minimized { .. }
+            | RawEvent::DpiChanged { .. }
+            | RawEvent::Focus { .. }
+            | RawEvent::CloseRequested { .. }
+            | RawEvent::Destroyed { .. }
+            | RawEvent::FilesDropped { .. }
+            | RawEvent::MonitorsChanged
+            | RawEvent::Preedit { .. }
+            | RawEvent::Commit { .. }
+            | RawEvent::AppBar { .. }
+            | RawEvent::DeviceRemoved { .. } => {}
+            #[cfg(feature = "accesskit")]
+            RawEvent::AccessibilityActivated { .. } => {}
+        }
+    }
+
+    /// Translates one pointer motion, focus, button, or wheel message.
+    fn translate_pointer(&mut self, window: WindowId, event: RawEvent) {
+        match event {
             RawEvent::PointerMotion { x, y, millis, .. } => {
                 let time = self.event_time(millis);
                 if self.pointer_mode_of(window) == PointerMode::Locked {
@@ -555,14 +625,32 @@ impl Win32Shell {
                 });
             }
 
-            RawEvent::Touch {
-                pointer_id,
-                phase,
-                position,
-                millis,
-                ..
-            } => self.translate_touch(window, pointer_id, phase, position, millis),
+            RawEvent::Key { .. }
+            | RawEvent::Char { .. }
+            | RawEvent::Touch { .. }
+            | RawEvent::RawMotion { .. }
+            | RawEvent::RawKey { .. }
+            | RawEvent::Resized { .. }
+            | RawEvent::Minimized { .. }
+            | RawEvent::DpiChanged { .. }
+            | RawEvent::Focus { .. }
+            | RawEvent::CloseRequested { .. }
+            | RawEvent::Destroyed { .. }
+            | RawEvent::FilesDropped { .. }
+            | RawEvent::MonitorsChanged
+            | RawEvent::Preedit { .. }
+            | RawEvent::Commit { .. }
+            | RawEvent::AppBar { .. }
+            | RawEvent::DeviceRemoved { .. } => {}
+            #[cfg(feature = "accesskit")]
+            RawEvent::AccessibilityActivated { .. } => {}
+        }
+    }
 
+    /// Translates one raw input report (`WM_INPUT`), attributing its device and
+    /// queuing raw pointer motion.
+    fn translate_raw(&mut self, window: WindowId, event: RawEvent) {
+        match event {
             RawEvent::RawKey {
                 device,
                 make_code,
@@ -610,8 +698,14 @@ impl Win32Shell {
                 });
             }
 
-            // The window-lifecycle half, which `translate` has already handled.
-            RawEvent::Resized { .. }
+            RawEvent::Key { .. }
+            | RawEvent::Char { .. }
+            | RawEvent::PointerMotion { .. }
+            | RawEvent::PointerFocus { .. }
+            | RawEvent::Button { .. }
+            | RawEvent::Wheel { .. }
+            | RawEvent::Touch { .. }
+            | RawEvent::Resized { .. }
             | RawEvent::Minimized { .. }
             | RawEvent::DpiChanged { .. }
             | RawEvent::Focus { .. }
