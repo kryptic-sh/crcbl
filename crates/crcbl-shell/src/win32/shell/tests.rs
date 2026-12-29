@@ -4,14 +4,10 @@
 // job runs, selects them with `--run-ignored all` beside the
 // e2e binary and fails a run that executed none.
 
-use super::*;
-use crate::{
-    AspectRatio,
-    LogicalSize,
-    MimeType,
-    TextPurpose,
-};
-use crcbl_core::KeyCode;
+use core::time::Duration;
+use std::path::PathBuf;
+use std::time::Instant;
+
 use crcbl_core::input::{
     ButtonState,
     Keysym,
@@ -19,8 +15,29 @@ use crcbl_core::input::{
     Scancode,
     ScrollDelta,
 };
-use std::path::PathBuf;
-use std::time::Instant;
+use crcbl_core::{
+    KeyCode,
+    SurfaceTarget,
+};
+
+use super::*;
+use crate::{
+    AspectRatio,
+    ClipboardOffer,
+    CloseReply,
+    CursorIcon,
+    DisplayMode,
+    LogicalSize,
+    MimeType,
+    PhysicalPoint,
+    PhysicalRect,
+    PhysicalSize,
+    PointerMode,
+    Shell,
+    SizeConstraints,
+    TextPurpose,
+    WindowDesc,
+};
 
 use super::super::ffi::{
     DropFiles,
