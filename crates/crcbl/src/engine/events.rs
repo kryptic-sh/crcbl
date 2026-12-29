@@ -141,7 +141,7 @@ pub struct Pending {
     /// Empty unless the window was created with
     /// [`accept_drops`](crcbl_shell::WindowDesc::accept_drops), and empty on
     /// X11 even then: that backend emits no drop event at all, because XDND is
-    /// unimplemented there — see `crates/crcbl-shell/src/x11/mod.rs`.
+    /// unimplemented there — see `crates/crcbl-shell/src/x11.rs`.
     pub dropped: Vec<PathBuf>,
     /// [`DEBUG_OVERLAY_KEY`] was pressed, and it was a real press.
     pub toggle_debug_overlay: bool,

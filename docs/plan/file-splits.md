@@ -157,7 +157,7 @@ functions and names are there.
 | `crates/crcbl-vk/src/adapter.rs`                   |      1,067 |    967 | Native GPU | leave; a cut                          |
 | `crates/crcbl-dx12/src/debug.rs`                   |      1,025 |    524 | Native GPU | leave: device error reports           |
 | `crates/crcbl-shell/tests/wayland_e2e.rs`          |          0 |  5,349 | Shell      | by subject (S20)                      |
-| `crates/crcbl-shell/src/wayland/mod.rs`            |      5,156 |    632 | Shell      | modules (S7)                          |
+| `crates/crcbl-shell/src/wayland.rs`                |      5,156 |    632 | Shell      | modules (S7)                          |
 | `crates/crcbl-shell/tests/x11_e2e.rs`              |          0 |  4,567 | Shell      | by subject (S21)                      |
 | `crates/crcbl-shell/tests/win32_e2e.rs`            |          0 |  4,027 | Shell      | by subject (S22)                      |
 | `crates/crcbl-shell/src/win32/shell/tests.rs`      |          0 |  3,495 | Shell      | by subject (S13)                      |
@@ -169,14 +169,14 @@ functions and names are there.
 | `crates/crcbl-shell/src/appkit/shell.rs`           |      2,108 |    281 | Shell      | tests out, split (S16)                |
 | `crates/crcbl-shell/src/x11/e2e.rs`                |      1,931 |      0 | Shell      | split (S6)                            |
 | `crates/crcbl-shell/src/wayland/e2e.rs`            |      1,564 |      0 | Shell      | split (S8)                            |
-| `crates/crcbl-shell/src/web/mod.rs`                |      1,554 |  1,161 | Shell      | tests out, `shim` (S2)                |
+| `crates/crcbl-shell/src/web.rs`                    |      1,554 |  1,161 | Shell      | tests out, `shim` (S2)                |
 | `crates/crcbl-shell/src/appkit/view.rs`            |      1,551 |    119 | Shell      | split (S17)                           |
 | `crates/crcbl-x11/src/randr.rs`                    |      1,383 |     57 | Shell      | leave: one extension                  |
 | `crates/crcbl-x11/src/connection.rs`               |      1,378 |    254 | Shell      | errors out (S4)                       |
 | `crates/crcbl-shell/src/win32/proc.rs`             |      1,338 |    463 | Shell      | split (S14)                           |
 | `crates/crcbl-shell/src/appkit/window.rs`          |      1,290 |     74 | Shell      | split (S18)                           |
 | `crates/crcbl-shell/src/lib.rs`                    |      1,276 |      0 | Shell      | leave: the `Shell` trait              |
-| `crates/crcbl-shell/src/x11/mod.rs`                |      1,177 |    115 | Shell      | split (S5)                            |
+| `crates/crcbl-shell/src/x11.rs`                    |      1,177 |    115 | Shell      | split (S5)                            |
 | `crates/crcbl-shell/src/x11/shell.rs`              |      1,170 |      0 | Shell      | leave: the seam impl; a cut (S5)      |
 | `crates/crcbl-shell/src/win32/input.rs`            |      1,107 |      0 | Shell      | split (S15)                           |
 | `crates/crcbl-shell/src/appkit/ffi.rs`             |      1,054 |      0 | Shell      | leave: one set of bindings            |

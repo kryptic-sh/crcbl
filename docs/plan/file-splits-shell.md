@@ -36,7 +36,7 @@ and match.
 
 | File                                               | Sizes         | Verdict                                            |
 | -------------------------------------------------- | ------------- | -------------------------------------------------- |
-| `crates/crcbl-shell/src/wayland/mod.rs`            | 5,156 / 632   | modules (below)                                    |
+| `crates/crcbl-shell/src/wayland.rs`                | 5,156 / 632   | modules (below)                                    |
 | `crates/crcbl-x11/src/ffi.rs`                      | 2,805 / 97    | `xproto`, `xevent`, `randr`                        |
 | `crates/crcbl-shell/src/win32/shell.rs`            | 2,372 / 0     | `record`, `pump`, `seam`                           |
 | `crates/crcbl-shell/src/headless.rs`               | 2,345 / 2,021 | tests out, then `inject`, `inspect`, `seam`        |
@@ -44,14 +44,14 @@ and match.
 | `crates/crcbl-shell/src/appkit/shell.rs`           | 2,108 / 281   | tests out, `record`, `pump`, `desktop`, `seam`     |
 | `crates/crcbl-shell/src/x11/e2e.rs`                | 1,931 / 0     | `clipboard`, `drag`, `cursor`                      |
 | `crates/crcbl-shell/src/wayland/e2e.rs`            | 1,564 / 0     | `virtual_input`, `drag`, `hotplug`                 |
-| `crates/crcbl-shell/src/web/mod.rs`                | 1,554 / 1,161 | tests out, then `shim`                             |
+| `crates/crcbl-shell/src/web.rs`                    | 1,554 / 1,161 | tests out, then `shim`                             |
 | `crates/crcbl-shell/src/appkit/view.rs`            | 1,551 / 119   | `drag`, `text`                                     |
 | `crates/crcbl-x11/src/randr.rs`                    | 1,383 / 57    | leave: one extension's requests and reply types    |
 | `crates/crcbl-x11/src/connection.rs`               | 1,378 / 254   | `error`: the four error types                      |
 | `crates/crcbl-shell/src/win32/proc.rs`             | 1,338 / 463   | `shared`: what the window procedure records        |
 | `crates/crcbl-shell/src/appkit/window.rs`          | 1,290 / 74    | `class`, `mode`                                    |
 | `crates/crcbl-shell/src/lib.rs`                    | 1,276 / 0     | leave: the `Shell` trait and its docs are the file |
-| `crates/crcbl-shell/src/x11/mod.rs`                | 1,177 / 115   | `time`, `connection`                               |
+| `crates/crcbl-shell/src/x11.rs`                    | 1,177 / 115   | `time`, `connection`                               |
 | `crates/crcbl-shell/src/x11/shell.rs`              | 1,170 / 0     | leave: the seam impl and helpers only it calls     |
 | `crates/crcbl-shell/src/win32/input.rs`            | 1,107 / 0     | `ime`, `cursor`                                    |
 | `crates/crcbl-shell/src/appkit/ffi.rs`             | 1,054 / 0     | leave: one runtime's declarations and wrappers     |

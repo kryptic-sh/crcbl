@@ -2,7 +2,7 @@
 // touch.
 //
 // Implements the JS side of `crcbl-shell`'s Web/canvas backend
-// (`crates/crcbl-shell/src/web/mod.rs`). Every browser event becomes one
+// (`crates/crcbl-shell/src/web.rs`). Every browser event becomes one
 // `__crcbl_web_*` call; the backend queues it and the engine drains the queue
 // once per frame from `Shell::pump`.
 //
@@ -59,7 +59,7 @@ export const STATE_ALT_GRAPH = 1 << 6;
  * The four phases `__crcbl_web_touch` takes, and they are an enumeration rather
  * than bits in the `state` word above because a contact is in exactly one of
  * them: a mask would let this shim describe a finger that both began and ended.
- * They must match the `TOUCH_*` constants in `crates/crcbl-shell/src/web/mod.rs`.
+ * They must match the `TOUCH_*` constants in `crates/crcbl-shell/src/web.rs`.
  */
 export const TOUCH_BEGAN = 0;
 /** A contact moved — a touch `pointermove`. */
@@ -408,7 +408,7 @@ export function attachShell({ exports, memory, canvas, canvasId }) {
    *
    * The keyword comes out of wasm memory rather than a table here, because
    * `CursorIcon`'s variants are CSS keywords already: see `set_cursor` in
-   * `crates/crcbl-shell/src/web/mod.rs`. A table would be a second copy of that
+   * `crates/crcbl-shell/src/web.rs`. A table would be a second copy of that
    * enum, in a file no compiler checks against it.
    *
    * A zero length is the engine saying it has no window on this canvas, which

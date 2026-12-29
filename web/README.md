@@ -62,7 +62,7 @@ fails the build for a demo page that renders its own instead.
 Each `engine/` module implements the JS side of an ABI a Rust module already
 specified symbol by symbol. Those specifications are the source of truth:
 
-- `crates/crcbl-shell/src/web/mod.rs` — input and frame
+- `crates/crcbl-shell/src/web.rs` — input and frame
 - `crates/crcbl-audio/src/web.rs` — the audio pull
 - `crates/crcbl-store/src/web/fetch.rs` — assets
 - `crates/crcbl-store/src/web/opfs.rs` — saves
@@ -422,9 +422,8 @@ all runs here. What it cannot see, a black canvas included, is what
   `RAW_POINTER_MOTION` with it: the shim takes the lock from a gesture and asks
   for `unadjustedMovement: true`, which is the OS-level bypass that bit exists
   to promise, so a first-person camera in a browser gets what it gets natively.
-  `crates/crcbl-shell/src/web/mod.rs` carries the caveat — a browser that
-  declines the option is retried without it, and the deltas are then the
-  adjusted stream. A lock the browser takes back pauses the demo: Escape never
-  arrives as a key while the lock is held, so the release is what the engine
-  reads.
+  `crates/crcbl-shell/src/web.rs` carries the caveat — a browser that declines
+  the option is retried without it, and the deltas are then the adjusted stream.
+  A lock the browser takes back pauses the demo: Escape never arrives as a key
+  while the lock is held, so the release is what the engine reads.
 - **No service worker, no offline cache.** The site is static files.

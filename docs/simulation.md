@@ -1779,7 +1779,7 @@ is the widget's own; `TouchStick` floats where the finger lands.
 - **Labelled bindings** (Xbox letters in a binding) — positional wins.
 - **Generating Wayland key repeat in the action layer.** The Wayland shell makes
   repeats and flags them `repeat: true`, and the consumer decides; the case is
-  in `crates/crcbl-shell/src/wayland/mod.rs`.
+  in `crates/crcbl-shell/src/wayland.rs`.
 - **Steam Input as the action mapper.** `ISteamInput` competes with `ActionMap`
   (_Steamworks: four decisions_ below); Steam Input arrived instead as
   `crcbl_steam::SteamPads`, one more `GamepadEvent` source (`docs/backends.md`).

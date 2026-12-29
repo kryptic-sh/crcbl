@@ -36,9 +36,9 @@ Nothing else is Android-shaped and broken. Read from the tree on 2026-09-07:
 - **Nothing in the tree names the target.** `git grep -il aarch64-linux-android`
   and the same for `ANativeActivity`, `AAssetManager` and `cargo-ndk` each
   return nothing. The word "android" appears in tracked files only as a browser
-  user-agent in `crates/crcbl-shell/src/web/mod.rs` and `web/engine/shell.js`,
-  and once in `.github/workflows/ci.yml` noting that Khronos ships the
-  validation layers for Android and no other platform.
+  user-agent in `crates/crcbl-shell/src/web.rs` and `web/engine/shell.js`, and
+  once in `.github/workflows/ci.yml` noting that Khronos ships the validation
+  layers for Android and no other platform.
 - **The dependency graph is already clean.** Everything platform-bound is
   `cfg`-gated at the manifest — `crcbl-vk` and `crcbl-golden` on `not(wasm32)`,
   `crcbl-mtl` on macOS, `crcbl-dx12` on Windows, `cpal` on `not(wasm32)` — so
@@ -277,8 +277,8 @@ Every symbol named here exists today unless the line says it is new.
   `Shell` implementation over it. The template is the web backend rather than a
   desktop one: callbacks append to one queue that `pump` drains, the window has
   no size until the platform reports one, and the primary contact is mirrored as
-  a pointer — `crates/crcbl-shell/src/web/mod.rs`'s module docs argue each of
-  those and the arguments carry over unchanged, except that Android's
+  a pointer — `crates/crcbl-shell/src/web.rs`'s module docs argue each of those
+  and the arguments carry over unchanged, except that Android's
   contact-to-pointer synthesis is ours to do rather than the browser's.
 - **`ShellBackend::Android`** and its `REGISTRY` entry, `auto: true`, `#[cfg]`
   on the element the way every other platform's is.

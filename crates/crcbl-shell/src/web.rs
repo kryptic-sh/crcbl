@@ -1620,7 +1620,7 @@ mod tests {
     /// halves of one ABI and nothing else holds them together.
     #[test]
     fn the_shims_state_bits_are_the_engines() {
-        let js = include_str!("../../../../web/engine/shell.js");
+        let js = include_str!("../../../web/engine/shell.js");
         let engine = [
             ("STATE_CTRL", STATE_CTRL),
             ("STATE_SHIFT", STATE_SHIFT),

@@ -4412,9 +4412,9 @@ device without waiting for anyone. When sway handles the press first, it has no
 `wl_keyboard` to send it to; the client's `enter` then lists the key as already
 held, and only the release arrives as a `key` event. The Wayland backend ignores
 the keys `enter` lists on purpose (see `decode_keyboard` in
-`crates/crcbl-shell/src/wayland/mod.rs`), so the press never surfaces. When
-`wtype` exits, the seat loses the keyboard again, so every call races afresh,
-and the window's focus flips off and on with it.
+`crates/crcbl-shell/src/wayland.rs`), so the press never surfaces. When `wtype`
+exits, the seat loses the keyboard again, so every call races afresh, and the
+window's focus flips off and on with it.
 
 Measured over 28 `wtype` calls under the e2e harness's sway: with no other
 keyboard on the seat, 22 presses and 31 releases reached the shell, and each of

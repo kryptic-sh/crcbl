@@ -162,7 +162,7 @@ who clicked to aim and then pressed Escape to pause got the pointer released and
 no pause, while the page's own hint said Escape pauses.
 
 **What shipped: the release _is_ the pause.** `__crcbl_web_pointer_lock` in
-`crates/crcbl-shell/src/web/mod.rs` queues a `ShellEvent::Focus` with `focused`
+`crates/crcbl-shell/src/web.rs` queues a `ShellEvent::Focus` with `focused`
 clear when the lock goes away while the shell still wants it — an exit the
 engine did not ask for — and `crcbl::engine::lose_focus` does the rest, which is
 the same rule a blur already takes. Nothing in the engine or in any sample

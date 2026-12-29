@@ -236,7 +236,7 @@ pub trait HostedGame: Sized {
     /// [`WindowDesc::accept_drops`](crcbl_shell::WindowDesc::accept_drops)
     /// receives any, and only on Wayland, Win32 and AppKit: X11 emits no drop
     /// event, because XDND is unimplemented there — see
-    /// `crates/crcbl-shell/src/x11/mod.rs`.
+    /// `crates/crcbl-shell/src/x11.rs`.
     ///
     /// **The path comes from another process**, so it is not guaranteed to
     /// exist or to be readable; checking is the game's job, which is what
