@@ -59,7 +59,7 @@ export const STATE_ALT_GRAPH = 1 << 6;
  * The four phases `__crcbl_web_touch` takes, and they are an enumeration rather
  * than bits in the `state` word above because a contact is in exactly one of
  * them: a mask would let this shim describe a finger that both began and ended.
- * They must match the `TOUCH_*` constants in `crates/crcbl-shell/src/web.rs`.
+ * They must match the `TOUCH_*` constants in `crates/crcbl-shell/src/web/shim.rs`.
  */
 export const TOUCH_BEGAN = 0;
 /** A contact moved — a touch `pointermove`. */

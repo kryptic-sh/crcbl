@@ -6404,7 +6404,7 @@ try {
     //   browser.
     // * **and the demo is still playing while it is open.** That is what tells
     //   this release from the other one: `__crcbl_web_pointer_lock` in
-    //   `crates/crcbl-shell/src/web.rs` turns a lock the engine did *not*
+    //   `crates/crcbl-shell/src/web/shim.rs` turns a lock the engine did *not*
     //   ask to give up into a `Focus` event with `focused` clear, which pauses
     //   — the pause the free-cursor control above waited on — and a paused demo
     //   runs no ticks and logs no heartbeat. So "the lock went, and the
@@ -9807,7 +9807,7 @@ try {
       // the lock and delivers no `keydown` to anyone — so the demos whose hint
       // says Escape pauses stayed locked and kept playing, which is what this
       // block is here about. What pauses them is the release itself:
-      // `__crcbl_web_pointer_lock` in `crates/crcbl-shell/src/web.rs`
+      // `__crcbl_web_pointer_lock` in `crates/crcbl-shell/src/web/shim.rs`
       // reports an exit the engine never asked for as the focus loss the loop
       // already pauses on.
       //

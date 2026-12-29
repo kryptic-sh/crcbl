@@ -640,7 +640,7 @@ if selected C; then
             TYPED="$(grep -F 'a command typed at the console changes the frame the demo draws' "${OUTPUT}.plain" || true)"
             if [ -z "$TYPED" ]; then
                 echo "crcbl web e2e: the driver never typed a command at $DEMO's console;" >&2
-                echo "               ShellEvent::TextCommit in crates/crcbl-shell/src/web.rs is" >&2
+                echo "               ShellEvent::TextCommit in crates/crcbl-shell/src/web/shim.rs is" >&2
                 echo "               ungated, and the console cannot be typed at in a browser" >&2
                 exit 1
             fi

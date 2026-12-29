@@ -62,7 +62,7 @@ fails the build for a demo page that renders its own instead.
 Each `engine/` module implements the JS side of an ABI a Rust module already
 specified symbol by symbol. Those specifications are the source of truth:
 
-- `crates/crcbl-shell/src/web.rs` — input and frame
+- `crates/crcbl-shell/src/web/shim.rs` — input and frame
 - `crates/crcbl-audio/src/web.rs` — the audio pull
 - `crates/crcbl-store/src/web/fetch.rs` — assets
 - `crates/crcbl-store/src/web/opfs.rs` — saves
