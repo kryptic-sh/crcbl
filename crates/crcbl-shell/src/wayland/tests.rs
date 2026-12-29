@@ -1,7 +1,40 @@
 //! Unit tests for the Wayland backend.
 
+use super::dispatch::decode_state_array;
+use super::protocol::cursor_shape::wp_cursor_shape_manager_v1;
+use super::protocol::layer_shell::zwlr_layer_shell_v1;
+use super::protocol::pointer_constraints::zwp_pointer_constraints_v1;
+use super::protocol::relative_pointer::zwp_relative_pointer_manager_v1;
+use super::protocol::text_input::zwp_text_input_manager_v3;
+use super::protocol::wayland::{
+    wl_compositor,
+    wl_keyboard,
+    wl_pointer,
+    wl_seat,
+};
+use super::protocol::xdg_decoration::{
+    zxdg_decoration_manager_v1,
+    zxdg_toplevel_decoration_v1,
+};
+use super::protocol::xdg_output::zxdg_output_manager_v1;
+use super::protocol::xdg_shell::xdg_toplevel;
 use super::*;
-use crate::PhysicalSize;
+use crate::{
+    DisplayMode,
+    MonitorId,
+    PhysicalSize,
+    PointerMode,
+    SizeConstraints,
+};
+use crcbl_core::input::{
+    Keysym,
+    ScrollDelta,
+};
+use crcbl_core::{
+    EventTime,
+    KeyCode,
+};
+use std::sync::Arc;
 
 /// A handle to nothing, for the pure-logic tests: `Repeat` stores one and
 /// never dereferences it.
@@ -219,10 +252,10 @@ fn a_key_event_after_a_delivered_repeat_is_never_stamped_before_it() {
     );
 }
 
-/// A stall of more than [`REPEAT_STALL_INTERVALS`] restarts the schedule at
+/// A stall of more than `REPEAT_STALL_INTERVALS` restarts the schedule at
 /// now rather than catching up, and within it every interval is emitted.
 ///
-/// [`MAX_REPEATS_PER_PUMP`] is not asserted: within the stall limit at most
+/// `MAX_REPEATS_PER_PUMP` is not asserted: within the stall limit at most
 /// one more repeat than the limit's intervals can be due, so the cap never
 /// binds, and a test of it would pass whatever the cap was.
 #[test]

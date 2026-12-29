@@ -13,13 +13,21 @@
 //! follows the manager having been bound by the end of `open`'s registry round
 //! trip.
 
-use crate::CursorIcon;
+use core::ptr;
+
+#[cfg(doc)]
+use crate::Shell;
+use crate::{
+    CursorIcon,
+    WindowId,
+};
 
 use super::protocol::cursor_shape::wp_cursor_shape_device_v1::{
     self,
     shape,
 };
 use super::protocol::cursor_shape::wp_cursor_shape_manager_v1;
+use super::protocol::wayland::wl_pointer;
 use super::{
     ObjectKind,
     WaylandShell,
@@ -92,6 +100,41 @@ impl WaylandShell {
         }
         for index in 0..self.seats.len() {
             self.add_cursor_shape(index);
+        }
+        self.conn.flush();
+    }
+
+    /// Sends the cursor a window asked for on a seat that has just entered it.
+    ///
+    /// A shape needs the seat's `cursor-shape-v1` device; see
+    /// [`Shell::set_cursor`].
+    pub(super) fn apply_cursor(&mut self, index: usize, window: WindowId) {
+        let Ok(state) = self.window(window) else {
+            return;
+        };
+        // Never set: the compositor's own cursor stays.
+        let Some(cursor) = state.cursor else {
+            return;
+        };
+        let seat = &self.seats[index];
+        let (pointer, device, serial) = (seat.pointer, seat.cursor_shape, seat.enter_serial);
+        if pointer.is_null() {
+            return;
+        }
+        match cursor {
+            // SAFETY: the pointer is live and a null surface argument is the
+            // documented way to say "no cursor" in core Wayland.
+            None => unsafe { wl_pointer::set_cursor(pointer, serial, ptr::null_mut(), 0, 0) },
+            Some(icon) if !device.is_null() => {
+                // SAFETY: the device is live, made from this seat's pointer,
+                // and `shape_of` only names entries the bound version has.
+                unsafe {
+                    wp_cursor_shape_device_v1::set_shape(device, serial, shape_of(icon));
+                }
+            }
+            // No device: `CURSOR_SHAPE` is clear, and the compositor's cursor
+            // stays until the next `wl_pointer.enter` resets it.
+            Some(_) => return,
         }
         self.conn.flush();
     }
