@@ -169,18 +169,37 @@ impl WaylandShell {
         self.remove_text_input(index);
         let proxy = self.seats[index].proxy;
         // `wl_seat.release` since version 5, and this binds 8. See the output
-        // case in `process_raw` for why a client-side destroy is wrong here.
+        // case in `remove_global` for why a client-side destroy is wrong here.
         // SAFETY: the proxy is live and `release` is `wl_seat`'s destructor.
         unsafe { self.conn.release_since(proxy, 5, wl_seat::release) };
         self.seats.remove(index);
     }
 
     /// Routes one pointer, keyboard or relative-motion event.
-    #[expect(
-        clippy::too_many_lines,
-        reason = "the input routing table; see process_raw"
-    )]
     pub(super) fn process_input(&mut self, event: RawEvent) {
+        match event {
+            event @ (RawEvent::PointerEnter { .. }
+            | RawEvent::PointerLeave { .. }
+            | RawEvent::PointerMotion { .. }
+            | RawEvent::PointerButton { .. }
+            | RawEvent::PointerAxis { .. }
+            | RawEvent::PointerAxisSource { .. }
+            | RawEvent::PointerAxisDiscrete { .. }
+            | RawEvent::PointerAxisValue120 { .. }
+            | RawEvent::PointerFrame { .. }
+            | RawEvent::RelativeMotion { .. }) => self.pointer_input(event),
+            event @ (RawEvent::KeyboardKeymap { .. }
+            | RawEvent::KeyboardEnter { .. }
+            | RawEvent::KeyboardLeave { .. }
+            | RawEvent::KeyboardKey { .. }
+            | RawEvent::KeyboardModifiers { .. }
+            | RawEvent::KeyboardRepeatInfo { .. }) => self.keyboard_input(event),
+            _ => {}
+        }
+    }
+
+    /// Handles pointer and relative-motion events.
+    fn pointer_input(&mut self, event: RawEvent) {
         match event {
             RawEvent::PointerEnter {
                 pointer,
@@ -362,6 +381,13 @@ impl WaylandShell {
                 ));
                 frame.raw_micros = Some((u64::from(utime_hi) << 32) | u64::from(utime_lo));
             }
+            _ => {}
+        }
+    }
+
+    /// Handles keyboard events.
+    fn keyboard_input(&mut self, event: RawEvent) {
+        match event {
             RawEvent::KeyboardKeymap {
                 keyboard,
                 format,

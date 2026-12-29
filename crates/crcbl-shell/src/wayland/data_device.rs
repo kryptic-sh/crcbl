@@ -211,10 +211,6 @@ impl WaylandShell {
     ///
     /// Every path that can see a [`RawEvent::SourceSend`] either adopts its
     /// descriptor or closes it; see that variant.
-    #[expect(
-        clippy::too_many_lines,
-        reason = "the data-device routing table; see process_raw"
-    )]
     pub(super) fn process_data(&mut self, event: RawEvent) {
         match event {
             RawEvent::DataOffer { device, offer } => {
@@ -313,33 +309,12 @@ impl WaylandShell {
                 }
             }
             RawEvent::DragDrop { device } => self.drag_dropped(device),
-            RawEvent::SourceSend { source, mime, fd } => {
-                let Some(file) = fd::adopt(fd) else { return };
-                let Some(index) = self.source_seat(source) else {
-                    // Our source is already gone; closing the descriptor is the
-                    // end-of-file that tells the peer there is nothing coming.
-                    return;
-                };
-                let bytes = self.seats[index]
-                    .data
-                    .as_ref()
-                    .and_then(|device| device.source.as_ref())
-                    .and_then(|source| source.bytes_for(&mime))
-                    .map(<[u8]>::to_vec);
-                let Some(bytes) = bytes else {
-                    crcbl_core::log::debug!(
-                        "a peer asked for {mime}, which this selection does not offer"
-                    );
-                    return;
-                };
-                // Never written here: the peer may be reading slowly, or may be
-                // *this process* pasting its own selection, in which case the
-                // read that would drain the pipe cannot happen until this
-                // function has returned. See `fd`.
-                self.writes
-                    .push(fd::Writing::new(file, bytes, ffi::monotonic_nanos()));
-                self.service_transfers();
-            }
+            // SAFETY: the event carries what libwayland handed over, either a
+            // negative value or an open descriptor that is ours to give away,
+            // and this is the one place that takes it.
+            RawEvent::SourceSend { source, mime, fd } => unsafe {
+                self.source_send(source, &mime, fd);
+            },
             RawEvent::SourceCancelled { source } => {
                 let Some(index) = self.source_seat(source) else {
                     return;
@@ -351,6 +326,39 @@ impl WaylandShell {
             }
             _ => {}
         }
+    }
+
+    /// Serves one `wl_data_source.send` request by queueing its bytes for
+    /// non-blocking transfer onto `fd`.
+    ///
+    /// # Safety
+    ///
+    /// `fd` must be negative, or open and the caller's to give away, in which
+    /// case this takes it over and closes it.
+    unsafe fn source_send(&mut self, source: usize, mime: &str, fd: i32) {
+        let Some(file) = fd::adopt(fd) else { return };
+        let Some(index) = self.source_seat(source) else {
+            // Our source is already gone; closing the descriptor is the
+            // end-of-file that tells the peer there is nothing coming.
+            return;
+        };
+        let bytes = self.seats[index]
+            .data
+            .as_ref()
+            .and_then(|device| device.source.as_ref())
+            .and_then(|source| source.bytes_for(mime))
+            .map(<[u8]>::to_vec);
+        let Some(bytes) = bytes else {
+            crcbl_core::log::debug!("a peer asked for {mime}, which this selection does not offer");
+            return;
+        };
+        // Never written here: the peer may be reading slowly, or may be
+        // *this process* pasting its own selection, in which case the
+        // read that would drain the pipe cannot happen until this
+        // function has returned. See `fd`.
+        self.writes
+            .push(fd::Writing::new(file, bytes, ffi::monotonic_nanos()));
+        self.service_transfers();
     }
 
     /// Tells a drag source that nothing here suits us.

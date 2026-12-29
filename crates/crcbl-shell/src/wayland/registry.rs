@@ -189,11 +189,6 @@ impl WaylandShell {
     }
 
     /// Binds one global, if it is one we want.
-    #[expect(
-        clippy::too_many_lines,
-        reason = "one arm per protocol; splitting it would only move the same \
-                  list somewhere a reader has to follow to"
-    )]
     pub(super) fn bind_global(&mut self, name: u32, interface: &str, version: u32) {
         let registry = self.conn.registry;
         /// Binds a global into a field of [`Conn`], at the version we cap it to.
@@ -322,86 +317,94 @@ impl WaylandShell {
             "xdg_activation_v1" => {
                 bind!(activation, xdg_activation_v1, 1, Singleton::Activation);
             }
-            "wl_output" => {
-                // SAFETY: `registry` is live; see the macro above.
-                let proxy = unsafe {
-                    wl_registry::bind(
-                        registry,
-                        name,
-                        &wl_output::INTERFACE,
-                        version.min(OUTPUT_VERSION),
-                    )
-                };
-                if proxy.is_null() {
-                    return;
-                }
-                self.conn.watch(proxy, ObjectKind::Output);
-                let id = MonitorId(self.next_monitor_id);
-                // Never reused within a session, which is the obligation
-                // `monitor`'s docs put on a backend in place of a generation.
-                self.next_monitor_id += 1;
-                self.outputs.push(Output {
-                    proxy: proxy as usize,
-                    xdg: ptr::null_mut(),
-                    global: name,
-                    id,
-                    x: 0,
-                    y: 0,
-                    width: 0,
-                    height: 0,
-                    refresh_millihertz: 0,
-                    scale: 1,
-                    logical_x: 0,
-                    logical_y: 0,
-                    logical_width: 0,
-                    logical_height: 0,
-                    name: format!("wl-output-{}", id.0),
-                    connector: None,
-                    settled: false,
-                });
-            }
-            "wl_seat" => {
-                // SAFETY: `registry` is live; see the macro above.
-                let proxy = unsafe {
-                    wl_registry::bind(
-                        registry,
-                        name,
-                        &wl_seat::INTERFACE,
-                        version.min(SEAT_VERSION),
-                    )
-                };
-                if proxy.is_null() {
-                    return;
-                }
-                self.conn.watch(proxy, ObjectKind::Seat);
-                let device = DeviceId(self.next_device_id);
-                self.next_device_id += 1;
-                self.seats.push(Seat {
-                    proxy,
-                    global: name,
-                    device,
-                    capabilities: 0,
-                    pointer: ptr::null_mut(),
-                    keyboard: ptr::null_mut(),
-                    relative_pointer: ptr::null_mut(),
-                    cursor_shape: ptr::null_mut(),
-                    data: None,
-                    enter_serial: 0,
-                    last_serial: 0,
-                    press_serial: 0,
-                    pointer_focus: None,
-                    pointer_position: PhysicalPoint::ORIGIN,
-                    frame: PointerFrame::default(),
-                    keyboard_focus: None,
-                    keymap: None,
-                    modifiers: Modifiers::empty(),
-                    held: Vec::new(),
-                    repeat: Repeat::default(),
-                    text_input: None,
-                });
-            }
+            "wl_output" => self.bind_output(name, version),
+            "wl_seat" => self.bind_seat(name, version),
             _ => {}
         }
+    }
+
+    /// Binds one `wl_output` global and records its monitor entry.
+    fn bind_output(&mut self, name: u32, version: u32) {
+        // SAFETY: `self.conn.registry` is live, and `bind` marshals the
+        // interface descriptor's own name and the version asked for.
+        let proxy = unsafe {
+            wl_registry::bind(
+                self.conn.registry,
+                name,
+                &wl_output::INTERFACE,
+                version.min(OUTPUT_VERSION),
+            )
+        };
+        if proxy.is_null() {
+            return;
+        }
+        self.conn.watch(proxy, ObjectKind::Output);
+        let id = MonitorId(self.next_monitor_id);
+        // Never reused within a session, which is the obligation
+        // `monitor`'s docs put on a backend in place of a generation.
+        self.next_monitor_id += 1;
+        self.outputs.push(Output {
+            proxy: proxy as usize,
+            xdg: ptr::null_mut(),
+            global: name,
+            id,
+            x: 0,
+            y: 0,
+            width: 0,
+            height: 0,
+            refresh_millihertz: 0,
+            scale: 1,
+            logical_x: 0,
+            logical_y: 0,
+            logical_width: 0,
+            logical_height: 0,
+            name: format!("wl-output-{}", id.0),
+            connector: None,
+            settled: false,
+        });
+    }
+
+    /// Binds one `wl_seat` global and adds it to `self.seats`.
+    fn bind_seat(&mut self, name: u32, version: u32) {
+        // SAFETY: `self.conn.registry` is live, and `bind` marshals the
+        // interface descriptor's own name and the version asked for.
+        let proxy = unsafe {
+            wl_registry::bind(
+                self.conn.registry,
+                name,
+                &wl_seat::INTERFACE,
+                version.min(SEAT_VERSION),
+            )
+        };
+        if proxy.is_null() {
+            return;
+        }
+        self.conn.watch(proxy, ObjectKind::Seat);
+        let device = DeviceId(self.next_device_id);
+        self.next_device_id += 1;
+        self.seats.push(Seat {
+            proxy,
+            global: name,
+            device,
+            capabilities: 0,
+            pointer: ptr::null_mut(),
+            keyboard: ptr::null_mut(),
+            relative_pointer: ptr::null_mut(),
+            cursor_shape: ptr::null_mut(),
+            data: None,
+            enter_serial: 0,
+            last_serial: 0,
+            press_serial: 0,
+            pointer_focus: None,
+            pointer_position: PhysicalPoint::ORIGIN,
+            frame: PointerFrame::default(),
+            keyboard_focus: None,
+            keymap: None,
+            modifiers: Modifiers::empty(),
+            held: Vec::new(),
+            repeat: Repeat::default(),
+            text_input: None,
+        });
     }
 
     /// Lets go of a singleton global the compositor has withdrawn.

@@ -515,11 +515,6 @@ impl WaylandShell {
     ///
     /// Runs *after* libwayland has returned, never inside it, so it can take
     /// `&mut self` freely.
-    #[expect(
-        clippy::too_many_lines,
-        reason = "a flat routing table from wire events to handlers; every arm \
-                  is one or two lines and splitting it hides the routing"
-    )]
     fn process_raw(&mut self) {
         let events = core::mem::take(&mut self.conn.sink().events);
         let mut monitors_dirty = false;
@@ -530,44 +525,8 @@ impl WaylandShell {
                     interface,
                     version,
                 } => self.bind_global(name, &interface, version),
-                RawEvent::GlobalRemove { name } => {
-                    if let Some(index) =
-                        self.outputs.iter().position(|output| output.global == name)
-                    {
-                        let output = self.outputs.remove(index);
-                        let proxy = output.proxy as *mut WlProxy;
-                        // Both interfaces have a protocol destructor, which
-                        // `Conn::destroy`'s own documentation forbids using it
-                        // for: a client-side destroy frees the proxy without
-                        // telling the compositor, so on every hotplug the
-                        // compositor kept the object until we disconnected.
-                        // `zxdg_output_v1.destroy` has existed since version 1;
-                        // `wl_output.release` since 3, and this binds 4.
-                        // SAFETY: both proxies are live, and each destructor is
-                        // its own interface's.
-                        unsafe {
-                            self.conn.release(output.xdg, zxdg_output_v1::destroy);
-                            self.conn.release_since(proxy, 3, wl_output::release);
-                        }
-                        monitors_dirty = true;
-                    }
-                    if let Some(index) = self.seats.iter().position(|seat| seat.global == name) {
-                        self.remove_seat(index);
-                    }
-                    self.withdraw_singleton(name);
-                }
-                RawEvent::Ping { serial } => {
-                    // Answer or be killed: a compositor that does not get a
-                    // pong marks the client unresponsive. Nothing to answer
-                    // with once the global has been withdrawn, and a request
-                    // marshalled on the null that leaves behind would take the
-                    // process down instead.
-                    if !self.conn.wm_base.is_null() {
-                        // SAFETY: `wm_base` is live and is what the ping arrived on.
-                        unsafe { xdg_wm_base::pong(self.conn.wm_base, serial) };
-                        self.conn.flush();
-                    }
-                }
+                RawEvent::GlobalRemove { name } => monitors_dirty |= self.remove_global(name),
+                RawEvent::Ping { serial } => self.pong(serial),
                 RawEvent::OutputGeometry { output, x, y } => {
                     if let Some(output) = self.output_mut(output) {
                         output.x = x;
@@ -770,6 +729,49 @@ impl WaylandShell {
         // event at all. Flushing here as well means a motion is never held back
         // to the next pump.
         self.flush_pointer_frames();
+    }
+
+    /// Tears down an unplugged output or seat, or withdraws a singleton global.
+    /// Returns `true` when an output was removed so the caller republishes monitors.
+    fn remove_global(&mut self, name: u32) -> bool {
+        let mut monitors_dirty = false;
+        if let Some(index) = self.outputs.iter().position(|output| output.global == name) {
+            let output = self.outputs.remove(index);
+            let proxy = output.proxy as *mut WlProxy;
+            // Both interfaces have a protocol destructor, which
+            // `Conn::destroy`'s own documentation forbids using it
+            // for: a client-side destroy frees the proxy without
+            // telling the compositor, so on every hotplug the
+            // compositor kept the object until we disconnected.
+            // `zxdg_output_v1.destroy` has existed since version 1;
+            // `wl_output.release` since 3, and this binds 4.
+            // SAFETY: both proxies are live, and each destructor is
+            // its own interface's.
+            unsafe {
+                self.conn.release(output.xdg, zxdg_output_v1::destroy);
+                self.conn.release_since(proxy, 3, wl_output::release);
+            }
+            monitors_dirty = true;
+        }
+        if let Some(index) = self.seats.iter().position(|seat| seat.global == name) {
+            self.remove_seat(index);
+        }
+        self.withdraw_singleton(name);
+        monitors_dirty
+    }
+
+    /// Replies to `xdg_wm_base.ping` while the global is still bound.
+    fn pong(&mut self, serial: u32) {
+        // Answer or be killed: a compositor that does not get a
+        // pong marks the client unresponsive. Nothing to answer
+        // with once the global has been withdrawn, and a request
+        // marshalled on the null that leaves behind would take the
+        // process down instead.
+        if !self.conn.wm_base.is_null() {
+            // SAFETY: `wm_base` is live and is what the ping arrived on.
+            unsafe { xdg_wm_base::pong(self.conn.wm_base, serial) };
+            self.conn.flush();
+        }
     }
 
     /// The compositor asked for a window to go: an `xdg_toplevel.close`, a

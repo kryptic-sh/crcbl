@@ -501,18 +501,7 @@ unsafe extern "C" fn dispatch(
         ObjectKind::Ignored => {}
         ObjectKind::Registry => {
             if let Some(event) = unsafe { wl_registry::decode_event(opcode, args) } {
-                sink.events.push(match event {
-                    wl_registry::Event::Global {
-                        name,
-                        interface,
-                        version,
-                    } => RawEvent::Global {
-                        name,
-                        interface: interface.to_string_lossy().into_owned(),
-                        version,
-                    },
-                    wl_registry::Event::GlobalRemove { name } => RawEvent::GlobalRemove { name },
-                });
+                sink.events.push(decode_registry(event));
             }
         }
         ObjectKind::WmBase => {
@@ -526,88 +515,19 @@ unsafe extern "C" fn dispatch(
         ObjectKind::Output => {
             // SAFETY: see the note above the `match`.
             if let Some(event) = unsafe { wl_output::decode_event(opcode, args) } {
-                let raw = match event {
-                    wl_output::Event::Geometry { x, y, .. } => Some(RawEvent::OutputGeometry {
-                        output: proxy,
-                        x,
-                        y,
-                    }),
-                    wl_output::Event::Mode {
-                        flags,
-                        width,
-                        height,
-                        refresh,
-                    } => Some(RawEvent::OutputMode {
-                        output: proxy,
-                        flags,
-                        width,
-                        height,
-                        refresh,
-                    }),
-                    wl_output::Event::Scale { factor } => Some(RawEvent::OutputScale {
-                        output: proxy,
-                        factor,
-                    }),
-                    wl_output::Event::Name { name } => Some(RawEvent::OutputName {
-                        output: proxy,
-                        name: name.to_string_lossy().into_owned(),
-                    }),
-                    wl_output::Event::Done => Some(RawEvent::OutputDone { output: proxy }),
-                    wl_output::Event::Description { .. } => None,
-                };
-                sink.events.extend(raw);
+                sink.events.extend(decode_output(proxy, event));
             }
         }
         ObjectKind::XdgOutput => {
             // SAFETY: see the note above the `match`.
             if let Some(event) = unsafe { zxdg_output_v1::decode_event(opcode, args) } {
-                let raw = match event {
-                    zxdg_output_v1::Event::LogicalPosition { x, y } => {
-                        Some(RawEvent::XdgOutputPosition {
-                            xdg_output: proxy,
-                            x,
-                            y,
-                        })
-                    }
-                    zxdg_output_v1::Event::LogicalSize { width, height } => {
-                        Some(RawEvent::XdgOutputSize {
-                            xdg_output: proxy,
-                            width,
-                            height,
-                        })
-                    }
-                    // Deprecated from version 2 in favour of `wl_output.name`,
-                    // but a compositor whose `wl_output` stops short of
-                    // version 4 still reports the connector only here.
-                    zxdg_output_v1::Event::Name { name } => Some(RawEvent::XdgOutputName {
-                        xdg_output: proxy,
-                        name: name.to_string_lossy().into_owned(),
-                    }),
-                    // `done` is deprecated from version 3: `wl_output.done` is
-                    // the atomic signal, and this backend settles on that one
-                    // for every version so the two paths cannot disagree.
-                    _ => None,
-                };
-                sink.events.extend(raw);
+                sink.events.extend(decode_xdg_output(proxy, event));
             }
         }
         ObjectKind::Surface => {
             // SAFETY: see the note above the `match`.
             if let Some(event) = unsafe { wl_surface::decode_event(opcode, args) } {
-                let raw = match event {
-                    wl_surface::Event::Enter { output } => Some(RawEvent::SurfaceEnter {
-                        surface: proxy,
-                        output: output as usize,
-                    }),
-                    wl_surface::Event::Leave { output } => Some(RawEvent::SurfaceLeave {
-                        surface: proxy,
-                        output: output as usize,
-                    }),
-                    // `preferred_buffer_scale`/`preferred_buffer_transform` are
-                    // version 6; this backend binds 4 and never sees them.
-                    _ => None,
-                };
-                sink.events.extend(raw);
+                sink.events.extend(decode_surface(proxy, event));
             }
         }
         ObjectKind::DmabufFeedback => {
@@ -639,61 +559,19 @@ unsafe extern "C" fn dispatch(
         ObjectKind::XdgToplevel => {
             // SAFETY: see the note above the `match`.
             if let Some(event) = unsafe { xdg_toplevel::decode_event(opcode, args) } {
-                let raw = match event {
-                    xdg_toplevel::Event::Configure {
-                        width,
-                        height,
-                        states,
-                    } => Some(RawEvent::ToplevelConfigure {
-                        toplevel: proxy,
-                        width,
-                        height,
-                        states: decode_state_array(states),
-                    }),
-                    xdg_toplevel::Event::Close => Some(RawEvent::ToplevelClose { toplevel: proxy }),
-                    _ => None,
-                };
-                sink.events.extend(raw);
+                sink.events.extend(decode_toplevel(proxy, event));
             }
         }
         ObjectKind::XdgPopup => {
             // SAFETY: see the note above the `match`.
             if let Some(event) = unsafe { xdg_popup::decode_event(opcode, args) } {
-                let raw = match event {
-                    xdg_popup::Event::Configure { width, height, .. } => {
-                        Some(RawEvent::PopupConfigure {
-                            popup: proxy,
-                            width,
-                            height,
-                        })
-                    }
-                    xdg_popup::Event::PopupDone => Some(RawEvent::PopupDone { popup: proxy }),
-                    // `repositioned` answers `xdg_popup.reposition` with the
-                    // token it was sent; the configure that follows it is what
-                    // carries the new geometry, so nothing waits on this.
-                    _ => None,
-                };
-                sink.events.extend(raw);
+                sink.events.extend(decode_popup(proxy, event));
             }
         }
         ObjectKind::LayerSurface => {
             // SAFETY: see the note above the `match`.
             if let Some(event) = unsafe { zwlr_layer_surface_v1::decode_event(opcode, args) } {
-                sink.events.push(match event {
-                    zwlr_layer_surface_v1::Event::Configure {
-                        serial,
-                        width,
-                        height,
-                    } => RawEvent::LayerConfigure {
-                        layer_surface: proxy,
-                        serial,
-                        width,
-                        height,
-                    },
-                    zwlr_layer_surface_v1::Event::Closed => RawEvent::LayerClosed {
-                        layer_surface: proxy,
-                    },
-                });
+                sink.events.push(decode_layer_surface(proxy, event));
             }
         }
         ObjectKind::Decoration => {
@@ -781,21 +659,7 @@ unsafe extern "C" fn dispatch(
         ObjectKind::DataSource => {
             // SAFETY: see the note above the `match`.
             if let Some(event) = unsafe { wl_data_source::decode_event(opcode, args) } {
-                let raw = match event {
-                    wl_data_source::Event::Send { mime_type, fd } => Some(RawEvent::SourceSend {
-                        source: proxy,
-                        mime: mime_type.to_string_lossy().into_owned(),
-                        fd,
-                    }),
-                    wl_data_source::Event::Cancelled => {
-                        Some(RawEvent::SourceCancelled { source: proxy })
-                    }
-                    // `target`, `dnd_drop_performed`, `dnd_finished` and
-                    // `action` are all drag-*source* events, and this backend
-                    // starts no drags outside its own test scaffolding.
-                    _ => None,
-                };
-                sink.events.extend(raw);
+                sink.events.extend(decode_data_source(proxy, event));
             }
         }
         ObjectKind::ActivationToken => {
@@ -842,6 +706,173 @@ unsafe extern "C" fn dispatch(
     // array libwayland handed this dispatcher, unchanged while it runs.
     unsafe { ffi::with_dispatcher_args(message, args, decode) };
     0
+}
+
+/// Splits `wl_registry`'s two events out of the dispatcher; see
+/// [`decode_pointer`].
+fn decode_registry(event: wl_registry::Event<'_>) -> RawEvent {
+    match event {
+        wl_registry::Event::Global {
+            name,
+            interface,
+            version,
+        } => RawEvent::Global {
+            name,
+            interface: interface.to_string_lossy().into_owned(),
+            version,
+        },
+        wl_registry::Event::GlobalRemove { name } => RawEvent::GlobalRemove { name },
+    }
+}
+
+/// Splits `wl_output`'s events out of the dispatcher; see [`decode_pointer`].
+fn decode_output(proxy: usize, event: wl_output::Event<'_>) -> Option<RawEvent> {
+    Some(match event {
+        wl_output::Event::Geometry { x, y, .. } => RawEvent::OutputGeometry {
+            output: proxy,
+            x,
+            y,
+        },
+        wl_output::Event::Mode {
+            flags,
+            width,
+            height,
+            refresh,
+        } => RawEvent::OutputMode {
+            output: proxy,
+            flags,
+            width,
+            height,
+            refresh,
+        },
+        wl_output::Event::Scale { factor } => RawEvent::OutputScale {
+            output: proxy,
+            factor,
+        },
+        wl_output::Event::Name { name } => RawEvent::OutputName {
+            output: proxy,
+            name: name.to_string_lossy().into_owned(),
+        },
+        wl_output::Event::Done => RawEvent::OutputDone { output: proxy },
+        wl_output::Event::Description { .. } => return None,
+    })
+}
+
+/// Splits `zxdg_output_v1`'s events out of the dispatcher; see
+/// [`decode_pointer`].
+fn decode_xdg_output(proxy: usize, event: zxdg_output_v1::Event<'_>) -> Option<RawEvent> {
+    Some(match event {
+        zxdg_output_v1::Event::LogicalPosition { x, y } => RawEvent::XdgOutputPosition {
+            xdg_output: proxy,
+            x,
+            y,
+        },
+        zxdg_output_v1::Event::LogicalSize { width, height } => RawEvent::XdgOutputSize {
+            xdg_output: proxy,
+            width,
+            height,
+        },
+        // Deprecated from version 2 in favour of `wl_output.name`,
+        // but a compositor whose `wl_output` stops short of
+        // version 4 still reports the connector only here.
+        zxdg_output_v1::Event::Name { name } => RawEvent::XdgOutputName {
+            xdg_output: proxy,
+            name: name.to_string_lossy().into_owned(),
+        },
+        // `done` is deprecated from version 3: `wl_output.done` is
+        // the atomic signal, and this backend settles on that one
+        // for every version so the two paths cannot disagree.
+        _ => return None,
+    })
+}
+
+/// Splits `wl_surface`'s events out of the dispatcher; see [`decode_pointer`].
+fn decode_surface(proxy: usize, event: wl_surface::Event) -> Option<RawEvent> {
+    Some(match event {
+        wl_surface::Event::Enter { output } => RawEvent::SurfaceEnter {
+            surface: proxy,
+            output: output as usize,
+        },
+        wl_surface::Event::Leave { output } => RawEvent::SurfaceLeave {
+            surface: proxy,
+            output: output as usize,
+        },
+        // `preferred_buffer_scale`/`preferred_buffer_transform` are
+        // version 6; this backend binds 4 and never sees them.
+        _ => return None,
+    })
+}
+
+/// Splits `xdg_toplevel`'s events out of the dispatcher; see
+/// [`decode_pointer`].
+fn decode_toplevel(proxy: usize, event: xdg_toplevel::Event<'_>) -> Option<RawEvent> {
+    Some(match event {
+        xdg_toplevel::Event::Configure {
+            width,
+            height,
+            states,
+        } => RawEvent::ToplevelConfigure {
+            toplevel: proxy,
+            width,
+            height,
+            states: decode_state_array(states),
+        },
+        xdg_toplevel::Event::Close => RawEvent::ToplevelClose { toplevel: proxy },
+        _ => return None,
+    })
+}
+
+/// Splits `xdg_popup`'s events out of the dispatcher; see [`decode_pointer`].
+fn decode_popup(proxy: usize, event: xdg_popup::Event) -> Option<RawEvent> {
+    Some(match event {
+        xdg_popup::Event::Configure { width, height, .. } => RawEvent::PopupConfigure {
+            popup: proxy,
+            width,
+            height,
+        },
+        xdg_popup::Event::PopupDone => RawEvent::PopupDone { popup: proxy },
+        // `repositioned` answers `xdg_popup.reposition` with the
+        // token it was sent; the configure that follows it is what
+        // carries the new geometry, so nothing waits on this.
+        _ => return None,
+    })
+}
+
+/// Splits `zwlr_layer_surface_v1`'s events out of the dispatcher; see
+/// [`decode_pointer`].
+fn decode_layer_surface(proxy: usize, event: zwlr_layer_surface_v1::Event) -> RawEvent {
+    match event {
+        zwlr_layer_surface_v1::Event::Configure {
+            serial,
+            width,
+            height,
+        } => RawEvent::LayerConfigure {
+            layer_surface: proxy,
+            serial,
+            width,
+            height,
+        },
+        zwlr_layer_surface_v1::Event::Closed => RawEvent::LayerClosed {
+            layer_surface: proxy,
+        },
+    }
+}
+
+/// Splits `wl_data_source`'s events out of the dispatcher; see
+/// [`decode_pointer`].
+fn decode_data_source(proxy: usize, event: wl_data_source::Event<'_>) -> Option<RawEvent> {
+    Some(match event {
+        wl_data_source::Event::Send { mime_type, fd } => RawEvent::SourceSend {
+            source: proxy,
+            mime: mime_type.to_string_lossy().into_owned(),
+            fd,
+        },
+        wl_data_source::Event::Cancelled => RawEvent::SourceCancelled { source: proxy },
+        // `target`, `dnd_drop_performed`, `dnd_finished` and
+        // `action` are all drag-*source* events, and this backend
+        // starts no drags outside its own test scaffolding.
+        _ => return None,
+    })
 }
 
 /// Splits `wl_pointer`'s ten events out of the dispatcher, purely so

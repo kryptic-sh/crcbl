@@ -156,6 +156,12 @@ fn extent(value: f64) -> i32 {
     round_logical(value).max(1)
 }
 
+struct PopupObjects {
+    surface: *mut WlProxy,
+    xdg: *mut WlProxy,
+    popup: *mut WlProxy,
+}
+
 impl WaylandShell {
     /// Creates a popup window; see the [module docs](self).
     ///
@@ -181,58 +187,14 @@ impl WaylandShell {
             PopupInput::Grab => Some(self.grab_serial()?),
             PopupInput::Passthrough | PopupInput::Pointer => None,
         };
-        let wm_base = self.conn.wm_base;
-        let compositor = self.conn.compositor;
-        // SAFETY: both globals were just checked non-null; every object is
-        // created by the request before it and checked before use, and a
-        // failure releases what this function made, innermost first.
-        let (surface, xdg, popup_proxy) = unsafe {
-            let surface = wl_compositor::create_surface(compositor);
-            if surface.is_null() {
-                return Err(ShellError::WindowCreation(
-                    "wl_compositor.create_surface failed".to_string(),
-                ));
-            }
-            let positioner = positioner(wm_base, desc.size, popup.anchor, popup.placement);
-            if positioner.is_null() {
-                self.conn.release(surface, wl_surface::destroy);
-                return Err(ShellError::WindowCreation(
-                    "xdg_wm_base.create_positioner failed".to_string(),
-                ));
-            }
-
-            let xdg = xdg_wm_base::get_xdg_surface(wm_base, surface);
-            if xdg.is_null() {
-                xdg_positioner::destroy(positioner);
-                self.conn.release(surface, wl_surface::destroy);
-                return Err(ShellError::WindowCreation(
-                    "xdg_wm_base.get_xdg_surface failed".to_string(),
-                ));
-            }
-            // A panel's popup has no xdg parent; the layer surface adopts it
-            // below, before the first commit.
-            let xdg_parent = if parent_layer.is_null() {
-                parent_xdg
-            } else {
-                ptr::null_mut()
-            };
-            let popup_proxy = xdg_surface::get_popup(xdg, xdg_parent, positioner);
-            xdg_positioner::destroy(positioner);
-            if popup_proxy.is_null() {
-                self.conn.release(xdg, xdg_surface::destroy);
-                self.conn.release(surface, wl_surface::destroy);
-                return Err(ShellError::WindowCreation(
-                    "xdg_surface.get_popup failed".to_string(),
-                ));
-            }
-            if !parent_layer.is_null() {
-                zwlr_layer_surface_v1::get_popup(parent_layer, popup_proxy);
-            }
-            (surface, xdg, popup_proxy)
-        };
-        self.conn.watch(surface, ObjectKind::Surface);
-        self.conn.watch(xdg, ObjectKind::XdgSurface);
-        self.conn.watch(popup_proxy, ObjectKind::XdgPopup);
+        // SAFETY: `parent_xdg` and `parent_layer` are the proxies of the live
+        // window `popup.parent` names, and `wl_compositor` and `xdg_wm_base`
+        // were checked non-null above.
+        let PopupObjects {
+            surface,
+            xdg,
+            popup: popup_proxy,
+        } = unsafe { self.create_popup_objects(parent_xdg, parent_layer, desc.size, popup) }?;
 
         // SAFETY: every manager is null (checked inside the helper) or a live
         // global, and `surface` was just created.
@@ -254,7 +216,7 @@ impl WaylandShell {
         // destroyed here, and the surface keeps a copy of it.
         unsafe {
             if popup.input == PopupInput::Passthrough {
-                let region = wl_compositor::create_region(compositor);
+                let region = wl_compositor::create_region(self.conn.compositor);
                 if !region.is_null() {
                     wl_surface::set_input_region(surface, region);
                     wl_region::destroy(region);
@@ -374,6 +336,81 @@ impl WaylandShell {
                 backend: ShellBackend::Wayland,
                 what: "a popup that grabs the pointer and the keyboard",
             })
+    }
+
+    /// Creates the `wl_surface`, `xdg_surface` and `xdg_popup` proxies for a
+    /// popup, cleaning up innermost-first if any step fails.
+    ///
+    /// # Safety
+    ///
+    /// `parent_layer` must be null or a live layer surface, and `parent_xdg`,
+    /// where `parent_layer` is null, a live `xdg_surface`. `wl_compositor` and
+    /// `xdg_wm_base` must be bound.
+    unsafe fn create_popup_objects(
+        &mut self,
+        parent_xdg: *mut WlProxy,
+        parent_layer: *mut WlProxy,
+        size: LogicalSize,
+        popup: &PopupDesc,
+    ) -> Result<PopupObjects, ShellError> {
+        let wm_base = self.conn.wm_base;
+        let compositor = self.conn.compositor;
+        // SAFETY: the caller guarantees both globals and the parent proxy in
+        // use; every object is created by the request before it and checked
+        // before use, and a failure releases what this function made,
+        // innermost first.
+        let (surface, xdg, popup_proxy) = unsafe {
+            let surface = wl_compositor::create_surface(compositor);
+            if surface.is_null() {
+                return Err(ShellError::WindowCreation(
+                    "wl_compositor.create_surface failed".to_string(),
+                ));
+            }
+            let positioner = positioner(wm_base, size, popup.anchor, popup.placement);
+            if positioner.is_null() {
+                self.conn.release(surface, wl_surface::destroy);
+                return Err(ShellError::WindowCreation(
+                    "xdg_wm_base.create_positioner failed".to_string(),
+                ));
+            }
+
+            let xdg = xdg_wm_base::get_xdg_surface(wm_base, surface);
+            if xdg.is_null() {
+                xdg_positioner::destroy(positioner);
+                self.conn.release(surface, wl_surface::destroy);
+                return Err(ShellError::WindowCreation(
+                    "xdg_wm_base.get_xdg_surface failed".to_string(),
+                ));
+            }
+            // A panel's popup has no xdg parent; the layer surface adopts it
+            // below, before the first commit.
+            let xdg_parent = if parent_layer.is_null() {
+                parent_xdg
+            } else {
+                ptr::null_mut()
+            };
+            let popup_proxy = xdg_surface::get_popup(xdg, xdg_parent, positioner);
+            xdg_positioner::destroy(positioner);
+            if popup_proxy.is_null() {
+                self.conn.release(xdg, xdg_surface::destroy);
+                self.conn.release(surface, wl_surface::destroy);
+                return Err(ShellError::WindowCreation(
+                    "xdg_surface.get_popup failed".to_string(),
+                ));
+            }
+            if !parent_layer.is_null() {
+                zwlr_layer_surface_v1::get_popup(parent_layer, popup_proxy);
+            }
+            (surface, xdg, popup_proxy)
+        };
+        self.conn.watch(surface, ObjectKind::Surface);
+        self.conn.watch(xdg, ObjectKind::XdgSurface);
+        self.conn.watch(popup_proxy, ObjectKind::XdgPopup);
+        Ok(PopupObjects {
+            surface,
+            xdg,
+            popup: popup_proxy,
+        })
     }
 }
 

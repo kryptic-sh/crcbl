@@ -149,131 +149,25 @@ impl Shell for WaylandShell {
             _ => app_id.clone(),
         };
 
-        // `open` refuses a compositor that has neither, but a global can also
-        // be **withdrawn** mid-session — see
-        // [`withdraw_singleton`](Self::withdraw_singleton). Marshalling a
-        // request on a null proxy is a segfault inside libwayland, so the
-        // globals this window is built out of are read for null here rather
-        // than assumed. A panel's is checked where it is made.
-        if self.conn.compositor.is_null() {
-            return Err(ShellError::WindowCreation(
-                "the compositor withdrew wl_compositor".to_string(),
-            ));
-        }
-        if panel.is_none() && self.conn.wm_base.is_null() {
-            return Err(ShellError::WindowCreation(
-                "the compositor withdrew xdg_wm_base".to_string(),
-            ));
-        }
-        // SAFETY: `compositor` was just checked non-null.
-        let surface = unsafe { wl_compositor::create_surface(self.conn.compositor) };
-        if surface.is_null() {
-            return Err(ShellError::WindowCreation(
-                "wl_compositor.create_surface failed".to_string(),
-            ));
-        }
-        let roles = match panel {
-            Some(panel) => self
-                .create_layer_surface(surface, &panel, &namespace, desc.size)
-                .map(|layer| (ptr::null_mut(), ptr::null_mut(), layer)),
-            // SAFETY: `wm_base` was checked non-null above, and `surface` was
-            // just created with no role.
-            None => unsafe { self.create_toplevel(surface) }
-                .map(|(xdg, toplevel)| (xdg, toplevel, ptr::null_mut())),
-        };
-        let (xdg, toplevel, layer_surface) = match roles {
-            Ok(roles) => roles,
-            Err(error) => {
-                // SAFETY: `surface` is live and has no role object, so its own
-                // destructor is the whole of it.
-                unsafe { self.conn.release(surface, wl_surface::destroy) };
-                return Err(error);
-            }
-        };
-        self.conn.watch(surface, ObjectKind::Surface);
-        self.conn.watch(xdg, ObjectKind::XdgSurface);
-        self.conn.watch(toplevel, ObjectKind::XdgToplevel);
-        self.conn.watch(layer_surface, ObjectKind::LayerSurface);
-
-        // Every add-on object has to exist before the initial commit:
-        // `xdg-decoration` says so explicitly, and a `wp_viewport` or
-        // `wp_fractional_scale_v1` created afterwards would miss the first
-        // configure — which is the one a swapchain is built from.
-        // SAFETY: every manager is either null (checked inside each helper) or
-        // a live global, and `surface`/`toplevel` were just created. A panel
-        // has no toplevel and so no decoration.
-        let (decoration, fractional_scale, viewport) = unsafe {
-            (
-                if toplevel.is_null() {
-                    ptr::null_mut()
-                } else {
-                    optional(self.conn.decoration_manager, |manager| {
-                        zxdg_decoration_manager_v1::get_toplevel_decoration(manager, toplevel)
-                    })
-                },
-                optional(self.conn.fractional_scale_manager, |manager| {
-                    wp_fractional_scale_manager_v1::get_fractional_scale(manager, surface)
-                }),
-                optional(self.conn.viewporter, |manager| {
-                    wp_viewporter::get_viewport(manager, surface)
-                }),
-            )
-        };
-        self.conn.watch(decoration, ObjectKind::Decoration);
-        self.conn
-            .watch(fractional_scale, ObjectKind::FractionalScale);
-        // `wp_viewport` has no events.
-        self.conn.watch(viewport, ObjectKind::Ignored);
-
-        let fullscreen_output = match desc.mode {
-            DisplayMode::Windowed => None,
-            DisplayMode::Borderless { monitor } => Some(self.output_proxy_for(monitor)),
-        };
-
-        // SAFETY: every proxy above is live on this connection, and the strings
-        // outlive the marshalling call.
-        unsafe {
-            if !toplevel.is_null() {
-                xdg_toplevel::set_title(toplevel, &title);
-                xdg_toplevel::set_app_id(toplevel, &app_id);
-                apply_constraints(toplevel, desc.constraints, desc.resizable, desc.size);
-                if let Some(output) = fullscreen_output {
-                    xdg_toplevel::set_fullscreen(toplevel, output);
-                }
-            }
-            if !decoration.is_null() {
-                // Always ask for server side. The seam has no per-window
-                // decoration request, the engine has no renderer to draw
-                // client-side decorations with until P1, and a compositor that
-                // only does CSD answers `client_side` — which is then a known
-                // state in `WindowState`, not a surprise.
-                zxdg_toplevel_decoration_v1::set_mode(
-                    decoration,
-                    zxdg_toplevel_decoration_v1::mode::SERVER_SIDE,
-                );
-            }
-            // The initial commit with **no buffer**: xdg-shell and layer-shell
-            // both require it, and it is what makes the compositor answer with
-            // the first configure.
-            wl_surface::commit(surface);
-        }
-        self.conn.flush();
+        let roles = self.create_role_objects(panel.as_ref(), &namespace, desc.size)?;
+        // SAFETY: `roles` was just made, and nothing has been committed on it.
+        let extras = unsafe { self.configure_surface_extras(&roles, desc, &title, &app_id) };
 
         let handle: WindowId = self
             .windows
             .insert(WlWindow {
-                surface,
-                xdg_surface: xdg,
-                toplevel,
-                layer_surface,
+                surface: roles.surface,
+                xdg_surface: roles.xdg,
+                toplevel: roles.toplevel,
+                layer_surface: roles.layer_surface,
                 popup: ptr::null_mut(),
                 parent: None,
                 placement: None,
                 popup_input: None,
                 panel: panel.as_ref().map(crate::role::KeptPanel::new),
-                decoration,
-                fractional_scale,
-                viewport,
+                decoration: extras.decoration,
+                fractional_scale: extras.fractional_scale,
+                viewport: extras.viewport,
                 frame_callback: ptr::null_mut(),
                 present: Arc::new(present::WlPresent::new()),
                 title: desc.title.to_string(),
@@ -1032,5 +926,166 @@ impl Shell for WaylandShell {
 
     fn align_event_clock(&mut self, elapsed: Duration) {
         self.align_time_base(elapsed);
+    }
+}
+
+struct RoleObjects {
+    surface: *mut ffi::WlProxy,
+    xdg: *mut ffi::WlProxy,
+    toplevel: *mut ffi::WlProxy,
+    layer_surface: *mut ffi::WlProxy,
+}
+
+struct SurfaceExtras {
+    decoration: *mut ffi::WlProxy,
+    fractional_scale: *mut ffi::WlProxy,
+    viewport: *mut ffi::WlProxy,
+}
+
+impl WaylandShell {
+    /// Creates `wl_surface` and its role proxies (`xdg_surface`/`xdg_toplevel`
+    /// or `zwlr_layer_surface_v1`), releasing `wl_surface` on error.
+    fn create_role_objects(
+        &mut self,
+        panel: Option<&crate::PanelDesc<'_>>,
+        namespace: &core::ffi::CStr,
+        size: LogicalSize,
+    ) -> Result<RoleObjects, ShellError> {
+        // `open` refuses a compositor that has neither, but a global can also
+        // be **withdrawn** mid-session — see
+        // [`withdraw_singleton`](Self::withdraw_singleton). Marshalling a
+        // request on a null proxy is a segfault inside libwayland, so the
+        // globals this window is built out of are read for null here rather
+        // than assumed. A panel's is checked where it is made.
+        if self.conn.compositor.is_null() {
+            return Err(ShellError::WindowCreation(
+                "the compositor withdrew wl_compositor".to_string(),
+            ));
+        }
+        if panel.is_none() && self.conn.wm_base.is_null() {
+            return Err(ShellError::WindowCreation(
+                "the compositor withdrew xdg_wm_base".to_string(),
+            ));
+        }
+        // SAFETY: `compositor` was just checked non-null.
+        let surface = unsafe { wl_compositor::create_surface(self.conn.compositor) };
+        if surface.is_null() {
+            return Err(ShellError::WindowCreation(
+                "wl_compositor.create_surface failed".to_string(),
+            ));
+        }
+        let roles = match panel {
+            Some(panel) => self
+                .create_layer_surface(surface, panel, namespace, size)
+                .map(|layer| (ptr::null_mut(), ptr::null_mut(), layer)),
+            // SAFETY: `wm_base` was checked non-null above, and `surface` was
+            // just created with no role.
+            None => unsafe { self.create_toplevel(surface) }
+                .map(|(xdg, toplevel)| (xdg, toplevel, ptr::null_mut())),
+        };
+        let (xdg, toplevel, layer_surface) = match roles {
+            Ok(roles) => roles,
+            Err(error) => {
+                // SAFETY: `surface` is live and has no role object, so its own
+                // destructor is the whole of it.
+                unsafe { self.conn.release(surface, wl_surface::destroy) };
+                return Err(error);
+            }
+        };
+        self.conn.watch(surface, ObjectKind::Surface);
+        self.conn.watch(xdg, ObjectKind::XdgSurface);
+        self.conn.watch(toplevel, ObjectKind::XdgToplevel);
+        self.conn.watch(layer_surface, ObjectKind::LayerSurface);
+        Ok(RoleObjects {
+            surface,
+            xdg,
+            toplevel,
+            layer_surface,
+        })
+    }
+
+    /// Creates optional add-on objects, applies initial toplevel/decoration
+    /// state, and performs the initial empty commit.
+    ///
+    /// # Safety
+    ///
+    /// The proxies in `roles` must be live, or null for a role the surface does
+    /// not have; `roles.surface` must be live.
+    unsafe fn configure_surface_extras(
+        &mut self,
+        roles: &RoleObjects,
+        desc: &WindowDesc<'_>,
+        title: &core::ffi::CStr,
+        app_id: &core::ffi::CStr,
+    ) -> SurfaceExtras {
+        // Every add-on object has to exist before the initial commit:
+        // `xdg-decoration` says so explicitly, and a `wp_viewport` or
+        // `wp_fractional_scale_v1` created afterwards would miss the first
+        // configure — which is the one a swapchain is built from.
+        // SAFETY: every manager is either null (checked inside each helper) or
+        // a live global, and the caller guarantees `roles.surface` and
+        // `roles.toplevel`. A panel has no toplevel and so no decoration.
+        let (decoration, fractional_scale, viewport) = unsafe {
+            (
+                if roles.toplevel.is_null() {
+                    ptr::null_mut()
+                } else {
+                    optional(self.conn.decoration_manager, |manager| {
+                        zxdg_decoration_manager_v1::get_toplevel_decoration(manager, roles.toplevel)
+                    })
+                },
+                optional(self.conn.fractional_scale_manager, |manager| {
+                    wp_fractional_scale_manager_v1::get_fractional_scale(manager, roles.surface)
+                }),
+                optional(self.conn.viewporter, |manager| {
+                    wp_viewporter::get_viewport(manager, roles.surface)
+                }),
+            )
+        };
+        self.conn.watch(decoration, ObjectKind::Decoration);
+        self.conn
+            .watch(fractional_scale, ObjectKind::FractionalScale);
+        // `wp_viewport` has no events.
+        self.conn.watch(viewport, ObjectKind::Ignored);
+
+        let fullscreen_output = match desc.mode {
+            DisplayMode::Windowed => None,
+            DisplayMode::Borderless { monitor } => Some(self.output_proxy_for(monitor)),
+        };
+
+        // SAFETY: every proxy in `roles` (and `decoration`, when non-null) is
+        // live on this connection, and the strings outlive the marshalling call.
+        unsafe {
+            if !roles.toplevel.is_null() {
+                xdg_toplevel::set_title(roles.toplevel, title);
+                xdg_toplevel::set_app_id(roles.toplevel, app_id);
+                apply_constraints(roles.toplevel, desc.constraints, desc.resizable, desc.size);
+                if let Some(output) = fullscreen_output {
+                    xdg_toplevel::set_fullscreen(roles.toplevel, output);
+                }
+            }
+            if !decoration.is_null() {
+                // Always ask for server side. The seam has no per-window
+                // decoration request, the engine has no renderer to draw
+                // client-side decorations with until P1, and a compositor that
+                // only does CSD answers `client_side` — which is then a known
+                // state in `WindowState`, not a surprise.
+                zxdg_toplevel_decoration_v1::set_mode(
+                    decoration,
+                    zxdg_toplevel_decoration_v1::mode::SERVER_SIDE,
+                );
+            }
+            // The initial commit with **no buffer**: xdg-shell and layer-shell
+            // both require it, and it is what makes the compositor answer with
+            // the first configure.
+            wl_surface::commit(roles.surface);
+        }
+        self.conn.flush();
+
+        SurfaceExtras {
+            decoration,
+            fractional_scale,
+            viewport,
+        }
     }
 }
