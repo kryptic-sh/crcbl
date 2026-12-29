@@ -233,6 +233,131 @@ pub(super) unsafe extern "system" fn window_proc(
     }
 
     match message {
+        msg::CLOSE | msg::DESTROY | msg::NC_DESTROY => lifecycle(shared, hwnd, window, message),
+        msg::SIZE
+        | msg::MOVE
+        | msg::EXIT_SIZE_MOVE
+        | msg::DPI_CHANGED
+        | msg::GET_MIN_MAX_INFO
+        | msg::SIZING => {
+            // SAFETY: the arguments are the ones the system passed for this message.
+            unsafe { size_and_move(shared, hwnd, window, message, w_param, l_param) }
+        }
+        msg::SET_FOCUS | msg::KILL_FOCUS | msg::ACTIVATE | msg::ACTIVATE_APP => {
+            focus(shared, hwnd, window, message)
+        }
+        msg::KEY_DOWN
+        | msg::KEY_UP
+        | msg::SYS_KEY_DOWN
+        | msg::SYS_KEY_UP
+        | msg::SYS_COMMAND
+        | msg::CHAR
+        | msg::IME_SET_CONTEXT
+        | msg::IME_START_COMPOSITION
+        | msg::IME_COMPOSITION
+        | msg::IME_END_COMPOSITION => {
+            keys_and_ime(shared, hwnd, window, message, w_param, l_param, millis)
+        }
+        msg::MOUSE_MOVE
+        | msg::MOUSE_LEAVE
+        | msg::L_BUTTON_DOWN
+        | msg::L_BUTTON_UP
+        | msg::R_BUTTON_DOWN
+        | msg::R_BUTTON_UP
+        | msg::M_BUTTON_DOWN
+        | msg::M_BUTTON_UP
+        | msg::X_BUTTON_DOWN
+        | msg::X_BUTTON_UP
+        | msg::CAPTURE_CHANGED
+        | msg::MOUSE_WHEEL
+        | msg::MOUSE_H_WHEEL
+        | msg::SET_CURSOR
+        | msg::NC_HIT_TEST => mouse(shared, hwnd, window, message, w_param, l_param, millis),
+        msg::POINTER_DOWN
+        | msg::POINTER_UPDATE
+        | msg::POINTER_UP
+        | msg::POINTER_CAPTURE_CHANGED => {
+            touch(shared, hwnd, window, message, w_param, l_param, millis)
+        }
+        msg::INPUT | msg::INPUT_DEVICE_CHANGE => {
+            // SAFETY: the arguments are the ones the system passed for this message.
+            unsafe { raw(shared, window, message, w_param, l_param, millis) }
+        }
+        #[cfg(feature = "accesskit")]
+        msg::GET_OBJECT => {
+            // SAFETY: the arguments are the ones the system passed for this message.
+            unsafe { other(shared, window, message, w_param, l_param, millis) }
+        }
+        msg::DROP_FILES | msg::DISPLAY_CHANGE | msg::SETTING_CHANGE | msg::APP_BAR => {
+            // SAFETY: the arguments are the ones the system passed for this message.
+            // This is the one call for it, and the `HDROP` of a `WM_DROPFILES`,
+            // which the call finishes, is not used again here.
+            unsafe { other(shared, window, message, w_param, l_param, millis) }
+        }
+        _ => None,
+    }
+    .unwrap_or_else(default)
+}
+
+/// Handles window-teardown messages; `None` forwards to `DefWindowProcW`.
+#[cfg(target_os = "windows")]
+fn lifecycle(shared: &Shared, hwnd: Handle, window: isize, message: u32) -> Option<Lresult> {
+    match message {
+        // Intercepted, never forwarded: `DefWindowProc`'s answer to `WM_CLOSE`
+        // is `DestroyWindow`, and the whole point of
+        // [`CloseReply`](crate::CloseReply) is that the application gets to say
+        // no. Answering `Some(0)` rather than `None` here is the difference
+        // between a save prompt and a lost document.
+        msg::CLOSE => {
+            shared.push(RawEvent::CloseRequested { hwnd: window });
+            Some(0)
+        }
+
+        msg::DESTROY => {
+            shared.push(RawEvent::Destroyed { hwnd: window });
+            Some(0)
+        }
+
+        msg::NC_DESTROY => {
+            // The clip outlives the window that asked for it unless somebody
+            // takes it back, and a window being destroyed is the one moment
+            // nothing else will.
+            if shared.clipped() == window {
+                input::release_clip();
+            }
+            shared.forget(window);
+            // The last message this window will ever receive, and the last
+            // moment the slot is ours: the `HWND` value can be reused
+            // afterwards, and a stale `Shared` pointer left behind would be
+            // read by whatever window inherits it.
+            //
+            // SAFETY: as the write in `WM_NCCREATE`; the window is still live
+            // for the duration of this message.
+            unsafe { ffi::SetWindowLongPtrW(hwnd, value::GWLP_USERDATA, 0) };
+            None
+        }
+
+        _ => None,
+    }
+}
+
+/// Handles size, move, DPI, and constraint messages; `None` forwards to
+/// `DefWindowProcW`.
+///
+/// # Safety
+///
+/// `message`, `w_param` and `l_param` must be the ones the system passed to
+/// [`window_proc`] for the message it is processing now.
+#[cfg(target_os = "windows")]
+unsafe fn size_and_move(
+    shared: &Shared,
+    hwnd: Handle,
+    window: isize,
+    message: u32,
+    w_param: Wparam,
+    l_param: Lparam,
+) -> Option<Lresult> {
+    match message {
         msg::SIZE => {
             if w_param == value::SIZE_MINIMIZED {
                 // A minimized window reports 0×0, which is a visibility change
@@ -262,7 +387,7 @@ pub(super) unsafe extern "system" fn window_proc(
                 // that has just changed shape.
                 input::reclip(shared, hwnd, window);
             }
-            0
+            Some(0)
         }
 
         // Nothing is recorded — the seam has no "the window moved" event — and
@@ -270,7 +395,7 @@ pub(super) unsafe extern "system" fn window_proc(
         // coordinates from a window that is no longer there.
         msg::MOVE => {
             input::reclip(shared, hwnd, window);
-            0
+            Some(0)
         }
 
         // The modal drag loop ran our procedure for every intermediate position
@@ -279,428 +404,7 @@ pub(super) unsafe extern "system" fn window_proc(
         // with Escape ends with neither.
         msg::EXIT_SIZE_MOVE => {
             input::reclip(shared, hwnd, window);
-            default()
-        }
-
-        // Intercepted, never forwarded: `DefWindowProc`'s answer to `WM_CLOSE`
-        // is `DestroyWindow`, and the whole point of
-        // [`CloseReply`](crate::CloseReply) is that the application gets to say
-        // no. This one missing `default()` call is the difference between a
-        // save prompt and a lost document.
-        msg::CLOSE => {
-            shared.push(RawEvent::CloseRequested { hwnd: window });
-            0
-        }
-
-        msg::SET_FOCUS | msg::KILL_FOCUS | msg::ACTIVATE | msg::ACTIVATE_APP => {
-            match message {
-                msg::SET_FOCUS => shared.keyboard.set(window),
-                msg::KILL_FOCUS if shared.keyboard.get() == window => shared.keyboard.set(0),
-                _ => {}
-            }
-            let (lost, gained) = shared.sync_focus(foreground());
-            // **Not deferred to the pump.** A window that keeps the cursor
-            // clipped after it stops being the foreground window has taken the
-            // desktop hostage; see the module docs for why one frame of that is
-            // one frame too many. The recorded target survives, so focus coming
-            // back restores the clip the caller asked for. A clip regained by
-            // another window than this one is the pump's `refresh_clip`.
-            let clipped = shared.clipped();
-            if clipped != 0 && lost == Some(clipped) {
-                input::release_clip();
-            }
-            if clipped == window && gained == Some(window) {
-                input::apply_clip(hwnd);
-            }
-            // Activation is the default handler's to finish: it is what moves
-            // the focus into an activated window.
-            if matches!(message, msg::ACTIVATE | msg::ACTIVATE_APP) {
-                return default();
-            }
-            0
-        }
-
-        // A UI Automation client asking for the window's provider. Answered
-        // here, because the answer is the return value; the first time it is
-        // asked is the reader arriving, which the program hears from the pump
-        // and answers by sending a tree. See [`access`](super::access).
-        #[cfg(feature = "accesskit")]
-        msg::GET_OBJECT => {
-            let answer = shared.access().get_object(window, w_param, l_param);
-            if answer.activated {
-                shared.push(RawEvent::AccessibilityActivated { hwnd: window });
-            }
-            answer.lresult.unwrap_or_else(default)
-        }
-
-        msg::KEY_DOWN | msg::KEY_UP | msg::SYS_KEY_DOWN | msg::SYS_KEY_UP => {
-            let pressed = message == msg::KEY_DOWN || message == msg::SYS_KEY_DOWN;
-            shared.push(RawEvent::Key {
-                hwnd: window,
-                scancode: keys::scancode(l_param),
-                virtual_key: low_word(w_param) as u16,
-                state: ButtonState::from_pressed(pressed),
-                // Bit 30 is meaningful only on the way down; on a release it is
-                // always set, and reading it there reports every release as a
-                // repeat.
-                repeat: pressed && keys::was_already_down(l_param),
-                modifiers: input::modifiers_now(),
-                millis,
-            });
-            if message == msg::SYS_KEY_DOWN || message == msg::SYS_KEY_UP {
-                // The `WM_SYS*` pair **must** reach the default handler. It is
-                // what turns Alt+F4 into the `WM_CLOSE` this backend intercepts
-                // into a close *request*, and what opens the window menu on
-                // Alt+Space. Swallowing them silently removes the platform's own
-                // keyboard contract from every Crucible window.
-                default()
-            } else {
-                0
-            }
-        }
-
-        // **A bare Alt or F10 must not open the window menu.** Forwarding the
-        // `WM_SYS*` keys above is what makes `DefWindowProc` answer the release
-        // of an Alt pressed on its own with `SC_KEYMENU` and an `lParam` of
-        // zero, and letting that through enters the system's modal menu loop:
-        // every key after it goes to the menu until Alt is tapped again, so a
-        // player who brushes Alt loses the keyboard. Only that one form is
-        // answered here — Alt+Space carries its character in `lParam` and still
-        // opens the menu, and Alt+F4 arrives as `SC_CLOSE` — which is what SDL
-        // and GLFW do for the same reason.
-        msg::SYS_COMMAND => {
-            if w_param & value::SC_COMMAND_MASK == value::SC_KEY_MENU && l_param == 0 {
-                return 0;
-            }
-            default()
-        }
-
-        // Text, which is not the same thing as a keystroke — see
-        // [`TextCommit`](crate::ShellEvent::TextCommit). `WM_SYSCHAR` is
-        // deliberately absent: Alt+E is a menu accelerator, not the letter E.
-        msg::CHAR => {
-            shared.push(RawEvent::Char {
-                hwnd: window,
-                unit: low_word(w_param) as u16,
-                millis,
-            });
-            0
-        }
-
-        // The input method's half of text. The field draws its own pre-edit, so
-        // the input method's composition window must not show the reading a
-        // second time beside it. Clearing `ISC_SHOWUICOMPOSITIONWINDOW` in
-        // `WM_IME_SETCONTEXT` is not enough on its own: with the Microsoft
-        // Japanese IME through the TSF bridge, passing `WM_IME_STARTCOMPOSITION`
-        // and `WM_IME_COMPOSITION` to the default handler put up an
-        // `MSCTFIME Composition` window anyway (pikr, on 0.8.1). So neither of
-        // those reaches it, and the committed result is read here instead of
-        // from the `WM_IME_CHAR` and `WM_CHAR` the default handler would have
-        // made of it. Candidate lists come through `WM_IME_NOTIFY`, which still
-        // reaches it, and so does the end of the composition.
-        msg::IME_SET_CONTEXT => {
-            let l_param = keys::without_composition_window(l_param);
-            // SAFETY: as `default` above, with only the flags changed.
-            unsafe { ffi::DefWindowProcW(hwnd, message, w_param, l_param) }
-        }
-        msg::IME_START_COMPOSITION => {
-            // An input method is free to forget a placement between
-            // compositions, so the caret area is restated at every start.
-            if let Some(area) = shared.input_area_for(window) {
-                input::place_ime(hwnd, Some(area));
-            }
-            0
-        }
-        msg::IME_COMPOSITION => {
-            // `lParam` names what changed. A result is the commit, recorded
-            // whole: one `TextCommit` for the phrase, not one per character as
-            // the default handler's `WM_CHAR`s would give. It goes first,
-            // because one message can also carry the next composition, and
-            // the committed part comes first in the text. Only a changed
-            // composition string is a pre-edit.
-            if keys::composition_committed(l_param) {
-                shared.push_commit(Commit {
-                    hwnd: window,
-                    units: input::composition_result(hwnd),
-                });
-                shared.push(RawEvent::Commit {
-                    hwnd: window,
-                    millis,
-                });
-            }
-            if keys::composition_changed(l_param) {
-                let (units, cursor) = input::composition(hwnd);
-                shared.push_preedit(Preedit {
-                    hwnd: window,
-                    units,
-                    cursor,
-                });
-                shared.push(RawEvent::Preedit {
-                    hwnd: window,
-                    millis,
-                });
-            }
-            0
-        }
-        msg::IME_END_COMPOSITION => {
-            shared.push_preedit(Preedit {
-                hwnd: window,
-                units: Vec::new(),
-                cursor: None,
-            });
-            shared.push(RawEvent::Preedit {
-                hwnd: window,
-                millis,
-            });
-            default()
-        }
-
-        msg::MOUSE_MOVE => {
-            let (x, y) = pointer::point(l_param);
-            if shared.enter(window, x, y, millis) {
-                // Which window a movement arrived in, at trace: the crossings
-                // between this thread's windows are what a stuck leave turns
-                // on, and nothing else records them.
-                crcbl_core::log::trace!("win32: pointer arrived in {window:#x} at ({x}, {y})");
-                // There is no `WM_MOUSEENTER`. The arrival is derived from the
-                // first movement after a leave, and the leave has to be asked
-                // for — `TrackMouseEvent` is one-shot, so this is also where it
-                // is re-armed.
-                input::track_leave(hwnd);
-            }
-            shared.push(RawEvent::PointerMotion {
-                hwnd: window,
-                x,
-                y,
-                millis,
-            });
-            0
-        }
-
-        msg::MOUSE_LEAVE => {
-            let current = shared.leave(window);
-            // A stale leave is dropped without an event, so this is the only
-            // record that it came at all.
-            crcbl_core::log::trace!(
-                "win32: WM_MOUSELEAVE for {window:#x} ({})",
-                if current {
-                    "reported"
-                } else {
-                    "stale, dropped"
-                }
-            );
-            if current {
-                shared.push(RawEvent::PointerFocus {
-                    hwnd: window,
-                    entered: false,
-                    x: 0,
-                    y: 0,
-                    millis,
-                });
-            }
-            0
-        }
-
-        msg::L_BUTTON_DOWN
-        | msg::L_BUTTON_UP
-        | msg::R_BUTTON_DOWN
-        | msg::R_BUTTON_UP
-        | msg::M_BUTTON_DOWN
-        | msg::M_BUTTON_UP
-        | msg::X_BUTTON_DOWN
-        | msg::X_BUTTON_UP => {
-            let Some((button, state)) = pointer::button(message, w_param) else {
-                return default();
-            };
-            let (x, y) = pointer::point(l_param);
-            let bit = pointer::button_bit(button);
-            // The capture, taken on the first button down and given back on the
-            // last button up. Without it a drag that leaves the window is
-            // delivered to whatever is under the pointer, so the release never
-            // arrives here and the button stays down forever from the
-            // consumer's point of view.
-            if state.is_pressed() {
-                if shared.press(window, bit) {
-                    // SAFETY: this shell's own window, on the thread that owns
-                    // it — a window procedure runs on that thread by
-                    // construction. `SetCapture` sends `WM_CAPTURECHANGED` to
-                    // whoever held it, which this procedure handles below.
-                    unsafe { ffi::SetCapture(hwnd) };
-                }
-            } else if shared.release(window, bit) {
-                // SAFETY: releasing a capture this thread holds; a no-op when
-                // it does not.
-                unsafe { ffi::ReleaseCapture() };
-            }
-            shared.push(RawEvent::Button {
-                hwnd: window,
-                button,
-                state,
-                x,
-                y,
-                modifiers: input::modifiers_now(),
-                millis,
-            });
-            if message == msg::X_BUTTON_DOWN || message == msg::X_BUTTON_UP {
-                // The two `WM_XBUTTON*` messages are the only mouse messages
-                // documented to want `TRUE` rather than zero.
-                1
-            } else {
-                0
-            }
-        }
-
-        // Somebody else took the mouse. Our mask has to be cleared or the next
-        // release tries to give back a capture we no longer hold.
-        //
-        // `l_param` is the window *gaining* it, and the check is not
-        // decoration: `SetCapture` sends this to the window losing the capture,
-        // and our own call above is what sends it. Clearing unconditionally
-        // would wipe the mask one line after the press that set it, and the
-        // matching release would then never give the capture back.
-        msg::CAPTURE_CHANGED => {
-            if l_param != hwnd as Lparam {
-                shared.capture_lost();
-            }
-            default()
-        }
-
-        msg::MOUSE_WHEEL | msg::MOUSE_H_WHEEL => {
-            // **The one pair that carries screen coordinates.** Every other
-            // mouse message is in client space; reading these the same way puts
-            // a scroll at a position off the bottom-right of the window on any
-            // window that is not at the desktop origin.
-            let (x, y) = pointer::point(l_param);
-            let mut position = Point { x, y };
-            // SAFETY: `position` is a live, initialised `POINT` the call
-            // converts in place, and `hwnd` is a live window of this shell.
-            unsafe { ffi::ScreenToClient(hwnd, &raw mut position) };
-            shared.push(RawEvent::Wheel {
-                hwnd: window,
-                horizontal: message == msg::MOUSE_H_WHEEL,
-                ticks: high_word(w_param) as u16 as i16,
-                x: position.x,
-                y: position.y,
-                modifiers: input::modifiers_now(),
-                millis,
-            });
-            0
-        }
-
-        msg::POINTER_DOWN
-        | msg::POINTER_UPDATE
-        | msg::POINTER_UP
-        | msg::POINTER_CAPTURE_CHANGED => {
-            // The default handler is what turns the primary contact into the
-            // mouse messages every pointer binding reads, which
-            // `ShellEvent::Touch` makes an obligation on a backend that reports
-            // touch — so everything but a secondary finger goes to it, recorded
-            // or not.
-            let Some((pointer_id, phase)) = pointer::touch(message, w_param) else {
-                return default();
-            };
-            let position = if message == msg::POINTER_CAPTURE_CHANGED {
-                // Carries no position, and the pointer's kind may no longer be
-                // answerable. Recorded for any pointer: the shell keeps only the
-                // ids it is tracking as contacts.
-                None
-            } else {
-                let mut kind = 0;
-                // SAFETY: `pointer_id` is the id this message is about, live for
-                // the duration of the message, and `kind` is a live `u32` the
-                // call writes into.
-                let known = unsafe { ffi::GetPointerType(pointer_id, &raw mut kind) } != 0;
-                if !known || kind != value::PT_TOUCH {
-                    return default();
-                }
-                // Screen coordinates, as on the wheel pair.
-                let (x, y) = pointer::point(l_param);
-                let mut position = Point { x, y };
-                // SAFETY: `position` is a live, initialised `POINT` converted in
-                // place, and `hwnd` is a live window of this shell.
-                unsafe { ffi::ScreenToClient(hwnd, &raw mut position) };
-                Some((position.x, position.y))
-            };
-            shared.push(RawEvent::Touch {
-                hwnd: window,
-                pointer_id,
-                phase,
-                position,
-                millis,
-            });
-            if position.is_some() && !pointer::is_primary(w_param) {
-                // **A secondary finger is handled here and never reaches the
-                // default handler.** Given two fingers, `DefWindowProc`'s legacy
-                // promotion recognizes a pinch and synthesizes a Ctrl press for
-                // the Ctrl+wheel that means "zoom" to an old application — a key
-                // nobody pressed, arriving on whatever the game bound to Ctrl —
-                // and withholds the first finger's click. The seam says a
-                // secondary contact has no pointer events at all; answering it
-                // here is how that stays true. Measured, not assumed: see
-                // `win32_e2e`'s two-finger test.
-                return 0;
-            }
-            default()
-        }
-
-        msg::INPUT => {
-            // SAFETY: for `WM_INPUT` the system documents `l_param` as an
-            // `HRAWINPUT` handle valid for the duration of this message, which
-            // is exactly what `GetRawInputData` takes.
-            match unsafe { input::read_raw(l_param) } {
-                Some(RawReport::Mouse { device, mouse }) => shared.push(RawEvent::RawMotion {
-                    hwnd: window,
-                    device: device as isize,
-                    flags: mouse.us_flags,
-                    // The low half of the button word is `usButtonFlags`.
-                    buttons: low_word(mouse.ul_buttons as usize) as u16,
-                    x: mouse.l_last_x,
-                    y: mouse.l_last_y,
-                    millis,
-                }),
-                Some(RawReport::Keyboard { device, keyboard }) => {
-                    shared.push(RawEvent::RawKey {
-                        hwnd: window,
-                        device: device as isize,
-                        make_code: keyboard.make_code,
-                        flags: keyboard.flags,
-                        millis,
-                    });
-                }
-                None => {}
-            }
-            // `WM_INPUT` must reach the default handler even when it was read:
-            // that is what releases the report's buffer.
-            default()
-        }
-
-        // Only the removal matters: an arriving device is named by its first
-        // report. Forwarded because the default handler owns the rest.
-        msg::INPUT_DEVICE_CHANGE => {
-            if w_param == value::GIDC_REMOVAL {
-                shared.push(RawEvent::DeviceRemoved { device: l_param });
-            }
-            default()
-        }
-
-        msg::SET_CURSOR => {
-            // Only over the drawable area. Every other hit-test code names a
-            // piece of the frame the system owns a cursor for, and answering
-            // for those replaces the resize arrows with ours.
-            if low_word(l_param as usize) != value::HT_CLIENT {
-                return default();
-            }
-            let Some(cursor) = shared.shape_for(window) else {
-                // Nothing was asked for, so the class cursor is right and
-                // `DefWindowProc` is what sets it.
-                return default();
-            };
-            // SAFETY: `cursor` is a stock cursor handle from `LoadCursorW`,
-            // owned by the system and valid for the process's lifetime.
-            unsafe { ffi::SetCursor(cursor) };
-            // `TRUE`: the cursor was set, so `DefWindowProc` must not overwrite
-            // it with the class one on the next mouse movement.
-            1
+            None
         }
 
         msg::DPI_CHANGED => {
@@ -734,13 +438,11 @@ pub(super) unsafe extern "system" fn window_proc(
                 // `GetDpiForWindow` would answer.
                 dpi: low_word(w_param),
             });
-            0
+            Some(0)
         }
 
         msg::GET_MIN_MAX_INFO => {
-            let Some(limits) = shared.limits_for(window) else {
-                return default();
-            };
+            let limits = shared.limits_for(window)?;
             // SAFETY: for `WM_GETMINMAXINFO` the system documents `l_param` as
             // a pointer to a `MINMAXINFO` it has already filled with defaults
             // and expects to be written through; it is valid for the duration
@@ -755,16 +457,12 @@ pub(super) unsafe extern "system" fn window_proc(
             // `pt_max_size` is deliberately untouched — a constraint bounds a
             // *drag*, and a maximize button that produced a window smaller than
             // the monitor would be a different feature.
-            0
+            Some(0)
         }
 
         msg::SIZING => {
-            let Some(limits) = shared.limits_for(window) else {
-                return default();
-            };
-            let Some(aspect) = limits.aspect else {
-                return default();
-            };
+            let limits = shared.limits_for(window)?;
+            let aspect = limits.aspect?;
             // SAFETY: for `WM_SIZING` the system documents `l_param` as a
             // pointer to the `RECT` it is about to apply, and rewriting it is
             // the documented way to constrain an interactive resize. Valid for
@@ -772,7 +470,515 @@ pub(super) unsafe extern "system" fn window_proc(
             let rect = unsafe { &mut *(l_param as *mut Rect) };
             *rect = geometry::adjust_sizing_rect(*rect, w_param, aspect, limits.frame);
             // `TRUE`: the rectangle was changed.
-            1
+            Some(1)
+        }
+
+        _ => None,
+    }
+}
+
+/// Handles focus and activation messages; `None` forwards to `DefWindowProcW`.
+#[cfg(target_os = "windows")]
+fn focus(shared: &Shared, hwnd: Handle, window: isize, message: u32) -> Option<Lresult> {
+    match message {
+        msg::SET_FOCUS => shared.keyboard.set(window),
+        msg::KILL_FOCUS if shared.keyboard.get() == window => shared.keyboard.set(0),
+        _ => {}
+    }
+    let (lost, gained) = shared.sync_focus(foreground());
+    // **Not deferred to the pump.** A window that keeps the cursor
+    // clipped after it stops being the foreground window has taken the
+    // desktop hostage; see the module docs for why one frame of that is
+    // one frame too many. The recorded target survives, so focus coming
+    // back restores the clip the caller asked for. A clip regained by
+    // another window than this one is the pump's `refresh_clip`.
+    let clipped = shared.clipped();
+    if clipped != 0 && lost == Some(clipped) {
+        input::release_clip();
+    }
+    if clipped == window && gained == Some(window) {
+        input::apply_clip(hwnd);
+    }
+    // Activation is the default handler's to finish: it is what moves
+    // the focus into an activated window.
+    if matches!(message, msg::ACTIVATE | msg::ACTIVATE_APP) {
+        return None;
+    }
+    Some(0)
+}
+
+/// Handles keyboard, text, and IME messages; `None` forwards to
+/// `DefWindowProcW`.
+#[cfg(target_os = "windows")]
+fn keys_and_ime(
+    shared: &Shared,
+    hwnd: Handle,
+    window: isize,
+    message: u32,
+    w_param: Wparam,
+    l_param: Lparam,
+    millis: u32,
+) -> Option<Lresult> {
+    match message {
+        msg::KEY_DOWN | msg::KEY_UP | msg::SYS_KEY_DOWN | msg::SYS_KEY_UP => {
+            let pressed = message == msg::KEY_DOWN || message == msg::SYS_KEY_DOWN;
+            shared.push(RawEvent::Key {
+                hwnd: window,
+                scancode: keys::scancode(l_param),
+                virtual_key: low_word(w_param) as u16,
+                state: ButtonState::from_pressed(pressed),
+                // Bit 30 is meaningful only on the way down; on a release it is
+                // always set, and reading it there reports every release as a
+                // repeat.
+                repeat: pressed && keys::was_already_down(l_param),
+                modifiers: input::modifiers_now(),
+                millis,
+            });
+            if message == msg::SYS_KEY_DOWN || message == msg::SYS_KEY_UP {
+                // The `WM_SYS*` pair **must** reach the default handler. It is
+                // what turns Alt+F4 into the `WM_CLOSE` this backend intercepts
+                // into a close *request*, and what opens the window menu on
+                // Alt+Space. Swallowing them silently removes the platform's own
+                // keyboard contract from every Crucible window.
+                None
+            } else {
+                Some(0)
+            }
+        }
+
+        // **A bare Alt or F10 must not open the window menu.** Forwarding the
+        // `WM_SYS*` keys above is what makes `DefWindowProc` answer the release
+        // of an Alt pressed on its own with `SC_KEYMENU` and an `lParam` of
+        // zero, and letting that through enters the system's modal menu loop:
+        // every key after it goes to the menu until Alt is tapped again, so a
+        // player who brushes Alt loses the keyboard. Only that one form is
+        // answered here — Alt+Space carries its character in `lParam` and still
+        // opens the menu, and Alt+F4 arrives as `SC_CLOSE` — which is what SDL
+        // and GLFW do for the same reason.
+        msg::SYS_COMMAND => {
+            if w_param & value::SC_COMMAND_MASK == value::SC_KEY_MENU && l_param == 0 {
+                return Some(0);
+            }
+            None
+        }
+
+        // Text, which is not the same thing as a keystroke — see
+        // [`TextCommit`](crate::ShellEvent::TextCommit). `WM_SYSCHAR` is
+        // deliberately absent: Alt+E is a menu accelerator, not the letter E.
+        msg::CHAR => {
+            shared.push(RawEvent::Char {
+                hwnd: window,
+                unit: low_word(w_param) as u16,
+                millis,
+            });
+            Some(0)
+        }
+
+        // The input method's half of text. The field draws its own pre-edit, so
+        // the input method's composition window must not show the reading a
+        // second time beside it. Clearing `ISC_SHOWUICOMPOSITIONWINDOW` in
+        // `WM_IME_SETCONTEXT` is not enough on its own: with the Microsoft
+        // Japanese IME through the TSF bridge, passing `WM_IME_STARTCOMPOSITION`
+        // and `WM_IME_COMPOSITION` to the default handler put up an
+        // `MSCTFIME Composition` window anyway (pikr, on 0.8.1). So neither of
+        // those reaches it, and the committed result is read here instead of
+        // from the `WM_IME_CHAR` and `WM_CHAR` the default handler would have
+        // made of it. Candidate lists come through `WM_IME_NOTIFY`, which still
+        // reaches it, and so does the end of the composition.
+        msg::IME_SET_CONTEXT => {
+            let l_param = keys::without_composition_window(l_param);
+            // SAFETY: as `default` in `window_proc`, with only the flags
+            // changed.
+            Some(unsafe { ffi::DefWindowProcW(hwnd, message, w_param, l_param) })
+        }
+        msg::IME_START_COMPOSITION => {
+            // An input method is free to forget a placement between
+            // compositions, so the caret area is restated at every start.
+            if let Some(area) = shared.input_area_for(window) {
+                input::place_ime(hwnd, Some(area));
+            }
+            Some(0)
+        }
+        msg::IME_COMPOSITION => {
+            // `lParam` names what changed. A result is the commit, recorded
+            // whole: one `TextCommit` for the phrase, not one per character as
+            // the default handler's `WM_CHAR`s would give. It goes first,
+            // because one message can also carry the next composition, and
+            // the committed part comes first in the text. Only a changed
+            // composition string is a pre-edit.
+            if keys::composition_committed(l_param) {
+                shared.push_commit(Commit {
+                    hwnd: window,
+                    units: input::composition_result(hwnd),
+                });
+                shared.push(RawEvent::Commit {
+                    hwnd: window,
+                    millis,
+                });
+            }
+            if keys::composition_changed(l_param) {
+                let (units, cursor) = input::composition(hwnd);
+                shared.push_preedit(Preedit {
+                    hwnd: window,
+                    units,
+                    cursor,
+                });
+                shared.push(RawEvent::Preedit {
+                    hwnd: window,
+                    millis,
+                });
+            }
+            Some(0)
+        }
+        msg::IME_END_COMPOSITION => {
+            shared.push_preedit(Preedit {
+                hwnd: window,
+                units: Vec::new(),
+                cursor: None,
+            });
+            shared.push(RawEvent::Preedit {
+                hwnd: window,
+                millis,
+            });
+            None
+        }
+
+        _ => None,
+    }
+}
+
+/// Handles mouse, wheel, cursor, capture, and hit-test messages; `None`
+/// forwards to `DefWindowProcW`.
+#[cfg(target_os = "windows")]
+fn mouse(
+    shared: &Shared,
+    hwnd: Handle,
+    window: isize,
+    message: u32,
+    w_param: Wparam,
+    l_param: Lparam,
+    millis: u32,
+) -> Option<Lresult> {
+    match message {
+        msg::MOUSE_MOVE => {
+            let (x, y) = pointer::point(l_param);
+            if shared.enter(window, x, y, millis) {
+                // Which window a movement arrived in, at trace: the crossings
+                // between this thread's windows are what a stuck leave turns
+                // on, and nothing else records them.
+                crcbl_core::log::trace!("win32: pointer arrived in {window:#x} at ({x}, {y})");
+                // There is no `WM_MOUSEENTER`. The arrival is derived from the
+                // first movement after a leave, and the leave has to be asked
+                // for — `TrackMouseEvent` is one-shot, so this is also where it
+                // is re-armed.
+                input::track_leave(hwnd);
+            }
+            shared.push(RawEvent::PointerMotion {
+                hwnd: window,
+                x,
+                y,
+                millis,
+            });
+            Some(0)
+        }
+
+        msg::MOUSE_LEAVE => {
+            let current = shared.leave(window);
+            // A stale leave is dropped without an event, so this is the only
+            // record that it came at all.
+            crcbl_core::log::trace!(
+                "win32: WM_MOUSELEAVE for {window:#x} ({})",
+                if current {
+                    "reported"
+                } else {
+                    "stale, dropped"
+                }
+            );
+            if current {
+                shared.push(RawEvent::PointerFocus {
+                    hwnd: window,
+                    entered: false,
+                    x: 0,
+                    y: 0,
+                    millis,
+                });
+            }
+            Some(0)
+        }
+
+        msg::L_BUTTON_DOWN
+        | msg::L_BUTTON_UP
+        | msg::R_BUTTON_DOWN
+        | msg::R_BUTTON_UP
+        | msg::M_BUTTON_DOWN
+        | msg::M_BUTTON_UP
+        | msg::X_BUTTON_DOWN
+        | msg::X_BUTTON_UP => {
+            let (button, state) = pointer::button(message, w_param)?;
+            let (x, y) = pointer::point(l_param);
+            let bit = pointer::button_bit(button);
+            // The capture, taken on the first button down and given back on the
+            // last button up. Without it a drag that leaves the window is
+            // delivered to whatever is under the pointer, so the release never
+            // arrives here and the button stays down forever from the
+            // consumer's point of view.
+            if state.is_pressed() {
+                if shared.press(window, bit) {
+                    // SAFETY: this shell's own window, on the thread that owns
+                    // it — a window procedure runs on that thread by
+                    // construction. `SetCapture` sends `WM_CAPTURECHANGED` to
+                    // whoever held it, which this procedure handles below.
+                    unsafe { ffi::SetCapture(hwnd) };
+                }
+            } else if shared.release(window, bit) {
+                // SAFETY: releasing a capture this thread holds; a no-op when
+                // it does not.
+                unsafe { ffi::ReleaseCapture() };
+            }
+            shared.push(RawEvent::Button {
+                hwnd: window,
+                button,
+                state,
+                x,
+                y,
+                modifiers: input::modifiers_now(),
+                millis,
+            });
+            if message == msg::X_BUTTON_DOWN || message == msg::X_BUTTON_UP {
+                // The two `WM_XBUTTON*` messages are the only mouse messages
+                // documented to want `TRUE` rather than zero.
+                Some(1)
+            } else {
+                Some(0)
+            }
+        }
+
+        // Somebody else took the mouse. Our mask has to be cleared or the next
+        // release tries to give back a capture we no longer hold.
+        //
+        // `l_param` is the window *gaining* it, and the check is not
+        // decoration: `SetCapture` sends this to the window losing the capture,
+        // and our own call above is what sends it. Clearing unconditionally
+        // would wipe the mask one line after the press that set it, and the
+        // matching release would then never give the capture back.
+        msg::CAPTURE_CHANGED => {
+            if l_param != hwnd as Lparam {
+                shared.capture_lost();
+            }
+            None
+        }
+
+        msg::MOUSE_WHEEL | msg::MOUSE_H_WHEEL => {
+            // **The one pair that carries screen coordinates.** Every other
+            // mouse message is in client space; reading these the same way puts
+            // a scroll at a position off the bottom-right of the window on any
+            // window that is not at the desktop origin.
+            let (x, y) = pointer::point(l_param);
+            let mut position = Point { x, y };
+            // SAFETY: `position` is a live, initialised `POINT` the call
+            // converts in place, and `hwnd` is a live window of this shell.
+            unsafe { ffi::ScreenToClient(hwnd, &raw mut position) };
+            shared.push(RawEvent::Wheel {
+                hwnd: window,
+                horizontal: message == msg::MOUSE_H_WHEEL,
+                ticks: high_word(w_param) as u16 as i16,
+                x: position.x,
+                y: position.y,
+                modifiers: input::modifiers_now(),
+                millis,
+            });
+            Some(0)
+        }
+
+        msg::SET_CURSOR => {
+            // Only over the drawable area. Every other hit-test code names a
+            // piece of the frame the system owns a cursor for, and answering
+            // for those replaces the resize arrows with ours.
+            if low_word(l_param as usize) != value::HT_CLIENT {
+                return None;
+            }
+            // Nothing was asked for, so the class cursor is right and
+            // `DefWindowProc` is what sets it.
+            let cursor = shared.shape_for(window)?;
+            // SAFETY: `cursor` is a stock cursor handle from `LoadCursorW`,
+            // owned by the system and valid for the process's lifetime.
+            unsafe { ffi::SetCursor(cursor) };
+            // `TRUE`: the cursor was set, so `DefWindowProc` must not overwrite
+            // it with the class one on the next mouse movement.
+            Some(1)
+        }
+
+        // A tooltip the pointer passes through to the bar beneath it, which
+        // `HTTRANSPARENT` does for a window on the same thread — and a popup's
+        // parent always is.
+        msg::NC_HIT_TEST if shared.passthrough.borrow().contains(&window) => {
+            Some(value::HT_TRANSPARENT)
+        }
+
+        _ => None,
+    }
+}
+
+/// Handles `WM_POINTER*` touch messages; `None` forwards to `DefWindowProcW`.
+#[cfg(target_os = "windows")]
+fn touch(
+    shared: &Shared,
+    hwnd: Handle,
+    window: isize,
+    message: u32,
+    w_param: Wparam,
+    l_param: Lparam,
+    millis: u32,
+) -> Option<Lresult> {
+    match message {
+        msg::POINTER_DOWN
+        | msg::POINTER_UPDATE
+        | msg::POINTER_UP
+        | msg::POINTER_CAPTURE_CHANGED => {
+            // The default handler is what turns the primary contact into the
+            // mouse messages every pointer binding reads, which
+            // `ShellEvent::Touch` makes an obligation on a backend that reports
+            // touch — so everything but a secondary finger goes to it, recorded
+            // or not.
+            let (pointer_id, phase) = pointer::touch(message, w_param)?;
+            let position = if message == msg::POINTER_CAPTURE_CHANGED {
+                // Carries no position, and the pointer's kind may no longer be
+                // answerable. Recorded for any pointer: the shell keeps only the
+                // ids it is tracking as contacts.
+                None
+            } else {
+                let mut kind = 0;
+                // SAFETY: `pointer_id` is the id this message is about, live for
+                // the duration of the message, and `kind` is a live `u32` the
+                // call writes into.
+                let known = unsafe { ffi::GetPointerType(pointer_id, &raw mut kind) } != 0;
+                if !known || kind != value::PT_TOUCH {
+                    return None;
+                }
+                // Screen coordinates, as on the wheel pair.
+                let (x, y) = pointer::point(l_param);
+                let mut position = Point { x, y };
+                // SAFETY: `position` is a live, initialised `POINT` converted in
+                // place, and `hwnd` is a live window of this shell.
+                unsafe { ffi::ScreenToClient(hwnd, &raw mut position) };
+                Some((position.x, position.y))
+            };
+            shared.push(RawEvent::Touch {
+                hwnd: window,
+                pointer_id,
+                phase,
+                position,
+                millis,
+            });
+            if position.is_some() && !pointer::is_primary(w_param) {
+                // **A secondary finger is handled here and never reaches the
+                // default handler.** Given two fingers, `DefWindowProc`'s legacy
+                // promotion recognizes a pinch and synthesizes a Ctrl press for
+                // the Ctrl+wheel that means "zoom" to an old application — a key
+                // nobody pressed, arriving on whatever the game bound to Ctrl —
+                // and withholds the first finger's click. The seam says a
+                // secondary contact has no pointer events at all; answering it
+                // here is how that stays true. Measured, not assumed: see
+                // `win32_e2e`'s two-finger test.
+                return Some(0);
+            }
+            None
+        }
+
+        _ => None,
+    }
+}
+
+/// Handles raw-input messages; `None` forwards to `DefWindowProcW`.
+///
+/// # Safety
+///
+/// `message`, `w_param` and `l_param` must be the ones the system passed to
+/// [`window_proc`] for the message it is processing now.
+#[cfg(target_os = "windows")]
+unsafe fn raw(
+    shared: &Shared,
+    window: isize,
+    message: u32,
+    w_param: Wparam,
+    l_param: Lparam,
+    millis: u32,
+) -> Option<Lresult> {
+    match message {
+        msg::INPUT => {
+            // SAFETY: for `WM_INPUT` the system documents `l_param` as an
+            // `HRAWINPUT` handle valid for the duration of this message, which
+            // is exactly what `GetRawInputData` takes.
+            match unsafe { input::read_raw(l_param) } {
+                Some(RawReport::Mouse { device, mouse }) => shared.push(RawEvent::RawMotion {
+                    hwnd: window,
+                    device: device as isize,
+                    flags: mouse.us_flags,
+                    // The low half of the button word is `usButtonFlags`.
+                    buttons: low_word(mouse.ul_buttons as usize) as u16,
+                    x: mouse.l_last_x,
+                    y: mouse.l_last_y,
+                    millis,
+                }),
+                Some(RawReport::Keyboard { device, keyboard }) => {
+                    shared.push(RawEvent::RawKey {
+                        hwnd: window,
+                        device: device as isize,
+                        make_code: keyboard.make_code,
+                        flags: keyboard.flags,
+                        millis,
+                    });
+                }
+                None => {}
+            }
+            // `WM_INPUT` must reach the default handler even when it was read:
+            // that is what releases the report's buffer.
+            None
+        }
+
+        // Only the removal matters: an arriving device is named by its first
+        // report. Forwarded because the default handler owns the rest.
+        msg::INPUT_DEVICE_CHANGE => {
+            if w_param == value::GIDC_REMOVAL {
+                shared.push(RawEvent::DeviceRemoved { device: l_param });
+            }
+            None
+        }
+
+        _ => None,
+    }
+}
+
+/// Handles accessibility, file-drop, display, setting-change, and appbar
+/// messages; `None` forwards to `DefWindowProcW`.
+///
+/// # Safety
+///
+/// `message`, `w_param` and `l_param` must be the ones the system passed to
+/// [`window_proc`] for the message it is processing now. For `WM_DROPFILES`
+/// this finishes the `HDROP` in `w_param`: call it once per message, and do not
+/// use the handle afterwards.
+#[cfg(target_os = "windows")]
+unsafe fn other(
+    shared: &Shared,
+    window: isize,
+    message: u32,
+    w_param: Wparam,
+    l_param: Lparam,
+    millis: u32,
+) -> Option<Lresult> {
+    match message {
+        // A UI Automation client asking for the window's provider. Answered
+        // here, because the answer is the return value; the first time it is
+        // asked is the reader arriving, which the program hears from the pump
+        // and answers by sending a tree. See [`access`](super::access).
+        #[cfg(feature = "accesskit")]
+        msg::GET_OBJECT => {
+            let answer = shared.access().get_object(window, w_param, l_param);
+            if answer.activated {
+                shared.push(RawEvent::AccessibilityActivated { hwnd: window });
+            }
+            answer.lresult
         }
 
         // The one message whose payload cannot wait for the pump: the `HDROP`
@@ -795,31 +1001,7 @@ pub(super) unsafe extern "system" fn window_proc(
                 hwnd: window,
                 millis,
             });
-            0
-        }
-
-        msg::DESTROY => {
-            shared.push(RawEvent::Destroyed { hwnd: window });
-            0
-        }
-
-        msg::NC_DESTROY => {
-            // The clip outlives the window that asked for it unless somebody
-            // takes it back, and a window being destroyed is the one moment
-            // nothing else will.
-            if shared.clipped() == window {
-                input::release_clip();
-            }
-            shared.forget(window);
-            // The last message this window will ever receive, and the last
-            // moment the slot is ours: the `HWND` value can be reused
-            // afterwards, and a stale `Shared` pointer left behind would be
-            // read by whatever window inherits it.
-            //
-            // SAFETY: as the write in `WM_NCCREATE`; the window is still live
-            // for the duration of this message.
-            unsafe { ffi::SetWindowLongPtrW(hwnd, value::GWLP_USERDATA, 0) };
-            default()
+            Some(0)
         }
 
         // Sent to every top-level window, so a two-window shell sees it twice
@@ -827,13 +1009,8 @@ pub(super) unsafe extern "system" fn window_proc(
         // the default handler does bookkeeping of its own.
         msg::DISPLAY_CHANGE => {
             shared.push(RawEvent::MonitorsChanged);
-            default()
+            None
         }
-
-        // A tooltip the pointer passes through to the bar beneath it, which
-        // `HTTRANSPARENT` does for a window on the same thread — and a popup's
-        // parent always is.
-        msg::NC_HIT_TEST if shared.passthrough.borrow().contains(&window) => value::HT_TRANSPARENT,
 
         // A work area is part of a monitor's description, and a panel placed
         // in one has to move with it: the taskbar moved, or an appbar came or
@@ -842,7 +1019,7 @@ pub(super) unsafe extern "system" fn window_proc(
             if w_param == value::SPI_SET_WORK_AREA {
                 shared.push(RawEvent::MonitorsChanged);
             }
-            default()
+            None
         }
 
         // The shell's notification to an appbar, registered by
@@ -854,10 +1031,10 @@ pub(super) unsafe extern "system" fn window_proc(
                 notification: w_param as u32,
                 param: l_param,
             });
-            0
+            Some(0)
         }
 
-        _ => default(),
+        _ => None,
     }
 }
 
