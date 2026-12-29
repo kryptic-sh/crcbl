@@ -574,11 +574,11 @@ other three: no shell code in the commit.
 
 The cause is the one this family keeps pointing at. Windows refuses
 `SetCursorPos` from a process that is not in the foreground, and
-`win32::input`'s `warp_to_client` **discarded the `BOOL`** — along with a failed
-`ClientToScreen` and a bad window handle — so a warp that moved nothing returned
-`()` and the seam's `warp_pointer` reported `Ok`. The mismatch then surfaced as
-a coordinate wrong by precisely the offset requested, which reads as a
-conversion bug and is not one. It now returns `ShellError::Backend` naming the
+`win32::input::cursor`'s `warp_to_client` **discarded the `BOOL`** — along with
+a failed `ClientToScreen` and a bad window handle — so a warp that moved nothing
+returned `()` and the seam's `warp_pointer` reported `Ok`. The mismatch then
+surfaced as a coordinate wrong by precisely the offset requested, which reads as
+a conversion bug and is not one. It now returns `ShellError::Backend` naming the
 foreground requirement; the two internal convenience warps
 (`recentre_if_near_edge`, and the initial centring in `set_pointer_mode`) log
 instead of propagating, because in both the pointer mode is already established

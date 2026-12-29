@@ -68,6 +68,24 @@
 //! escape onto another application's windows in any case — it applies only while
 //! the cursor is over this thread's.
 
+mod cursor;
+mod ime;
+
+#[cfg(test)]
+pub(super) use cursor::client_screen_rect;
+pub(super) use cursor::{
+    apply_clip,
+    reclip,
+    release_clip,
+    track_leave,
+};
+pub(super) use ime::{
+    composition,
+    composition_result,
+    enable_ime,
+    place_ime,
+};
+
 use core::ptr;
 use std::sync::OnceLock;
 
@@ -82,11 +100,8 @@ use crcbl_core::input::{
 };
 
 use crate::{
-    CursorIcon,
     PhysicalPoint,
-    PhysicalSize,
     PointerMode,
-    ShellError,
     ShellEvent,
     WindowId,
 };
@@ -101,24 +116,16 @@ use super::ffi::{
     self,
     Handle,
     Lparam,
-    Point,
     RawInput,
     RawInputDevice,
     RawKeyboard,
     RawMouse,
-    Rect,
-    TrackMouse,
     value,
 };
 use super::keys;
 use super::pointer::{
     self,
     RawMotion,
-    Show,
-};
-use super::proc::{
-    Shape,
-    Shared,
 };
 use super::shell::Win32Shell;
 
@@ -147,13 +154,6 @@ pub(super) struct Contact {
     pointer_id: u32,
     position: PhysicalPoint,
 }
-
-/// How far from the centre a locked pointer may drift before it is warped back.
-///
-/// A fraction of the window rather than a fixed margin, so the behaviour is the
-/// same on a 640×480 window and a 4K one. The same value as the X11 backend's,
-/// because it is the same technique solving the same problem.
-const LOCK_RECENTRE_FRACTION: f64 = 0.25;
 
 /// Whether the process has asked for `WM_INPUT`. See the [module docs](self).
 static RAW_INPUT: OnceLock<bool> = OnceLock::new();
@@ -277,148 +277,6 @@ pub(super) unsafe fn read_raw(l_param: Lparam) -> Option<RawReport> {
     }
 }
 
-/// The window's input context for the length of `use_it`, released after.
-///
-/// `None` when the thread has none, which is what a window without an input
-/// method looks like.
-fn with_input_context<T>(hwnd: Handle, use_it: impl FnOnce(Handle) -> T) -> Option<T> {
-    // SAFETY: `hwnd` is a live window of this shell, on its own thread.
-    let context = unsafe { ffi::ImmGetContext(hwnd) };
-    if context.is_null() {
-        return None;
-    }
-    let answer = use_it(context);
-    // SAFETY: the context this function took for this window, released once.
-    unsafe { ffi::ImmReleaseContext(hwnd, context) };
-    Some(answer)
-}
-
-/// The composition string in progress, as UTF-16 code units, and the input
-/// method's cursor within it as a code unit index.
-///
-/// Empty when there is no input context or nothing composed. Called from the
-/// window procedure, because the string belongs to the input context as it is
-/// during this message; see [`Preedit`](super::proc::Preedit).
-pub(super) fn composition(hwnd: Handle) -> (Vec<u16>, Option<usize>) {
-    with_input_context(hwnd, |context| {
-        let units = composition_string(context, value::GCS_COMP_STR);
-        // SAFETY: `GCS_CURSORPOS` answers in the return value and writes
-        // nothing, so a null buffer is what it takes.
-        let cursor = unsafe {
-            ffi::ImmGetCompositionStringW(context, value::GCS_CURSOR_POS, ptr::null_mut(), 0)
-        };
-        (units, usize::try_from(cursor).ok())
-    })
-    .unwrap_or_default()
-}
-
-/// The string the composition committed, as UTF-16 code units; empty when
-/// there is no input context or no result.
-///
-/// Read here rather than left to the default handler, which would turn it into
-/// `WM_IME_CHAR` and `WM_CHAR` but also show the input method's own
-/// composition window; see the `WM_IME_COMPOSITION` arm in
-/// [`proc`](super::proc).
-pub(super) fn composition_result(hwnd: Handle) -> Vec<u16> {
-    with_input_context(hwnd, |context| {
-        composition_string(context, value::GCS_RESULT_STR)
-    })
-    .unwrap_or_default()
-}
-
-/// One of the input context's strings — `GCS_COMPSTR` or `GCS_RESULTSTR` — as
-/// UTF-16 code units, or empty if the input method refuses the read.
-fn composition_string(context: ffi::Handle, index: u32) -> Vec<u16> {
-    // SAFETY: a null buffer with a zero size asks only for the size in bytes; a
-    // negative answer is an `IMM_ERROR_*`.
-    let answer = unsafe { ffi::ImmGetCompositionStringW(context, index, ptr::null_mut(), 0) };
-    let Ok(bytes) = u32::try_from(answer) else {
-        crcbl_core::log::debug!("the size of input method string {index:#x} was refused: {answer}");
-        return Vec::new();
-    };
-    // Rounded up, so an odd answer cannot have the call write a byte past the
-    // buffer.
-    let mut units = vec![0u16; (bytes as usize).div_ceil(size_of::<u16>())];
-    // SAFETY: `units` holds at least `bytes` bytes, which is the size the call
-    // is told it may write.
-    let copied =
-        unsafe { ffi::ImmGetCompositionStringW(context, index, units.as_mut_ptr().cast(), bytes) };
-    let Ok(copied) = usize::try_from(copied) else {
-        crcbl_core::log::debug!("input method string {index:#x} was refused: {copied}");
-        return Vec::new();
-    };
-    units.truncate(copied / size_of::<u16>());
-    units
-}
-
-/// Turns the input method on or off for `hwnd`: its thread's default input
-/// context back, or no context at all, which is how a window keeps the input
-/// method out of its keys. See
-/// [`Shell::set_text_input`](crate::Shell::set_text_input).
-///
-/// # Errors
-///
-/// [`ShellError::Backend`] if the system refuses, which it does only for a
-/// window that is not this thread's.
-pub(super) fn enable_ime(hwnd: Handle, enabled: bool) -> Result<(), ShellError> {
-    let flags = if enabled { value::IACE_DEFAULT } else { 0 };
-    // SAFETY: a live window of this shell, on its own thread; a null context
-    // is what the call takes with either flag.
-    if unsafe { ffi::ImmAssociateContextEx(hwnd, ptr::null_mut(), flags) } == 0 {
-        return Err(ShellError::Backend(format!(
-            "ImmAssociateContextEx refused to turn the input method {}",
-            if enabled { "on" } else { "off" }
-        )));
-    }
-    Ok(())
-}
-
-/// Puts the input method's composition window at `area`'s top-left and opens
-/// its candidate list beside `area` without covering it, or hands placement
-/// back to the input method with `None`.
-///
-/// Both forms are in client coordinates. The candidate list has no documented
-/// "default" style to return to, so `None` resets the composition window only;
-/// the next composition's candidate list opens where the input method chooses
-/// once no area is restated at its start.
-pub(super) fn place_ime(hwnd: Handle, area: Option<Rect>) {
-    with_input_context(hwnd, |context| {
-        let Some(area) = area else {
-            let form = ffi::CompositionForm {
-                dw_style: value::CFS_DEFAULT,
-                ..ffi::CompositionForm::default()
-            };
-            // SAFETY: a live, initialised form the call reads and does not
-            // retain, on this window's own context.
-            unsafe { ffi::ImmSetCompositionWindow(context, &raw const form) };
-            return;
-        };
-        let composition = ffi::CompositionForm {
-            dw_style: value::CFS_POINT,
-            pt_current_pos: Point {
-                x: area.left,
-                y: area.top,
-            },
-            rc_area: area,
-        };
-        let candidates = ffi::CandidateForm {
-            dw_index: 0,
-            dw_style: value::CFS_EXCLUDE,
-            pt_current_pos: Point {
-                x: area.left,
-                y: area.bottom,
-            },
-            rc_area: area,
-        };
-        // SAFETY: two live, initialised forms the calls read and do not
-        // retain, on this window's own context.
-        unsafe {
-            ffi::ImmSetCompositionWindow(context, &raw const composition);
-            ffi::ImmSetCandidateWindow(context, &raw const candidates);
-        }
-    });
-}
-
 /// A raw input device's interface path, which [`devices::DeviceTable`] keys
 /// ids by. `None` if the system will not say.
 fn device_name(device: Handle) -> Option<String> {
@@ -453,93 +311,6 @@ fn device_name(device: Handle) -> Option<String> {
     name.truncate(written as usize);
     let name = String::from_utf16_lossy(&name);
     Some(name.trim_end_matches('\0').to_owned())
-}
-
-/// Asks for one `WM_MOUSELEAVE` for this window.
-///
-/// One-shot: the request is consumed by the notification, so it is re-armed on
-/// every derived entry rather than once at creation.
-pub(super) fn track_leave(hwnd: Handle) {
-    let mut track = TrackMouse {
-        cb_size: size_of::<TrackMouse>() as u32,
-        dw_flags: value::TME_LEAVE,
-        hwnd_track: hwnd,
-        dw_hover_time: 0,
-    };
-    // SAFETY: `track` is a live, initialised `TRACKMOUSEEVENT` whose `cbSize` is
-    // its own size — which the system validates — and `hwnd` is a live window of
-    // this shell.
-    unsafe { ffi::TrackMouseEvent(&raw mut track) };
-}
-
-/// A window's client area as a rectangle in screen coordinates.
-///
-/// `GetClientRect` answers with a zero origin, so both corners have to be mapped
-/// through `ClientToScreen`: `ClipCursor` is in screen space and a clip built
-/// from the client rectangle unmapped confines the pointer to the top-left of
-/// the *desktop*.
-pub(super) fn client_screen_rect(hwnd: Handle) -> Option<Rect> {
-    let mut rect = Rect::default();
-    // SAFETY: `rect` is a live, initialised `RECT` the call writes into.
-    if unsafe { ffi::GetClientRect(hwnd, &raw mut rect) } == 0 {
-        return None;
-    }
-    let mut top_left = Point {
-        x: rect.left,
-        y: rect.top,
-    };
-    let mut bottom_right = Point {
-        x: rect.right,
-        y: rect.bottom,
-    };
-    // SAFETY: both points are live, initialised `POINT`s the calls convert in
-    // place, against a live window.
-    unsafe {
-        if ffi::ClientToScreen(hwnd, &raw mut top_left) == 0
-            || ffi::ClientToScreen(hwnd, &raw mut bottom_right) == 0
-        {
-            return None;
-        }
-    }
-    Some(Rect {
-        left: top_left.x,
-        top: top_left.y,
-        right: bottom_right.x,
-        bottom: bottom_right.y,
-    })
-}
-
-/// Clips the cursor to a window's client area.
-pub(super) fn apply_clip(hwnd: Handle) {
-    let Some(rect) = client_screen_rect(hwnd) else {
-        return;
-    };
-    // SAFETY: `rect` is a live, initialised `RECT` the call reads and does not
-    // retain.
-    unsafe { ffi::ClipCursor(&raw const rect) };
-}
-
-/// Releases the cursor clip, whoever set it.
-///
-/// A null rectangle is `ClipCursor`'s documented "unclip", and it is a no-op
-/// when nothing is clipped — so this is safe to call unconditionally, which is
-/// what the paths that must not think about it depend on.
-pub(super) fn release_clip() {
-    // SAFETY: a null rectangle is the documented argument for releasing the
-    // clip; the call reads no memory of ours.
-    unsafe { ffi::ClipCursor(ptr::null()) };
-}
-
-/// Re-establishes the clip for a window that has just moved or been resized.
-///
-/// Called from the window procedure, which is why it takes [`Shared`] rather
-/// than the shell: the target is recorded there precisely so that the geometry
-/// messages can act on it without the shell being reachable.
-pub(super) fn reclip(shared: &Shared, hwnd: Handle, window: isize) {
-    if shared.clipped() != window {
-        return;
-    }
-    apply_clip(hwnd);
 }
 
 /// The extent an absolute `RAWMOUSE` coordinate is normalized over.
@@ -928,213 +699,5 @@ impl Win32Shell {
     pub(super) fn forget_input(&mut self, window: WindowId) {
         self.contacts.retain(|contact| contact.window != window);
         self.composing.forget(window);
-    }
-
-    /// A click's position, suppressed while the pointer is locked.
-    fn position_or_none(&self, window: WindowId, x: i32, y: i32) -> Option<PhysicalPoint> {
-        if self.pointer_mode_of(window) == PointerMode::Locked {
-            return None;
-        }
-        Some(PhysicalPoint::new(f64::from(x), f64::from(y)))
-    }
-
-    /// Where the pointer is inside a window, by asking the system.
-    ///
-    /// Needed because a `WM_INPUT` carries no position at all — it is a device
-    /// report, not a window event — and an unlocked consumer still wants `abs`
-    /// alongside the delta.
-    fn pointer_position(&self, window: WindowId) -> Option<PhysicalPoint> {
-        let hwnd = self.window(window).ok()?.raw();
-        let mut point = Point::default();
-        // SAFETY: `point` is a live, initialised `POINT` the call writes into.
-        if unsafe { ffi::GetCursorPos(&raw mut point) } == 0 {
-            return None;
-        }
-        // SAFETY: as above, converted in place against a live window.
-        if unsafe { ffi::ScreenToClient(hwnd, &raw mut point) } == 0 {
-            return None;
-        }
-        Some(PhysicalPoint::new(f64::from(point.x), f64::from(point.y)))
-    }
-
-    /// The pointer mode a window is in, or [`Free`](PointerMode::Free) for a
-    /// handle that has gone stale mid-batch.
-    fn pointer_mode_of(&self, window: WindowId) -> PointerMode {
-        self.window(window)
-            .map_or(PointerMode::Free, |state| state.pointer_mode)
-    }
-
-    /// Warps a locked pointer back to the middle when it nears an edge.
-    ///
-    /// See the [module docs](self): the clip stops the pointer leaving, and this
-    /// stops it coming to rest against an edge. A margin rather than every
-    /// event, so the warp does not double the event rate and fight the user in
-    /// the frame between the move and its notification.
-    fn recentre_if_near_edge(&mut self, window: WindowId, x: i32, y: i32) {
-        let Some(size) = self.client_size(window) else {
-            return;
-        };
-        if size.is_empty() {
-            return;
-        }
-        let centre_x = i32::try_from(size.width / 2).unwrap_or(0);
-        let centre_y = i32::try_from(size.height / 2).unwrap_or(0);
-        let margin_x = (f64::from(size.width) * LOCK_RECENTRE_FRACTION) as i32;
-        let margin_y = (f64::from(size.height) * LOCK_RECENTRE_FRACTION) as i32;
-        if (x - centre_x).abs() < margin_x && (y - centre_y).abs() < margin_y {
-            return;
-        }
-        // Logged rather than propagated: this runs inside event handling, where
-        // there is no caller to hand a `Result` to, and a recentre that did not
-        // happen costs the user a pointer resting against an edge rather than a
-        // broken frame. Silence was the old behaviour and is what made the same
-        // refusal invisible in `warp_to_client`.
-        if let Err(why) = self.warp_to_client(window, centre_x, centre_y) {
-            crcbl_core::log::warn!("the locked pointer was not recentred: {why}");
-        }
-    }
-
-    /// The window's client area as the system has it, for the recentre.
-    fn client_size(&self, window: WindowId) -> Option<PhysicalSize> {
-        let hwnd = self.window(window).ok()?.raw();
-        Some(Self::client_size_of(hwnd))
-    }
-
-    /// Moves the pointer to a client-space position.
-    ///
-    /// `ClientToScreen` then `SetCursorPos`: the seam speaks in window pixels
-    /// and `SetCursorPos` is in screen ones, and skipping the conversion warps
-    /// the pointer to the same offset from the *desktop* corner.
-    ///
-    /// # `SetCursorPos` fails when this process is not in the foreground
-    ///
-    /// Windows refuses a cursor move from a background process, and the refusal
-    /// is the `BOOL` rather than an error the caller trips over. **All three
-    /// failures here used to be discarded and this returned `()`**, so a warp
-    /// that moved nothing reported success: the pointer stayed where it was and
-    /// the mismatch surfaced much later, as a coordinate that disagreed with
-    /// what was asked for by exactly the offset requested.
-    ///
-    /// # Errors
-    ///
-    /// [`ShellError::InvalidWindow`] if `window` is not this shell's, and
-    /// [`ShellError::Backend`] if either system call refuses.
-    pub(super) fn warp_to_client(
-        &self,
-        window: WindowId,
-        x: i32,
-        y: i32,
-    ) -> Result<(), ShellError> {
-        let hwnd = self.window(window)?.raw();
-        let mut point = Point { x, y };
-        // SAFETY: `point` is a live, initialised `POINT` the call converts in
-        // place, against a live window of this shell.
-        if unsafe { ffi::ClientToScreen(hwnd, &raw mut point) } == 0 {
-            return Err(ShellError::Backend(format!(
-                "ClientToScreen refused the conversion of ({x}, {y}) for window {window:?}"
-            )));
-        }
-        // SAFETY: two integers by value; the system clamps the position to the
-        // current clip and to the virtual screen.
-        if unsafe { ffi::SetCursorPos(point.x, point.y) } == 0 {
-            return Err(ShellError::Backend(format!(
-                "SetCursorPos refused ({}, {}) — the usual cause is that this \
-                 process is not in the foreground, which Windows requires of a \
-                 caller that moves the cursor",
-                point.x, point.y
-            )));
-        }
-        Ok(())
-    }
-
-    /// Applies or releases the clip for whichever window currently wants one.
-    ///
-    /// The shell's half of the clip: the window procedure maintains it across
-    /// moves and focus changes, and this is what establishes it in the first
-    /// place and tears it down when the mode goes back to
-    /// [`Free`](PointerMode::Free).
-    ///
-    /// # The target is recorded even while the clip is not in effect
-    ///
-    /// A window that wants the pointer confined and does not have the keyboard
-    /// gets **no clip** — that is the hostage rule, and it holds whether the
-    /// focus was lost or never arrived. What it does get is the recorded target,
-    /// because that is what the window procedure re-applies from when focus
-    /// arrives. Clearing the record on focus loss instead would make a mode set
-    /// before the window was focused never take effect, and would make one lost
-    /// alt-tab silently end a game's mouselook.
-    pub(super) fn refresh_clip(&mut self) {
-        let wanted = self
-            .windows_iter()
-            .find(|(_, state)| state.pointer_mode.is_captured())
-            .map(|(_, state)| (state.raw(), state.key, state.focused));
-        match wanted {
-            Some((hwnd, key, focused)) => {
-                self.shared().set_clipped(key);
-                if focused {
-                    apply_clip(hwnd);
-                } else {
-                    release_clip();
-                }
-            }
-            None => {
-                self.shared().set_clipped(0);
-                release_clip();
-            }
-        }
-    }
-
-    /// Hides or reveals the cursor, with the reference count kept balanced.
-    ///
-    /// See the [module docs](self) for the rule this implements and for why
-    /// `ShowCursor`'s count is the part that has to be got right rather than the
-    /// decision itself.
-    pub(super) fn refresh_cursor_visibility(&mut self) {
-        let hidden = self.windows_iter().any(|(_, state)| {
-            state.focused && (state.pointer_mode == PointerMode::Locked || state.cursor_hidden())
-        });
-        Self::show_cursor(self.visibility.want(hidden));
-    }
-
-    /// Issues the `ShowCursor` call a [`Show`] asks for, and no other.
-    pub(super) fn show_cursor(show: Show) {
-        let argument = match show {
-            Show::Nothing => return,
-            Show::Hide => 0,
-            Show::Reveal => 1,
-        };
-        // SAFETY: one integer by value. The call adjusts this thread's cursor
-        // display count and cannot fail.
-        unsafe { ffi::ShowCursor(argument) };
-    }
-
-    /// Loads the stock cursor for a shape and records it for `WM_SETCURSOR`.
-    ///
-    /// # Errors
-    ///
-    /// [`ShellError::InvalidWindow`] if the handle is stale.
-    pub(super) fn apply_cursor_shape(
-        &mut self,
-        window: WindowId,
-        icon: CursorIcon,
-    ) -> Result<(), ShellError> {
-        let key = self.window(window)?.key;
-        // SAFETY: a null instance with an integer resource id asks for a system
-        // cursor, which is the documented use of the `IDC_*` values. The handle
-        // is owned by the system, shared across the process and must not be
-        // destroyed.
-        let cursor = unsafe { ffi::LoadCursorW(ptr::null_mut(), pointer::cursor_id(icon)) };
-        if cursor.is_null() {
-            // Every `IDC_*` this backend names has shipped since Windows 95, so
-            // this is unreachable short of a corrupted `user32`. Leaving the
-            // previous shape recorded is better than recording a null one, which
-            // `WM_SETCURSOR` would set as "no cursor".
-            crcbl_core::log::warn!(
-                "LoadCursorW returned null for {icon:?}; the cursor shape is unchanged"
-            );
-            return Ok(());
-        }
-        self.shared().set_shape(Shape { hwnd: key, cursor });
-        Ok(())
     }
 }
