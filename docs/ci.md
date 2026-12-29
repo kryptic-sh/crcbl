@@ -936,7 +936,7 @@ than 8 attempts; move the focus-dependent assertions into the feature-gated e2e
 suite where `desktop::take_foreground` already pulls the foreground levers; or
 mark the test as allowed-to-retry if nextest's retry support is acceptable here.
 **Third instance, 2026-08-09, and it is a _different test_:**
-`win32::shell::tests::confining_the_pointer_clips_it_and_losing_focus_gives_the_desktop_back`
+`win32::shell::tests::input::confining_the_pointer_clips_it_and_losing_focus_gives_the_desktop_back`
 failed on `assert!(shell.window_state(window).focused)` — the assertion right
 after `make_foreground` + `send_focus`, before the confine is even attempted. So
 this is not one brittle test but the whole class the backlog already names:
@@ -956,7 +956,7 @@ unrelated commit carries a chance of a red Windows leg, which trains readers to
 re-run rather than read — the exact habit that makes a real failure invisible.
 
 **Fourth instance, 2026-08-09, and it is a different _resource_:**
-`win32::shell::tests::an_empty_offer_empties_the_clipboard_and_an_empty_payload_does_not`
+`win32::shell::tests::clipboard::an_empty_offer_empties_the_clipboard_and_an_empty_payload_does_not`
 failed on `assert!(!clipboard_is_open())`. So the class is wider than focus —
 these tests use **shared desktop resources** (the foreground, the clipboard) on
 a runner that contends for them.
@@ -1180,7 +1180,7 @@ than taking whatever the image offers.
 ## The Windows clipboard test failed once on a shared runner (2026-08-24)
 
 `crcbl-shell`'s
-`win32::shell::tests::an_empty_offer_empties_the_clipboard_and_an_empty_payload_does_not`
+`win32::shell::tests::clipboard::an_empty_offer_empties_the_clipboard_and_an_empty_payload_does_not`
 failed the `build + test (windows-latest)` job on CI run 32685206238 with:
 
 ```
