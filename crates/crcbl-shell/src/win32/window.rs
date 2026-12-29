@@ -416,138 +416,10 @@ impl Win32Shell {
 
         match mode {
             DisplayMode::Borderless { monitor } => {
-                let bounds = self.borderless_bounds(hwnd, monitor)?;
-                if !already_saved {
-                    let saved = Saved {
-                        // SAFETY: reading this shell's own window's styles.
-                        style: unsafe { ffi::GetWindowLongPtrW(hwnd, value::GWL_STYLE) } as u32,
-                        ex_style: unsafe { ffi::GetWindowLongPtrW(hwnd, value::GWL_EX_STYLE) }
-                            as u32,
-                        placement: Self::placement_of(hwnd),
-                    };
-                    self.window_mut(window)?.saved = Some(saved);
-                }
-                let styles = geometry::styles(mode, resizable);
-                // `WS_VISIBLE` is state, not style: dropping it here would hide
-                // a window that was on screen a moment ago. Read it from the
-                // *live* style — the saved one was captured at the first
-                // borderless entry, and a window hidden since then must stay
-                // hidden across a second borderless request.
-                let visible = unsafe { ffi::GetWindowLongPtrW(hwnd, value::GWL_STYLE) } as u32
-                    & style::VISIBLE;
-                Self::set_styles(hwnd, styles.style | visible, styles.ex_style);
-                // SAFETY: moving and resizing this shell's own window.
-                // `SWP_FRAME_CHANGED` is required after a style change or the
-                // system keeps drawing the old caption.
-                unsafe {
-                    ffi::SetWindowPos(
-                        hwnd,
-                        ptr::null_mut(),
-                        bounds.x,
-                        bounds.y,
-                        i32::try_from(bounds.width).unwrap_or(i32::MAX),
-                        i32::try_from(bounds.height).unwrap_or(i32::MAX),
-                        value::SWP_NO_Z_ORDER
-                            | value::SWP_NO_OWNER_Z_ORDER
-                            | value::SWP_FRAME_CHANGED
-                            | value::SWP_NO_ACTIVATE,
-                    );
-                }
+                self.enter_borderless(window, hwnd, monitor, resizable, already_saved)?;
             }
             DisplayMode::Windowed => {
-                // The saved style's `WS_VISIBLE` bit is as it was at the first
-                // borderless entry — a window hidden since then must stay
-                // hidden, so the restored style carries the *live* visibility,
-                // and so does the restored placement (`SetWindowPlacement`
-                // re-shows according to `showCmd`).
-                let live_visible = unsafe { ffi::GetWindowLongPtrW(hwnd, value::GWL_STYLE) } as u32
-                    & style::VISIBLE;
-                if let Some(saved) = self.window_mut(window)?.saved.take() {
-                    Self::set_styles(
-                        hwnd,
-                        (saved.style & !style::VISIBLE) | live_visible,
-                        saved.ex_style,
-                    );
-                    // Frame first, placement second: `SetWindowPlacement`
-                    // positions the window for the style it has, so restoring
-                    // the rectangle before the style would put a captioned
-                    // window where a frameless one fitted.
-                    //
-                    // SAFETY: this shell's own window; nothing is moved or
-                    // resized here, only the frame recalculated.
-                    unsafe {
-                        ffi::SetWindowPos(
-                            hwnd,
-                            ptr::null_mut(),
-                            0,
-                            0,
-                            0,
-                            0,
-                            value::SWP_NO_MOVE
-                                | value::SWP_NO_SIZE
-                                | value::SWP_NO_Z_ORDER
-                                | value::SWP_NO_OWNER_Z_ORDER
-                                | value::SWP_FRAME_CHANGED
-                                | value::SWP_NO_ACTIVATE,
-                        );
-                    }
-                    // SAFETY: `placement` is a live, initialised
-                    // `WINDOWPLACEMENT` whose `length` is its own size.
-                    let mut placement = saved.placement;
-                    if live_visible == 0 {
-                        // A window hidden while borderless must not be re-shown
-                        // by the restore: `showCmd` decides whether the
-                        // placement call shows it.
-                        placement.show_cmd = value::SW_HIDE as u32;
-                    }
-                    unsafe { ffi::SetWindowPlacement(hwnd, &raw const placement) };
-                } else if self.window(window)?.effective_mode.is_borderless() {
-                    // **A window created borderless has nothing saved**, and
-                    // there is nothing dishonest to do about it: it has never
-                    // had a windowed style or a windowed rectangle. So one is
-                    // built — the style for `Windowed`, and
-                    // [`WindowDesc::size`](crate::WindowDesc::size) at the
-                    // window's current scale, centred on the monitor it was
-                    // covering.
-                    //
-                    // Without this branch the style would stay `WS_POPUP` while
-                    // `effective_mode` said `Windowed`, which is the seam
-                    // reporting a mode the window is not in — worse than any
-                    // placement choice made here.
-                    let state = self.window(window)?;
-                    let styles = geometry::styles(DisplayMode::Windowed, resizable);
-                    let frame = Self::frame_for(styles, state.dpi);
-                    let client = state.requested_size.to_physical(state.scale_factor);
-                    let outer = frame.window_size((
-                        i32::try_from(client.width).unwrap_or(i32::MAX),
-                        i32::try_from(client.height).unwrap_or(i32::MAX),
-                    ));
-                    let (x, y) = self
-                        .monitor_of(hwnd)
-                        .and_then(|id| self.monitors().iter().find(|info| info.id == id))
-                        .map_or((0, 0), |info| geometry::centred(info.work_area, outer));
-                    // SAFETY: reading this shell's own window's style, only to
-                    // carry `WS_VISIBLE` across the change.
-                    let visible = unsafe { ffi::GetWindowLongPtrW(hwnd, value::GWL_STYLE) } as u32
-                        & style::VISIBLE;
-                    Self::set_styles(hwnd, styles.style | visible, styles.ex_style);
-                    // SAFETY: moving and resizing this shell's own window;
-                    // `SWP_FRAME_CHANGED` is what makes the new caption appear.
-                    unsafe {
-                        ffi::SetWindowPos(
-                            hwnd,
-                            ptr::null_mut(),
-                            x,
-                            y,
-                            outer.0,
-                            outer.1,
-                            value::SWP_NO_Z_ORDER
-                                | value::SWP_NO_OWNER_Z_ORDER
-                                | value::SWP_FRAME_CHANGED
-                                | value::SWP_NO_ACTIVATE,
-                        );
-                    }
-                }
+                self.leave_borderless(window, hwnd, resizable)?;
             }
         }
 
@@ -576,6 +448,160 @@ impl Win32Shell {
         self.refresh_limits(state);
         if state.transparent {
             Self::apply_transparent_chrome(hwnd);
+        }
+        Ok(())
+    }
+
+    /// Saves the windowed placement if not yet saved, switches to `WS_POPUP`,
+    /// and sizes the window over the target monitor.
+    fn enter_borderless(
+        &mut self,
+        window: crate::WindowId,
+        hwnd: Handle,
+        monitor: Option<MonitorId>,
+        resizable: bool,
+        already_saved: bool,
+    ) -> Result<(), ShellError> {
+        let mode = DisplayMode::Borderless { monitor };
+        let bounds = self.borderless_bounds(hwnd, monitor)?;
+        if !already_saved {
+            let saved = Saved {
+                // SAFETY: reading this shell's own window's styles.
+                style: unsafe { ffi::GetWindowLongPtrW(hwnd, value::GWL_STYLE) } as u32,
+                ex_style: unsafe { ffi::GetWindowLongPtrW(hwnd, value::GWL_EX_STYLE) } as u32,
+                placement: Self::placement_of(hwnd),
+            };
+            self.window_mut(window)?.saved = Some(saved);
+        }
+        let styles = geometry::styles(mode, resizable);
+        // `WS_VISIBLE` is state, not style: dropping it here would hide
+        // a window that was on screen a moment ago. Read it from the
+        // *live* style — the saved one was captured at the first
+        // borderless entry, and a window hidden since then must stay
+        // hidden across a second borderless request.
+        let visible =
+            unsafe { ffi::GetWindowLongPtrW(hwnd, value::GWL_STYLE) } as u32 & style::VISIBLE;
+        Self::set_styles(hwnd, styles.style | visible, styles.ex_style);
+        // SAFETY: moving and resizing this shell's own window.
+        // `SWP_FRAME_CHANGED` is required after a style change or the
+        // system keeps drawing the old caption.
+        unsafe {
+            ffi::SetWindowPos(
+                hwnd,
+                ptr::null_mut(),
+                bounds.x,
+                bounds.y,
+                i32::try_from(bounds.width).unwrap_or(i32::MAX),
+                i32::try_from(bounds.height).unwrap_or(i32::MAX),
+                value::SWP_NO_Z_ORDER
+                    | value::SWP_NO_OWNER_Z_ORDER
+                    | value::SWP_FRAME_CHANGED
+                    | value::SWP_NO_ACTIVATE,
+            );
+        }
+        Ok(())
+    }
+
+    /// Restores the saved windowed style and placement, or builds a centred
+    /// windowed frame for a window that opened borderless.
+    fn leave_borderless(
+        &mut self,
+        window: crate::WindowId,
+        hwnd: Handle,
+        resizable: bool,
+    ) -> Result<(), ShellError> {
+        // The saved style's `WS_VISIBLE` bit is as it was at the first
+        // borderless entry — a window hidden since then must stay
+        // hidden, so the restored style carries the *live* visibility,
+        // and so does the restored placement (`SetWindowPlacement`
+        // re-shows according to `showCmd`).
+        let live_visible =
+            unsafe { ffi::GetWindowLongPtrW(hwnd, value::GWL_STYLE) } as u32 & style::VISIBLE;
+        if let Some(saved) = self.window_mut(window)?.saved.take() {
+            Self::set_styles(
+                hwnd,
+                (saved.style & !style::VISIBLE) | live_visible,
+                saved.ex_style,
+            );
+            // Frame first, placement second: `SetWindowPlacement`
+            // positions the window for the style it has, so restoring
+            // the rectangle before the style would put a captioned
+            // window where a frameless one fitted.
+            //
+            // SAFETY: this shell's own window; nothing is moved or
+            // resized here, only the frame recalculated.
+            unsafe {
+                ffi::SetWindowPos(
+                    hwnd,
+                    ptr::null_mut(),
+                    0,
+                    0,
+                    0,
+                    0,
+                    value::SWP_NO_MOVE
+                        | value::SWP_NO_SIZE
+                        | value::SWP_NO_Z_ORDER
+                        | value::SWP_NO_OWNER_Z_ORDER
+                        | value::SWP_FRAME_CHANGED
+                        | value::SWP_NO_ACTIVATE,
+                );
+            }
+            // SAFETY: `placement` is a live, initialised
+            // `WINDOWPLACEMENT` whose `length` is its own size.
+            let mut placement = saved.placement;
+            if live_visible == 0 {
+                // A window hidden while borderless must not be re-shown
+                // by the restore: `showCmd` decides whether the
+                // placement call shows it.
+                placement.show_cmd = value::SW_HIDE as u32;
+            }
+            unsafe { ffi::SetWindowPlacement(hwnd, &raw const placement) };
+        } else if self.window(window)?.effective_mode.is_borderless() {
+            // **A window created borderless has nothing saved**, and
+            // there is nothing dishonest to do about it: it has never
+            // had a windowed style or a windowed rectangle. So one is
+            // built — the style for `Windowed`, and
+            // [`WindowDesc::size`](crate::WindowDesc::size) at the
+            // window's current scale, centred on the monitor it was
+            // covering.
+            //
+            // Without this branch the style would stay `WS_POPUP` while
+            // `effective_mode` said `Windowed`, which is the seam
+            // reporting a mode the window is not in — worse than any
+            // placement choice made here.
+            let state = self.window(window)?;
+            let styles = geometry::styles(DisplayMode::Windowed, resizable);
+            let frame = Self::frame_for(styles, state.dpi);
+            let client = state.requested_size.to_physical(state.scale_factor);
+            let outer = frame.window_size((
+                i32::try_from(client.width).unwrap_or(i32::MAX),
+                i32::try_from(client.height).unwrap_or(i32::MAX),
+            ));
+            let (x, y) = self
+                .monitor_of(hwnd)
+                .and_then(|id| self.monitors().iter().find(|info| info.id == id))
+                .map_or((0, 0), |info| geometry::centred(info.work_area, outer));
+            // SAFETY: reading this shell's own window's style, only to
+            // carry `WS_VISIBLE` across the change.
+            let visible =
+                unsafe { ffi::GetWindowLongPtrW(hwnd, value::GWL_STYLE) } as u32 & style::VISIBLE;
+            Self::set_styles(hwnd, styles.style | visible, styles.ex_style);
+            // SAFETY: moving and resizing this shell's own window;
+            // `SWP_FRAME_CHANGED` is what makes the new caption appear.
+            unsafe {
+                ffi::SetWindowPos(
+                    hwnd,
+                    ptr::null_mut(),
+                    x,
+                    y,
+                    outer.0,
+                    outer.1,
+                    value::SWP_NO_Z_ORDER
+                        | value::SWP_NO_OWNER_Z_ORDER
+                        | value::SWP_FRAME_CHANGED
+                        | value::SWP_NO_ACTIVATE,
+                );
+            }
         }
         Ok(())
     }
