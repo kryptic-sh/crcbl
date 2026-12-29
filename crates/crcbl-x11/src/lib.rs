@@ -13,6 +13,8 @@
 #[cfg(desktop_unix)]
 mod connection;
 #[cfg(desktop_unix)]
+mod error;
+#[cfg(desktop_unix)]
 mod event;
 #[cfg(desktop_unix)]
 pub mod ffi;
