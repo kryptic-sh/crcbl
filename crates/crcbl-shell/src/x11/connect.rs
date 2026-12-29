@@ -1,20 +1,180 @@
-//! Startup negotiation: which extensions the server has, whether a window
-//! manager is running, and what scale the desktop is at.
+//! Startup: opening the connection, reading the setup reply, and negotiating
+//! which extensions the server has, whether a window manager is running, and
+//! what scale the desktop is at.
 //!
 //! Everything here runs once, in [`X11Shell::open`](super::X11Shell::open), and
 //! everything it produces is latched — see
 //! [`X11Shell::latch_caps`](super::X11Shell::latch_caps) for why that is not
 //! merely a convenience.
 
+use core::ptr::{
+    self,
+    NonNull,
+};
 use std::ffi::c_int;
 
+use super::atoms::Atoms;
 use super::{
     Argb,
     BASE_DPI,
     Conn,
     DEFAULT_SCALE,
+    PhysicalSize,
+    ShellBackend,
+    ShellError,
     ffi,
+    selection,
 };
+
+/// An established XCB connection together with the default screen pointer from
+/// its setup reply.
+#[derive(Debug)]
+pub(super) struct Connected {
+    pub(super) conn: Conn,
+    /// Owned by libxcb for the lifetime of `conn`.
+    pub(super) screen: *mut ffi::Screen,
+}
+
+/// Raw connection state returned by [`connect_display`] before extension setup.
+struct RawSetup {
+    lib: &'static ffi::Lib,
+    connection: NonNull<ffi::Connection>,
+    screen: *mut ffi::Screen,
+    screen_index: c_int,
+    root: u32,
+    root_visual: u32,
+    screen_size: PhysicalSize,
+    max_request_length: u16,
+}
+
+/// Loads libxcb, connects to `DISPLAY`, and extracts the default screen from
+/// the setup reply.
+fn connect_display() -> Result<RawSetup, ShellError> {
+    let lib = ffi::load().map_err(|detail| ShellError::Connect {
+        backend: ShellBackend::X11,
+        detail: detail.to_string(),
+    })?;
+
+    let mut screen_index: c_int = 0;
+    // SAFETY: a null display name means "read `DISPLAY`", which is
+    // `xcb_connect`'s documented behaviour, and `screen_index` is a live local
+    // it writes the preferred screen number into.
+    let connection = unsafe { (lib.connect)(ptr::null(), &raw mut screen_index) };
+    // `xcb_connect` never returns null — it returns a connection with an error
+    // latched — so the pointer is always valid to hand to `xcb_disconnect`, and
+    // always has to be.
+    let Some(connection) = NonNull::new(connection) else {
+        return Err(ShellError::Connect {
+            backend: ShellBackend::X11,
+            detail: "xcb_connect returned null".to_string(),
+        });
+    };
+    // SAFETY: the connection is live, whether or not it has an error.
+    let error = unsafe { (lib.connection_has_error)(connection.as_ptr()) };
+    if error != 0 {
+        // SAFETY: the connection was returned by `xcb_connect` and is released
+        // exactly once, here.
+        unsafe { (lib.disconnect)(connection.as_ptr()) };
+        return Err(ShellError::Connect {
+            backend: ShellBackend::X11,
+            detail: match std::env::var("DISPLAY") {
+                Ok(display) => format!("no X server at DISPLAY={display} (libxcb {error})"),
+                Err(_) => "DISPLAY is not set".to_string(),
+            },
+        });
+    }
+
+    // SAFETY: the connection is live and error-free, so the setup reply is
+    // present and owned by libxcb for the connection's lifetime.
+    let (screen, root, root_visual, screen_size, max_request_length) = unsafe {
+        let setup = (lib.get_setup)(connection.as_ptr());
+        if setup.is_null() {
+            (lib.disconnect)(connection.as_ptr());
+            return Err(ShellError::Connect {
+                backend: ShellBackend::X11,
+                detail: "the server sent no setup reply".to_string(),
+            });
+        }
+        let mut iterator = (lib.setup_roots_iterator)(setup);
+        for _ in 0..screen_index.max(0) {
+            if iterator.rem <= 1 {
+                break;
+            }
+            (lib.screen_next)(&raw mut iterator);
+        }
+        if iterator.data.is_null() {
+            (lib.disconnect)(connection.as_ptr());
+            return Err(ShellError::Connect {
+                backend: ShellBackend::X11,
+                detail: "the server has no screens".to_string(),
+            });
+        }
+        let screen = *iterator.data;
+        (
+            iterator.data,
+            screen.root,
+            screen.root_visual,
+            PhysicalSize::new(
+                u32::from(screen.width_in_pixels),
+                u32::from(screen.height_in_pixels),
+            ),
+            (*setup).maximum_request_length,
+        )
+    };
+
+    Ok(RawSetup {
+        lib,
+        connection,
+        screen,
+        screen_index,
+        root,
+        root_visual,
+        screen_size,
+        max_request_length,
+    })
+}
+
+/// Connects to `DISPLAY`, interns the atom table, and negotiates the server
+/// extensions used by [`X11Shell`](super::X11Shell).
+pub(super) fn open() -> Result<Connected, ShellError> {
+    let setup = connect_display()?;
+    let lib = setup.lib;
+    let connection = setup.connection;
+
+    // SAFETY: the connection is live and error-free.
+    let fd = unsafe { (lib.get_file_descriptor)(connection.as_ptr()) };
+    // SAFETY: as above; `intern` only issues `InternAtom` requests.
+    let atom_table = unsafe { Atoms::intern(lib, connection.as_ptr()) };
+
+    let mut conn = Conn {
+        lib,
+        ext: ffi::load_ext(),
+        connection,
+        fd,
+        root: setup.root,
+        root_visual: setup.root_visual,
+        screen_size: setup.screen_size,
+        atoms: atom_table,
+        max_property_bytes: selection::max_property_bytes(setup.max_request_length),
+        randr_event_base: None,
+        xi_opcode: None,
+        shape: None,
+        argb: None,
+        main_device: None,
+        detectable_auto_repeat: false,
+    };
+    conn.randr_event_base = conn.setup_randr();
+    conn.xi_opcode = conn.setup_xinput2();
+    conn.shape = conn.setup_shape();
+    conn.argb = conn.setup_argb(setup.screen, setup.screen_index);
+    conn.main_device = conn.dri3_device();
+    conn.detectable_auto_repeat = conn.setup_detectable_auto_repeat();
+
+    Ok(Connected {
+        conn,
+        screen: setup.screen,
+    })
+}
 
 /// Whether `visual` is a 32-bit true-colour visual with an alpha channel: the
 /// bits its colour masks leave over.

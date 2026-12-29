@@ -138,14 +138,7 @@ pub mod selection;
 #[cfg(feature = "x11-e2e")]
 pub mod e2e;
 
-use core::ffi::{
-    c_int,
-    c_void,
-};
-use core::ptr::{
-    self,
-    NonNull,
-};
+use core::ffi::c_void;
 use core::time::Duration;
 use std::collections::VecDeque;
 
@@ -184,7 +177,6 @@ use crate::{
     WindowState,
 };
 
-use atoms::Atoms;
 use connection::{
     Argb,
     Conn,
@@ -425,106 +417,7 @@ impl X11Shell {
     /// no server, or if the connection failed for any of the reasons
     /// [`Conn::has_error`] names.
     pub fn open() -> Result<Self, ShellError> {
-        let lib = ffi::load().map_err(|detail| ShellError::Connect {
-            backend: ShellBackend::X11,
-            detail: detail.to_string(),
-        })?;
-
-        let mut screen_index: c_int = 0;
-        // SAFETY: a null display name means "read `DISPLAY`", which is
-        // `xcb_connect`'s documented behaviour, and `screen_index` is a live
-        // local it writes the preferred screen number into.
-        let connection = unsafe { (lib.connect)(ptr::null(), &raw mut screen_index) };
-        // `xcb_connect` never returns null — it returns a connection with an
-        // error latched — so the pointer is always valid to hand to
-        // `xcb_disconnect`, and always has to be.
-        let Some(connection) = NonNull::new(connection) else {
-            return Err(ShellError::Connect {
-                backend: ShellBackend::X11,
-                detail: "xcb_connect returned null".to_string(),
-            });
-        };
-        // SAFETY: the connection is live, whether or not it has an error.
-        let error = unsafe { (lib.connection_has_error)(connection.as_ptr()) };
-        if error != 0 {
-            // SAFETY: the connection was returned by `xcb_connect` and is
-            // released exactly once, here.
-            unsafe { (lib.disconnect)(connection.as_ptr()) };
-            return Err(ShellError::Connect {
-                backend: ShellBackend::X11,
-                detail: match std::env::var("DISPLAY") {
-                    Ok(display) => format!("no X server at DISPLAY={display} (libxcb {error})"),
-                    Err(_) => "DISPLAY is not set".to_string(),
-                },
-            });
-        }
-
-        // SAFETY: the connection is live and error-free, so the setup reply is
-        // present and owned by libxcb for the connection's lifetime.
-        let (screen, root, root_visual, screen_size, max_request_length) = unsafe {
-            let setup = (lib.get_setup)(connection.as_ptr());
-            if setup.is_null() {
-                (lib.disconnect)(connection.as_ptr());
-                return Err(ShellError::Connect {
-                    backend: ShellBackend::X11,
-                    detail: "the server sent no setup reply".to_string(),
-                });
-            }
-            let mut iterator = (lib.setup_roots_iterator)(setup);
-            for _ in 0..screen_index.max(0) {
-                if iterator.rem <= 1 {
-                    break;
-                }
-                (lib.screen_next)(&raw mut iterator);
-            }
-            if iterator.data.is_null() {
-                (lib.disconnect)(connection.as_ptr());
-                return Err(ShellError::Connect {
-                    backend: ShellBackend::X11,
-                    detail: "the server has no screens".to_string(),
-                });
-            }
-            let screen = *iterator.data;
-            (
-                iterator.data,
-                screen.root,
-                screen.root_visual,
-                PhysicalSize::new(
-                    u32::from(screen.width_in_pixels),
-                    u32::from(screen.height_in_pixels),
-                ),
-                (*setup).maximum_request_length,
-            )
-        };
-
-        // SAFETY: the connection is live and error-free.
-        let fd = unsafe { (lib.get_file_descriptor)(connection.as_ptr()) };
-        // SAFETY: as above; `intern` only issues `InternAtom` requests.
-        let atom_table = unsafe { Atoms::intern(lib, connection.as_ptr()) };
-
-        let mut conn = Conn {
-            lib,
-            ext: ffi::load_ext(),
-            connection,
-            fd,
-            root,
-            root_visual,
-            screen_size,
-            atoms: atom_table,
-            max_property_bytes: selection::max_property_bytes(max_request_length),
-            randr_event_base: None,
-            xi_opcode: None,
-            shape: None,
-            argb: None,
-            main_device: None,
-            detectable_auto_repeat: false,
-        };
-        conn.randr_event_base = conn.setup_randr();
-        conn.xi_opcode = conn.setup_xinput2();
-        conn.shape = conn.setup_shape();
-        conn.argb = conn.setup_argb(screen, screen_index);
-        conn.main_device = conn.dri3_device();
-        conn.detectable_auto_repeat = conn.setup_detectable_auto_repeat();
+        let connect::Connected { conn, screen } = connect::open()?;
 
         // SAFETY: the connection is live; libxkbcommon-x11 round-trips on it
         // and this shell is not `Send`, so nothing else can be using it.
