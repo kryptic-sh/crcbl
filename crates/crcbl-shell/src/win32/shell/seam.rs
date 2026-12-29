@@ -338,8 +338,8 @@ impl Shell for Win32Shell {
             let waker = self.waker();
             // SAFETY: takes no arguments and only reads which window of this
             // thread has the keyboard focus. The foreground too, by the rule
-            // `proc::focus_change` states: thread focus alone is not the
-            // keyboard.
+            // `proc::shared::focus_change` states: thread focus alone is not
+            // the keyboard.
             let focused = unsafe { ffi::GetFocus() } == hwnd.as_ptr()
                 && proc::foreground() == proc::key(hwnd.as_ptr());
             self.shared.access().open(hwnd.as_ptr(), focused, waker);
