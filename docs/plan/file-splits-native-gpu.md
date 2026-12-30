@@ -3,9 +3,9 @@
 **Status:** planned 2026-12-23, on the owner's request. All non-Metal slices
 (`N1`–`N14`, `N16`–`N22`, `N24`, `N25` non-Metal, `N26` non-Metal — noting
 `dx12 view.rs::shader_resource` was reviewed and left intact as a single
-1-arm-per-dimension `match`) are done, as are Metal slices `N15` and `N25` mtl;
-only the Metal slices (`N23`, `N26` mtl) remain open. The frame, the sizes and
-the checks every area shares are in [file splits](file-splits.md).
+1-arm-per-dimension `match`) are done, as are Metal slices `N15`, `N25` mtl and
+`N26` mtl; only the Metal slice `N23` remains open. The frame, the sizes and the
+checks every area shares are in [file splits](file-splits.md).
 
 The area is `crcbl-hal`, `crcbl-vk`, `crcbl-mtl`, `crcbl-dx12`, `crcbl-dcomp`
 and the seam suite, `crates/crcbl/tests/hal_seam_e2e.rs`.
@@ -394,7 +394,7 @@ defect fix, ahead of the Vulkan ones if a fix is waiting.
 **Then.**
 
 26. **N26: the byte constants,** a commit each, and the lint attributes.
-    _(non-Metal done; Metal open)_
+    _(done)_
 
 ## Proof of each slice
 

@@ -108,7 +108,7 @@ Samples have [their own list](sample/README.md).
 - Splits: engine: done
 - [Splits: native GPU](file-splits-native-gpu.md): in progress; all non-Metal
   slices (`N1`–`N14`, `N16`–`N22`, `N24`, `N25` non-Metal, `N26` non-Metal),
-  Metal slice `N15`, and `N25` mtl done; Metal slices (`N23`, `N26` mtl) remain
+  Metal slices `N15`, `N25` mtl and `N26` mtl done; Metal slice `N23` remains
   open
 - [Splits: shell](file-splits-shell.md): not started; next in the frame's order;
   owner decisions open in the plan
