@@ -205,11 +205,11 @@ impl MetalCommandEncoder {
         // Refused here while it is still one a caller can catch.
         let length = raw.length() as u64;
         if offset
-            .checked_add(DISPATCH_ARGUMENTS)
+            .checked_add(DISPATCH_ARGUMENTS_BYTES)
             .is_none_or(|end| end > length)
         {
             self.fail(HalError::InvalidDescriptor(format!(
-                "dispatch_indirect reads {DISPATCH_ARGUMENTS} bytes at offset {offset} of a \
+                "dispatch_indirect reads {DISPATCH_ARGUMENTS_BYTES} bytes at offset {offset} of a \
                  {length}-byte buffer"
             )));
             return;
@@ -266,4 +266,4 @@ impl MetalCommandEncoder {
 
 /// Bytes an indirect dispatch reads: `MTLDispatchThreadgroupsIndirectArguments`
 /// is three `uint32_t`s, fixed by Metal's own header.
-const DISPATCH_ARGUMENTS: u64 = 12;
+const DISPATCH_ARGUMENTS_BYTES: u64 = 12;
