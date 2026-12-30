@@ -52,10 +52,7 @@ const DEVICE_TAG_COUNT: u64 = (u32::MAX >> DEVICE_TAG_SHIFT) as u64;
 /// instance's surface pool and an image handle only ever in a device's image
 /// pool, so a shared tag value cannot make one resolve in the other.
 pub(crate) fn device_tag(id: u64) -> u32 {
-    #[allow(clippy::cast_possible_truncation)]
-    {
-        1 + (id % DEVICE_TAG_COUNT) as u32
-    }
+    1 + (id % DEVICE_TAG_COUNT) as u32
 }
 
 /// The device tag a handle carries, or `0` if it carries none.

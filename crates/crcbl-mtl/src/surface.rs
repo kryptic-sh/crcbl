@@ -183,7 +183,6 @@ fn to_pixels(value: f64) -> Option<u32> {
     if !value.is_finite() || value < 1.0 {
         return None;
     }
-    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
     Some(value.min(f64::from(u32::MAX)) as u32)
 }
 

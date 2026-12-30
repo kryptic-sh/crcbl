@@ -39,7 +39,10 @@ fn final_argument_writes(
 /// table slots overlap.
 // Group masks cover five independent native stages. Boxing them would add an
 // allocation to every remembered group in this render replay hot path.
-#[allow(clippy::large_enum_variant)]
+#[expect(
+    clippy::large_enum_variant,
+    reason = "boxing the group's stage mask would allocate for every remembered group"
+)]
 pub(crate) enum RenderArgument<'a, G> {
     Group {
         slot: u32,

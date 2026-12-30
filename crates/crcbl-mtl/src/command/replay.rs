@@ -48,7 +48,10 @@ use crate::render_arguments::{
 /// at the wrong call.
 // Keep recording allocation-free per command: the pipeline's five-stage mask
 // is inline instead of introducing a heap allocation for every pipeline bind.
-#[allow(clippy::large_enum_variant)]
+#[expect(
+    clippy::large_enum_variant,
+    reason = "the pipeline's five-stage mask stays inline so recording allocates nothing per command"
+)]
 pub(super) enum RenderCommand {
     /// `pushDebugGroup:` on the encoder.
     PushDebugGroup(Retained<NSString>),

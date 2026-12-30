@@ -540,7 +540,6 @@ impl MetalDevice {
         // seam's `f32` is a Vulkan-shaped spelling of the same knob. Truncating
         // rather than rounding keeps the promise a limit makes: never sample
         // with more taps than the caller asked for.
-        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
         let anisotropy = desc.anisotropy.min(MAX_SAMPLER_ANISOTROPY) as NSUInteger;
         descriptor.setMaxAnisotropy(anisotropy.max(1));
         if let Some(compare) = desc.compare {

@@ -505,7 +505,6 @@ impl MetalDevice {
         // **Obligation 3, read rather than remembered.** Core Animation may have
         // resized the layer since the configure, and the drawable's own texture
         // is the only thing that knows what size actually came back.
-        #[allow(clippy::cast_possible_truncation)]
         let extent = (texture.width() as u32, texture.height() as u32);
 
         let mut state = self.state();
