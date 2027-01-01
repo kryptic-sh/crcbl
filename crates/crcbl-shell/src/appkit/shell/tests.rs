@@ -46,7 +46,7 @@ unsafe extern "C" fn probe_flag(_this: Id, _cmd: Sel) -> ObjcBool {
     ffi::YES
 }
 
-/// Builds the probe class once, exactly as `app::delegate_class` builds the
+/// Builds the probe class once, exactly as `app::delegate::delegate_class` builds the
 /// delegate: allocate, add methods with their encodings, register.
 fn probe_class() -> Id {
     use std::sync::OnceLock;
