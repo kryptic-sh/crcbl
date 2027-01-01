@@ -268,7 +268,7 @@ mod platform {
 
 /// How long any single wait here may take before the test fails.
 ///
-/// `crates/crcbl-shell/tests/x11_e2e.rs`'s figure and its argument: far larger
+/// `crates/crcbl-shell/tests/x11_e2e/harness.rs`'s figure and its argument: far larger
 /// than anything needs on an idle machine, because a CI runner sharing its cores
 /// can be an order of magnitude slower and still be perfectly healthy — and
 /// bounded all the same, because a wait that expires here fails naming what
@@ -375,7 +375,7 @@ impl Windowed {
             }
             // A window manager takes `_NET_SUPPORTING_WM_CHECK` some time after
             // it starts and capabilities are latched per connection, so the
-            // only way to wait for one is to open again. `x11_e2e.rs`'s loop,
+            // only way to wait for one is to open again. `x11_e2e/harness.rs`'s loop,
             // for the same reason: a deadline and a poll, never a sleep.
             assert!(
                 Instant::now() < deadline,
@@ -729,7 +729,7 @@ impl Windowed {
         drop(device);
 
         // **A process that exits with a window still mapped is not what a game
-        // does**, and `crates/crcbl-shell/tests/x11_e2e.rs` documents what
+        // does**, and `crates/crcbl-shell/tests/x11_e2e/harness.rs` documents what
         // `openbox` does with a client that simply disappears: it is left with
         // `_NET_ACTIVE_WINDOW` naming an XID no longer in `_NET_CLIENT_LIST`,
         // and focuses nothing new from then on. `set_visible(false)` is the
