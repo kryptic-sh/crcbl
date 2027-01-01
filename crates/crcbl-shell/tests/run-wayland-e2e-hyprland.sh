@@ -78,7 +78,7 @@ hyprland_session_start
 filter="all()"
 for test in "${SWAY_ONLY[@]}"; do
     echo "crcbl e2e: not run on Hyprland: $test (asserts sway's behaviour; see this script)"
-    filter="${filter} - test(=${test})"
+    filter="${filter} - test(/(^|::)${test}$/)"
 done
 
 cd "$REPO_ROOT"
