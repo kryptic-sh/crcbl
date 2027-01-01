@@ -1108,7 +1108,7 @@ mod macos {
     ///
     /// # Instrumentation that cannot report is the same defect as a check that cannot fail
     ///
-    /// `appkit::window::set_frame` reads the frame back after every placement
+    /// `appkit::window::mode::set_frame` reads the frame back after every placement
     /// and warns when the window did not go where it was put — and that warning
     /// was added, shipped, and **produced nothing**, because nothing in this
     /// process had ever installed a logger. `crcbl_core::log::warn!` with no logger behind it
