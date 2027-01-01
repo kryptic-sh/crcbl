@@ -86,7 +86,7 @@ cargo nextest run \
     --test x11_e2e \
     --run-ignored all \
     --test-threads 1 \
-    -E 'not test(/^xorg_/)' \
+    -E 'not test(/(^|::)xorg_/)' \
     "$@" 2>&1 | tee "$OUTPUT"
 STATUS=${PIPESTATUS[0]}
 set -e
