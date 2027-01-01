@@ -166,6 +166,35 @@ impl AppKitShell {
     pub(super) fn translate_input(&mut self, event: RawEvent, window: Option<WindowId>) {
         let Some(window) = window else { return };
         match event {
+            event @ (RawEvent::Key { .. }
+            | RawEvent::FlagsChanged { .. }
+            | RawEvent::TextCommitted { .. }
+            | RawEvent::Preedit { .. }) => self.translate_key(window, event),
+
+            event @ (RawEvent::PointerMotion { .. }
+            | RawEvent::PointerFocus { .. }
+            | RawEvent::Button { .. }
+            | RawEvent::Scroll { .. }) => self.translate_pointer(window, event),
+
+            RawEvent::FilesDropped {
+                window: key,
+                location,
+                seconds,
+            } => self.translate_drop(window, key, location, seconds),
+
+            // The window-lifecycle half, which `translate` has already handled.
+            RawEvent::Resized { .. }
+            | RawEvent::BackingChanged { .. }
+            | RawEvent::Focus { .. }
+            | RawEvent::CloseRequested { .. }
+            | RawEvent::Closed { .. }
+            | RawEvent::ScreensChanged => {}
+        }
+    }
+
+    /// Translates one key, modifier, committed text or pre-edit record.
+    fn translate_key(&mut self, window: WindowId, event: RawEvent) {
+        match event {
             RawEvent::Key {
                 keycode,
                 character,
@@ -273,6 +302,23 @@ impl AppKitShell {
                 });
             }
 
+            RawEvent::PointerMotion { .. }
+            | RawEvent::PointerFocus { .. }
+            | RawEvent::Button { .. }
+            | RawEvent::Scroll { .. }
+            | RawEvent::FilesDropped { .. }
+            | RawEvent::Resized { .. }
+            | RawEvent::BackingChanged { .. }
+            | RawEvent::Focus { .. }
+            | RawEvent::CloseRequested { .. }
+            | RawEvent::Closed { .. }
+            | RawEvent::ScreensChanged => {}
+        }
+    }
+
+    /// Translates one pointer motion, focus, button or scroll record.
+    fn translate_pointer(&mut self, window: WindowId, event: RawEvent) {
+        match event {
             RawEvent::PointerMotion {
                 location,
                 dx,
@@ -334,51 +380,6 @@ impl AppKitShell {
                 });
             }
 
-            RawEvent::FilesDropped {
-                window: key,
-                location,
-                seconds,
-            } => {
-                // **Taken before anything can return.** The payload and its
-                // marker are one drop; leaving the payload behind when the
-                // marker is discarded would hand it to the next marker for this
-                // window, which is a scene importing the assets dropped on the
-                // previous one.
-                let Some(paths) = self.shared_drop(key) else {
-                    return;
-                };
-                if !self.window(window).is_ok_and(|state| state.accept_drops) {
-                    // AppKit sends no dragging message to a view that has not
-                    // registered, so this is the case the system cannot cover:
-                    // something outside this backend registered our view. The
-                    // descriptor said no; that is the answer.
-                    crcbl_core::log::debug!(
-                        "discarding a drop of {} file(s) on a window created without accept_drops",
-                        paths.len()
-                    );
-                    return;
-                }
-                let time = self.event_time(seconds);
-                // The drop's own position, converted like every other one.
-                // Deliberately not through `position_of`, which answers `None`
-                // for a locked pointer: a drag cannot happen against a frozen
-                // cursor, and a drop whose position went missing would be one a
-                // consumer could not place in its scene.
-                let position = self
-                    .view_metrics(window)
-                    .map(|(height, scale)| pointer::view_point(location, height, scale));
-                // One event per file, which is what `DroppedFile` documents: a
-                // multi-file drop is several.
-                for path in paths {
-                    self.queue_event(ShellEvent::DroppedFile {
-                        window,
-                        time,
-                        path,
-                        position,
-                    });
-                }
-            }
-
             RawEvent::Scroll {
                 dx,
                 dy,
@@ -399,13 +400,66 @@ impl AppKitShell {
                 });
             }
 
-            // The window-lifecycle half, which `translate` has already handled.
-            RawEvent::Resized { .. }
+            RawEvent::Key { .. }
+            | RawEvent::FlagsChanged { .. }
+            | RawEvent::TextCommitted { .. }
+            | RawEvent::Preedit { .. }
+            | RawEvent::FilesDropped { .. }
+            | RawEvent::Resized { .. }
             | RawEvent::BackingChanged { .. }
             | RawEvent::Focus { .. }
             | RawEvent::CloseRequested { .. }
             | RawEvent::Closed { .. }
             | RawEvent::ScreensChanged => {}
+        }
+    }
+
+    /// Translates one drop into a [`ShellEvent::DroppedFile`] a path, if the
+    /// window accepts drops.
+    fn translate_drop(
+        &mut self,
+        window: WindowId,
+        key: usize,
+        location: ffi::NSPoint,
+        seconds: f64,
+    ) {
+        // **Taken before anything can return.** The payload and its
+        // marker are one drop; leaving the payload behind when the
+        // marker is discarded would hand it to the next marker for this
+        // window, which is a scene importing the assets dropped on the
+        // previous one.
+        let Some(paths) = self.shared_drop(key) else {
+            return;
+        };
+        if !self.window(window).is_ok_and(|state| state.accept_drops) {
+            // AppKit sends no dragging message to a view that has not
+            // registered, so this is the case the system cannot cover:
+            // something outside this backend registered our view. The
+            // descriptor said no; that is the answer.
+            crcbl_core::log::debug!(
+                "discarding a drop of {} file(s) on a window created without accept_drops",
+                paths.len()
+            );
+            return;
+        }
+        let time = self.event_time(seconds);
+        // The drop's own position, converted like every other one.
+        // Deliberately not through `position_of`, which answers `None`
+        // for a locked pointer: a drag cannot happen against a frozen
+        // cursor, and a drop whose position went missing would be one a
+        // consumer could not place in its scene.
+        let position = self
+            .view_metrics(window)
+            .map(|(height, scale)| pointer::view_point(location, height, scale));
+        // One event per file, which is what `DroppedFile` documents: a
+        // multi-file drop is several.
+        for path in paths {
+            self.queue_event(ShellEvent::DroppedFile {
+                window,
+                time,
+                path,
+                position,
+            });
         }
     }
 
