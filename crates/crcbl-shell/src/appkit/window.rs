@@ -169,6 +169,7 @@ use crate::{
 
 use super::ffi::{
     self,
+    Class,
     Id,
     NSRect,
     NSSize,
@@ -323,6 +324,19 @@ pub(super) unsafe fn apply_constraints(window: Id, constraints: SizeConstraints)
     }
 }
 
+/// What [`alloc_window`](AppKitShell::alloc_window) made, and what the view
+/// and layer are made from.
+struct Framed {
+    /// The `NSWindow`.
+    window: Id,
+    /// `CrcblView`.
+    view_class: Class,
+    /// `CAMetalLayer`.
+    layer_class: Class,
+    /// The content rectangle the window was made with.
+    content: NSRect,
+}
+
 impl AppKitShell {
     /// Creates the window, its layer-hosting view and its `CAMetalLayer`.
     ///
@@ -341,6 +355,41 @@ impl AppKitShell {
             Kind::Panel(panel) => Some(panel),
             Kind::Window | Kind::Popup { .. } => None,
         };
+        let Framed {
+            window,
+            view_class,
+            layer_class,
+            content,
+        } = Self::alloc_window(desc, target, kind)?;
+        // SAFETY: the window `alloc_window` just made, which nothing else holds
+        // yet, with the classes it resolved; on the main thread, the only one a
+        // shell exists on.
+        let (view, layer) = unsafe { Self::host_layer(window, view_class, layer_class, content) }?;
+        // SAFETY: that window, which `alloc_window` made of a panel class for a
+        // panel or a popup, its content view and the view's layer, on the main
+        // thread.
+        let scale = unsafe { Self::apply_desc(window, view, layer, desc, panel, kind) }?;
+        // SAFETY: a live window of this shell, of the panel class if `panel` is
+        // `Some`, on the main thread.
+        let focus_granted = unsafe { Self::show_new_window(window, desc, kind, panel) };
+
+        Ok(Created {
+            window,
+            view,
+            layer,
+            scale,
+            // SAFETY: a live view whose window device exists — `defer: NO`.
+            size: unsafe { backing_size(view) },
+            focus_granted,
+        })
+    }
+
+    /// Resolves the classes and the frame, and makes the `NSWindow`.
+    fn alloc_window(
+        desc: &WindowDesc<'_>,
+        target: Option<&Screen>,
+        kind: Kind<'_>,
+    ) -> Result<Framed, ShellError> {
         let class = match kind {
             Kind::Panel(panel) => panel_class(panel.keyboard != PanelKeyboard::None)?,
             Kind::Popup { input, .. } => panel_class(input == PopupInput::Grab)?,
@@ -383,7 +432,7 @@ impl AppKitShell {
         // SAFETY: `alloc` then the designated initialiser. `defer: NO` creates
         // the window device now rather than at first display, which is what
         // makes `backingScaleFactor` and the content view's bounds readable
-        // before this function returns.
+        // before `create_native_window` returns.
         let window = unsafe {
             let allocated = ffi::msg(class, ffi::sel(c"alloc"));
             let init: unsafe extern "C" fn(Id, Sel, NSRect, usize, usize, ObjcBool) -> Id =
@@ -477,6 +526,28 @@ impl AppKitShell {
             );
         }
 
+        Ok(Framed {
+            window,
+            view_class,
+            layer_class,
+            content,
+        })
+    }
+
+    /// Makes the content view and the layer it hosts, and hands both to the
+    /// window.
+    ///
+    /// # Safety
+    ///
+    /// `window` must be a live `NSWindow` nothing else holds, which this
+    /// releases if it fails; `view_class` an `NSView` subclass and
+    /// `layer_class` `CAMetalLayer`; on the main thread.
+    unsafe fn host_layer(
+        window: Id,
+        view_class: Class,
+        layer_class: Class,
+        content: NSRect,
+    ) -> Result<(Id, Id), ShellError> {
         // SAFETY: `alloc` then `initWithFrame:` on `NSView`; the frame is in the
         // window's own coordinates, so the origin is zero whatever the window's
         // screen position is.
@@ -490,8 +561,8 @@ impl AppKitShell {
             )
         };
         if view.is_null() {
-            // SAFETY: releasing the window this function allocated and is about
-            // to stop tracking.
+            // SAFETY: releasing the window the caller handed over, which nothing
+            // else holds.
             unsafe { ffi::msg_void(window, ffi::sel(c"release")) };
             return Err(ShellError::WindowCreation(
                 "-[NSView initWithFrame:] returned nil".to_string(),
@@ -503,7 +574,8 @@ impl AppKitShell {
         // pointer out in `SurfaceTarget::AppKit` and must outlive the pool.
         let layer = unsafe { ffi::msg(layer_class, ffi::sel(c"layer")) };
         if layer.is_null() {
-            // SAFETY: releasing what this function allocated.
+            // SAFETY: releasing the view allocated here and the window the
+            // caller handed over.
             unsafe {
                 ffi::msg_void(view, ffi::sel(c"release"));
                 ffi::msg_void(window, ffi::sel(c"release"));
@@ -531,6 +603,25 @@ impl AppKitShell {
             ffi::msg_void(view, ffi::sel(c"release"));
         }
 
+        Ok((view, layer))
+    }
+
+    /// Applies the descriptor, and the panel or popup settings, to a new window,
+    /// and answers its backing scale.
+    ///
+    /// # Safety
+    ///
+    /// `window` must be a live `NSWindow`, of a panel class for a panel or a
+    /// popup, `view` its content view and `layer` that view's `CAMetalLayer`,
+    /// on the main thread.
+    unsafe fn apply_desc(
+        window: Id,
+        view: Id,
+        layer: Id,
+        desc: &WindowDesc<'_>,
+        panel: Option<&Panel>,
+        kind: Kind<'_>,
+    ) -> Result<f64, ShellError> {
         // **The switches without which input and drops do not exist**, and none
         // of them is visible to a test that calls a responder method itself —
         // see [`view`](super::view), which is where all five gaps are written
@@ -598,6 +689,22 @@ impl AppKitShell {
         // SAFETY: a live layer and its live host view.
         unsafe { size_layer(layer, view, scale) };
 
+        Ok(scale)
+    }
+
+    /// Shows a new window if the descriptor asks, and answers whether the focus
+    /// it asked for was granted.
+    ///
+    /// # Safety
+    ///
+    /// `window` must be a live `NSWindow`, a panel of this shell if `panel` is
+    /// `Some`, on the main thread.
+    unsafe fn show_new_window(
+        window: Id,
+        desc: &WindowDesc<'_>,
+        kind: Kind<'_>,
+        panel: Option<&Panel>,
+    ) -> bool {
         // A popup is shown by the shell, which makes it its parent's child
         // window as it does.
         let mut focus_granted = true;
@@ -612,15 +719,7 @@ impl AppKitShell {
             }
         }
 
-        Ok(Created {
-            window,
-            view,
-            layer,
-            scale,
-            // SAFETY: a live view whose window device exists — `defer: NO`.
-            size: unsafe { backing_size(view) },
-            focus_granted,
-        })
+        focus_granted
     }
 }
 
