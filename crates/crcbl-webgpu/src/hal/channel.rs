@@ -37,6 +37,11 @@ type Repr = std::sync::Arc<std::sync::Mutex<StreamChannel>>;
 /// [`CommandEncoder`](crate::hal::WebGpuCommandEncoder) that device makes all
 /// hold clones of the same channel, which is what puts their commands on one
 /// ordered stream with one sequence counter.
+///
+/// **Whichever of them drops last parks the channel** ([`retain_for_drain`]),
+/// so what they encoded on their way out still reaches the page.
+///
+/// [`retain_for_drain`]: Self::retain_for_drain
 #[derive(Clone, Debug)]
 pub struct SharedChannel(Repr);
 
@@ -46,7 +51,54 @@ impl Default for SharedChannel {
     }
 }
 
+impl Drop for SharedChannel {
+    /// Keeps the command stream alive until the shim has read it.
+    ///
+    /// **The last commands are destroys, and this is the drop that would lose
+    /// them.** A run's teardown destroys the swapchain, the surface and
+    /// everything the game built, and a device request the browser refused, or
+    /// an open dropped before its device arrived, destroys the surface. All of
+    /// it is encoded into the channel and then the instance or the device goes,
+    /// with the last handle on it. The buffer went with it one call before the
+    /// page's next drain, so the replayer never heard that any of it went away
+    /// and went on holding it: measured in a browser as 60 objects still filed
+    /// after breakout's own stop button, with the replayed-command count
+    /// unmoved across the shutdown.
+    ///
+    /// Only the last handle parks, whoever holds it: an instance dropped while
+    /// its device lives ends nothing.
+    fn drop(&mut self) {
+        #[cfg(target_arch = "wasm32")]
+        let last = std::rc::Rc::strong_count(&self.0) == 1;
+        #[cfg(not(target_arch = "wasm32"))]
+        let last = std::sync::Arc::strong_count(&self.0) == 1;
+        if last {
+            self.retain_for_drain();
+        }
+    }
+}
+
 impl SharedChannel {
+    /// The channel a new instance opens on: one parked and not yet drained, or
+    /// else a fresh one, installed.
+    ///
+    /// A retry after a failed open can come before the page's next drain, and
+    /// [`install`](Self::install) refuses while the parked channel is there.
+    pub(super) fn for_open() -> Self {
+        #[cfg(target_arch = "wasm32")]
+        let parked = crate::web::reclaim();
+        #[cfg(all(test, not(target_arch = "wasm32")))]
+        let parked = page::reclaim();
+        #[cfg(all(not(test), not(target_arch = "wasm32")))]
+        let parked: Option<Repr> = None;
+        if let Some(parked) = parked {
+            return Self(parked);
+        }
+        let channel = Self::new();
+        channel.install();
+        channel
+    }
+
     /// A fresh channel holding one empty frame.
     #[must_use]
     pub fn new() -> Self {
@@ -84,19 +136,12 @@ impl SharedChannel {
         }
     }
 
-    /// Make this channel the one the JS shim's entry points reach.
-    ///
-    /// Only meaningful on the web, where the shim reads the command buffer and
-    /// writes replies through the thread-local [`install`](crate::web::install)
-    /// keeps. Off the web there is no shim, so this touches the handle and
-    /// answers `true`: nothing to install, and not a failure to report. The
-    /// browser wiring proper is a later slice.
     /// Park a strong handle on this channel so the shim can drain what is on
-    /// it after the last encoder is gone.
+    /// it after the last handle is gone.
     ///
-    /// [`crate::web::retain`] is the whole of it, and the reason lives there:
-    /// a run's teardown is encoded and *then* the device drops, which on the
-    /// web frees the buffer one call before the shim would have read it.
+    /// `web::park` is the whole of it, and the reason lives there. The [`Drop`]
+    /// of the last handle calls this.
+    /// `false` if this channel is not the installed one.
     ///
     /// Off the web there is no shim and no thread-local, so this touches the
     /// handle and answers `true` — the same shape [`install`](Self::install)
@@ -104,27 +149,103 @@ impl SharedChannel {
     pub fn retain_for_drain(&self) -> bool {
         #[cfg(target_arch = "wasm32")]
         {
-            crate::web::retain()
+            crate::web::park(&self.0)
         }
-        #[cfg(not(target_arch = "wasm32"))]
+        #[cfg(all(test, not(target_arch = "wasm32")))]
+        {
+            page::park(&self.0)
+        }
+        #[cfg(all(not(test), not(target_arch = "wasm32")))]
         {
             let _ = &self.0;
             true
         }
     }
 
+    /// Make this channel the one the JS shim's entry points reach.
+    ///
+    /// Only meaningful on the web, where the shim reads the command buffer and
+    /// writes replies through the thread-local [`install`](crate::web::install)
+    /// keeps. Off the web there is no shim, so this touches the handle and
+    /// answers `true`: nothing to install, and not a failure to report.
     pub fn install(&self) -> bool {
         #[cfg(target_arch = "wasm32")]
         {
             crate::web::install(&self.0)
         }
-        #[cfg(not(target_arch = "wasm32"))]
+        #[cfg(all(test, not(target_arch = "wasm32")))]
+        {
+            page::install(&self.0);
+            true
+        }
+        #[cfg(all(not(test), not(target_arch = "wasm32")))]
         {
             // No shim off the web; nothing to install. Touch the handle so this
             // reads as deliberate rather than an unused receiver.
             let _ = &self.0;
             true
         }
+    }
+}
+
+/// The page, as far as this crate's native tests need one: which channel is
+/// installed and which is parked, as [`crate::web`] keeps them for `Rc`.
+#[cfg(all(test, not(target_arch = "wasm32")))]
+pub(super) mod page {
+    use std::cell::RefCell;
+    use std::sync::{
+        Arc,
+        Weak,
+    };
+
+    use super::Repr;
+
+    thread_local! {
+        static INSTALLED: RefCell<Weak<std::sync::Mutex<super::StreamChannel>>> =
+            const { RefCell::new(Weak::new()) };
+        static PARKED: RefCell<Option<Repr>> = const { RefCell::new(None) };
+    }
+
+    pub(super) fn install(channel: &Repr) {
+        INSTALLED.with_borrow_mut(|installed| {
+            if installed.strong_count() == 0 {
+                *installed = Arc::downgrade(channel);
+            }
+        });
+    }
+
+    pub(super) fn park(channel: &Repr) -> bool {
+        let installed =
+            INSTALLED.with_borrow(|installed| installed.ptr_eq(&Arc::downgrade(channel)));
+        if installed {
+            PARKED.set(Some(Arc::clone(channel)));
+        }
+        installed
+    }
+
+    pub(super) fn reclaim() -> Option<Repr> {
+        PARKED.take()
+    }
+
+    /// One pump: the names of the commands on the installed channel, taken, and
+    /// whether that pump let a parked channel go. `None` with no channel.
+    pub(crate) fn drain() -> Option<(Vec<&'static str>, bool)> {
+        let channel = INSTALLED.with_borrow(Weak::upgrade)?;
+        let names = {
+            let channel = channel.lock().expect("no test poisons the channel");
+            channel
+                .encode(|stream| {
+                    let names = crate::decode_stream(stream.bytes())
+                        .expect("the writer's own bytes decode")
+                        .iter()
+                        .map(crate::Command::name)
+                        .collect();
+                    stream.clear();
+                    names
+                })
+                .expect("the channel is not borrowed")
+        };
+        Some((names, PARKED.take().is_some()))
     }
 }
 

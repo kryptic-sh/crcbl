@@ -62,6 +62,9 @@ impl WebGpuInstanceOpen {
     /// Start opening an instance: install a fresh channel, ask it to enumerate
     /// adapters, and ask what a canvas will accept.
     ///
+    /// A channel an earlier open or run left parked for the page to drain is
+    /// taken back instead, and the two questions go behind what is on it.
+    ///
     /// [`AdapterRequest::request`](crate::instance::AdapterRequest::request) encodes
     /// `enumerate_adapters` and registers the wait in one step. A channel that
     /// would not take it leaves the probe [`Unasked`](crate::instance::AdapterRequest::Unasked),
@@ -77,8 +80,7 @@ impl WebGpuInstanceOpen {
     /// by hand do, and the order is the one they were written against.
     #[must_use]
     pub fn start() -> Self {
-        let channel = SharedChannel::new();
-        channel.install();
+        let channel = SharedChannel::for_open();
         let probe = channel.with(AdapterRequest::request).unwrap_or_default();
         let canvas = channel
             .with(SurfaceCapsRequest::request)

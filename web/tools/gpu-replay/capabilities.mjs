@@ -1020,8 +1020,8 @@ export async function runCapabilities(ctx) {
   // ---- a clean teardown is silent, and says so out loud -------------------
   //
   // THE HALF THAT HAS TO BE EARNED. Silence is what a reporter that never ran
-  // produces too — a `streamEnded` that never arrives, a `retain` that did not
-  // fire — so "no warning" is not evidence of a clean run on its own. The
+  // produces too — a `streamEnded` that never arrives, a channel nothing
+  // parked — so "no warning" is not evidence of a clean run on its own. The
   // receipt is: an empty array is a reporter that looked, and `null` is one that
   // did not. `web/tools/browser-e2e.mjs` asserts on it for that reason.
   //
@@ -1053,6 +1053,44 @@ export async function runCapabilities(ctx) {
       replayer.teardownReport,
       [],
       'and the empty report is the evidence that it was asked at all'
+    );
+  }
+
+  // ---- a second stream on one replayer is reported too ---------------------
+  //
+  // An open the browser refuses ends its stream holding nothing, and the page's
+  // replayer goes on to the next open. That run's leaks have to be heard.
+  {
+    const { replayer } = await readyWithDevice();
+    const warned = [];
+    const realWarn = console.warn;
+    console.warn = (...args) => warned.push(args.join(' '));
+    try {
+      replayer.replay({ baseSequence: 970n, commands: [], streamEnded: true });
+      checkEqual(
+        replayer.teardownReport,
+        [],
+        'the first stream ended holding nothing'
+      );
+      replayer.replay(frameOf(deviceLocalBuffer, 971n));
+      checkEqual(
+        replayer.teardownReport,
+        null,
+        'commands after an ended stream are a run still going'
+      );
+      replayer.replay({ baseSequence: 972n, commands: [], streamEnded: true });
+    } finally {
+      console.warn = realWarn;
+    }
+    checkEqual(
+      warned,
+      ['crcbl-webgpu: 1 object(s) still alive at device teardown (1 buffers)'],
+      'the second stream names what it left'
+    );
+    checkEqual(
+      replayer.teardownReport,
+      [{ kind: 'buffers', count: 1 }],
+      'and its report replaces the first'
     );
   }
 

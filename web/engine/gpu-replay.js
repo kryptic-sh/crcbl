@@ -379,8 +379,8 @@ export class Replayer {
        */
       lost: null,
       /**
-       * What was still in the handle tables when the stream ended, or `null` while
-       * it has not.
+       * What was still in the handle tables when the last stream ended, or `null`
+       * while one is running or none has ended.
        *
        * `crcbl-vk`'s `DeviceInner::drop` keeps no such field because it has a
        * destructor to hang the report on; this side has no device teardown to
@@ -390,11 +390,12 @@ export class Replayer {
        * **AN EMPTY ARRAY IS NOT `null` AND THE DIFFERENCE IS THE POINT.** `[]` is a
        * run that ended holding nothing — the good outcome, and the only evidence
        * anywhere that the reporter ran at all. `null` is a run that has not ended,
-       * *or* one whose teardown never reached this side: a `retain` that did not
-       * fire, a shim that stopped pumping, a final frame that threw part-way. Those
-       * two facts read identically off the warning alone, because the warning is
-       * silence in both cases, which is why `web/tools/browser-e2e.mjs` asserts on
-       * this field rather than on the absence of a console line.
+       * *or* one whose teardown never reached this side: a channel nothing
+       * parked, a shim that stopped pumping, a final frame that threw part-way.
+       * Those two facts read identically off the warning alone, because the
+       * warning is silence in both cases, which is why
+       * `web/tools/browser-e2e.mjs` asserts on this field rather than on the
+       * absence of a console line.
        *
        * @type {{ kind: string, count: number }[] | null}
        */
@@ -980,10 +981,10 @@ export class Replayer {
   }
 
   /**
-   * What {@link Replayer#liveObjects} answered when the stream ended, or `null`
-   * while it has not ended.
+   * What {@link Replayer#liveObjects} answered when the last stream ended, or
+   * `null` while one is running or none has ended.
    *
-   * The reporter's receipt. An empty array is a run that finished holding
+   * The reporter's receipt. An empty array is a stream that ended holding
    * nothing; `null` is a run that has not finished — or one whose teardown never
    * arrived here at all, which is the failure a reader of the console warning
    * cannot tell from success, since both are silence. See the field's own docs.
@@ -1111,6 +1112,10 @@ export class Replayer {
     // the GPU process sixty times a second to ask about commands that were
     // never issued.
     if (commands.length > 0) {
+      // A stream is running again, so what an earlier one ended with is no
+      // longer the report: an open the browser refused ends its stream too, and
+      // the run after it has its own leaks to name.
+      this.#state.teardown = null;
       // THE SCOPES ARE OPENED BEFORE THE FIRST COMMAND AND CLOSED AFTER THE
       // LAST, WHICH IS WHAT MAKES THE ATTRIBUTION A SEQUENCE RANGE. See
       // {@link openErrorScopes}. `null` means this flush is unscoped —
@@ -1155,11 +1160,11 @@ export class Replayer {
    * reader types next: `crcbl.gpu.replayer.textures` in a console is the step
    * after reading the count.
    *
-   * **ONCE, NOT ONCE A FRAME.** The `#teardown` guard is what makes that true
-   * of this method; the ABI makes it true anyway, since a channel that has been
-   * let go answers a length of zero and `takeCommandStream` stops returning
-   * frames at all. Both, because a reporter that repeats is how a diagnostic
-   * stops being read.
+   * **ONCE PER ENDED STREAM, NOT ONCE A FRAME.** The `#teardown` guard is what
+   * makes that true of this method, until commands replay again; the ABI makes
+   * it true anyway, since a channel that has been let go answers a length of
+   * zero and `takeCommandStream` stops returning frames at all. Both, because a
+   * reporter that repeats is how a diagnostic stops being read.
    */
   #reportTeardown() {
     if (this.#state.teardown !== null) return;

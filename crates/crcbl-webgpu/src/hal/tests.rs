@@ -51,6 +51,7 @@ mod recording;
 mod refusals;
 mod surfaces;
 mod swapchain;
+mod teardown;
 mod validation;
 
 // ── fixtures ───────────────────────────────────────────────────────────────

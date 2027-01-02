@@ -19,9 +19,6 @@
   before the reply. A refused scene still renders; only the harness page's own
   error queue catches it. Ask a pump earlier, or make `finish` asynchronous
   here.
-- A `WebGpuInstance` dropped with no device open never drains what it encoded
-  (`web::retain` runs from the device's `Drop` only), and a retained channel
-  makes `web::install` refuse for one pump. No page does either.
 - The error queue's carry-over branch never runs in a browser: the JS log's cap
   bites first.
 - A duplicated `binding` number has no browser probe entry, and Chromium accepts

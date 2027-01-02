@@ -57,11 +57,13 @@ import { StreamReader } from './gpu-stream.js';
  * a frame left unreleased is one the next frame appends to, so a shim that gave
  * up on a corrupt stream would meet the same bytes again forever.
  *
- * `streamEnded` says this frame is the last one — the run's teardown, drained.
- * It is read *after* the release and not before, because the release is the
- * event: `crates/crcbl-webgpu/src/web.rs` parks a strong handle on the channel
- * when the last encoder drops, and handing the buffer back is what lets that
- * handle go. Asking first would answer `false` on the one frame it matters for.
+ * `streamEnded` says this frame is the stream's last — a run's teardown, or
+ * what an open that failed or was abandoned left behind, drained. A later open
+ * starts another stream. It is read *after* the release and not before, because
+ * the release is the event: `crates/crcbl-webgpu/src/web.rs` parks a strong
+ * handle on the channel when the last handle drops, and handing the buffer back
+ * is what lets that handle go. Asking first would answer `false` on the one
+ * frame it matters for.
  *
  * **It cannot be inferred from a length of zero**, which is the reason the
  * export exists at all: `__crcbl_web_gpu_stream_len` answers `0` for a page that

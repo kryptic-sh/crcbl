@@ -24,7 +24,7 @@
 //! | [`__crcbl_web_gpu_stream_len`](shim::__crcbl_web_gpu_stream_len) | `() -> i32` | Bytes of encoded stream waiting, header included, or `0` when there is no channel to ask. The **readiness** test. |
 //! | [`__crcbl_web_gpu_stream_ptr`](shim::__crcbl_web_gpu_stream_ptr) | `() -> i32` | Where those bytes start, or `0` when there is no channel to ask. |
 //! | [`__crcbl_web_gpu_stream_release`](shim::__crcbl_web_gpu_stream_release) | `() -> i32` | The shim has finished with the buffer: drop the commands and begin the next frame's. `1`, or `0` when there is no channel to ask. |
-//! | [`__crcbl_web_gpu_stream_ended`](shim::__crcbl_web_gpu_stream_ended) | `() -> i32` | `1` once a [`retain`]ed channel has been let go — the run's teardown has been drained and no frame will follow it. `0` before that, and again after the next [`install`]. |
+//! | [`__crcbl_web_gpu_stream_ended`](shim::__crcbl_web_gpu_stream_ended) | `() -> i32` | `1` once a parked channel has been let go — its last commands have been drained and no frame of that stream will follow. `0` before that, and again after the next [`install`]. |
 //! | [`__crcbl_web_gpu_reply_capacity`](shim::__crcbl_web_gpu_reply_capacity) | `() -> i32` | The most bytes of replies wasm will accept in one buffer ([`MAX_REPLY_BYTES`](crate::tag::MAX_REPLY_BYTES)), or `0` when there is no channel. The **readiness** test for this direction. |
 //! | [`__crcbl_web_gpu_reply_pending`](shim::__crcbl_web_gpu_reply_pending) | `() -> i32` | Bytes committed and not yet drained by the engine; `0` when there are none, or no channel. |
 //! | [`__crcbl_web_gpu_reply_buffer`](shim::__crcbl_web_gpu_reply_buffer) | `(i32) -> i32` | Size the reply buffer to `len` bytes and return its address, or `0`. **May grow wasm memory** — the only export here that can. |
@@ -44,8 +44,8 @@
 //! a buffer, and it exists because nothing else can tell the two silences apart.
 //! `stream_len` answers `0` both for a shim that started before the engine did
 //! and for a run that has finished, so a shim watching only the length cannot
-//! say which side of the run it is on. See [`retain`] for why the last frame of
-//! a run needs keeping alive at all; this is the other end of that mechanism —
+//! say which side of the run it is on. See `park` for why the last frame of
+//! a stream needs keeping alive at all; this is the other end of that mechanism —
 //! the moment the parked handle goes is the moment the page has everything it
 //! will ever be sent, and the browser side is where the objects that stream
 //! created actually live. `web/engine/gpu-replay.js` reads it as the cue to
@@ -120,10 +120,12 @@
 //!    [`drain_replies`](StreamChannel::drain_replies), which decodes the
 //!    committed bytes and frees the buffer for the next commit.
 //!
-//! 7. Once — after the `release` that consumed the run's last frame —
-//!    `stream_ended()` answers `1`. It is the shim's cue that no frame will
-//!    follow, and the only one there is: `stream_len` is back to `0`, which is
-//!    the same number it answered before the engine booted.
+//! 7. Once — after the `release` that consumed the stream's last frame —
+//!    `stream_ended()` answers `1`. The stream is a run's, or that of an open
+//!    that failed or was abandoned, and another may follow it. It is the shim's
+//!    cue that no frame of this one will, and the only one there is:
+//!    `stream_len` is back to `0`, which is the same number it answered before
+//!    the engine booted.
 //!
 //! Sequence numbers survive a `release`, because [`StreamWriter::clear`] keeps
 //! the counter where it is. They have to: an error raised by a replayed command
@@ -139,7 +141,8 @@
 //! | --- | --- | --- |
 //! | no channel installed (`stream_len` and `reply_capacity` are `0`) | nothing this frame; ask again next | nothing; the engine has not installed one yet |
 //! | the channel was dropped mid-run | as above — every export goes back to `0` | nothing; the exports hold a [`Weak`] and stop finding it |
-//! | the last encoder drops with a teardown on the stream | drains it on the next pump, then the handle goes | nothing; [`retain`] parked the channel and `stream_release` let it go, which is what `stream_ended` then answers `1` for |
+//! | the last handle drops: the run's teardown, or an open that failed or was abandoned | drains it on the next pump, then the handle goes | nothing; `park` kept the channel and `stream_release` let it go, which is what `stream_ended` then answers `1` for |
+//! | another instance opens before that pump | drains both on one pump | `reclaim` took the channel back, and `stream_ended` stays `0` |
 //! | decoding a frame throws | release anyway, then report | the next frame starts from a clean buffer instead of the shim re-throwing on the same bytes forever |
 //! | the shim stops releasing | — | `stream_len` climbs and never falls |
 //! | `reply_buffer` answers `0` | hold the replies; try again next frame | nothing yet; the replies are still in JS |
@@ -530,7 +533,7 @@ thread_local! {
     static CHANNEL: RefCell<Weak<StreamChannel>> = const { RefCell::new(Weak::new()) };
 
     /// A strong handle onto the installed channel, parked so the shim can still
-    /// drain a stream whose last encoder has gone. See [`retain`].
+    /// drain a stream whose last handle has gone. See `park`.
     static RETAINED: RefCell<Option<Rc<StreamChannel>>> = const { RefCell::new(None) };
 
     /// Whether the parked handle above has been let go — the run is over and
@@ -543,49 +546,69 @@ thread_local! {
     static ENDED: Cell<bool> = const { Cell::new(false) };
 }
 
-/// Keep the installed channel alive until the shim has taken what is on it.
+/// Keep `channel` alive until the shim has taken what is on it.
 ///
 /// **The last thing a run encodes is its teardown, and a `Weak` loses exactly
 /// that.** A shutdown destroys the swapchain, the surface and everything the
-/// game built, all of it encoded into this buffer — and then drops the device,
-/// which is the last handle. The bytes are freed with it, one call before the
-/// shim's next drain, so the replayer never hears that any of it went away and
-/// holds every object the run created for as long as the page lives.
+/// game built, all of it encoded into this buffer — and then drops the last
+/// handle. The bytes are freed with it, one call before the shim's next drain,
+/// so the replayer never hears that any of it went away and holds every object
+/// the run created for as long as the page lives.
 ///
-/// So a dropping encoder parks a strong handle here, and
+/// So the last [`SharedChannel`](crate::hal::SharedChannel) to drop parks a
+/// strong handle here, and
 /// [`__crcbl_web_gpu_stream_release`](shim::__crcbl_web_gpu_stream_release) —
 /// the shim saying it has the bytes — is what lets it go. Nothing else is kept
 /// alive: the channel is one buffer, and the objects it named are the
 /// replayer's.
 ///
-/// Returns whether there was a channel to retain. Retaining twice is the same
-/// as retaining once.
+/// Only the installed channel is parked, and `false` says `channel` was not: it
+/// has nothing the shim will read, and parking the installed one in its place
+/// would end a run that is still going. Parking twice is the same as parking
+/// once.
 ///
 /// # While one is parked, [`install`] refuses
 ///
-/// A retained channel is a live channel, so a second app booting in the same
-/// page before the shim has drained is told the slot is taken. That window is
-/// one drain long — the shim pumps every frame — and the alternative is
-/// discarding a teardown to make room for a boot.
-pub fn retain() -> bool {
-    let channel = CHANNEL.with(|slot| slot.try_borrow().ok().and_then(|slot| slot.upgrade()));
-    let Some(channel) = channel else {
-        return false;
-    };
-    RETAINED.with(|slot| match slot.try_borrow_mut() {
-        Ok(mut slot) => {
-            *slot = Some(channel);
-            true
-        }
-        Err(_) => false,
-    })
+/// A parked channel is a live channel, so a second app booting in the same
+/// page before the shim has drained is told the slot is taken. A second
+/// instance open does not need the slot: it takes the parked channel back with
+/// `reclaim`. That window is one drain long — the shim pumps every frame — and
+/// the alternative is discarding a teardown to make room for a boot.
+#[cfg(any(test, target_arch = "wasm32"))]
+pub(crate) fn park(channel: &Rc<StreamChannel>) -> bool {
+    let installed = CHANNEL.with(|slot| {
+        slot.try_borrow()
+            .is_ok_and(|slot| slot.ptr_eq(&Rc::downgrade(channel)))
+    });
+    installed
+        && RETAINED.with(|slot| match slot.try_borrow_mut() {
+            Ok(mut slot) => {
+                *slot = Some(Rc::clone(channel));
+                true
+            }
+            Err(_) => false,
+        })
 }
 
-/// Let go of a handle [`retain`] parked, if there is one.
+/// Takes back a channel `park` kept and the shim has not drained yet, or
+/// `None` if there is none.
+///
+/// For a second open before that drain, which [`install`] would refuse: it goes
+/// on recording on this channel, behind what is already there, under sequence
+/// numbers no earlier command had. The stream has not ended, so
+/// [`__crcbl_web_gpu_stream_ended`](shim::__crcbl_web_gpu_stream_ended) is not
+/// armed.
+#[cfg(any(test, target_arch = "wasm32"))]
+pub(crate) fn reclaim() -> Option<Rc<StreamChannel>> {
+    RETAINED.with(|slot| slot.try_borrow_mut().ok().and_then(|mut slot| slot.take()))
+}
+
+/// Let go of a handle `park` kept, if there is one.
 ///
 /// **The one place the stream is known to be over**, and therefore where
 /// [`__crcbl_web_gpu_stream_ended`](shim::__crcbl_web_gpu_stream_ended) is armed:
-/// a parked handle means an encoder dropped with a teardown still in the buffer,
+/// a parked handle means the last encoder dropped with a teardown still in the
+/// buffer,
 /// and taking it means the shim has just drained that buffer. Nothing is left to
 /// encode into it and nothing holds it. Called on every
 /// [`__crcbl_web_gpu_stream_release`](shim::__crcbl_web_gpu_stream_release), so
@@ -615,7 +638,7 @@ pub fn install(channel: &Rc<StreamChannel>) -> bool {
         *slot = Rc::downgrade(channel);
         // A stream that has not started has not ended. Cleared here rather than
         // left standing so that a second app booting into the same page — the
-        // window [`retain`] documents — is not told at once that its stream is
+        // window `park` documents — is not told at once that its stream is
         // already over.
         ENDED.with(|ended| ended.set(false));
         true
@@ -756,16 +779,17 @@ pub mod shim {
             stream.clear();
             1
         });
-        // The shim has the bytes, so a handle parked by `retain` — a teardown
+        // The shim has the bytes, so a handle kept by `park` — a teardown
         // whose encoder is already gone — has nothing left to keep alive.
         super::release_retained();
         cleared
     }
 
-    /// Whether the run is over: `1` once a retained channel has been let go.
+    /// Whether the stream is over: `1` once a parked channel has been let go.
     ///
-    /// **The teardown signal, and the only one on this ABI.** A run's last
-    /// commands are its destroys; [`super::retain`] parks the channel so they
+    /// **The teardown signal, and the only one on this ABI.** A stream's last
+    /// commands are its destroys, whether a run's or a failed open's; `park`
+    /// keeps the channel so they
     /// survive their encoder, and the
     /// [`release`](__crcbl_web_gpu_stream_release) that drains them is what lets
     /// that handle go. This answers `1` from that moment — so the shim learns
@@ -778,7 +802,7 @@ pub mod shim {
     /// asks once per frame therefore sees it go true on exactly the frame the
     /// last buffer was released and cannot miss it by asking late.
     ///
-    /// `0` for a run that ended without a `retain` — an app that dropped its
+    /// `0` for a run that ended with nothing parked — an app that dropped its
     /// channel with nothing on it — because there was no last frame to hand
     /// over and nothing to report about.
     #[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
@@ -857,7 +881,8 @@ mod tests {
         StreamChannel,
         install,
         is_installed,
-        retain,
+        park,
+        reclaim,
         uninstall,
     };
     use crate::tag;
@@ -865,7 +890,7 @@ mod tests {
     use std::rc::Rc;
 
     /// **Dropping the last handle takes the stream with it**, which is the
-    /// mechanism the retain exists for rather than a bug of its own.
+    /// mechanism parking exists for rather than a bug of its own.
     ///
     /// Stated as its own test because the fix below is only meaningful against
     /// it: with the app's `Rc` gone the `Weak` finds nothing, so bytes already
@@ -887,7 +912,7 @@ mod tests {
         uninstall();
     }
 
-    /// **A retained stream outlives its last handle, and the shim's release is
+    /// **A parked stream outlives its last handle, and the shim's release is
     /// what lets it go.**
     ///
     /// The teardown case end to end: the run encodes its destroys, the last
@@ -895,21 +920,21 @@ mod tests {
     /// release — the shim saying it has them — drops the parked handle, and the
     /// channel is gone for good rather than kept for the life of the page.
     #[test]
-    fn a_retained_stream_survives_its_last_handle_until_the_shim_takes_it() {
+    fn a_parked_stream_survives_its_last_handle_until_the_shim_takes_it() {
         let channel = Rc::new(StreamChannel::new());
         assert!(install(&channel));
         assert_eq!(channel.encode(|stream| stream.draw(0..3, 0..1)), Some(0));
         let encoded = __crcbl_web_gpu_stream_len() as usize;
         assert!(encoded > tag::HEADER_BYTES);
 
-        assert!(retain(), "there is a channel to retain");
+        assert!(park(&channel), "the installed channel is parked");
         drop(channel);
         assert_eq!(
             __crcbl_web_gpu_stream_len() as usize,
             encoded,
             "the same bytes, after the handle that encoded them is gone"
         );
-        assert!(is_installed(), "a retained channel is a live channel");
+        assert!(is_installed(), "a parked channel is a live channel");
 
         assert_eq!(
             __crcbl_web_gpu_stream_ended(),
@@ -965,14 +990,14 @@ mod tests {
         uninstall();
     }
 
-    /// **A fresh install is a fresh run.** The window [`retain`] documents — a
+    /// **A fresh install is a fresh run.** The window `park` documents — a
     /// second app booting into a page whose first run has just ended — would
     /// otherwise be told at once that its own stream was already over.
     #[test]
     fn installing_again_clears_the_ended_flag() {
         let first = Rc::new(StreamChannel::new());
         assert!(install(&first));
-        assert!(retain());
+        assert!(park(&first));
         drop(first);
         assert_eq!(__crcbl_web_gpu_stream_release(), 1);
         assert_eq!(__crcbl_web_gpu_stream_ended(), 1);
@@ -987,12 +1012,44 @@ mod tests {
         uninstall();
     }
 
-    /// **Retaining with nothing installed reports it**, rather than parking a
-    /// handle onto nothing and answering as if it had.
+    /// **Only the installed channel is parked.** Another one has no shim to
+    /// read it, and parking the installed one in its place would end it early.
     #[test]
-    fn retaining_without_a_channel_says_so() {
+    fn a_channel_that_is_not_installed_is_not_parked() {
+        let installed = Rc::new(StreamChannel::new());
+        let other = Rc::new(StreamChannel::new());
+        assert!(install(&installed));
+        assert!(!park(&other));
+        assert!(reclaim().is_none());
+        assert!(park(&installed));
+        assert!(reclaim().is_some());
         uninstall();
-        assert!(!retain());
+    }
+
+    /// **A parked channel taken back is the same stream, still running.**
+    #[test]
+    fn a_reclaimed_channel_keeps_its_bytes_and_has_not_ended() {
+        let channel = Rc::new(StreamChannel::new());
+        assert!(install(&channel));
+        assert_eq!(channel.encode(|stream| stream.draw(0..3, 0..1)), Some(0));
+        let encoded = __crcbl_web_gpu_stream_len();
+        assert!(park(&channel));
+        drop(channel);
+
+        let again = reclaim().expect("parked and not yet drained");
+        assert_eq!(__crcbl_web_gpu_stream_len(), encoded);
+        assert_eq!(again.encode(|stream| stream.draw(0..3, 0..1)), Some(1));
+        assert_eq!(__crcbl_web_gpu_stream_release(), 1);
+        assert_eq!(__crcbl_web_gpu_stream_ended(), 0, "the run goes on");
+        uninstall();
+    }
+
+    /// **Parking with nothing installed reports it**, rather than keeping a
+    /// handle the shim cannot reach and answering as if it had.
+    #[test]
+    fn parking_without_an_installed_channel_says_so() {
+        uninstall();
+        assert!(!park(&Rc::new(StreamChannel::new())));
         assert!(!is_installed());
     }
 }

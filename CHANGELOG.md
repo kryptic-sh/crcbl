@@ -25,6 +25,8 @@ effect, test-only and docs-only changes, CI repairs — is deliberately left out
 
 ### Breaking
 
+- **`crcbl_webgpu::web::retain` is gone.** The channel parks itself when its
+  last handle drops; `SharedChannel::retain_for_drain` parks it by hand.
 - **`crcbl_inventory::CatalogError` is an enum.** A RON failure is its `Parse`
   variant with public `line`, `column` and `message` fields, which replace the
   methods of those names; `TooManyItems` and `TooManyTags` are new.
@@ -146,6 +148,14 @@ effect, test-only and docs-only changes, CI repairs — is deliberately left out
   run peaked at 493 MB for sandbox and 550 MB for lantern, against 585 and 791
   MB before, and repeatedly creating query sets no longer runs out of device
   memory. Windowed runs were not measured.
+- **`crcbl-webgpu` delivers the destroys of a failed or abandoned open.** A
+  rejected device request, or an open dropped while its device was pending,
+  recorded `DestroySurface` and then freed the command stream before the page
+  read it, so the canvas context was never released. The last handle on the
+  channel now parks it for the next drain, whether it is the instance, the
+  device or an encoder, and a second open before that drain goes on the same
+  stream. A replayer reports what is still held as each stream ends, not only
+  the first.
 
 ### Security
 
