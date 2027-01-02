@@ -391,7 +391,7 @@ impl Presenter {
         };
 
         let mut pixels = None;
-        let outcome = self.submit_and_present_with(
+        let submitted = self.submit_and_present_with(
             acquired,
             command_buffer,
             &[copy],
@@ -406,14 +406,24 @@ impl Presenter {
                 }
                 Ok(())
             },
-        )?;
-        if pixels.is_none() {
-            // Submitted but never waited on: idle the device before the copy's
-            // buffers go.
-            self.drain()?;
+        );
+        // A timed-out copy may still be running, and idling a hung device may
+        // never return, so its buffers go with the device.
+        if let Err(error @ ReadbackError::Timeout(_)) = submitted {
+            return Err(error);
         }
-        self.device.destroy_command_buffer(copy);
-        self.device.destroy_buffer(staging);
+        // Not waited on: idle the device before the copy's buffers go.
+        let idle = if pixels.is_none() {
+            self.drain()
+        } else {
+            Ok(())
+        };
+        if idle.is_ok() {
+            self.device.destroy_command_buffer(copy);
+            self.device.destroy_buffer(staging);
+        }
+        let outcome = submitted?;
+        idle?;
         let mut pixels = pixels.ok_or(ReadbackError::NotPresented(outcome))?;
         to_rgba8(format, &mut pixels)?;
         Ok(Rgba8Frame {

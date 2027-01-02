@@ -5,6 +5,9 @@ use std::time::Duration;
 use super::*;
 
 mod readback;
+mod surface;
+
+use surface::OpenSurface;
 
 pub use readback::PendingReadback;
 pub(super) use readback::SCENE_CLEAR;
@@ -92,11 +95,12 @@ pub(super) enum OpenPhase {
 /// `OffscreenSetup::probe` reads the device and gives it back. Both take the
 /// same surface, adapter pin and feature request from the one function.
 pub(super) struct DeviceOpening {
-    instance: Box<dyn Instance>,
-    surface: SurfaceHandle,
     adapter: crate::hal::AdapterInfo,
     format: Format,
+    /// Ahead of `surface`, so the request goes before the surface it was made
+    /// for.
     pending: Box<dyn PendingDevice>,
+    surface: OpenSurface,
 }
 
 /// An [`OffscreenSetup`] open in flight — the non-blocking half of
@@ -162,7 +166,6 @@ impl PendingOffscreen<'_> {
                             .expect("the scene builder is present until the setup is handed over");
                         let setup = OffscreenSetup::finish_open(
                             build,
-                            opening.instance,
                             opening.surface,
                             opening.adapter,
                             opening.format,
@@ -621,6 +624,9 @@ impl OffscreenSetup {
                 .create_surface(&target)
                 .map_err(OffscreenError::Hal)?
         };
+        // Every return from here on destroys it, by dropping it.
+        let owned = OpenSurface::new(instance, surface);
+        let instance = owned.instance();
 
         let adapters = instance.adapters();
         // Not `.first()`: the first enumerated adapter is not a device that
@@ -668,13 +674,12 @@ impl OffscreenSetup {
             .map_err(OffscreenError::Hal)?;
 
         Ok(DeviceOpening {
-            instance,
-            surface,
             // Cloned out of `adapters`, which is dropped at the end of this call;
             // `Self::adapter` answers from it after the enumeration is gone.
             adapter: adapter.clone(),
             format,
             pending,
+            surface: owned,
         })
     }
 
@@ -686,8 +691,7 @@ impl OffscreenSetup {
     /// its own renderer and left the swapchain and the surface behind.
     fn finish_open(
         build: BuildScene<'_>,
-        instance: Box<dyn Instance>,
-        surface: SurfaceHandle,
+        surface: OpenSurface,
         adapter: crate::hal::AdapterInfo,
         format: Format,
         extent: (u32, u32),
@@ -700,7 +704,7 @@ impl OffscreenSetup {
         let swapchain = device
             .create_swapchain(&SwapchainDesc {
                 label: Some("screenshot ring"),
-                surface,
+                surface: surface.surface(),
                 format,
                 extent,
                 image_count: RING_IMAGES,
@@ -713,11 +717,11 @@ impl OffscreenSetup {
             Ok(scene) => scene,
             Err(error) => {
                 device.destroy_swapchain(swapchain);
-                instance.destroy_surface(surface);
                 return Err(error);
             }
         };
 
+        let (instance, surface) = surface.hand_over();
         Ok(Self {
             instance,
             device,
@@ -792,7 +796,6 @@ impl OffscreenSetup {
     #[cfg(not(target_arch = "wasm32"))]
     pub(super) fn probe_on(instance: Box<dyn Instance>) -> Result<DeviceProbe, OffscreenError> {
         let DeviceOpening {
-            instance,
             surface,
             adapter,
             format: _,
@@ -805,6 +808,7 @@ impl OffscreenSetup {
             }
         };
         drop(pending);
+        let (instance, surface) = surface.hand_over();
         let probe = DeviceProbe {
             backend: device.backend(),
             adapter,

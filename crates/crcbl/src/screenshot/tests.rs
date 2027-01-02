@@ -1053,3 +1053,62 @@ fn every_scene_records_the_passes_it_names_and_gives_back_every_object_at_finish
         recorder.assert_valid();
     }
 }
+
+/// An open that ends early, by an error or by being dropped, leaves neither
+/// its surface nor its ring behind.
+#[test]
+fn a_failed_or_abandoned_open_leaves_nothing_alive() {
+    use crate::hal::AdapterId;
+    use crate::hal::null::{
+        NullInstance,
+        ObjectKind,
+        Recorder,
+    };
+
+    let _process_video = crate::settings::process_video_test_guard();
+    type Inject = fn(&Recorder);
+    let cases: [(&str, Inject); 4] = [
+        ("a refused surface", |recorder| {
+            recorder.refuse_surface_on(AdapterId(0));
+        }),
+        ("a rejected device request", |recorder| {
+            recorder.fail_next_device_request();
+        }),
+        ("a failed ring", |recorder| recorder.fail_create_after(0)),
+        ("an open dropped while pending", |recorder| {
+            recorder.set_device_latency(1);
+        }),
+    ];
+    let mut left = Vec::new();
+    for (what, inject) in cases {
+        let recorder = Recorder::new();
+        inject(&recorder);
+        let instance = NullInstance::gpu_driven().with_recorder(recorder.clone());
+        let optional_features = OffscreenSetup::OPTIONAL_FEATURES;
+        let opening = OffscreenSetup::start_device(Box::new(instance), optional_features);
+        if let Ok(opening) = opening {
+            let mut pending = PendingOffscreen {
+                width: 16,
+                height: 16,
+                optional_features,
+                build: Some(builtin_scene_build(Scene::Cube, None).unwrap()),
+                phase: OpenPhase::Device(opening),
+            };
+            assert!(
+                !matches!(pending.poll(), Ok(Some(_))),
+                "{what}: the injected case must not open"
+            );
+        }
+        assert!(
+            recorder
+                .events()
+                .iter()
+                .any(|event| matches!(event, crate::hal::null::Event::Created { kind, .. } if *kind == ObjectKind::Surface)),
+            "{what}: a surface was made"
+        );
+        if recorder.total_live_objects() != 0 {
+            left.push((what, recorder.total_live_objects()));
+        }
+    }
+    assert_eq!(left, [], "live objects after each case that left any");
+}

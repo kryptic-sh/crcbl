@@ -48,10 +48,10 @@ impl SharedGpu {
         // function's documented obligation, and `destroy` tears the swapchain
         // and surface down before the caller may destroy the window.
         let surface = unsafe { self.instance.create_surface(&open.target) }?;
-        let caps = match self.instance.surface_caps(surface, self.adapter) {
+        let surface = OpenSurface::new(Arc::clone(&self.instance), surface);
+        let caps = match self.instance.surface_caps(surface.surface(), self.adapter) {
             Ok(caps) if caps.preferred_format().is_some() => caps,
             Ok(_) | Err(_) => {
-                self.instance.destroy_surface(surface);
                 return Err(PresentError::Unusable(
                     "the shared adapter cannot present to that window",
                 ));
@@ -69,21 +69,11 @@ impl SharedGpu {
                 );
                 CompositeAlpha::Opaque
             }
-            None => {
-                self.instance.destroy_surface(surface);
-                return Err(PresentError::Unusable(NO_PREMULTIPLIED_ALPHA));
-            }
+            None => return Err(PresentError::Unusable(NO_PREMULTIPLIED_ALPHA)),
         };
-        let config = match swapchain_config(&caps, extent, open.pacing, composite_alpha) {
-            Ok(config) => config,
-            Err(error) => {
-                self.instance.destroy_surface(surface);
-                return Err(error);
-            }
-        };
+        let config = swapchain_config(&caps, extent, open.pacing, composite_alpha)?;
         log::info!("hal: {:?} opened on a shared device", open.label);
         Presenter::finish(
-            Arc::clone(&self.instance),
             surface,
             self.adapter,
             config,
@@ -214,7 +204,6 @@ impl PendingPresenter {
                     }
                 }
                 OpenStage::Device {
-                    instance,
                     surface,
                     adapter,
                     config,
@@ -222,7 +211,6 @@ impl PendingPresenter {
                 } => match pending.poll()? {
                     crcbl_hal::DeviceRequestState::Pending => {
                         self.stage = OpenStage::Device {
-                            instance,
                             surface,
                             adapter,
                             config,
@@ -245,7 +233,6 @@ impl PendingPresenter {
                             log::info!("hal: this device does not have {absent}");
                         }
                         return Presenter::finish(
-                            Arc::from(instance),
                             surface,
                             adapter,
                             config,

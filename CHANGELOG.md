@@ -121,6 +121,14 @@ effect, test-only and docs-only changes, CI repairs — is deliberately left out
 
 ### Fixed
 
+- **A presenter open that fails or is dropped leaves nothing behind.**
+  `crcbl_app`'s `Presenter` and `SharedGpu::open` destroy the swapchain and the
+  surface they had made, where a refused or rejected device request, or a failed
+  swapchain or semaphore, used to leave them alive, and so does an offscreen
+  screenshot open in `crcbl`. `submit_present_and_read_back` likewise destroys
+  its copy's buffers when the read-back fails, unless it timed out.
+  `crcbl_hal::null::Recorder` gains `fail_next_device_request` to test such a
+  path.
 - **`crcbl-dx12` refuses a draw the device was not granted.**
   `draw_indirect_count` and `draw_indexed_indirect_count` without
   `Features::DRAW_INDIRECT_COUNT`, and `draw_mesh_tasks` and

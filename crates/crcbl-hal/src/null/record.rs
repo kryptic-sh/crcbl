@@ -523,6 +523,13 @@ impl Recorder {
         self.lock().device_latency = polls;
     }
 
+    /// Makes the next `request_device` be accepted and then fail from
+    /// [`PendingDevice::poll`](crate::PendingDevice::poll), as a browser that
+    /// rejects the `requestDevice` promise does.
+    pub fn fail_next_device_request(&self) {
+        self.lock().device_request_fails = true;
+    }
+
     /// Queues an error for [`Device::take_error`](crate::Device::take_error) to
     /// report, as if the driver had raised it outside any call.
     ///

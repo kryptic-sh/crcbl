@@ -189,6 +189,9 @@ pub(in crate::null) struct State {
     /// How many `PendingDevice::poll` calls report `Pending` before a device
     /// request completes. See [`Recorder::set_device_latency`].
     pub(in crate::null) device_latency: u32,
+    /// Whether the next device request fails when polled. See
+    /// [`Recorder::fail_next_device_request`].
+    pub(in crate::null) device_request_fails: bool,
     /// One entry per `create_shader_module`, surviving the module's
     /// destruction. See [`Recorder::shader_modules_created`].
     pub(in crate::null) shader_modules_created: Vec<(Option<String>, ShaderSources)>,
@@ -262,6 +265,7 @@ impl State {
             validation: Vec::new(),
             readback_latency: 0,
             device_latency: 0,
+            device_request_fails: false,
             shader_modules_created: Vec::new(),
             bind_group_layouts_created: Vec::new(),
             bind_group_updates: 0,

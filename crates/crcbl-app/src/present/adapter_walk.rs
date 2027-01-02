@@ -64,10 +64,16 @@ impl Presenter {
         instance: Box<dyn Instance>,
         open: &PendingPresenter,
     ) -> Result<OpenStage, StartRefusal> {
+        let instance: Arc<dyn Instance> = Arc::from(instance);
         let adapters = instance.adapters();
         let mut choice = pick_adapter(&adapters, open)?;
 
-        let surface = create_surface(instance.as_ref(), open)?;
+        // Every return from here on destroys it, by dropping it.
+        let owned = OpenSurface::new(
+            Arc::clone(&instance),
+            create_surface(instance.as_ref(), open)?,
+        );
+        let surface = owned.surface();
 
         let display = rank_for_surface(instance.as_ref(), open, &adapters, surface, &mut choice);
         let candidates = choice.candidates();
@@ -80,7 +86,6 @@ impl Presenter {
         let pin = open.adapter_pin.as_deref();
         let pick = open.adapter_pick.as_ref().map(OwnedPick::borrow);
         let Some((adapter, caps, composite_alpha, device_caps)) = probe.chosen else {
-            instance.destroy_surface(surface);
             return Err(refusal(
                 &choice,
                 pin,
@@ -121,7 +126,7 @@ impl Presenter {
                 open.extent
             );
         }
-        open_device(instance, open, surface, adapter.id, &caps, composite_alpha)
+        open_device(open, owned, adapter.id, &caps, composite_alpha)
     }
 
     /// Builds the presenter once the device has arrived.
@@ -132,8 +137,7 @@ impl Presenter {
     /// parameters, because the next thing start-up learns early and uses late
     /// would be one more.
     pub(super) fn finish(
-        instance: Arc<dyn Instance>,
-        surface: SurfaceHandle,
+        mut surface: OpenSurface,
         adapter: crcbl_hal::AdapterId,
         config: SwapchainConfig,
         device: Arc<dyn Device>,
@@ -149,7 +153,20 @@ impl Presenter {
         let answers_requests =
             device.backend().is_gpu() || matches!(open.target, crcbl_hal::SurfaceTarget::Offscreen);
 
-        let swapchain = device.create_swapchain(&config.desc(surface))?;
+        // Asked before anything is made, so nothing after the timeline can
+        // fail and leave it behind.
+        let opened_on = surface
+            .instance()
+            .adapters()
+            .into_iter()
+            .find(|info| info.id == adapter)
+            .ok_or(PresentError::Unusable(
+                "the opened adapter is not the instance's",
+            ))?;
+        let opened_backend = GpuBackend::of_kind(surface.instance().backend());
+
+        let swapchain = device.create_swapchain(&config.desc(surface.surface()))?;
+        surface.hold_swapchain(Arc::clone(&device), swapchain);
         let (format, present_mode, image_count, alpha) = (
             config.format,
             config.present_mode,
@@ -185,14 +202,6 @@ impl Presenter {
             log::debug!("hal: no present feedback; the frame limiter is the only pacing");
         }
 
-        let opened_on = instance
-            .adapters()
-            .into_iter()
-            .find(|info| info.id == adapter)
-            .ok_or(PresentError::Unusable(
-                "the opened adapter is not the instance's",
-            ))?;
-        let opened_backend = GpuBackend::of_kind(instance.backend());
         let mut gpu_choice = GpuChoice::of(opened_backend, &opened_on);
         let gpu_choice_overridden = crate::gpu_choice::overridden(
             open.adapter_pin.is_some(),
@@ -214,6 +223,7 @@ impl Presenter {
             }
         }
 
+        let (instance, surface) = surface.hand_over();
         Ok(Self {
             instance,
             device,
@@ -486,11 +496,10 @@ fn refusal(
 }
 
 /// Builds the swapchain's config and starts the device request for the adapter
-/// the probe chose. A failure here does not destroy the surface.
+/// the probe chose.
 fn open_device(
-    instance: Box<dyn Instance>,
     open: &PendingPresenter,
-    surface: SurfaceHandle,
+    surface: OpenSurface,
     adapter: crcbl_hal::AdapterId,
     caps: &crcbl_hal::SurfaceCaps,
     composite_alpha: CompositeAlpha,
@@ -499,7 +508,7 @@ fn open_device(
 
     // The one call that may take more than an instant. On the web it is a
     // promise; here it is a `PendingDevice` the caller polls.
-    let pending = instance.request_device(&DeviceDesc {
+    let pending = surface.instance().request_device(&DeviceDesc {
         label: Some(open.label.as_str()),
         adapter,
         required_features: open.required_features,
@@ -508,14 +517,13 @@ fn open_device(
         // only what was requested, so unasked it reports none and every
         // frame falls back to `wait_idle`.
         optional_features: open.optional_features | Features::TIMELINE_SEMAPHORE,
-        compatible_surface: Some(surface),
+        compatible_surface: Some(surface.surface()),
     })?;
 
     Ok(OpenStage::Device {
-        instance,
-        surface,
         adapter,
         config,
         pending,
+        surface,
     })
 }

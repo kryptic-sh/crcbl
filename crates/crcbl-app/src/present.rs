@@ -179,6 +179,7 @@ use crate::readback::{
 
 use adapter_walk::StartRefusal;
 use frame_gate::FrameGate;
+use open_surface::OpenSurface;
 
 // The adapter walk and the device build.
 mod adapter_walk;
@@ -192,6 +193,9 @@ mod frame_gate;
 
 // Opening a presenter: blocking wrappers, polled wait and shared device.
 mod open;
+
+// The surface an unfinished open owns, destroyed if the open ends early.
+mod open_surface;
 
 // Pacing presented frames against the display.
 mod pacing;
@@ -680,11 +684,12 @@ const _: () = {
 enum OpenStage {
     Instance(PendingInstance),
     Device {
-        instance: Box<dyn Instance>,
-        surface: SurfaceHandle,
         adapter: crcbl_hal::AdapterId,
         config: SwapchainConfig,
+        /// Ahead of `surface`, so the request goes before the surface it
+        /// was made for.
         pending: Box<dyn crcbl_hal::PendingDevice>,
+        surface: OpenSurface,
     },
     /// The presenter has been handed over, or a step failed.
     Done,
@@ -696,9 +701,8 @@ enum OpenStage {
 /// [`crcbl_hal::device`] for why start-up is shaped this way rather than
 /// blocking, and [`crate::backend`] for the instance half of it.
 ///
-/// Dropping one mid-flight abandons the open. The surface, if one was already
-/// created, is destroyed with the instance — the same teardown obligation
-/// [`Presenter::destroy`] discharges, except that no swapchain exists yet.
+/// Dropping one mid-flight abandons the open, and destroys the surface if one
+/// was already created. A failed open destroys it too.
 #[derive(Debug)]
 pub struct PendingPresenter {
     stage: OpenStage,

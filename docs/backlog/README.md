@@ -114,7 +114,6 @@ deletes its file and its line.
 - [Timestamp reads: what the dx12 and vk fixes left open](gpu-query-readback-gaps.md)
 - [HAL seam: contracts that are unstated or that no test observes](gpu-seam-coverage-gaps.md)
 - [Seam decisions not built: usage, formats, clears, access and acquire](gpu-seam-decided-checks.md)
-- [A failed presenter open leaks its surface](gpu-shared-open-leaks-surface.md)
 - [Vulkan's transparent Win32 window has no automated test](gpu-vulkan-composed-window-test.md)
 - [The Vulkan suballocator is still owed](gpu-vulkan-suballocator.md)
 - [Vulkan validation: windowed sync hazards and what the gate cannot see](gpu-vulkan-validation-gate-gaps.md)

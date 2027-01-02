@@ -34,6 +34,8 @@
 //! failure, [`fail_next_reconfigures`](Recorder::fail_next_reconfigures) refuses
 //! a swapchain rebuild, [`fail_create_after`](Recorder::fail_create_after)
 //! fails one object creation part way through a constructor,
+//! [`fail_next_device_request`](Recorder::fail_next_device_request) rejects a
+//! device request after accepting it,
 //! [`report_swapchain_out_of_date`](Recorder::report_swapchain_out_of_date)
 //! resizes the window out from under the frame loop,
 //! [`report_suboptimal_acquires`](Recorder::report_suboptimal_acquires) hands

@@ -368,9 +368,14 @@ impl Instance for NullInstance {
                 .geometry_preference
                 .filter(|path| supports_geometry_path(caps.features, *path)),
         };
-        let polls_remaining = self.recorder.lock().device_latency;
+        let (polls_remaining, fails) = {
+            let mut state = self.recorder.lock();
+            let fails = core::mem::take(&mut state.device_request_fails);
+            (state.device_latency, fails)
+        };
         Ok(Box::new(NullPendingDevice {
             polls_remaining,
+            fails,
             device: Some(Box::new(device)),
         }))
     }
@@ -379,14 +384,17 @@ impl Instance for NullInstance {
 /// A null device request in flight.
 ///
 /// Reached through `dyn PendingDevice` from
-/// [`Instance::request_device`]. The device is
-/// built up front — nothing about it can fail late — and handed over once the
-/// simulated latency from
-/// [`Recorder::set_device_latency`] has elapsed, which is how a caller's poll
-/// loop gets exercised with no GPU and no browser.
+/// [`Instance::request_device`]. The device is built up front and handed over
+/// once the simulated latency from [`Recorder::set_device_latency`] has
+/// elapsed, which is how a caller's poll loop gets exercised with no GPU and no
+/// browser. Nothing about it fails late unless
+/// [`Recorder::fail_next_device_request`] says this request does.
 #[derive(Debug)]
 struct NullPendingDevice {
     polls_remaining: u32,
+    /// Set by [`Recorder::fail_next_device_request`]: the request ends in an
+    /// error in place of the device.
+    fails: bool,
     /// `None` once the device has been handed over, so a second poll is the
     /// caller bug it is rather than a second device.
     device: Option<Box<dyn Device>>,
@@ -407,6 +415,11 @@ impl PendingDevice for NullPendingDevice {
             self.polls_remaining -= 1;
             self.device = Some(device);
             return Ok(DeviceRequestState::Pending);
+        }
+        if self.fails {
+            return Err(HalError::Backend(
+                "the device request was rejected".to_string(),
+            ));
         }
         Ok(DeviceRequestState::Ready(device))
     }
