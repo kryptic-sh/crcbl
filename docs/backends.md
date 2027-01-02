@@ -3173,7 +3173,7 @@ Record; what is uncovered is in
 - **A live resize drag freezes the window**, on the same terms as the Win32
   modal loop and with the same unavailable fix.
 
-## Two paths a green pull request does not show tested
+## Paths a green pull request does not show tested
 
 Record, for a change to `crcbl-shell`:
 
@@ -3183,6 +3183,11 @@ Record, for a change to `crcbl-shell`:
 - **AppKit injected input.** A hosted macOS runner can refuse it. Then
   `appkit_session` prints `INJECTED INPUT WAS NOT EXERCISED` and passes, so read
   the job log before calling such a change tested.
+- **Arms of `window_proc` (Win32) and `dispatch` (Wayland).** Nothing measures
+  which arms the tests reach: the `coverage` job runs on Linux and leaves the
+  ignored compositor suites out. A suite runs an arm only where something sends
+  that message or event. No test sends `WM_MOUSEHWHEEL`, `WM_DISPLAYCHANGE` or
+  `WM_SETTINGCHANGE`, for example. Read the tests for the arm you change.
 
 ## This machine's validation layer cannot see the two-submission hazard
 
