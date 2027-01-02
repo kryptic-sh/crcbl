@@ -5,12 +5,6 @@
 Small points from reviewing Metal pull requests. None is about behaviour.
 Whoever next edits one of these files fixes its points and deletes them here.
 
-## From #115 (stale comments, second round)
-
-- `device/seam.rs` and `device/support.rs`: the hardware history in the query
-  proof comments belongs in `docs/metal-local-baseline.md` or
-  `docs/backends.md`, with a link.
-
 ## From #119 (the points of #115, settled)
 
 - `device/tests/raster.rs`, on

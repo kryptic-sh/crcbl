@@ -726,8 +726,8 @@ pub(crate) struct DeviceInner {
 //   a message send to an object the shell may still be constructing, and
 //   nothing here can know that it is not.
 //
-// The two impls below rest on the state `Mutex` above and on the four
-// assumptions named in the bullets — the `waitUntilCompleted` call, buffer and
+// The two impls below rest on the state `Mutex` above and on the
+// assumptions named above — the `waitUntilCompleted` call, buffer and
 // texture clones outside the lock, counter sample buffer encoder uses, and the
 // drawable messages outside the lock (with `CAMetalDrawable` unmarked where
 // Apple's Swift marks the layer `Sendable`). The open questions and what

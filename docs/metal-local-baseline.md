@@ -217,10 +217,10 @@ On an Apple M3 Pro, macOS 26.7.1 unless a row names another version.
 
 ### Query reads before and after the wait
 
-At `19e89b97`, three runs of twelve early reads of each kind: 36 of 36 reads of
-a fresh timestamp set returned `[0, 0]`, and 36 of 36 reads of a reused set
-returned the previous job's values. All were `Ok`, and the marker readback
-polled just after each read was `Pending`.
+At pull request #104's `19e89b97`, three runs of twelve early reads of each
+kind: 36 of 36 reads of a fresh timestamp set returned `[0, 0]`, and 36 of 36
+reads of a reused set returned the previous job's values. All were `Ok`, and the
+marker readback polled just after each read was `Pending`.
 
 At pull request #106's `7582beec8`, the query read waits for the last command
 buffer that named the set. The fresh/reused regression holds the gate while the
@@ -253,9 +253,10 @@ five full mesh suites run one test at a time (`--test-threads 1`). Across those
 ms; frame p50 was 4.72–4.82 ms near and 2.61–2.63 ms far, with p95 mostly within
 a few percent of p50 (worst 1.425 against 1.214). The occlusion price test was
 not rerun alone at pull request #106's `7582beec8`; it passed 24 of 24 alone on
-`4d20549c` and `f7628a86` earlier and passed the five serialized suites. Other
-GPU tests running at the same time therefore caused the grass failures and
-likely the occlusion failure.
+pull request #103's `4d20549c` and pull request #104's `f7628a86` earlier and
+passed the five serialized suites. Other GPU tests running at the same time are
+therefore the likely cause of the grass failures and perhaps of the occlusion
+failure; it is not proven.
 
 ## Metal autorelease pools — 2026-12-27
 

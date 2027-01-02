@@ -352,7 +352,8 @@ impl DeviceInner {
             pending
         };
         // The lock is released before blocking: holding it across the wait
-        // would deadlock against the submission that finishes this buffer.
+        // would block every other thread, and where this buffer waits on a gate
+        // it would deadlock against the `signal_semaphore` call that opens it.
         pending.waitUntilCompleted();
         let state = self.state();
         let outcome = match pending.status() {

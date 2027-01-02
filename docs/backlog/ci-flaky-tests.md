@@ -100,15 +100,16 @@ Re-run only the failed job; treat a second failure on the same commit as real.
   frame's report before moving on), and tie each cull-stats sample to the path
   index that produced it so both rows average the same indices, or assert over
   matched per-frame pairs. Its cause is likely the same parallel GPU load as
-  grass: it also passed 24 of 24 alone on `4d20549c` and `f7628a86`, and every
-  serialized full mesh suite passed; it was not rerun alone at pull request
-  #106's `7582beec8`. **Grass:** other GPU tests running at the same time cause
-  it. At pull request #106's `7582beec8` on the M3 Pro it passed 20 of 20 alone
-  and passed all five full mesh suites run one test at a time (p50 near
-  3.12–3.22 ms, far 1.05–1.07 ms). Ten parallel full mesh suites at pull request
-  #106's `195f57f8d`, which includes the query-read wait, failed 3; near swung
-  3.3–16.2 ms and far 1.1–14.9 ms, and all 48 frames were reported in every row;
-  the message on run 8: "3.908333 ms with every blade near and 14.938667 ms with
+  grass: it also passed 24 of 24 alone on pull request #103's `4d20549c` and
+  pull request #104's `f7628a86`, and every serialized full mesh suite passed;
+  it was not rerun alone at pull request #106's `7582beec8`. **Grass:** other
+  GPU tests running at the same time are the likely cause, not proven. At pull
+  request #106's `7582beec8` on the M3 Pro it passed 20 of 20 alone and passed
+  all five full mesh suites run one test at a time (p50 near 3.12–3.22 ms, far
+  1.05–1.07 ms). Ten parallel full mesh suites at pull request #106's
+  `195f57f8d`, which includes the query-read wait, failed 3; near swung 3.3–16.2
+  ms and far 1.1–14.9 ms, and all 48 frames were reported in every row; the
+  message on run 8: "3.908333 ms with every blade near and 14.938667 ms with
   every blade far" (run 9: 7.895625 / 8.068416; run 10: 3.513958 / 5.467791).
   Medians swung about 5 to 13 times between runs, passing runs included, and
   which tests overlapped did not separate pass from fail. Metal pass timings

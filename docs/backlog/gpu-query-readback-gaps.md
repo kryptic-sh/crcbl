@@ -22,7 +22,7 @@
   instead of blocking forever; see
   [Metal timeline waits time out](gpu-metal-semaphore-waits-time-out.md). Do not
   trust Metal pass timings from an offscreen loop while other GPU work runs at
-  the same time: other tests caused the grass price flake (see
+  the same time: other tests are the likely cause of the grass price flake (see
   [the flaky tests](ci-flaky-tests.md) and
   [the baseline](../metal-local-baseline.md)).
 - The vk barrier after `vkCmdCopyQueryPoolResults` rests on one AMD driver; see

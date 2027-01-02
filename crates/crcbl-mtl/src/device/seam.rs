@@ -476,8 +476,8 @@ impl Device for MetalDevice {
     /// is nothing to resolve. A counter sample buffer is read with
     /// `resolveCounterRange:`, which is Metal's own device-side call for exactly
     /// this and needs no encoder either. `crcbl-dx12` resolves its query heap
-    /// into a readback buffer as each submission finishes and maps that buffer
-    /// here, without submitting a command list inside this call.
+    /// into a readback buffer at the end of each command list and maps that
+    /// buffer here, without submitting a command list inside this call.
     ///
     /// The wait is [`Device::query_results`]'s: this backend waits for the last
     /// command buffer that named the set, not the whole submission, and reports

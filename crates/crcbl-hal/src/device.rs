@@ -1148,15 +1148,13 @@ pub trait Device: core::fmt::Debug + crate::threading::HalThreadSafe {
     /// work's answer and never a previous use's. On all three backends a set no
     /// submission has named returns at once with its current contents; a
     /// command buffer that is recorded but not yet submitted does not name it
-    /// until [`Device::submit`]. On `crcbl-mtl`, the last command buffer that
-    /// named the set is the completion point — the same kind of completion
-    /// point a readback waits on (a readback with `after: None` waits the
-    /// newest submission's last buffer, while `query_results` waits the last
-    /// buffer that named the set): when several command buffers in one
-    /// submission name the set, the last one is the point and an earlier failure
-    /// is not reported once it completes, and a failure at that point returns
-    /// [`HalError::DeviceLost`] instead of a stale value. `crcbl-vk` and
-    /// `crcbl-dx12` report the error of their wait or readback map.
+    /// until [`Device::submit`]. Metal's completion point is the same kind a
+    /// readback waits on, not the same one: a readback with `after: None` waits
+    /// for the newest submission, whether or not it names the set. When several
+    /// command buffers in one submission name the set, an earlier one's failure
+    /// is not reported once the last one completes; a failure of the last one
+    /// returns [`HalError::DeviceLost`] instead of a stale value. `crcbl-vk`
+    /// and `crcbl-dx12` report the error of their wait or readback map.
     ///
     /// A caller that reads a set whose latest submission waits on a semaphore
     /// it has yet to signal should signal first. On `crcbl-vk` and
