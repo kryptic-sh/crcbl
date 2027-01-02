@@ -7,6 +7,7 @@ use crcbl_core::SurfaceTarget;
 use crcbl_hal::{
     DeviceDesc,
     DeviceRequestState,
+    HalError,
     Instance,
     PendingDevice,
     SurfaceHandle,
@@ -110,4 +111,22 @@ fn an_open_retried_before_the_drain_goes_on_the_same_stream() {
     );
     drop(retry);
     assert_eq!(page::drain(), Some((vec![], true)));
+}
+
+#[test]
+fn an_open_while_another_instance_lives_is_refused() {
+    let (first, _surface) = surface_on_instance();
+    let mut second = WebGpuInstanceOpen::start();
+    let polled = Pin::new(&mut second).poll(&mut noop_context());
+    assert!(
+        matches!(polled, Poll::Ready(Err(HalError::Backend(_)))),
+        "the page reads one channel, so this open would never be answered: {polled:?}"
+    );
+    drop(second);
+    assert_eq!(
+        page::drain(),
+        Some((vec![], false)),
+        "the refused open leaves the live instance's stream alone"
+    );
+    drop(first);
 }

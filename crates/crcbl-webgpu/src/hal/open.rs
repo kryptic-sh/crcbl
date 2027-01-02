@@ -53,6 +53,8 @@ use super::instance::WebGpuInstance;
 #[derive(Debug)]
 pub struct WebGpuInstanceOpen {
     channel: SharedChannel,
+    /// Whether the page reads `channel`; an open it does not is refused.
+    installed: bool,
     pool: HandlePool,
     probe: AdapterRequest,
     canvas: SurfaceCapsRequest,
@@ -63,7 +65,9 @@ impl WebGpuInstanceOpen {
     /// adapters, and ask what a canvas will accept.
     ///
     /// A channel an earlier open or run left parked for the page to drain is
-    /// taken back instead, and the two questions go behind what is on it.
+    /// taken back instead, and the two questions go behind what is on it. While
+    /// another instance or its device is alive the page has no room for a
+    /// channel, and [`poll`](Future::poll) reports that.
     ///
     /// [`AdapterRequest::request`](crate::instance::AdapterRequest::request) encodes
     /// `enumerate_adapters` and registers the wait in one step. A channel that
@@ -80,13 +84,14 @@ impl WebGpuInstanceOpen {
     /// by hand do, and the order is the one they were written against.
     #[must_use]
     pub fn start() -> Self {
-        let channel = SharedChannel::for_open();
+        let (channel, installed) = SharedChannel::for_open();
         let probe = channel.with(AdapterRequest::request).unwrap_or_default();
         let canvas = channel
             .with(SurfaceCapsRequest::request)
             .unwrap_or_default();
         Self {
             channel,
+            installed,
             pool: HandlePool::new(),
             probe,
             canvas,
@@ -106,6 +111,11 @@ impl Future for WebGpuInstanceOpen {
 
     fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output> {
         let this = self.get_mut();
+        if !this.installed {
+            return Poll::Ready(Err(HalError::Backend(
+                "another WebGPU instance or device holds the page's command stream".to_string(),
+            )));
+        }
         // One drain per poll, dispatched into both probes — the buffer holds
         // whichever answers the browser had ready, in either order and not
         // necessarily together. A frame with no answer for a probe's sequence

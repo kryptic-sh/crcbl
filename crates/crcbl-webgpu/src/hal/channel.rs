@@ -79,12 +79,13 @@ impl Drop for SharedChannel {
 }
 
 impl SharedChannel {
-    /// The channel a new instance opens on: one parked and not yet drained, or
-    /// else a fresh one, installed.
+    /// The channel a new instance opens on, and whether the page will read it:
+    /// one parked and not yet drained, or else a fresh one, installed. `false`
+    /// means a live channel holds the page's one slot.
     ///
     /// A retry after a failed open can come before the page's next drain, and
     /// [`install`](Self::install) refuses while the parked channel is there.
-    pub(super) fn for_open() -> Self {
+    pub(super) fn for_open() -> (Self, bool) {
         #[cfg(target_arch = "wasm32")]
         let parked = crate::web::reclaim();
         #[cfg(all(test, not(target_arch = "wasm32")))]
@@ -92,11 +93,11 @@ impl SharedChannel {
         #[cfg(all(not(test), not(target_arch = "wasm32")))]
         let parked: Option<Repr> = None;
         if let Some(parked) = parked {
-            return Self(parked);
+            return (Self(parked), true);
         }
         let channel = Self::new();
-        channel.install();
-        channel
+        let installed = channel.install();
+        (channel, installed)
     }
 
     /// A fresh channel holding one empty frame.
@@ -175,8 +176,7 @@ impl SharedChannel {
         }
         #[cfg(all(test, not(target_arch = "wasm32")))]
         {
-            page::install(&self.0);
-            true
+            page::install(&self.0)
         }
         #[cfg(all(not(test), not(target_arch = "wasm32")))]
         {
@@ -206,12 +206,14 @@ pub(super) mod page {
         static PARKED: RefCell<Option<Repr>> = const { RefCell::new(None) };
     }
 
-    pub(super) fn install(channel: &Repr) {
+    pub(super) fn install(channel: &Repr) -> bool {
         INSTALLED.with_borrow_mut(|installed| {
-            if installed.strong_count() == 0 {
+            let free = installed.strong_count() == 0;
+            if free {
                 *installed = Arc::downgrade(channel);
             }
-        });
+            free
+        })
     }
 
     pub(super) fn park(channel: &Repr) -> bool {

@@ -156,6 +156,9 @@ effect, test-only and docs-only changes, CI repairs — is deliberately left out
   device or an encoder, and a second open before that drain goes on the same
   stream. A replayer reports what is still held as each stream ends, not only
   the first.
+- **A second `crcbl-webgpu` instance open is refused while another is alive.**
+  The page reads one command stream, so the second open's questions were never
+  sent and it stayed pending for ever.
 
 ### Security
 
