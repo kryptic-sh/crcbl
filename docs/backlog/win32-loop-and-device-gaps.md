@@ -15,11 +15,11 @@ answering during a scene load; the viewer, tide and EW use it.
   were compiled in parallel rounds, and not since. Declined: async or cached
   pipeline creation. EW's scenes and a contended machine were not measured.
 - Of the real window backends only Win32's `keep_alive` is tested
-  (`win32_e2e.rs`); headless has unit tests.
+  (`win32_e2e/load.rs`); headless has unit tests.
 - **The window freezes during a drag-resize**, on AppKit too, and on Win32
   motion accumulates behind it; drawing through it needs a seam decision.
 - **Device ids are unverified on real hardware** (`devices.rs` unit-tests two
   keyboards and a replug): a keyboard's mouse collection and touch's constant id
   are not covered.
 - No test shows that a physical display's refresh rate came from the exact
-  query; `win32_e2e.rs` asserts a plausible range only.
+  query; `win32_e2e/window.rs` asserts a plausible range only.
