@@ -11,6 +11,11 @@ CI's `appkit_session` runs with one display and passes.
 - The sign of horizontal scroll is unchecked (no trackpad; not checked since
   2026-08-23).
 - No test watches the window and layer reference counts for a leak.
+- **A title holding a NUL byte leaks the window and its layer** (read
+  2027-01-02, not reproduced): `create_native_window` reaches `ffi::nsstring`
+  after allocating the window and retaining the `CAMetalLayer`, and its
+  `InvalidDescriptor` return releases neither. Checking the title before the
+  allocation, as `create_window` does `app_id`, would fix it.
 - The `NSTrackingArea` test accepts either `PointerFocus` or `PointerMotion`, so
   it does not show which arrives.
 - `CrcblView`'s type encodings are not exercised, and `injection_skipped` has

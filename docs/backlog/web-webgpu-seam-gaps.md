@@ -28,3 +28,12 @@
 - `web/engine/demo.js`'s frame loop is the only drain of the command stream; the
   deleted WebGPU plan wanted a loop the backend owns. Whether `hal/channel`
   superseded that is not recorded.
+- **A late device answer can fail the next open** (2027-01-02): a pending open
+  is dropped and its channel drained, a second open installs a fresh channel
+  whose sequence numbers start again at 0, and then the browser answers the
+  first `requestDevice`. `web/engine/demo.js` drops replies only while no
+  channel is installed, so the old sequence reaches the new one. Reproduced with
+  a real `Presenter` on a stub GPU: `drain_replies` refuses the whole buffer
+  ("the WebGPU reply buffer was refused … nothing is waiting on a reply for
+  sequence 3") and the second open fails. From reading only: an old number that
+  matches one the new open waits on would be taken as its own answer.

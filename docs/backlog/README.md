@@ -107,6 +107,7 @@ deletes its file and its line.
 - [D3D12 backend: limits, store ops and untested paths](gpu-d3d12-backend-gaps.md)
 - [D3D12 on hardware: what is unsettled](gpu-d3d12-hardware-gaps.md)
 - [D3D12 is held against a golden only, never a live render](gpu-dx12-golden-only.md)
+- [A failed GPU call leaves what was made before it](gpu-failed-call-leaks.md)
 - [Lost devices: what is unchecked](gpu-lost-device-gaps.md)
 - [Metal timestamp reads do not wait for the GPU](gpu-metal-query-reads-do-not-wait.md)
 - [Multi-draw without its grant is not refused](gpu-multi-draw-not-refused.md)
@@ -251,6 +252,7 @@ deletes its file and its line.
 
 ## CI and release
 
+- [The cleanup-trap check misses shapes and refuses good ones](ci-cleanup-trap-check-gaps.md)
 - [Intermittent CI failures not yet explained](ci-flaky-tests.md)
 - [CI gaps found by reading](ci-gaps-cron-apt-scripts.md)
 - [Coverage gates one workspace floor, not per-crate floors](ci-per-crate-coverage-floors.md)
