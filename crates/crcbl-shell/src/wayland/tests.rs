@@ -2,10 +2,12 @@
 
 use super::dispatch::decode_state_array;
 use super::protocol::cursor_shape::wp_cursor_shape_manager_v1;
+use super::protocol::fractional_scale::wp_fractional_scale_manager_v1;
 use super::protocol::layer_shell::zwlr_layer_shell_v1;
 use super::protocol::pointer_constraints::zwp_pointer_constraints_v1;
 use super::protocol::relative_pointer::zwp_relative_pointer_manager_v1;
 use super::protocol::text_input::zwp_text_input_manager_v3;
+use super::protocol::viewporter::wp_viewporter;
 use super::protocol::wayland::{
     wl_compositor,
     wl_keyboard,

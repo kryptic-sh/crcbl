@@ -26,9 +26,15 @@ use super::constraints::constraint_destructor;
 #[cfg(feature = "wayland-e2e")]
 use super::e2e;
 use super::ffi::WlProxy;
-use super::protocol::fractional_scale::wp_fractional_scale_v1;
+use super::protocol::fractional_scale::{
+    wp_fractional_scale_manager_v1,
+    wp_fractional_scale_v1,
+};
 use super::protocol::layer_shell::zwlr_layer_surface_v1;
-use super::protocol::viewporter::wp_viewport;
+use super::protocol::viewporter::{
+    wp_viewport,
+    wp_viewporter,
+};
 use super::protocol::wayland::{
     wl_region,
     wl_surface,
@@ -41,6 +47,7 @@ use super::protocol::xdg_shell::{
     xdg_wm_base,
 };
 use super::{
+    ObjectKind,
     PointerFrame,
     WaylandShell,
     data,
@@ -205,7 +212,47 @@ impl WlWindow {
     }
 }
 
+/// A surface's `wp_fractional_scale_v1` and `wp_viewport`, each null where the
+/// compositor offers no such global.
+pub(super) struct ScaleObjects {
+    pub(super) fractional_scale: *mut WlProxy,
+    pub(super) viewport: *mut WlProxy,
+}
+
 impl WaylandShell {
+    /// Makes the two objects that scale `surface` by a fraction, and watches
+    /// them.
+    ///
+    /// For before the surface's initial commit: made after it, they would miss
+    /// the first configure, which is the one a swapchain is built from.
+    ///
+    /// # Safety
+    ///
+    /// `surface` must be a live `wl_surface` on this connection that has
+    /// neither object yet.
+    pub(super) unsafe fn create_scale_objects(&mut self, surface: *mut WlProxy) -> ScaleObjects {
+        // SAFETY: each manager is either null (checked inside the helper) or a
+        // live global, and the caller guarantees `surface`.
+        let (fractional_scale, viewport) = unsafe {
+            (
+                optional(self.conn.fractional_scale_manager, |manager| {
+                    wp_fractional_scale_manager_v1::get_fractional_scale(manager, surface)
+                }),
+                optional(self.conn.viewporter, |manager| {
+                    wp_viewporter::get_viewport(manager, surface)
+                }),
+            )
+        };
+        self.conn
+            .watch(fractional_scale, ObjectKind::FractionalScale);
+        // `wp_viewport` has no events.
+        self.conn.watch(viewport, ObjectKind::Ignored);
+        ScaleObjects {
+            fractional_scale,
+            viewport,
+        }
+    }
+
     /// What every new window gets once it is in the table: its AT-SPI
     /// adapter, behind the `accesskit` feature.
     pub(super) fn opened(&mut self, window: WindowId) {

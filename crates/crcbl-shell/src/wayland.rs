@@ -266,8 +266,6 @@ use dispatch::{
 };
 use ffi::WlProxy;
 use outputs::Output;
-use protocol::fractional_scale::wp_fractional_scale_manager_v1;
-use protocol::viewporter::wp_viewporter;
 use protocol::wayland::wl_output;
 use protocol::xdg_output::zxdg_output_v1;
 use protocol::xdg_shell::xdg_wm_base;
@@ -286,7 +284,6 @@ use time::TimeBase;
 use window::{
     PendingConfigure,
     WlWindow,
-    optional,
     retire_present,
 };
 

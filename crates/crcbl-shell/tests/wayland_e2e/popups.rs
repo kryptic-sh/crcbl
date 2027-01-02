@@ -28,13 +28,16 @@ use crcbl_shell::{
 use super::harness::{
     APP_ID,
     LAYOUT_SIZE,
+    OUTPUT_NAME,
     OUTPUT_SIZE,
+    OutputScale,
     SECOND_OUTPUT_SIZE,
     Session,
     desc,
     evdev,
     panel,
     wm_focus_first_output,
+    wm_output_scale,
 };
 
 // ---------------------------------------------------------------------------
@@ -102,6 +105,48 @@ fn a_menu_opens_at_its_size_and_goes_with_its_window() {
         "the popup first, then its window"
     );
     assert!(session.shell.window_state(menu).is_err());
+}
+
+/// A popup scales by the fraction its output does, not by the integer
+/// `wl_output.scale` would give a surface without its own scale objects.
+#[test]
+#[ignore = "needs a Wayland compositor; run tests/run-wayland-e2e.sh"]
+fn a_popup_takes_its_outputs_fractional_scale() {
+    let mut session = Session::open();
+    let window = session.create_mapped(&desc(
+        "crcbl e2e scaled menu owner",
+        LogicalSize::new(500.0, 400.0),
+    ));
+    let _restore = OutputScale;
+    assert!(
+        wm_output_scale(OUTPUT_NAME, "1.5"),
+        "sway scales an output through IPC"
+    );
+    session.pump_until("the window's preferred scale", |session| {
+        session
+            .shell
+            .window_state(window)
+            .is_ok_and(|state| state.scale_factor() == Some(1.5))
+    });
+    let size = LogicalSize::new(200.0, 150.0);
+    let menu = session.create_mapped(&popup(
+        "crcbl e2e scaled menu",
+        size,
+        PopupDesc {
+            parent: window,
+            anchor: LogicalRect::new(LogicalPoint::new(10.0, 10.0), LogicalSize::new(100.0, 20.0)),
+            placement: PopupPlacement::Below,
+            input: PopupInput::Pointer,
+        },
+    ));
+    session.pump_until("the menu's fractional scale", |session| {
+        session
+            .shell
+            .window_state(menu)
+            .is_ok_and(|state| state.scale_factor() == Some(1.5))
+    });
+    assert_eq!(session.size(menu), Some(size.to_physical(1.5)));
+    session.shell.destroy_window(window).expect("destroy");
 }
 
 /// A menu moved to a new anchor at a new size: the compositor answers with a

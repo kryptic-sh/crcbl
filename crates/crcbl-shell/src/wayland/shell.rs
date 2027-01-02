@@ -54,8 +54,6 @@ use super::data::{
     HeldRead,
     Resolution,
 };
-use super::protocol::fractional_scale::wp_fractional_scale_manager_v1;
-use super::protocol::viewporter::wp_viewporter;
 use super::protocol::wayland::{
     wl_compositor,
     wl_data_device,
@@ -69,6 +67,7 @@ use super::protocol::xdg_decoration::{
 };
 use super::protocol::xdg_shell::xdg_toplevel;
 use super::window::{
+    ScaleObjects,
     apply_constraints,
     optional,
 };
@@ -999,7 +998,8 @@ impl WaylandShell {
     /// # Safety
     ///
     /// The proxies in `roles` must be live, or null for a role the surface does
-    /// not have; `roles.surface` must be live.
+    /// not have; `roles.surface` must be live and have neither a fractional
+    /// scale nor a viewport object yet.
     unsafe fn configure_surface_extras(
         &mut self,
         roles: &RoleObjects,
@@ -1011,31 +1011,25 @@ impl WaylandShell {
         // `xdg-decoration` says so explicitly, and a `wp_viewport` or
         // `wp_fractional_scale_v1` created afterwards would miss the first
         // configure — which is the one a swapchain is built from.
-        // SAFETY: every manager is either null (checked inside each helper) or
-        // a live global, and the caller guarantees `roles.surface` and
-        // `roles.toplevel`. A panel has no toplevel and so no decoration.
-        let (decoration, fractional_scale, viewport) = unsafe {
-            (
-                if roles.toplevel.is_null() {
-                    ptr::null_mut()
-                } else {
-                    optional(self.conn.decoration_manager, |manager| {
-                        zxdg_decoration_manager_v1::get_toplevel_decoration(manager, roles.toplevel)
-                    })
-                },
-                optional(self.conn.fractional_scale_manager, |manager| {
-                    wp_fractional_scale_manager_v1::get_fractional_scale(manager, roles.surface)
-                }),
-                optional(self.conn.viewporter, |manager| {
-                    wp_viewporter::get_viewport(manager, roles.surface)
-                }),
-            )
+        // A panel has no toplevel and so no decoration.
+        let decoration = if roles.toplevel.is_null() {
+            ptr::null_mut()
+        } else {
+            // SAFETY: the manager is either null (checked inside the helper) or
+            // a live global, and the caller guarantees `roles.toplevel`.
+            unsafe {
+                optional(self.conn.decoration_manager, |manager| {
+                    zxdg_decoration_manager_v1::get_toplevel_decoration(manager, roles.toplevel)
+                })
+            }
         };
         self.conn.watch(decoration, ObjectKind::Decoration);
-        self.conn
-            .watch(fractional_scale, ObjectKind::FractionalScale);
-        // `wp_viewport` has no events.
-        self.conn.watch(viewport, ObjectKind::Ignored);
+        // SAFETY: the caller guarantees `roles.surface`, and this is the one
+        // place a toplevel's or a panel's objects are made.
+        let ScaleObjects {
+            fractional_scale,
+            viewport,
+        } = unsafe { self.create_scale_objects(roles.surface) };
 
         let fullscreen_output = match desc.mode {
             DisplayMode::Windowed => None,

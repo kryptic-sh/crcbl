@@ -53,12 +53,12 @@ use super::protocol::xdg_shell::{
     xdg_surface,
     xdg_wm_base,
 };
+use super::window::ScaleObjects;
 use super::{
     ObjectKind,
     PendingConfigure,
     WaylandShell,
     WlWindow,
-    optional,
     round_logical,
 };
 
@@ -196,21 +196,11 @@ impl WaylandShell {
             popup: popup_proxy,
         } = unsafe { self.create_popup_objects(parent_xdg, parent_layer, desc.size, popup) }?;
 
-        // SAFETY: every manager is null (checked inside the helper) or a live
-        // global, and `surface` was just created.
-        let (fractional_scale, viewport) = unsafe {
-            (
-                optional(self.conn.fractional_scale_manager, |manager| {
-                    super::wp_fractional_scale_manager_v1::get_fractional_scale(manager, surface)
-                }),
-                optional(self.conn.viewporter, |manager| {
-                    super::wp_viewporter::get_viewport(manager, surface)
-                }),
-            )
-        };
-        self.conn
-            .watch(fractional_scale, ObjectKind::FractionalScale);
-        self.conn.watch(viewport, ObjectKind::Ignored);
+        // SAFETY: `surface` was just created, with neither object.
+        let ScaleObjects {
+            fractional_scale,
+            viewport,
+        } = unsafe { self.create_scale_objects(surface) };
 
         // SAFETY: the proxies are live; the region is created, applied and
         // destroyed here, and the surface keeps a copy of it.
