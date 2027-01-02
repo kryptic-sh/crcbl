@@ -48,7 +48,7 @@ fn the_backend_is_reachable_by_name_and_is_win32_shaped() {
         ShellCaps::POINTER_WARP,
         ShellCaps::CLIPBOARD,
         ShellCaps::DRAG_DROP,
-        // Dead keys, which the dead-key test below proves.
+        // Dead keys, which the dead-key test in `input` proves.
         ShellCaps::TEXT_COMPOSE,
         // The input method's path, written and not yet proven here.
         ShellCaps::TEXT_IME,
@@ -65,7 +65,7 @@ fn the_backend_is_reachable_by_name_and_is_win32_shaped() {
 
     assert!(
         caps.contains(ShellCaps::TOUCH),
-        "WM_POINTER touch, which the finger tests below prove"
+        "WM_POINTER touch, which the finger tests in `input` prove"
     );
     assert!(
         !caps.contains(ShellCaps::HW_UPSCALE),
