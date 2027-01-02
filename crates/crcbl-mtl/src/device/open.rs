@@ -2,6 +2,7 @@
 
 use std::sync::{
     Arc,
+    Condvar,
     Mutex,
     Once,
 };
@@ -102,6 +103,7 @@ impl MetalDevice {
             id,
             tag: device_tag(id),
             state: Mutex::new(DeviceState::default()),
+            released: Condvar::new(),
         });
         let device = Self { inner };
         crcbl_core::log::info!(

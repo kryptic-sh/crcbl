@@ -575,8 +575,8 @@ impl Device for MetalDevice {
     /// satisfiable on a one-queue backend
     /// ([`Capability::TimelineWaitBeforeSignal`]): the value arrives from
     /// outside the queue, so the queue does not have to reach a later
-    /// submission to produce it. [`Device::submit`] refused such a wait until
-    /// this call existed, and no longer does.
+    /// submission to produce it. [`Device::submit`] holds such a submission,
+    /// and this call commits it once all of its waits are met.
     ///
     /// # The floor is what has been *encoded*, not what has been signalled
     ///
@@ -588,13 +588,18 @@ impl Device for MetalDevice {
     /// has not fired yet, and comparing against `signaledValue` would let the
     /// host take a number that submission is already going to use.
     ///
+    /// A value at or below the floor is taken too when it lies above
+    /// `signaledValue` and below the lowest pending signal, while held work
+    /// keeps that signal from firing. A submission that waits for 1 and signals
+    /// 2 on one timeline is opened that way. The floor stays where it was.
+    ///
     /// # Errors
     ///
     /// [`HalError::InvalidHandle`] or [`HalError::ForeignObject`];
     /// [`HalError::Unsupported`] for a binary semaphore, which is a plain
     /// `MTLEvent` with no host-visible value; and
-    /// [`HalError::InvalidDescriptor`] for a value that does not exceed the
-    /// floor.
+    /// [`HalError::InvalidDescriptor`] for a value that neither exceeds the
+    /// floor nor lies below such a held signal.
     fn signal_semaphore(&self, semaphore: SemaphoreHandle, value: u64) -> Result<(), HalError> {
         autoreleasepool(|_| self.signal_semaphore_impl(semaphore, value))
     }
@@ -623,9 +628,9 @@ impl Device for MetalDevice {
     /// before it, and waiting on that one waits for all of them. That is the
     /// standard Metal idiom for a device idle and it is what this does.
     ///
-    /// It is a real wait today even though [`Device::submit`] still refuses:
-    /// the queue is real, the command buffer is real, and this is the call that
-    /// proves both work. When submission lands, nothing here changes.
+    /// A held submission (see [`Device::submit`]) is ahead of that empty
+    /// buffer in the queue, so this waits for it too: until another thread
+    /// signals its semaphore, and for ever if none does.
     fn wait_idle(&self) -> Result<(), HalError> {
         autoreleasepool(|_| self.wait_idle_impl())
     }
@@ -664,24 +669,39 @@ impl Device for MetalDevice {
     ///   commit order — the same property `wait_idle` relies on.
     /// * **The command buffers themselves** are committed in order.
     ///
-    /// # Wait-before-signal, and where the value comes from
+    /// # Wait-before-signal, and held submissions
     ///
     /// That same commit ordering is what makes a wait for a value **no earlier
     /// submission has encoded** unsatisfiable *from the queue*: the queue would
     /// have to reach a later submission to signal it, and it cannot while an
-    /// earlier one is still waiting. With one queue and no host-side signal
-    /// there was nowhere else the value could come from, so such a wait was
-    /// refused here rather than left to stop the queue in silence.
+    /// earlier one is still waiting. Only [`Device::signal_semaphore`] can
+    /// supply it, which is what [`Capability::TimelineWaitBeforeSignal`] claims
+    /// on this backend.
     ///
-    /// [`Device::signal_semaphore`] is where it comes from now, and the refusal
-    /// is gone with it — which is what [`Capability::TimelineWaitBeforeSignal`]
-    /// claims on this backend. A caller that submits such a wait and never
-    /// signals the value would leave this queue stopped at the gate; on Metal
-    /// the driver kills the wait after about 5 s and runs the work anyway
-    /// (`docs/backlog/gpu-metal-semaphore-waits-time-out.md`), while Vulkan
-    /// stops the queue. The seam's own use avoids it by construction, since a
-    /// frames-in-flight timeline waits on the value the *previous* frame
-    /// signalled.
+    /// The GPU cannot be left to wait for that call: Metal kills a command
+    /// buffer that has waited about 5 s on an event and runs the work behind
+    /// it. So such a submission is **held**: its command buffers are
+    /// `enqueue`d, which takes their place in the queue, and committed by the
+    /// `signal_semaphore` that meets the last of its waits. Everything else the
+    /// caller can observe at submit happens at submit.
+    ///
+    /// * Whatever is submitted or presented later runs behind it. A later
+    ///   submission may wait on a value a held one signals.
+    /// * A signal a later submission encodes never releases it, and neither does
+    ///   its own. The host opens it with a value below that signal, while the
+    ///   signal is above the value waited for. Where it is not (a wait for 1,
+    ///   and the held or a later submission signals 1), no value the seam allows
+    ///   opens it.
+    /// * A value never signalled leaves the queue stopped there, as on Vulkan.
+    ///   [`Device::wait_idle`] then blocks for ever, and so does a query read
+    ///   of a set the held work names.
+    /// * Destroying the semaphore while a submission waits on it leaves that
+    ///   submission held, and logs an error.
+    /// * Dropping the device abandons held work and everything after it,
+    ///   without running any of it and without blocking.
+    /// * The queue allows 64 unfinished command buffers, held and queued ones
+    ///   included. Past that, whatever makes another blocks, so the thread
+    ///   that is to signal must not record or submit that much first.
     ///
     /// # Timeline values may not go backwards
     ///

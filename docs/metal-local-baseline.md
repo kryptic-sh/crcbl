@@ -234,8 +234,23 @@ At pull request #106's `7582beec8` a read behind a timeline gate nobody opens
 was run three times with API validation on and three times off: 5.01 s each,
 `Ok` with real ordered timestamps. `fault.rs` logged
 `Caused GPU Timeout Error (00000002:kIOGPUCommandBufferCallbackErrorTimeout)`.
-Other macOS versions and GPUs were not measured; the mechanism and measurements
-are in [the backlog item](backlog/gpu-metal-semaphore-waits-time-out.md).
+Other macOS versions and GPUs were not measured.
+
+The mechanism, on the same commit and machine, three identical runs each:
+
+- Nobody signals the gate: at 2 s the gated copy has not landed; at 8 s it has,
+  with the gate still shut.
+- The submission's leading `crcbl submit waits` command buffer reports `Error`
+  with the GPU timeout, while the gated copy reports `Completed` with no error.
+- A raw `objc2-metal` probe with the wait and the copy in one command buffer
+  reports `Error` at 8 s and the copy did not land.
+- A CPU signal at 4 s works with no error; one at 7 s is too late, because the
+  copy has already run.
+
+So `crcbl-mtl` does not commit a submission whose wait only the host can meet
+until the host meets it (`crates/crcbl-mtl/src/held.rs`). Putting the wait in
+the work's own command buffer would still end after about 5 s, and reporting the
+device lost would come after the work had run.
 
 ### Offscreen mesh price tests
 

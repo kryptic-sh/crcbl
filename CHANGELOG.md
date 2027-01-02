@@ -121,6 +121,14 @@ effect, test-only and docs-only changes, CI repairs — is deliberately left out
 
 ### Fixed
 
+- **A Metal submission waiting for `signal_semaphore` no longer runs early.**
+  Metal gives up on a GPU-side wait after about 5 s and ran the work with its
+  gate shut. `crcbl-mtl` now commits such a submission only when the host signal
+  arrives, with everything submitted after it queued behind. A value never
+  signalled now stops the queue, so `wait_idle` and a query read of that work
+  block, as on Vulkan. `signal_semaphore` also accepts a value below a signal
+  that held work has yet to make, so a submission that waits for 1 and signals 2
+  on one timeline can be opened by signalling 1.
 - **A presenter open that fails or is dropped leaves nothing behind.**
   `crcbl_app`'s `Presenter` and `SharedGpu::open` destroy the swapchain and the
   surface they had made, where a refused or rejected device request, or a failed

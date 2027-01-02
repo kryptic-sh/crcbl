@@ -486,10 +486,9 @@ fn wait_idle_waits_for_the_work_committed_before_it() {
 /// ordering deterministic rather than a race.
 ///
 /// **What turns it red.** Deleting the `leading.encodeWaitForEvent_value` call
-/// (or skipping the leading wait buffer) at
-/// `crates/crcbl-mtl/src/device/submit.rs:177` lets the waiter run while the
-/// gate is shut: the pre-gate wait returns `Ok(true)` and the result keeps its
-/// poison.
+/// (or skipping the leading wait buffer) in `submit_impl` lets the waiter run
+/// while the gate is shut: the pre-gate wait returns `Ok(true)` and the result
+/// keeps its poison.
 ///
 /// **Paravirtual caveat.** CI's Apple Paravirtual device may not create a
 /// second queue or carry a shared-event wait between queues. A nil second
@@ -568,6 +567,15 @@ fn a_gpu_side_wait_orders_two_submissions_on_two_queues() {
         .expect("MTLDevice::newCommandQueue returned nil for a second queue");
     let signaller = crate::fault::command_buffer(&second_queue, "crcbl-mtl gpu wait signaller")
         .expect("MTLCommandQueue::commandBufferWithDescriptor: returned nil");
+    // The device would hold a wait for a value it has seen no signal of, and
+    // the signal below comes from a queue it knows nothing about. Saying the
+    // value is encoded makes it commit the wait, which is what is under test.
+    {
+        let mut state = device.state();
+        lookup_mut(&mut state.semaphores, "semaphore", ready, &*device.inner)
+            .expect("the ready timeline is live")
+            .encoded = 1;
+    }
     let source_raw = device
         .inner
         .buffer_raw(source)
@@ -623,7 +631,8 @@ fn a_gpu_side_wait_orders_two_submissions_on_two_queues() {
         ReadbackState::Pending,
         "the readback must stay pending until the host opens the gate"
     );
-    // 250 ms is well under Metal's roughly 5 s timeline-wait timeout.
+    // 250 ms is well under Metal's roughly 5 s timeline-wait timeout, which
+    // this GPU-side wait is subject to.
     assert!(
         !device
             .wait_semaphores(

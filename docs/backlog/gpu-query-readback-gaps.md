@@ -20,13 +20,12 @@
   timestamps; drop this sentence once such a run is in. Measurements of the read
   before and after the fix are in
   [the Metal baseline](../metal-local-baseline.md).
-- **Metal timeline waits are killed after about five seconds.** A query read
-  behind an unsignalled gate returned `Ok` with ordered timestamps after 5.01 s
-  instead of blocking forever; see
-  [Metal timeline waits time out](gpu-metal-semaphore-waits-time-out.md). Do not
-  trust Metal pass timings from an offscreen loop while other GPU work runs at
-  the same time. The cause of the grass price flake is open; other tests on the
-  GPU are a hypothesis, not proven (see [the flaky tests](ci-flaky-tests.md) and
+- A Metal query read of a set named by a held submission blocks until the host
+  signals, for ever if it never does (see
+  [Metal held submissions](gpu-metal-held-submissions.md)). Do not trust Metal
+  pass timings from an offscreen loop while other GPU work runs at the same
+  time. The cause of the grass price flake is open; other tests on the GPU are a
+  hypothesis, not proven (see [the flaky tests](ci-flaky-tests.md) and
   [the baseline](../metal-local-baseline.md)).
 - The vk barrier after `vkCmdCopyQueryPoolResults` rests on one AMD driver; see
   [known issues](../known-issues.md#amd-windows-vulkan-does-not-show-a-query-copy-to-a-transfer-barrier).

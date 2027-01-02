@@ -1,5 +1,7 @@
 //! Query sets, their results and the counter paths.
 
+use std::sync::PoisonError;
+
 use crcbl_hal::{
     BackendKind,
     Features,
@@ -332,9 +334,12 @@ impl DeviceInner {
     ///
     /// [`Device::query_results`] owns the contract; `None` returns at once.
     /// The command buffer's `status` and `error` are read under the state lock,
-    /// before and after the blocking wait. Only `waitUntilCompleted` runs
-    /// without the lock, on a clone taken under it, because holding the lock
-    /// across the wait would block the threads that submit and signal.
+    /// before and after the blocking wait. A buffer of a held submission is
+    /// first waited for until `signal_semaphore` commits it, as
+    /// `waitUntilCompleted` must not be sent to an uncommitted buffer. Only
+    /// that call runs without the lock, on a clone taken under it, because
+    /// holding the lock across the wait would block the threads that submit and
+    /// signal.
     pub(crate) fn wait_for_query_set(&self, handle: QuerySetHandle) -> Result<(), HalError> {
         let pending = {
             let state = self.state();
@@ -344,6 +349,18 @@ impl DeviceInner {
             else {
                 return Ok(());
             };
+            // The condition variable gives the lock up while it sleeps, so the
+            // `signal_semaphore` that opens the gate can take it.
+            let _state = self
+                .released
+                .wait_while(state, |state| {
+                    state.held.any(|buffers| {
+                        buffers
+                            .iter()
+                            .any(|buffer| core::ptr::eq(&**buffer, &*pending))
+                    })
+                })
+                .unwrap_or_else(PoisonError::into_inner);
             match pending.status() {
                 MTLCommandBufferStatus::Completed => return Ok(()),
                 MTLCommandBufferStatus::Error => return Err(query_wait_failure(&pending)),
@@ -351,9 +368,6 @@ impl DeviceInner {
             }
             pending
         };
-        // The lock is released before blocking: holding it across the wait
-        // would block every other thread, and where this buffer waits on a gate
-        // it would deadlock against the `signal_semaphore` call that opens it.
         pending.waitUntilCompleted();
         let state = self.state();
         let outcome = match pending.status() {

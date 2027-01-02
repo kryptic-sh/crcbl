@@ -35,6 +35,7 @@
 use std::collections::VecDeque;
 use std::sync::{
     Arc,
+    Condvar,
     Mutex,
     MutexGuard,
     Once,
@@ -89,6 +90,7 @@ use objc2_metal::{
     MTLTexture,
 };
 
+use crate::held::HeldQueue;
 use crate::instance::InstanceInner;
 
 pub(crate) use crate::handle::{
@@ -318,10 +320,20 @@ struct SemaphoreEntry {
     /// two submissions in flight can encode the same value and the second wait
     /// is satisfied by the first submission's work.
     encoded: u64,
-    /// Each timeline value a committed submission signals, lowest first, with
-    /// the command buffer that carries the signal, until that buffer is
-    /// complete. See [`SemaphoreEntry::reached`].
-    signalling: VecDeque<(u64, Retained<ProtocolObject<dyn MTLCommandBuffer>>)>,
+    /// Each timeline value a submission signals, lowest first, until the
+    /// command buffer that carries the signal is complete. A held submission's
+    /// is here too. See [`SemaphoreEntry::reached`].
+    signalling: VecDeque<PendingSignal>,
+}
+
+/// A value on its way to a timeline.
+struct PendingSignal {
+    value: u64,
+    /// The submission's place in the queue. See
+    /// [`HeldQueue::blocks`](crate::held::HeldQueue::blocks).
+    ticket: u64,
+    /// The command buffer that carries the signal.
+    command_buffer: Retained<ProtocolObject<dyn MTLCommandBuffer>>,
 }
 
 /// What a readback is waiting for.
@@ -468,6 +480,14 @@ pub(crate) struct DeviceState {
     /// in flight. Query sets and timeline semaphores track their own
     /// completion points instead of sharing this field.
     last_submission: Option<Retained<ProtocolObject<dyn MTLCommandBuffer>>>,
+    /// The submissions enqueued and not yet committed, because a timeline
+    /// value they wait on is the host's to signal. See [`crate::held`].
+    ///
+    /// Their command buffers are not in [`in_flight`](Self::in_flight) until
+    /// they are committed. Anything that would send one `waitUntilCompleted`
+    /// first waits on [`DeviceInner::released`], as Metal asserts on that
+    /// message to an uncommitted buffer.
+    pub(crate) held: HeldQueue<Vec<Retained<ProtocolObject<dyn MTLCommandBuffer>>>>,
     /// Every command buffer this device has committed and not yet seen finish.
     ///
     /// Separate from [`last_submission`](Self::last_submission), which is one
@@ -596,6 +616,9 @@ pub(crate) struct DeviceInner {
     /// for the handle tagging. Never zero.
     tag: u32,
     state: Mutex<DeviceState>,
+    /// Notified, with `state` as its mutex, when held submissions are
+    /// committed. See [`DeviceState::held`].
+    released: Condvar,
 }
 
 // SAFETY: this is the marker impl the crate docs used to say a device slice
@@ -636,22 +659,27 @@ pub(crate) struct DeviceInner {
 //
 // **`MTLCommandBuffer`** is held in the command-buffer table, in
 // `DeviceState::last_submission`, in `in_flight`, in
-// `SemaphoreEntry::signalling`, in `ReadbackWait::Submission` and in
-// `QuerySetEntry::last_submission`. For those buffers every access —
-// `commit`, `status`, `error` and `encodeSignalEvent:value:` — happens with
-// the `Mutex` held, so no two threads touch one at once. `waitUntilCompleted`
-// is the exception: `wait_semaphores_impl` and `wait_for_query_set` call it
-// without the lock, on clones taken under it, because holding the lock would
-// block the threads that submit and signal. A command buffer being *recorded*
-// lives in `MetalCommandEncoder` instead and never enters this table until
-// `finish`, and that type carries its own marker impl with its own argument.
-// Fresh local buffers outside the state are a separate case: `wait_idle_impl`
-// in `device/submit.rs` commits and waits on its own command buffer, the
-// present path in `swapchain.rs` commits a local one before `state.track`
-// takes it, and test-only `fault::Validated::drain` does the same. No other
-// thread can reach one until it is tracked, so it needs no lock. Apple's
-// archived Metal Programming Guide says "Only one CPU thread can access a
-// command buffer at time"
+// `SemaphoreEntry::signalling`, in `ReadbackWait::Submission`, in
+// `QuerySetEntry::last_submission` and in `DeviceState::held`. For those
+// buffers every access — `enqueue`, `commit`, `status`, `error`,
+// `encodeWaitForEvent:value:` and `encodeSignalEvent:value:` — happens with
+// the `Mutex` held, so no two threads touch one at once. A held one is
+// committed by whichever thread calls `signal_semaphore`, under that lock.
+// `waitUntilCompleted` is the exception: `wait_semaphores_impl` and
+// `wait_for_query_set` call it without the lock, on clones taken under it,
+// because holding the lock would block the threads that submit and signal.
+// Both first sleep on `DeviceInner::released` until the buffer is committed,
+// as Metal asserts on that message to an uncommitted one. A command buffer
+// being *recorded* lives in `MetalCommandEncoder` instead and never enters
+// this table until `finish`, and that type carries its own marker impl with
+// its own argument. Fresh local buffers outside the state are a separate case:
+// `wait_idle_impl` in `device/submit.rs` commits and waits on its own command
+// buffer, the present path in `swapchain.rs` commits a local one before
+// `state.track` takes it, test-only `fault::Validated::drain` does the same as
+// `wait_idle_impl`, and `submit_impl` makes its waits and signals buffers
+// before taking the lock. No other thread can reach one of these until it is
+// tracked or recorded, so it needs no lock. Apple's archived Metal Programming
+// Guide says "Only one CPU thread can access a command buffer at time"
 // (<https://developer.apple.com/library/archive/documentation/Miscellaneous/Conceptual/MetalProgrammingGuide/Cmd-Submiss/Cmd-Submiss.html>),
 // which speaks against calling `waitUntilCompleted` beside those calls from
 // another thread; `objc2-metal` 0.3.2 marks `MTLCommandQueue`

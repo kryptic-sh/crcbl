@@ -202,7 +202,9 @@ impl MetalDevice {
             // event reaches the value, and `setSignaledValue:` can deliver that
             // value from outside the queue — so a wait may be submitted before
             // anything has signalled it. One queue is not the obstacle it was
-            // while the seam had no host signal to pair with the wait.
+            // while the seam had no host signal to pair with the wait. Such a
+            // submission is not committed until the signal, as Metal gives up
+            // on a GPU-side wait after a few seconds; see `crate::held`.
             Capability::TimelineWaitBeforeSignal => gated(
                 Features::TIMELINE_SEMAPHORE,
                 "this device reports no TIMELINE_SEMAPHORE, so there is no timeline to wait on",

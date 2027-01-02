@@ -353,10 +353,6 @@ fn a_metal_query_read_waits_for_the_submission_that_named_the_set() {
             },
         )
         .expect("a gated submission is accepted");
-    // Kept below the roughly 5.01 s at which Metal kills a gated command
-    // buffer (measured on an M3 Pro): past it the wait ends in
-    // kIOGPUCommandBufferCallbackErrorTimeout and the test fails in fault.rs
-    // instead of on its own assert.
     let (returned, result) =
         read_past_gate(&device, retired, gate, std::time::Duration::from_secs(2));
     assert!(

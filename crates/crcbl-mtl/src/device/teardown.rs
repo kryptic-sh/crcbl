@@ -17,6 +17,9 @@ impl Drop for DeviceInner {
     /// held a texture for the device's whole life, which on a long-lived device
     /// is the same growth by another name.
     ///
+    /// **A held submission is abandoned**, with everything submitted after it:
+    /// none of it runs, and nothing here blocks on it.
+    ///
     /// **There is no wait here, and that is the one difference from
     /// `crcbl-dx12`.** That backend waits on its fence first because releasing
     /// a D3D12 resource the queue is still reading is a use-after-free. Metal
@@ -27,7 +30,21 @@ impl Drop for DeviceInner {
     /// `commandBufferWithUnretainedReferences` is used, and `device.rs`'s header
     /// says so in the same place.
     fn drop(&mut self) {
-        let state = self.state();
+        let mut state = self.state();
+        // A held submission is never committed here: its gate is still shut.
+        // Its command buffers are enqueued, and what Metal does when one is
+        // deallocated uncommitted is not documented, so they and the queue
+        // holding their places are leaked instead.
+        let held = state.held.take_all();
+        if !held.is_empty() {
+            crcbl_core::log::warn!(
+                "crcbl-mtl: {} submission(s) still waiting for the host to signal a semaphore at \
+                 device teardown; abandoned without running",
+                held.len()
+            );
+            core::mem::forget(held);
+            core::mem::forget(self.queue.clone());
+        }
         let kinds = [
             ("buffer", state.buffers.len()),
             ("image", state.images.len()),

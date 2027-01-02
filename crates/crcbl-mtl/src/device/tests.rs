@@ -6,6 +6,7 @@ mod caps;
 mod commands;
 mod handles;
 mod harness;
+mod held_submits;
 #[cfg(feature = "mtl-e2e")]
 mod indirect_commands;
 mod pipelines;

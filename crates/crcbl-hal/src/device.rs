@@ -1160,10 +1160,10 @@ pub trait Device: core::fmt::Debug + crate::threading::HalThreadSafe {
     /// it has yet to signal should signal first. On `crcbl-vk` and
     /// `crcbl-dx12` the wait has no timeout a caller would reach (Vulkan's
     /// `vkWaitSemaphores` gets `u64::MAX` nanoseconds; D3D12's fence ceiling
-    /// is seven weeks); on `crcbl-mtl`, Metal may give up on the wait after
-    /// some seconds and run the work anyway. A caller that must not stall reads
-    /// a set whose frame is known to have retired, which is the portable rule
-    /// whatever a backend does.
+    /// is seven weeks), and on `crcbl-mtl` it has none: the read blocks until
+    /// the signal. A caller that must not stall reads a set whose frame is
+    /// known to have retired, which is the portable rule whatever a backend
+    /// does.
     ///
     /// # Errors
     ///
@@ -1263,20 +1263,20 @@ pub trait Device: core::fmt::Debug + crate::threading::HalThreadSafe {
     ///
     /// # `value` must move the timeline forwards
     ///
-    /// It must be **strictly greater** than the value the semaphore already
-    /// holds. Vulkan refuses a lower one; D3D12 and Metal set a fence or an
-    /// event backwards without any diagnostic at all, and then every waiter past
-    /// the higher value stops waking on a queue that is otherwise healthy. So
-    /// the rule is the seam's rather than one backend's, and it is the rule
-    /// [`SemaphoreSignal::value`](crate::SemaphoreSignal::value) already carries
-    /// for the submission-side signal.
+    /// It must be **strictly greater** than the value the semaphore currently
+    /// holds, and **less than the value of any signal still pending** on it: a
+    /// submission's signal that has not fired would otherwise take the timeline
+    /// backwards when it does. This is Vulkan's rule. D3D12 and Metal set a
+    /// fence or an event backwards from the host without any diagnostic, and
+    /// then every waiter past the higher value stops waking on a queue that is
+    /// otherwise healthy, so it is the seam's rule rather than one backend's.
     ///
-    /// A backend that tracks the values submissions have already been *given* to
-    /// signal holds `value` above those too, which is stricter than reading the
-    /// counter: a signal sitting in a queue has not fired yet, so signalling
-    /// past it would still make the timeline go backwards when it does. That is
-    /// a caller error everywhere, including on Vulkan — there it is a validation
-    /// error rather than a returned one.
+    /// A backend may refuse a value it cannot check, and not every breach is
+    /// caught. `crcbl-mtl` accepts a value above everything submitted to be
+    /// signalled, and one below a pending signal only while it is holding that
+    /// signal's submission back; a value below a signal on its way to the GPU
+    /// is refused, as it may fire first. `crcbl-dx12` refuses anything not
+    /// above the highest value submitted, also when that signal is pending.
     ///
     /// # Errors
     ///

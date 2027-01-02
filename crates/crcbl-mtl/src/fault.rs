@@ -452,13 +452,17 @@ impl Validated {
     /// A command buffer committed now completes only after everything committed
     /// before it — Metal's own ordering on a single queue, the same idiom
     /// `Device::wait_idle` uses. Skipped entirely when nothing is running, which
-    /// is most of this crate's device tests.
+    /// is most of this crate's device tests. Skipped too while a submission is
+    /// held, as nothing committed after it can complete.
     fn drain(&self) {
         objc2::rc::autoreleasepool(|_| self.drain_inner());
     }
 
     fn drain_inner(&self) {
-        let running = !self.device.state().in_flight.is_empty();
+        let running = {
+            let state = self.device.state();
+            !state.in_flight.is_empty() && state.held.is_empty()
+        };
         if !running {
             return;
         }

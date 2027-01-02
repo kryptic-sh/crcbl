@@ -19,6 +19,8 @@ use objc2_metal::{
 #[cfg(doc)]
 use crcbl_hal::Device;
 
+use crate::held::Gate;
+
 use crate::handle::{
     handle_tag,
     local_handle,
@@ -32,6 +34,7 @@ use super::{
     DeviceInner,
     DeviceState,
     MetalDevice,
+    PendingSignal,
     QuerySetRaw,
     ResolvedWait,
     SemaphoreEntry,
@@ -58,8 +61,9 @@ impl MetalDevice {
     pub(super) fn destroy_command_buffer_impl(&self, buffer: CommandBufferHandle) {
         // Releasing the last reference is the whole of it, and it is safe even
         // mid-flight: an `MTLCommandBuffer` is retained by its queue until it
-        // completes, and it retains every resource it references. The seam
-        // requires the caller to have waited anyway.
+        // completes, and it retains every resource it references. A held one,
+        // not committed yet, has its own reference in `DeviceState::held` and
+        // still runs. The seam requires the caller to have waited anyway.
         let mut state = self.state();
         take_owned(&mut state.command_buffers, buffer, &*self.inner);
     }
@@ -73,6 +77,22 @@ impl MetalDevice {
         // handle from another device is a caller bug that must be reported as
         // the crossing it is.
         self.inner.check_queue(queue)?;
+        // A submission with signals but no work still needs somewhere to encode
+        // them, and one with waits needs a buffer in front. Both are empty
+        // command buffers, which is the cheapest object Metal has.
+        //
+        // Made before the lock is taken: the queue allows only so many
+        // unfinished command buffers (64), and creating one past that blocks.
+        // Held submissions finish only once `signal_semaphore` has had the
+        // lock.
+        let leading = (!submit.waits.is_empty())
+            .then(|| self.new_command_buffer("crcbl submit waits"))
+            .transpose()?;
+        let trailing = (!submit.signals.is_empty()
+            && submit.command_buffers.is_empty()
+            && submit.waits.is_empty())
+        .then(|| self.new_command_buffer("crcbl submit signals"))
+        .transpose()?;
         let mut state = self.state();
 
         // Everything is resolved and checked before anything is committed. A
@@ -81,7 +101,7 @@ impl MetalDevice {
         let mut commands = Vec::with_capacity(submit.command_buffers.len());
         // Every query set each command buffer names, with that command buffer,
         // so each live set's `last_submission` moves to the last naming buffer
-        // of this submission once it is committed.
+        // of this submission once the queue has it.
         let mut named_query_sets: Vec<(
             QuerySetRaw,
             Retained<ProtocolObject<dyn MTLCommandBuffer>>,
@@ -120,56 +140,57 @@ impl MetalDevice {
                 named_query_sets.push((raw.clone(), entry.raw.clone()));
             }
         }
-        let waits = self.resolve_waits(&state, submit)?;
+        let (waits, gates) = self.resolve_waits(&state, submit)?;
         let signals = self.resolve_signals(&state, submit)?;
         if signals.is_empty() && commands.is_empty() && waits.is_empty() {
             // Nothing to do, and nothing to record as the completion point.
             return Ok(());
         }
 
-        // A submission with signals but no work still needs somewhere to encode
-        // them, and one with waits needs a buffer in front. Both are empty
-        // command buffers, which is the cheapest object Metal has.
-        let mut committed: Vec<Retained<ProtocolObject<dyn MTLCommandBuffer>>> = Vec::new();
-        if !waits.is_empty() {
-            let leading = self.new_command_buffer("crcbl submit waits")?;
+        let mut buffers: Vec<Retained<ProtocolObject<dyn MTLCommandBuffer>>> = Vec::new();
+        if let Some(leading) = leading {
             for (event, value) in &waits {
                 leading.encodeWaitForEvent_value(event, *value);
             }
-            committed.push(leading);
+            buffers.push(leading);
         }
-        committed.extend(commands);
-        if !signals.is_empty() {
-            // Onto the last command buffer of the submission when there is one,
-            // so the signal fires when *its* work is done rather than one
-            // command buffer later.
-            let last = match committed.last() {
-                Some(last) => last.clone(),
-                None => {
-                    let trailing = self.new_command_buffer("crcbl submit signals")?;
-                    committed.push(trailing.clone());
-                    trailing
-                }
-            };
+        buffers.extend(commands);
+        buffers.extend(trailing);
+        // Onto the last command buffer of the submission, so the signal fires
+        // when *its* work is done rather than one command buffer later. There
+        // is one whenever there is a signal.
+        if let Some(last) = buffers.last() {
             for (_, event, value) in &signals {
                 last.encodeSignalEvent_value(event, *value);
             }
         }
-        let carrier = committed.last().cloned();
+        let carrier = buffers.last().cloned();
 
-        for raw in &committed {
-            raw.commit();
+        let ticket = state.held.ticket();
+        let gated = !gates.is_empty();
+        if gated {
+            // `enqueue` takes the place in the queue that `commit` would have,
+            // so everything committed from here on runs behind these.
+            for raw in &buffers {
+                raw.enqueue();
+            }
+        } else {
+            for raw in &buffers {
+                raw.commit();
+            }
+            // Retained so that a failure is noticed even when nothing ever
+            // waits on this submission — see `DeviceState::in_flight`. The
+            // sweep inside `track` is what keeps that set bounded.
+            for raw in &buffers {
+                state.track(raw.clone());
+            }
         }
-        // Retained so that a failure is noticed even when nothing ever waits on
-        // this submission — see `DeviceState::in_flight`. The sweep inside
-        // `track` is what keeps that set bounded.
-        for raw in &committed {
-            state.track(raw.clone());
-        }
-        // Committed only now, for the same reason `crcbl-vk` bumps its
-        // submission counter after `vkQueueSubmit2` rather than before: a value
-        // recorded for a submission that never reached the driver would leave
-        // every waiter on it stuck for the life of the process.
+        // Recorded only now that the queue has the submission, for the same
+        // reason `crcbl-vk` bumps its submission counter after `vkQueueSubmit2`
+        // rather than before: a value recorded for a submission that never
+        // reached the driver would leave every waiter on it stuck for the life
+        // of the process. A held one has its place in the queue, so it is
+        // recorded like any other.
         for handle in submit.command_buffers {
             if let Ok(local) =
                 local_handle::<CommandBufferEntry, _>("command buffer", *handle, &*self.inner)
@@ -194,15 +215,23 @@ impl MetalDevice {
                     // Pruned here as well as on every read, so a timeline
                     // nobody reads holds only the buffers still running.
                     entry.reached(&shared);
-                    entry.signalling.push_back((value, carrier.clone()));
+                    entry.signalling.push_back(PendingSignal {
+                        value,
+                        ticket,
+                        command_buffer: carrier.clone(),
+                    });
                 }
             }
         }
-        state.last_submission = committed.pop();
+        state.last_submission = carrier;
+        if gated {
+            state.held.hold(ticket, gates, buffers);
+        }
         Ok(())
     }
 
-    /// The event and value each of a submission's waits becomes.
+    /// The event and value each of a submission's waits becomes, and the
+    /// [`Gate`]s among them: the timeline waits only the host can satisfy.
     ///
     /// Resolved before any of them reaches the queue, for the reason
     /// [`Device::submit`] resolves its command buffers first: a submission that
@@ -216,38 +245,36 @@ impl MetalDevice {
         &self,
         state: &DeviceState,
         submit: &SubmitInfo<'_>,
-    ) -> Result<Vec<ResolvedWait>, HalError> {
+    ) -> Result<(Vec<ResolvedWait>, Vec<Gate>), HalError> {
         let mut out = Vec::with_capacity(submit.waits.len());
+        let mut gates = Vec::new();
         for wait in submit.waits {
             let entry = lookup(&state.semaphores, "semaphore", wait.semaphore, &*self.inner)?;
             // A binary semaphore's value is the one most recently encoded onto
             // it; the seam says its `value` field is ignored.
             let value = if entry.shared.is_some() {
                 // Taken as given, **including a value nothing has encoded a
-                // signal past**. This used to be refused, because with one queue
-                // and no host-side signal the only thing that could move a
-                // timeline was a submission on this queue, and a queue cannot
-                // reach a later submission's signal while an earlier one waits
-                // for it. [`Device::signal_semaphore`] is the way out of that:
-                // the value can now arrive from outside the queue, which is what
-                // `encodeWaitForEvent:value:` is for and what
-                // `Capability::TimelineWaitBeforeSignal` claims.
+                // signal past**. With one queue, only the host can still
+                // produce such a value in time: a later submission's signal is
+                // queued behind this wait. So it is a gate, and the submission
+                // is held until [`Device::signal_semaphore`] opens it, which
+                // is what `Capability::TimelineWaitBeforeSignal` claims.
                 //
-                // A caller that submits such a wait and then never signals it
-                // would leave this queue stopped at the gate. On Metal the
-                // driver kills the leading wait command buffer after about 5 s,
-                // logs a GPU timeout and runs the work anyway; see
-                // `docs/backlog/gpu-metal-semaphore-waits-time-out.md`. Vulkan
-                // stops its queue instead, and the seam does not pretend
-                // otherwise on either: ordering is the caller's, and that is
-                // what `SemaphoreWait` has always meant.
+                // A caller that never signals it leaves this queue stopped
+                // there, as Vulkan's is.
+                if wait.value > entry.encoded {
+                    gates.push(Gate {
+                        semaphore: wait.semaphore,
+                        value: wait.value,
+                    });
+                }
                 wait.value
             } else {
                 entry.encoded
             };
             out.push((entry.raw.clone(), value));
         }
-        Ok(out)
+        Ok((out, gates))
     }
 
     /// The semaphore handle, event and value each of a submission's signals
