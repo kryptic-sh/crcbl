@@ -87,6 +87,10 @@ comments in `mesh.slang` and `grass.slang` name it.
   meant.
 - The sweep for counted claims covered `apps/` and the CLI, not counts of
   crates, trait impls and enum variants.
+- `mesh_shader.slang`'s header says meshlets and cluster culling need a mesh
+  asset system that does not exist yet, and that `crcbl-mtl` and `crcbl-dx12`
+  refuse a mesh pipeline. Cluster meshes ship and both backends create one. Fix
+  with the next artifact rebuild.
 - `null_pixel.slang` cites a D3D12 mesh-shading entry of `docs/backlog.md`; the
   record is in [the backends notes](../backends.md).
 - `crates/crcbl-dx12/src/device/tests/refusals.rs` still speaks of

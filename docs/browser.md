@@ -614,9 +614,9 @@ under `web/demos`. What it left open is in
 the browser on WebGPU and `wasm32`, a track of its own that taxes every earlier
 stage with design constraints.
 
-Code comments still cite the plan as "stage 10", "topic 10's risk list" or "the
-2026-07-27 correction". Its tasks were numbered 4 to 6, and those numbers are
-what the backlog still uses:
+Code comments call it the wasm and WebGPU plan or the browser plan, and name
+parts of it, such as its constraint table and its 2026-07-27 correction. Its
+tasks were numbered 4 to 6. Those resolve here:
 
 | Citation                  | What it specified                                                                                                                                      |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |

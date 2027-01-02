@@ -137,8 +137,8 @@ Code comments still cite the plan as "topic 03 §3.5", "§3.3's second half" or
   per-target `-D` defines and a declared target list per shader, decided before
   any shader was written because the first shaders became the later stages'
   inputs.
-- **The cull-stats ring is the only permitted readback**: N frames latent, debug
-  builds only. Everything else the GPU decides stays on the GPU.
+- **The cull-stats ring is the only permitted readback**: N frames latent.
+  Everything else the GPU decides stays on the GPU.
 - **Occlusion culling is two-phase and off by default.** The cull tests frustum
   survivors against the previous frame's farthest-depth pyramid, draws what
   passes, reduces this frame's depth and retests the rest before a late prepass;

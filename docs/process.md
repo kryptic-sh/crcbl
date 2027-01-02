@@ -133,9 +133,9 @@ in tests the assert-nothing slice did not own_ (nothing enforces the frame-poll
 rule); and _Test-file names: what the rename slice left, and one rename
 declined_ (the terse-name crates).
 
-Code comments still cite the plan as "topic 12", and cite these rules by the
-phrases they are stated in here — "a silently-skipped e2e job is a known trap",
-the frame-poll rule, the placement rule, the anchor list, "diffs uploaded as CI
+Code comments call it the testing plan, and cite these rules by the phrases they
+are stated in here — "a silently-skipped e2e job is a known trap", the
+frame-poll rule, the placement rule, the anchor list, "diffs uploaded as CI
 artifacts on failure".
 
 **What each crate owes**, by level:

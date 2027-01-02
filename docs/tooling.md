@@ -220,8 +220,8 @@ in [the bake](backlog/assets-bake-and-cooked-mesh.md); `crcbl save restore` and
 payload decoding in [saves](backlog/save-format-and-verbs-gaps.md); the device
 bench scenarios are in [the profiling gaps](backlog/tooling-profiling-gaps.md).
 
-Code comments still cite the plan as "topic 11", by its invariant and by its
-design rules. Those resolve here:
+Code comments call it the CLI plan, and cite its invariant and its design rules.
+Those resolve here:
 
 | Citation                                                              | What it specified                                                                                                                                |
 | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |

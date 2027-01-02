@@ -27,8 +27,8 @@ What it left unbuilt is
 `docs/backlog/rendering-upscale-pass.md` (render scale), and the IME and
 pre-edit bullets of `docs/backlog/shell-input-method-gaps.md`.
 
-Code comments still cite the plan as "topic 15" and by section, row and slice.
-Those resolve here:
+Code comments call it the windowing plan or the windowing rules, and name parts
+of it, such as the Linux policy, and its slice ids. Those resolve here:
 
 | Citation                                                | What it specified                                                                                                                                               |
 | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
