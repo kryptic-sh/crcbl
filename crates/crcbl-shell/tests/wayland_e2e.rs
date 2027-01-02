@@ -157,23 +157,30 @@ impl Session {
         let shell = crcbl_shell::open_backend(ShellBackend::Wayland)
             .expect("the harness exported WAYLAND_DISPLAY for a live compositor");
         assert_eq!(shell.backend(), ShellBackend::Wayland);
-        // Hyprland sends no `wl_pointer.enter` for a virtual pointer's first
-        // motion when the cursor is already where it moves to, and the last
-        // test left it where the next one aims. Parked in the far corner of the
-        // second output, which no test aims at; sway enters regardless.
-        if compositor() == Compositor::Hyprland {
-            let corner = (
-                OUTPUT_SIZE.width + SECOND_OUTPUT_SIZE.width - 1,
-                SECOND_OUTPUT_SIZE.height - 1,
-            );
-            assert!(
-                hyprctl_eval(&format!(
-                    "hl.dispatch(hl.dsp.cursor.move({{ x = {}, y = {} }}))",
-                    corner.0, corner.1
-                )),
-                "Hyprland parks the cursor"
-            );
-            assert!(wm_focus_first_output(), "Hyprland focuses the first output");
+        // The cursor stays where the last test left it, so the next window to
+        // cover that spot would hear an enter there before its own test moved
+        // anywhere. Parked in the far corner of the second output, which no
+        // test aims at: sway enters on a virtual pointer's motion regardless,
+        // and Hyprland sends no `wl_pointer.enter` for a motion to where the
+        // cursor already is.
+        let (x, y) = (
+            OUTPUT_SIZE.width + SECOND_OUTPUT_SIZE.width - 1,
+            SECOND_OUTPUT_SIZE.height - 1,
+        );
+        match compositor() {
+            Compositor::Sway => assert!(
+                swaymsg(&["seat", "-", "cursor", "set", &x.to_string(), &y.to_string()]),
+                "sway parks the cursor"
+            ),
+            Compositor::Hyprland => {
+                assert!(
+                    hyprctl_eval(&format!(
+                        "hl.dispatch(hl.dsp.cursor.move({{ x = {x}, y = {y} }}))"
+                    )),
+                    "Hyprland parks the cursor"
+                );
+                assert!(wm_focus_first_output(), "Hyprland focuses the first output");
+            }
         }
         Self {
             shell,
@@ -485,7 +492,11 @@ fn wm_output_scale(output: &str, scale: &str) -> bool {
 fn wm_output_enabled(output: &str, on: bool) -> bool {
     match compositor() {
         Compositor::Sway => swaymsg(&["output", output, if on { "enable" } else { "disable" }]),
-        Compositor::Hyprland if on => hyprctl_eval(&hyprland_monitor(output, ", scale = 1")),
+        // Hyprland merges a monitor rule into the output's last one, so the
+        // `disabled = true` below stays until a rule says otherwise.
+        Compositor::Hyprland if on => {
+            hyprctl_eval(&hyprland_monitor(output, ", disabled = false, scale = 1"))
+        }
         Compositor::Hyprland => hyprctl_eval(&format!(
             "hl.monitor({{ output = '{output}', disabled = true }})"
         )),
@@ -499,6 +510,38 @@ fn wm_focus_first_output() -> bool {
         Compositor::Hyprland => hyprctl_eval(&format!(
             "hl.dispatch(hl.dsp.focus({{ monitor = '{OUTPUT_NAME}' }}))"
         )),
+    }
+}
+
+/// Waits, for [`WAIT`] at most, until a new client of the compositor lists the
+/// output `name` as `restored` accepts it, which is what the next test will
+/// see. A restore that never shows is a panic, or a line on stderr when the
+/// test is already panicking.
+fn wait_for_output(name: &str, restored: impl Fn(&MonitorInfo) -> bool) {
+    let deadline = Instant::now() + WAIT;
+    loop {
+        let listed = crcbl_shell::open_backend(ShellBackend::Wayland).is_ok_and(|shell| {
+            shell
+                .monitors()
+                .iter()
+                .any(|monitor| monitor.name == name && restored(monitor))
+        });
+        if listed {
+            return;
+        }
+        if Instant::now() >= deadline {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    let message = format!(
+        "{name} was not restored {WAIT:?} after the test changed it; every later \
+         test sees the wrong outputs"
+    );
+    if std::thread::panicking() {
+        eprintln!("{message}");
+    } else {
+        panic!("{message}");
     }
 }
 
@@ -2662,15 +2705,6 @@ fn hiding_the_cursor_and_naming_every_shape_are_valid_protocol() {
         |session| session.names().contains(&"PointerMotion"),
     );
 
-    // Back where every other test starts it: the compositor's pointer outlives
-    // this test's virtual device, and the next window maps under it, so a
-    // pointer left here enters that window here instead of where it is put.
-    session.take_names();
-    input.move_to(960, 540, LAYOUT_SIZE);
-    session.pump_until("motion back to the centre", |session| {
-        session.names().contains(&"PointerMotion")
-    });
-
     drop(input);
     session.shell.destroy_window(window).expect("destroy");
 }
@@ -2874,13 +2908,16 @@ impl Drop for FocusedWorkspace {
     }
 }
 
-/// Restores sway's output scale when the fractional-scale test is done, however
-/// it ends.
+/// Restores the output's scale when a fractional-scale test is done, however it
+/// ends.
 struct OutputScale;
 
 impl Drop for OutputScale {
     fn drop(&mut self) {
         wm_output_scale(OUTPUT_NAME, "1");
+        wait_for_output(OUTPUT_NAME, |monitor| {
+            (monitor.scale_factor - 1.0).abs() < 1e-9 && monitor.size() == OUTPUT_SIZE
+        });
     }
 }
 
@@ -4788,6 +4825,11 @@ struct OutputEnabled;
 impl Drop for OutputEnabled {
     fn drop(&mut self) {
         wm_output_enabled(SECOND_OUTPUT_NAME, true);
+        wait_for_output(SECOND_OUTPUT_NAME, |monitor| {
+            monitor.bounds.x == SECOND_OUTPUT_X
+                && monitor.bounds.y == 0
+                && monitor.size() == SECOND_OUTPUT_SIZE
+        });
         // An output coming back can take the focus with it, and the suite
         // opens every window on the focused workspace; see the sway config.
         wm_focus_first_output();
