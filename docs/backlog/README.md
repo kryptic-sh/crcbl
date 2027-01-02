@@ -32,7 +32,7 @@ deletes its file and its line.
 
 ## Next
 
-- [Parked branch: `docs/plan-names-backends`](parked-plan-names-backends.md)
+- [Parked branch: docs/plan-names-backends](parked-plan-names-backends.md)
 - [Code comments still cite plans by number](plan-names-without-numbers.md)
 - [Speed up CI: Pages sets the push cycle](ci-speed.md)
 - [lyr and pikr: standing requests and what is left](lyr-pikr-open-needs.md)

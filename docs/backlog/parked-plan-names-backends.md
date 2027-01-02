@@ -1,4 +1,4 @@
-# Parked branch: `docs/plan-names-backends`
+# Parked branch: docs/plan-names-backends
 
 2027-01-02
 
