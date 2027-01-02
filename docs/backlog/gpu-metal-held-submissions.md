@@ -7,7 +7,9 @@
 about 5 s ([the measurements](../metal-local-baseline.md)).
 
 - **Not measured on a real Apple GPU.** CI's paravirtual device is the only one
-  the held-submission tests have a runner on.
+  the held-submission tests have a runner on. It has the timeout too: with the
+  hold taken out, the gated work had run with its gate shut when the test looked
+  after 7 s (run 53283319721).
 - **The queue allows 64 unfinished command buffers** and creating one more
   blocks. Held work and everything behind it count, so a thread that records
   that much before signalling its own gate stops for ever. Raising the limit
