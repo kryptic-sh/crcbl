@@ -114,6 +114,7 @@ deletes its file and its line.
 - [Multi-draw without its grant is not refused](gpu-multi-draw-not-refused.md)
 - [Backend parity: the rows `REVIEWED_BLOCKERS` still lists](gpu-parity-blockers.md)
 - [Timestamp reads: what the dx12, vk and mtl fixes left open](gpu-query-readback-gaps.md)
+- [Failed submits and read-backs: what is left](gpu-readback-cleanup-gaps.md)
 - [HAL seam: contracts that are unstated or that no test observes](gpu-seam-coverage-gaps.md)
 - [Seam decisions not built: usage, formats, clears, access and acquire](gpu-seam-decided-checks.md)
 - [Vulkan's transparent Win32 window has no automated test](gpu-vulkan-composed-window-test.md)
