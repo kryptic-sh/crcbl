@@ -1258,6 +1258,19 @@ fn borderless_on_a_monitor_that_is_not_there_is_refused() {
         matches!(error, ShellError::NoSuchMonitor(id) if id == absent.0),
         "the error names the monitor: {error}"
     );
+    let error = session
+        .shell
+        .create_window(&WindowDesc {
+            mode: DisplayMode::Borderless {
+                monitor: Some(absent),
+            },
+            ..desc("no such monitor either", LogicalSize::new(640.0, 360.0))
+        })
+        .expect_err("there is no such output");
+    assert!(
+        matches!(error, ShellError::NoSuchMonitor(id) if id == absent.0),
+        "the error names the monitor: {error}"
+    );
     session.shell.destroy_window(window).expect("destroy");
 }
 

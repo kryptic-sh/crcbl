@@ -60,13 +60,9 @@ impl Shell for HeadlessShell {
         if !self.windows.is_empty() && !self.caps.contains(ShellCaps::MULTI_WINDOW) {
             return Err(self.unsupported("a second window"));
         }
-        if let DisplayMode::Borderless {
-            monitor: Some(monitor),
-        } = desc.mode
-            && self.monitor(monitor).is_none()
-        {
-            return Err(ShellError::NoSuchMonitor(monitor.0));
-        }
+        crate::role::check_borderless_monitor(desc.mode, |monitor| {
+            self.monitor(monitor).is_some()
+        })?;
 
         // `desc.accept_drops` without `ShellCaps::DRAG_DROP` is deliberately not
         // an error: it is a hint, and on a backend with no drag-and-drop it is

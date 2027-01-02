@@ -747,13 +747,7 @@ impl Shell for WebShell {
     /// the request, exactly as on a compositor that may refuse.
     fn set_mode(&mut self, window: WindowId, mode: DisplayMode) -> Result<(), ShellError> {
         self.check(window)?;
-        if let DisplayMode::Borderless {
-            monitor: Some(monitor),
-        } = mode
-            && self.monitor(monitor).is_none()
-        {
-            return Err(ShellError::NoSuchMonitor(monitor.0));
-        }
+        crate::role::check_borderless_monitor(mode, |monitor| self.monitor(monitor).is_some())?;
         self.requested_mode = mode;
         Ok(())
     }

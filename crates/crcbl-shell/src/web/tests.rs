@@ -444,6 +444,20 @@ fn a_second_window_is_unsupported_because_caps_say_so() {
 }
 
 #[test]
+fn a_mode_naming_a_monitor_that_is_not_there_is_refused() {
+    let (mut shell, window) = shell_with_window(0);
+    assert!(matches!(
+        shell.set_mode(
+            window,
+            DisplayMode::Borderless {
+                monitor: Some(crate::MonitorId(u32::MAX)),
+            },
+        ),
+        Err(ShellError::NoSuchMonitor(u32::MAX))
+    ));
+}
+
+#[test]
 fn the_descriptor_is_recorded_rather_than_dropped() {
     let mut shell = WebShell::new(0);
     let constraints = SizeConstraints::min(crate::LogicalSize::new(320.0, 240.0));

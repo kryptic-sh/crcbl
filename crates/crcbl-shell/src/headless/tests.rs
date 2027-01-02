@@ -790,6 +790,20 @@ fn a_scale_change_scheduled_by_a_mode_switch_arrives_before_the_resize() {
 }
 
 #[test]
+fn a_borderless_window_on_a_monitor_that_is_not_there_is_refused() {
+    let mut shell = HeadlessShell::new();
+    assert!(matches!(
+        shell.create_window(&WindowDesc {
+            mode: DisplayMode::Borderless {
+                monitor: Some(MonitorId(99)),
+            },
+            ..WindowDesc::default()
+        }),
+        Err(ShellError::NoSuchMonitor(99))
+    ));
+}
+
+#[test]
 fn resizes_honour_constraints_and_inject_bypasses_them() {
     let (mut shell, window) = shell_with_configured_window();
     shell

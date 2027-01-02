@@ -222,13 +222,9 @@ impl Shell for Win32Shell {
         crate::role::check(desc, self.caps(), self.backend(), |monitor| {
             self.monitor(monitor).is_some()
         })?;
-        if let DisplayMode::Borderless {
-            monitor: Some(monitor),
-        } = desc.mode
-            && self.monitor(monitor).is_none()
-        {
-            return Err(ShellError::NoSuchMonitor(monitor.0));
-        }
+        crate::role::check_borderless_monitor(desc.mode, |monitor| {
+            self.monitor(monitor).is_some()
+        })?;
         // Validated here as well as in `create_native_window`, because the app
         // id never reaches a system call and would otherwise be accepted with
         // a NUL in it on this backend and rejected on the other two.
@@ -476,13 +472,7 @@ impl Shell for Win32Shell {
     /// [`ShellError::Backend`] if there is no monitor at all to be borderless
     /// on.
     fn set_mode(&mut self, window: WindowId, mode: DisplayMode) -> Result<(), ShellError> {
-        if let DisplayMode::Borderless {
-            monitor: Some(monitor),
-        } = mode
-            && self.monitor(monitor).is_none()
-        {
-            return Err(ShellError::NoSuchMonitor(monitor.0));
-        }
+        crate::role::check_borderless_monitor(mode, |monitor| self.monitor(monitor).is_some())?;
         let state = self.window_mut(window)?;
         state.requested_mode = mode;
         // Neither a panel nor a popup has a full-screen state, so the request

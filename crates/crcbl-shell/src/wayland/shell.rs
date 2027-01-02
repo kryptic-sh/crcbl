@@ -129,13 +129,9 @@ impl Shell for WaylandShell {
             WindowRole::Panel(panel) => Some(panel),
             WindowRole::Popup(popup) => return self.create_popup(desc, &popup),
         };
-        if let DisplayMode::Borderless {
-            monitor: Some(monitor),
-        } = desc.mode
-            && self.monitor(monitor).is_none()
-        {
-            return Err(ShellError::NoSuchMonitor(monitor.0));
-        }
+        crate::role::check_borderless_monitor(desc.mode, |monitor| {
+            self.monitor(monitor).is_some()
+        })?;
         let title = CString::new(desc.title)
             .map_err(|_| ShellError::InvalidDescriptor("title contains a NUL byte".to_string()))?;
         let app_id = CString::new(desc.app_id)
@@ -276,16 +272,10 @@ impl Shell for WaylandShell {
     }
 
     fn set_mode(&mut self, window: WindowId, mode: DisplayMode) -> Result<(), ShellError> {
+        crate::role::check_borderless_monitor(mode, |monitor| self.monitor(monitor).is_some())?;
         let output = match mode {
             DisplayMode::Windowed => None,
-            DisplayMode::Borderless { monitor } => {
-                if let Some(id) = monitor
-                    && self.monitor(id).is_none()
-                {
-                    return Err(ShellError::NoSuchMonitor(id.0));
-                }
-                Some(self.output_proxy_for(monitor))
-            }
+            DisplayMode::Borderless { monitor } => Some(self.output_proxy_for(monitor)),
         };
         let state = self.window_mut(window)?;
         // Recorded immediately because we said it; the *effective* mode changes

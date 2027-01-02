@@ -225,13 +225,9 @@ impl Shell for AppKitShell {
         crate::role::check(desc, self.caps(), self.backend(), |monitor| {
             self.monitor(monitor).is_some()
         })?;
-        if let DisplayMode::Borderless {
-            monitor: Some(monitor),
-        } = desc.mode
-            && self.monitor(monitor).is_none()
-        {
-            return Err(ShellError::NoSuchMonitor(monitor.0));
-        }
+        crate::role::check_borderless_monitor(desc.mode, |monitor| {
+            self.monitor(monitor).is_some()
+        })?;
         if desc.app_id.as_bytes().contains(&0) {
             return Err(ShellError::InvalidDescriptor(
                 "app_id contains a NUL byte".to_string(),
@@ -487,13 +483,7 @@ impl Shell for AppKitShell {
     /// on.
     fn set_mode(&mut self, handle: WindowId, mode: DisplayMode) -> Result<(), ShellError> {
         let _pool = AutoreleasePool::push();
-        if let DisplayMode::Borderless {
-            monitor: Some(monitor),
-        } = mode
-            && self.monitor(monitor).is_none()
-        {
-            return Err(ShellError::NoSuchMonitor(monitor.0));
-        }
+        crate::role::check_borderless_monitor(mode, |monitor| self.monitor(monitor).is_some())?;
         let state = self.window_mut(handle)?;
         state.requested_mode = mode;
         // Neither a panel nor a popup has a full-screen state, so the request

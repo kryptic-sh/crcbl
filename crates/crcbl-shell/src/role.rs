@@ -22,6 +22,7 @@
 use crate::geom::LogicalRect;
 use crate::monitor::MonitorId;
 use crate::window::{
+    DisplayMode,
     WindowDesc,
     WindowId,
 };
@@ -323,6 +324,25 @@ fn check_panel(
     }
     match panel.monitor {
         Some(monitor) if !has_monitor(monitor) => Err(ShellError::NoSuchMonitor(monitor.0)),
+        _ => Ok(()),
+    }
+}
+
+/// What a backend checks before it builds a borderless window, or is asked to
+/// make one borderless: that the monitor `mode` names exists.
+///
+/// `WebShell::create_window` is the exception: it records the mode as asked.
+///
+/// Apart from [`check`] because a backend runs it later than that one, after
+/// refusals that must answer first, such as a second window.
+pub(crate) fn check_borderless_monitor(
+    mode: DisplayMode,
+    has_monitor: impl Fn(MonitorId) -> bool,
+) -> Result<(), ShellError> {
+    match mode {
+        DisplayMode::Borderless {
+            monitor: Some(monitor),
+        } if !has_monitor(monitor) => Err(ShellError::NoSuchMonitor(monitor.0)),
         _ => Ok(()),
     }
 }

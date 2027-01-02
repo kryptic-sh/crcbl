@@ -396,13 +396,9 @@ impl Shell for X11Shell {
         crate::role::check(desc, self.caps(), self.backend(), |monitor| {
             self.monitor(monitor).is_some()
         })?;
-        if let DisplayMode::Borderless {
-            monitor: Some(monitor),
-        } = desc.mode
-            && self.monitor(monitor).is_none()
-        {
-            return Err(ShellError::NoSuchMonitor(monitor.0));
-        }
+        crate::role::check_borderless_monitor(desc.mode, |monitor| {
+            self.monitor(monitor).is_some()
+        })?;
         // Validated rather than used: X11 properties are counted byte strings,
         // so an embedded NUL is legal on the wire and would silently truncate
         // the title in every window manager that reads it as a C string. The
@@ -597,13 +593,7 @@ impl Shell for X11Shell {
     /// the correct behaviour and the reason the seam separates requested from
     /// effective in the first place.
     fn set_mode(&mut self, window: WindowId, mode: DisplayMode) -> Result<(), ShellError> {
-        if let DisplayMode::Borderless {
-            monitor: Some(monitor),
-        } = mode
-            && self.monitor(monitor).is_none()
-        {
-            return Err(ShellError::NoSuchMonitor(monitor.0));
-        }
+        crate::role::check_borderless_monitor(mode, |monitor| self.monitor(monitor).is_some())?;
         let xid = self.window(window)?.id;
         self.window_mut(window)?.requested_mode = mode;
         if let DisplayMode::Borderless {
