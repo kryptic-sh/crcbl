@@ -960,3 +960,66 @@ fn a_swapchain_composite_alpha_must_be_one_the_surface_offers() {
     device.destroy_swapchain(swapchain);
     instance.destroy_surface(surface);
 }
+
+/// Each image and view of a ring is a creation that can fail, and whichever
+/// one does, what the ring had made by then goes with it. A failed create
+/// leaves nothing; a failed reconfigure leaves the old ring, still usable.
+#[test]
+fn a_ring_failed_at_any_creation_leaves_nothing_of_itself() {
+    let (recorder, instance) = boxed(NullInstance::gpu_driven());
+    // SAFETY: the offscreen target holds no pointers, so the contract on
+    // `create_surface` is vacuous for it.
+    let surface = unsafe { instance.create_surface(&SurfaceTarget::Offscreen) }.expect("surface");
+    let device = open(instance.as_ref());
+    let desc = SwapchainDesc {
+        label: None,
+        surface,
+        format: Format::Bgra8UnormSrgb,
+        extent: (64, 64),
+        image_count: 3,
+        present_mode: PresentMode::Fifo,
+        composite_alpha: CompositeAlpha::Opaque,
+    };
+
+    let before = recorder.total_live_objects();
+    let mut creations = 0;
+    let swapchain = loop {
+        recorder.fail_create_after(creations);
+        match device.create_swapchain(&desc) {
+            Ok(swapchain) => break swapchain,
+            Err(_) => assert_eq!(
+                recorder.total_live_objects(),
+                before,
+                "create failed at creation {creations}"
+            ),
+        }
+        creations += 1;
+    };
+    recorder.cancel_create_failure();
+    assert_eq!(creations, 6, "an image and a view for each of the ring");
+
+    let live = recorder.total_live_objects();
+    let wider = SwapchainDesc {
+        extent: (128, 64),
+        ..desc
+    };
+    for creations in 0..6 {
+        recorder.fail_create_after(creations);
+        device
+            .reconfigure_swapchain(swapchain, &wider)
+            .expect_err("the injected failure");
+        assert_eq!(
+            recorder.total_live_objects(),
+            live,
+            "reconfigure failed at creation {creations}"
+        );
+    }
+    let frame = device
+        .acquire_next_frame(swapchain)
+        .expect("the old ring is kept");
+    assert_eq!(frame.extent, desc.extent);
+
+    device.destroy_swapchain(swapchain);
+    instance.destroy_surface(surface);
+    recorder.assert_valid();
+}

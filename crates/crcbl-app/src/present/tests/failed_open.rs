@@ -147,6 +147,18 @@ fn a_failed_timeline_leaves_no_swapchain_or_surface() {
 }
 
 #[test]
+fn an_open_failed_at_any_creation_leaves_nothing_alive() {
+    // The ring's images and views, then the timeline.
+    let expected = creations_before_the_timeline() + 1;
+    for creations in 0..expected {
+        let recorder = Recorder::new();
+        recorder.fail_create_after(creations);
+        open_error(&recorder, &PresenterDesc::default());
+        assert_eq!(recorder.total_live_objects(), 0, "creation {creations}");
+    }
+}
+
+#[test]
 fn a_shared_open_that_fails_leaves_only_what_was_there() {
     let before_timeline = creations_before_the_timeline();
     for (what, creations, swapchains) in [

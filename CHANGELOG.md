@@ -129,6 +129,10 @@ effect, test-only and docs-only changes, CI repairs — is deliberately left out
   its copy's buffers when the read-back fails, unless it timed out.
   `crcbl_hal::null::Recorder` gains `fail_next_device_request` to test such a
   path.
+- **The null backend unwinds a swapchain ring that fails part way.** A creation
+  that fails during `create_swapchain` or `reconfigure_swapchain` no longer
+  leaves the ring's earlier images, views and semaphores alive; a failed rebuild
+  still keeps the old ring.
 - **`crcbl-dx12` refuses a draw the device was not granted.**
   `draw_indirect_count` and `draw_indexed_indirect_count` without
   `Features::DRAW_INDIRECT_COUNT`, and `draw_mesh_tasks` and

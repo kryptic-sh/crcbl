@@ -587,9 +587,13 @@ impl Recorder {
     ///
     /// A *creation* is any `Device::create_*` that returns a handle through a
     /// `Result` — buffers, images, views, samplers, shader modules, layouts,
-    /// groups, pipelines, query sets and semaphores — and a readback request;
-    /// the swapchain has [`fail_next_reconfigures`](Self::fail_next_reconfigures)
-    /// instead. Each one counts whether or not it would have succeeded.
+    /// groups, pipelines, query sets and semaphores — and a readback request.
+    /// Each one counts whether or not it would have succeeded.
+    ///
+    /// A swapchain's creation and rebuild count too, one image and one view
+    /// for each image of the ring; the ring's own semaphores do not. To fail a
+    /// rebuild without counting, use
+    /// [`fail_next_reconfigures`](Self::fail_next_reconfigures).
     ///
     /// There for a constructor's **partial-failure path**: stepping `creates`
     /// from zero fails each of a constructor's creations in turn, and

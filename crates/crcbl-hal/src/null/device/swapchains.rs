@@ -80,20 +80,11 @@ impl NullDevice {
         else {
             unreachable!("a swapchain handle always carries swapchain detail");
         };
-        // Views before images: a view must not outlive what it views.
-        for view in views {
-            self.destroy_image_view(view);
-        }
-        for image in images {
-            self.destroy_image(image);
-        }
-        for semaphore in acquire_semaphores
-            .into_iter()
-            .chain(present_semaphores)
-            .flatten()
-        {
-            self.destroy_semaphore(semaphore);
-        }
+        self.destroy_ring(
+            images,
+            views,
+            acquire_semaphores.into_iter().chain(present_semaphores),
+        );
         Ok(())
     }
 
@@ -120,17 +111,7 @@ impl NullDevice {
             }
         };
         if let Some((images, views, acquires, presents)) = owned {
-            // Views before images: the seam says every view of an image must
-            // already be destroyed when the image is.
-            for view in views {
-                self.destroy_image_view(view);
-            }
-            for image in images {
-                self.destroy_image(image);
-            }
-            for semaphore in acquires.into_iter().chain(presents).flatten() {
-                self.destroy_semaphore(semaphore);
-            }
+            self.destroy_ring(images, views, acquires.into_iter().chain(presents));
         }
         self.remove(ObjectKind::Swapchain, swapchain.to_bits());
     }
@@ -288,6 +269,26 @@ impl NullDevice {
         Ok(DisplayTiming::Unknown)
     }
 
+    /// Destroys what a ring holds, whether it is whole or only partly built.
+    fn destroy_ring(
+        &self,
+        images: Vec<ImageHandle>,
+        views: Vec<ImageViewHandle>,
+        semaphores: impl IntoIterator<Item = Option<SemaphoreHandle>>,
+    ) {
+        // Views before images: the seam says every view of an image must
+        // already be destroyed when the image is.
+        for view in views {
+            self.destroy_image_view(view);
+        }
+        for image in images {
+            self.destroy_image(image);
+        }
+        for semaphore in semaphores.into_iter().flatten() {
+            self.destroy_semaphore(semaphore);
+        }
+    }
+
     /// Builds a complete swapchain ring: one image, one view and — unless this
     /// device models an implicit acquire — one acquire and one present
     /// semaphore per ring slot.
@@ -335,30 +336,14 @@ impl NullDevice {
         let mut acquire_semaphores = Vec::with_capacity(image_count as usize);
         let mut present_semaphores = Vec::with_capacity(image_count as usize);
         for index in 0..image_count {
-            let image = self
-                .create_image(&ImageDesc {
-                    label: Some("swapchain image"),
-                    image_type: ImageType::D2,
-                    extent: crate::Extent3d::d2(extent.0, extent.1),
-                    format: desc.format,
-                    mip_levels: 1,
-                    samples: 1,
-                    usage: ImageUsage::COLOR_ATTACHMENT | ImageUsage::PRESENT,
-                })
-                .map_err(SurfaceError::Hal)?;
-            images.push(image);
-            // The swapchain owns its images, so it owns their views — see
-            // `crate::swapchain`. A caller never creates or destroys one.
-            views.push(
-                self.create_image_view(&ImageViewDesc {
-                    label: Some("swapchain image view"),
-                    image,
-                    view_type: crate::ImageViewType::D2,
-                    format: desc.format,
-                    range: crate::ImageSubresourceRange::all(desc.format),
-                })
-                .map_err(SurfaceError::Hal)?,
-            );
+            if let Err(error) = self.push_ring_image(desc, extent, &mut images, &mut views) {
+                self.destroy_ring(
+                    images,
+                    views,
+                    acquire_semaphores.into_iter().chain(present_semaphores),
+                );
+                return Err(SurfaceError::Hal(error));
+            }
             if self.implicit_acquire {
                 // The WebGPU shape: no semaphores at all, so the renderer's
                 // wait/signal splice is a no-op rather than a branch.
@@ -388,5 +373,36 @@ impl NullDevice {
             acquired: None,
             next: 0,
         })
+    }
+
+    /// Appends one ring slot's image and view. The image is pushed before the
+    /// view is asked for, so a failed view leaves it where the unwind finds it.
+    fn push_ring_image(
+        &self,
+        desc: &SwapchainDesc<'_>,
+        extent: (u32, u32),
+        images: &mut Vec<ImageHandle>,
+        views: &mut Vec<ImageViewHandle>,
+    ) -> Result<(), HalError> {
+        let image = self.create_image(&ImageDesc {
+            label: Some("swapchain image"),
+            image_type: ImageType::D2,
+            extent: crate::Extent3d::d2(extent.0, extent.1),
+            format: desc.format,
+            mip_levels: 1,
+            samples: 1,
+            usage: ImageUsage::COLOR_ATTACHMENT | ImageUsage::PRESENT,
+        })?;
+        images.push(image);
+        // The swapchain owns its images, so it owns their views — see
+        // `crate::swapchain`. A caller never creates or destroys one.
+        views.push(self.create_image_view(&ImageViewDesc {
+            label: Some("swapchain image view"),
+            image,
+            view_type: crate::ImageViewType::D2,
+            format: desc.format,
+            range: crate::ImageSubresourceRange::all(desc.format),
+        })?);
+        Ok(())
     }
 }
