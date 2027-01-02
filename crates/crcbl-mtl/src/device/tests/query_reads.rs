@@ -138,30 +138,21 @@ fn close(left: [u64; 2], right: [u64; 2]) -> bool {
     left[0].abs_diff(right[0]) <= SAME_NS && left[1].abs_diff(right[1]) <= SAME_NS
 }
 
-/// Submits the long job held behind a timeline gate, proves it is in flight,
-/// reads while the gate is shut and compares that read with one after
-/// `wait_idle`.
-fn busy_read(
-    device: &MetalDevice,
-    job: &Job,
-    set: QuerySetHandle,
-    instances: u32,
-) -> ([u64; 2], [u64; 2]) {
-    let gate = device
+/// A timeline semaphore at zero: a wait for one holds a submission until the
+/// CPU signals it.
+fn shut_gate(device: &MetalDevice) -> SemaphoreHandle {
+    device
         .create_semaphore(&SemaphoreDesc {
-            label: Some("query read busy gate"),
+            label: Some("query read gate"),
             kind: SemaphoreKind::Timeline { initial_value: 0 },
         })
-        .expect("a timeline semaphore");
-    job.submit(
-        device,
-        set,
-        instances,
-        &[SemaphoreWait {
-            semaphore: gate,
-            value: 1,
-        }],
-    );
+        .expect("a timeline semaphore")
+}
+
+/// A marker readback polled once, which must still be pending: the proof that
+/// what was last submitted has not finished, so the read after it proves
+/// something. The caller destroys both once the device is idle.
+fn pending_marker(device: &MetalDevice) -> (BufferHandle, ReadbackHandle) {
     let marker = readback_buffer(device, 4);
     let request = device
         .request_readback(&ReadbackDesc {
@@ -178,18 +169,26 @@ fn busy_read(
         busy,
         "the gated job finished before the query read, so the read proves nothing"
     );
+    (marker, request)
+}
+
+/// Reads `set` on another thread while `gate` is shut, opens the gate once the
+/// read returns or `patience` runs out, and says which came first.
+fn read_past_gate(
+    device: &MetalDevice,
+    set: QuerySetHandle,
+    gate: SemaphoreHandle,
+    patience: std::time::Duration,
+) -> (bool, Result<[u64; 2], String>) {
     let (sent, received) = std::sync::mpsc::channel();
-    let (returned, early) = std::thread::scope(|scope| {
+    std::thread::scope(|scope| {
         let reader = scope.spawn(|| {
-            let mut out = [u64::MAX; 2];
-            let result = device.query_results(set, 0, &mut out);
+            let result = read(device, set);
             sent.send(())
                 .expect("the receiver outlives the thread inside the scope");
-            result.map(|()| out).map_err(|error| error.to_string())
+            result
         });
-        let returned = received
-            .recv_timeout(std::time::Duration::from_millis(250))
-            .is_ok();
+        let returned = received.recv_timeout(patience).is_ok();
         device
             .signal_semaphore(gate, 1)
             .expect("the CPU side of the gate");
@@ -197,7 +196,31 @@ fn busy_read(
             returned,
             reader.join().expect("the reader thread did not panic"),
         )
-    });
+    })
+}
+
+/// Submits the long job held behind a timeline gate, proves it is in flight,
+/// reads while the gate is shut and compares that read with one after
+/// `wait_idle`.
+fn busy_read(
+    device: &MetalDevice,
+    job: &Job,
+    set: QuerySetHandle,
+    instances: u32,
+) -> ([u64; 2], [u64; 2]) {
+    let gate = shut_gate(device);
+    job.submit(
+        device,
+        set,
+        instances,
+        &[SemaphoreWait {
+            semaphore: gate,
+            value: 1,
+        }],
+    );
+    let (marker, request) = pending_marker(device);
+    let (returned, early) =
+        read_past_gate(device, set, gate, std::time::Duration::from_millis(250));
     assert!(
         !returned,
         "query_results returned while its timed submission was held behind a shut gate"
@@ -316,12 +339,7 @@ fn a_metal_query_read_waits_for_the_submission_that_named_the_set() {
     job.submit(&device, retired, 1, &[]);
     device.wait_idle().expect("idle");
     let before = read(&device, retired).expect("the retired frame's values");
-    let gate = device
-        .create_semaphore(&SemaphoreDesc {
-            label: Some("query read gate"),
-            kind: SemaphoreKind::Timeline { initial_value: 0 },
-        })
-        .expect("a timeline semaphore");
+    let gate = shut_gate(&device);
     device
         .submit(
             queue,
@@ -335,30 +353,12 @@ fn a_metal_query_read_waits_for_the_submission_that_named_the_set() {
             },
         )
         .expect("a gated submission is accepted");
-    let (sent, received) = std::sync::mpsc::channel();
-    let (returned, result) = std::thread::scope(|scope| {
-        let reader = scope.spawn(|| {
-            let mut out = [u64::MAX; 2];
-            let result = device.query_results(retired, 0, &mut out);
-            sent.send(())
-                .expect("the receiver outlives the thread inside the scope");
-            result.map(|()| out)
-        });
-        // Kept below the roughly 5.01 s at which Metal kills a gated command
-        // buffer (measured on an M3 Pro): past it the wait ends in
-        // kIOGPUCommandBufferCallbackErrorTimeout and the test fails in
-        // fault.rs instead of on its own assert.
-        let returned = received
-            .recv_timeout(std::time::Duration::from_secs(2))
-            .is_ok();
-        device
-            .signal_semaphore(gate, 1)
-            .expect("the CPU side of the gate");
-        (
-            returned,
-            reader.join().expect("the reader thread did not panic"),
-        )
-    });
+    // Kept below the roughly 5.01 s at which Metal kills a gated command
+    // buffer (measured on an M3 Pro): past it the wait ends in
+    // kIOGPUCommandBufferCallbackErrorTimeout and the test fails in fault.rs
+    // instead of on its own assert.
+    let (returned, result) =
+        read_past_gate(&device, retired, gate, std::time::Duration::from_secs(2));
     assert!(
         returned,
         "query_results on a retired set blocked behind a later submission that never named it"
@@ -377,4 +377,86 @@ fn a_metal_query_read_waits_for_the_submission_that_named_the_set() {
     device.destroy_graphics_pipeline(pipeline);
     device.destroy_pipeline_layout(layout);
     device.destroy_shader_module(module);
+}
+
+/// **The same wait, on an occlusion set, which needs no counter sampling and so
+/// runs on a device whose timestamp test above cannot.**
+///
+/// The seam refuses to create an occlusion set, as no verb counts into one, so
+/// the test puts the entry in the table itself. Everything after that is the
+/// seam: a reset names the set, the submission tracks it and the read waits.
+///
+/// **What turns it red.** Dropping the wait makes the read return while the
+/// reset is still held behind the shut gate, with the poison the buffer was
+/// filled with instead of the zeros the reset writes.
+#[test]
+#[ignore = "needs a real Metal device; run tests/run-mtl-e2e.sh"]
+fn a_metal_occlusion_read_waits_for_the_submission_that_named_the_set() {
+    let (_validated, device) = open_device();
+    let bytes = 2 * size_of::<u64>();
+    let counts = device
+        .inner
+        .raw
+        .newBufferWithLength_options(
+            to_ns(bytes as u64),
+            conv::resource_options(MemoryLocation::HostReadback),
+        )
+        .expect("a visibility buffer");
+    let handle = device.state().query_sets.insert(QuerySetEntry {
+        owner: device.inner.id,
+        kind: QueryKind::Occlusion,
+        raw: QuerySetRaw::Visibility(counts.clone()),
+        count: 2,
+        last_submission: None,
+    });
+    {
+        let state = device.state();
+        // SAFETY: `contents` covers the `bytes` bytes of the `Shared`
+        // allocation made above, no command buffer names it yet, and the write
+        // happens under the device lock. The pointer does not escape.
+        unsafe { core::ptr::write_bytes(counts.contents().as_ptr().cast::<u8>(), POISON, bytes) };
+        drop(state);
+    }
+    let set: QuerySetHandle = device.stamp(handle);
+    let poisoned = Ok([u64::from_ne_bytes([POISON; 8]); 2]);
+
+    let queue = device.queue(QueueKind::Graphics).expect("a queue");
+    let mut encoder = device.create_command_encoder(&CommandEncoderDesc { label: None, queue });
+    encoder.reset_query_set(set, 0..2);
+    let commands = encoder.finish().expect("recorded");
+    assert_eq!(
+        read(&device, set),
+        poisoned,
+        "a set only recorded, never submitted, reads at once, as it stands"
+    );
+    let gate = shut_gate(&device);
+    device
+        .submit(
+            queue,
+            &SubmitInfo {
+                command_buffers: &[commands],
+                waits: &[SemaphoreWait {
+                    semaphore: gate,
+                    value: 1,
+                }],
+                signals: &[],
+            },
+        )
+        .expect("a gated submission is accepted");
+    let (marker, request) = pending_marker(&device);
+
+    let (returned, result) =
+        read_past_gate(&device, set, gate, std::time::Duration::from_millis(250));
+    assert!(
+        !returned,
+        "query_results returned while the reset of its set was held behind a shut gate"
+    );
+    assert_eq!(result, Ok([0, 0]), "the read did not see the reset");
+
+    device.wait_idle().expect("the gate is open");
+    device.destroy_readback(request);
+    device.destroy_buffer(marker);
+    device.destroy_semaphore(gate);
+    device.destroy_command_buffer(commands);
+    device.destroy_query_set(set);
 }

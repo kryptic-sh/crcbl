@@ -615,8 +615,8 @@ pub(crate) struct DeviceInner {
 // the allocation and a binding cannot know what a user will do with it. This
 // crate keeps that pointer under the state `Mutex`: `write_buffer`, readback
 // polling, the visibility query read, the bindless table refill and the
-// test-only `read_back` and `fill_mapped` all use `contents` with the lock
-// held, and the pointer never escapes. `create_buffer_impl` and
+// tests that read or poison a buffer all use `contents` with the lock held,
+// and the pointer never escapes. `create_buffer_impl` and
 // `create_image_impl` build and label each object locally before inserting it
 // into the state. Retained clones taken under the lock then leave it for
 // encoder arguments (`set*Buffer:*`, `set*Texture:*`, pass attachments,
