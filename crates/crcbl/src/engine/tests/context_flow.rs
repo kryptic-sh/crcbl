@@ -158,3 +158,91 @@ fn every_present_error_lands_on_the_gpu_error_of_its_name() {
         assert_eq!(error.to_string(), said, "the message is the presenter's");
     }
 }
+
+/// **A `--screenshot` frame that fails leaves none of its copy behind**, and
+/// not the game's command buffer either, wherever the failure lands.
+#[test]
+fn a_failed_screenshot_frame_leaves_no_copy_behind() {
+    use crcbl_hal::null::{
+        Event,
+        ObjectKind,
+        Recorder,
+    };
+
+    type Inject = fn(&Recorder);
+    // Whether the copy is submitted by the time the case fails.
+    let cases: [(&str, bool, Inject); 4] = [
+        ("the staging buffer", false, |recorder| {
+            recorder.fail_create_after(0);
+        }),
+        ("the submit", false, Recorder::fail_next_submit),
+        ("the readback request", true, |recorder| {
+            recorder.fail_create_after(1);
+        }),
+        (
+            "an out-of-date present",
+            true,
+            Recorder::report_swapchain_out_of_date,
+        ),
+    ];
+    let mut left = Vec::new();
+    for (what, submitted, inject) in cases {
+        let _process_video = crate::settings::process_video_test_guard();
+        let (_shell, _window, recorder, mut gpu) = null_context("failed screenshot", Pacing::Vsync);
+        gpu.set_screenshot(ScreenshotRequest {
+            path: "never-written.png".into(),
+            frame: 1,
+        });
+        let acquired = gpu.acquire().expect("acquire").expect("a frame");
+        let commands = gpu
+            .device()
+            .create_command_encoder(&crcbl_hal::CommandEncoderDesc {
+                label: Some("failed screenshot"),
+                queue: gpu.queue(),
+            })
+            .finish()
+            .expect("an empty command buffer");
+        recorder.clear();
+        inject(&recorder);
+        assert!(
+            gpu.submit_and_present(&acquired, commands).is_err(),
+            "{what} fails the frame"
+        );
+        // Read before the drain below, which idles the device itself. The
+        // frame's own command buffer is still in flight, so what has been
+        // destroyed since the submit is the copy's.
+        if submitted {
+            let events = recorder.events();
+            let submit = events
+                .iter()
+                .position(|event| matches!(event, Event::Submitted { .. }))
+                .unwrap_or_else(|| panic!("{what}: nothing was submitted"));
+            let after = &events[submit..];
+            let idled = after
+                .iter()
+                .position(|event| matches!(event, Event::WaitedIdle));
+            for kind in [ObjectKind::CommandBuffer, ObjectKind::Buffer] {
+                let destroyed = after.iter().position(
+                    |event| matches!(event, Event::Destroyed { kind: gone } if *gone == kind),
+                );
+                assert!(
+                    matches!((idled, destroyed), (Some(idled), Some(destroyed)) if idled < destroyed),
+                    "{what}: {kind:?} destroyed at {destroyed:?}, the device idled at {idled:?}"
+                );
+            }
+        }
+        gpu.drain().expect("the null device reaches idle");
+        for kind in [
+            ObjectKind::Buffer,
+            ObjectKind::CommandBuffer,
+            ObjectKind::Readback,
+        ] {
+            let alive = recorder.live_objects(kind);
+            if alive != 0 {
+                left.push((what, kind, alive));
+            }
+        }
+        gpu.destroy().expect("teardown");
+    }
+    assert!(left.is_empty(), "left alive: {left:?}");
+}

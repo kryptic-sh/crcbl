@@ -715,6 +715,9 @@ impl GpuContext {
     /// `set_screenshot`, named rather than linked because it does not exist in
     /// a browser build.
     ///
+    /// `command_buffer` is this context's from this call on, whatever it
+    /// returns: a frame that cannot be submitted destroys it.
+    ///
     /// # Errors
     ///
     /// [`GpuError`] if the submit, the present or the retire failed. A present
@@ -729,11 +732,20 @@ impl GpuContext {
         {
             // Before the submit, because the copy has to ride in the *same*
             // batch as the frame that drew it — see `begin_screenshot`.
-            let capture = self.begin_screenshot(acquired)?;
+            let mut capture = match self.begin_screenshot(acquired) {
+                Ok(capture) => capture,
+                Err(error) => {
+                    // Handed over, and it never reaches the presenter.
+                    self.presenter
+                        .device()
+                        .destroy_command_buffer(command_buffer);
+                    return Err(error);
+                }
+            };
             let also = capture.as_ref().map(|capture| capture.commands);
             let format = self.presenter.format();
             let (presented, screenshot) = (&mut self.presented, &mut self.screenshot);
-            self.presenter.submit_and_present_with(
+            let result = self.presenter.submit_and_present_with(
                 acquired,
                 command_buffer,
                 also.as_slice(),
@@ -756,13 +768,18 @@ impl GpuContext {
                     FrameOutcome::Held => Ok(()),
                     FrameOutcome::Presented => {
                         *presented += 1;
-                        match capture {
+                        match capture.take() {
                             Some(capture) => finish_screenshot(device, format, screenshot, capture),
                             None => Ok(()),
                         }
                     }
                 },
-            )
+            );
+            // Still here where the frame failed before its copy was read.
+            if let Some(capture) = capture {
+                capture.discard(self.presenter.device());
+            }
+            result
         }
         #[cfg(target_arch = "wasm32")]
         {

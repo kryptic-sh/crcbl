@@ -2,6 +2,12 @@
 
 use super::*;
 
+#[cfg(not(target_arch = "wasm32"))]
+use crcbl_app::readback::{
+    ReadbackError,
+    wait_for_readback,
+};
+
 /// A frame the run has been asked to write out as a PNG — `--screenshot`'s
 /// half inside the GPU.
 ///
@@ -35,6 +41,18 @@ pub(super) struct PendingScreenshot {
     staging: crcbl_hal::BufferHandle,
     layout: crate::screenshot::ReadbackLayout,
     extent: (u32, u32),
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl PendingScreenshot {
+    /// Releases a copy that will not be read, once the device has finished
+    /// with it. A device that cannot reach idle keeps both until it goes.
+    pub(super) fn discard(self, device: &dyn Device) {
+        if device.wait_idle().is_ok() {
+            device.destroy_command_buffer(self.commands);
+            device.destroy_buffer(self.staging);
+        }
+    }
 }
 
 impl GpuContext {
@@ -113,7 +131,13 @@ impl GpuContext {
             &layout,
             "crcbl screenshot readback",
         )?;
-        let commands = encoder.finish()?;
+        let commands = match encoder.finish() {
+            Ok(commands) => commands,
+            Err(error) => {
+                device.destroy_buffer(staging);
+                return Err(error.into());
+            }
+        };
 
         Ok(Some(PendingScreenshot {
             commands,
@@ -151,46 +175,31 @@ pub(super) fn finish_screenshot(
         .take()
         .ok_or_else(|| GpuError::Screenshot("the request went away mid-frame".into()))?;
 
-    let readback = device.request_readback(&crcbl_hal::ReadbackDesc {
-        label: Some("crcbl screenshot readback"),
-        buffer: capture.staging,
-        offset: 0,
-        size: capture.layout.byte_count,
-        after: None,
-    })?;
-
-    let mut staged = vec![0u8; capture.layout.staged_capacity];
-    let started = MonotonicTime::new();
-    loop {
-        if matches!(
-            device.poll_readback(readback, &mut staged)?,
-            crcbl_hal::ReadbackState::Ready
-        ) {
-            break;
+    // It requests, waits, compacts the rows and releases the read-back.
+    let pixels = match wait_for_readback(
+        device,
+        capture.staging,
+        &capture.layout,
+        "crcbl screenshot readback",
+    ) {
+        Ok(pixels) => pixels,
+        // The copy may still be running, and idling a hung device may never
+        // return, so its buffers go with the device.
+        Err(error @ ReadbackError::Timeout(_)) => {
+            return Err(GpuError::Screenshot(error.to_string()));
         }
-        if started.elapsed() > crate::screenshot::READBACK_DEADLINE {
-            // The in-flight resources are left alone deliberately, exactly
-            // as `OffscreenSetup::draw_and_readback` leaves its own: the
-            // GPU may still be reading them, and `destroy` waits the device
-            // idle before it frees anything.
-            return Err(GpuError::Screenshot(format!(
-                "the copy had not landed after {:?}",
-                crate::screenshot::READBACK_DEADLINE
-            )));
+        Err(error) => {
+            capture.discard(device);
+            return Err(match error {
+                ReadbackError::Hal(error) => error.into(),
+                other => GpuError::Screenshot(other.to_string()),
+            });
         }
-        std::thread::yield_now();
-    }
+    };
 
     device.destroy_command_buffer(capture.commands);
     device.destroy_buffer(capture.staging);
-    device.destroy_readback(readback);
 
-    let pixels = crate::screenshot::compact_rows(
-        &staged,
-        capture.layout.staged_pitch,
-        capture.layout.packed_pitch,
-        capture.layout.host_capacity,
-    );
     let (width, height) = capture.extent;
     // `from_readback`, never `from_rgba8`: an ordinary desktop surface is
     // BGRA and the swizzle is what stops a red/blue-swapped PNG that no

@@ -140,6 +140,10 @@ effect, test-only and docs-only changes, CI repairs — is deliberately left out
   path.
 - **A failed read-back poll no longer leaks the read-back.** `crcbl_app`'s
   `wait_for_readback` destroys it when `poll_readback` errors.
+- **A screenshot frame that fails releases its copy.** `crcbl`'s `--screenshot`
+  frame and `OffscreenSetup::begin_readback` and `PendingReadback::poll` destroy
+  the command buffer, staging buffer and read-back they had made when the frame,
+  the submit or the read fails, unless the copy timed out.
 - **`crcbl-dx12` refuses a draw the device was not granted.**
   `draw_indirect_count` and `draw_indexed_indirect_count` without
   `Features::DRAW_INDIRECT_COUNT`, and `draw_mesh_tasks` and

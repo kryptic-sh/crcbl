@@ -249,24 +249,44 @@ impl OffscreenSetup {
             "screenshot readback",
         )?;
 
-        let commands = encoder.finish()?;
-        device.submit(self.queue, &SubmitInfo::new(&[commands]))?;
-        device.present(
-            self.queue,
-            &PresentInfo {
-                swapchain: self.swapchain,
-                waits: acquired.present_semaphore.as_slice(),
-                present_id: None,
-            },
-        )?;
-
-        let readback = device.request_readback(&ReadbackDesc {
-            label: Some("screenshot readback"),
-            buffer: staging,
-            offset: 0,
-            size: layout.byte_count,
-            after: None,
-        })?;
+        let commands = match encoder.finish() {
+            Ok(commands) => commands,
+            Err(error) => {
+                device.destroy_buffer(staging);
+                return Err(error.into());
+            }
+        };
+        if let Err(error) = device.submit(self.queue, &SubmitInfo::new(&[commands])) {
+            device.destroy_command_buffer(commands);
+            device.destroy_buffer(staging);
+            return Err(error.into());
+        }
+        let requested = device
+            .present(
+                self.queue,
+                &PresentInfo {
+                    swapchain: self.swapchain,
+                    waits: acquired.present_semaphore.as_slice(),
+                    present_id: None,
+                },
+            )
+            .map_err(OffscreenError::from)
+            .and_then(|()| {
+                Ok(device.request_readback(&ReadbackDesc {
+                    label: Some("screenshot readback"),
+                    buffer: staging,
+                    offset: 0,
+                    size: layout.byte_count,
+                    after: None,
+                })?)
+            });
+        let readback = match requested {
+            Ok(readback) => readback,
+            Err(error) => {
+                discard_copy(device, commands, staging);
+                return Err(error);
+            }
+        };
 
         let staged = vec![0u8; layout.staged_capacity];
 
@@ -353,10 +373,21 @@ impl PendingReadback<'_> {
     ///
     /// # Errors
     ///
-    /// [`OffscreenError::Hal`] if the readback poll fails.
+    /// [`OffscreenError::Hal`] if the readback poll fails. The read-back is
+    /// released then, and the command buffer and staging buffer once the
+    /// device is idle; a device that cannot reach idle keeps those two. It is
+    /// not to be polled again.
     pub fn poll(&mut self) -> Result<Option<ReadbackFrame>, OffscreenError> {
         let device = self.setup.device.as_ref();
-        match device.poll_readback(self.readback, &mut self.staged)? {
+        let state = match device.poll_readback(self.readback, &mut self.staged) {
+            Ok(state) => state,
+            Err(error) => {
+                device.destroy_readback(self.readback);
+                discard_copy(device, self.commands, self.staging);
+                return Err(error.into());
+            }
+        };
+        match state {
             ReadbackState::Pending => Ok(None),
             ReadbackState::Ready => {
                 device.destroy_command_buffer(self.commands);
@@ -377,6 +408,15 @@ impl PendingReadback<'_> {
                 Ok(Some((self.extent, pixels)))
             }
         }
+    }
+}
+
+/// Releases a submitted copy that will not be read, once the device has
+/// finished with it. A device that cannot reach idle keeps both until it goes.
+fn discard_copy(device: &dyn Device, commands: CommandBufferHandle, staging: BufferHandle) {
+    if device.wait_idle().is_ok() {
+        device.destroy_command_buffer(commands);
+        device.destroy_buffer(staging);
     }
 }
 
@@ -407,3 +447,7 @@ pub fn channel_order(format: Format) -> crcbl_golden::ChannelOrder {
         _ => crcbl_golden::ChannelOrder::Rgba,
     }
 }
+
+// `Instance::create_device` is native-only: see the `crcbl_hal::device` module docs.
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod tests;
