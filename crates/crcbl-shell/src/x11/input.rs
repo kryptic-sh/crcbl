@@ -55,12 +55,13 @@ use crcbl_core::input::{
     Scancode,
 };
 
+use crate::pointer_lock::LOCK_RECENTRE_FRACTION;
+
 use super::{
     Conn,
     DisplayMode,
     KEYBOARD_DEVICE,
     KeyCode,
-    LOCK_RECENTRE_FRACTION,
     POINTER_DEVICE,
     PhysicalPoint,
     PhysicalSize,

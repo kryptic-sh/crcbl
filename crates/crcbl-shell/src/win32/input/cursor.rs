@@ -2,6 +2,7 @@
 
 use core::ptr;
 
+use crate::pointer_lock::LOCK_RECENTRE_FRACTION;
 use crate::{
     CursorIcon,
     PhysicalPoint,
@@ -28,13 +29,6 @@ use super::super::proc::{
     Shared,
 };
 use super::super::shell::Win32Shell;
-
-/// How far from the centre a locked pointer may drift before it is warped back.
-///
-/// A fraction of the window rather than a fixed margin, so the behaviour is the
-/// same on a 640×480 window and a 4K one. The same value as the X11 backend's,
-/// because it is the same technique solving the same problem.
-const LOCK_RECENTRE_FRACTION: f64 = 0.25;
 
 /// Asks for one `WM_MOUSELEAVE` for this window.
 ///

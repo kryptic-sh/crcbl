@@ -211,12 +211,6 @@ const POINTER_DEVICE: DeviceId = DeviceId(2);
 const DEFAULT_SCALE: f64 = 1.0;
 /// `Xft.dpi` is a DPI, and 96 is the number every toolkit calls 1×.
 const BASE_DPI: f64 = 96.0;
-/// How far from the centre a locked pointer may drift before it is warped back.
-///
-/// A fraction of the window rather than a fixed margin, so the behaviour is the
-/// same on a 640×480 window and a 4K one. See
-/// [`set_pointer_mode`](Shell::set_pointer_mode).
-const LOCK_RECENTRE_FRACTION: f64 = 0.25;
 
 // ---------------------------------------------------------------------------
 // Windows

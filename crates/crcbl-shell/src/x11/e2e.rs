@@ -742,6 +742,13 @@ impl Peer {
         self.fake(fake::MOTION, 0, x, y);
     }
 
+    /// Moves the pointer by an offset from wherever it is.
+    pub fn nudge(&self, dx: i16, dy: i16) {
+        /// `MotionNotify`'s `detail`: the coordinates are an offset.
+        const RELATIVE: u8 = 1;
+        self.fake(fake::MOTION, RELATIVE, dx, dy);
+    }
+
     fn fake(&self, kind: u8, detail: u8, x: i16, y: i16) {
         // SAFETY: the connection and root are live. Device `0` is the
         // `XTestFakeInput` default, which the server maps to the core device.

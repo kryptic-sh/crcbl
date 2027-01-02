@@ -708,6 +708,71 @@ fn a_locked_pointer_reports_no_absolute_position() {
     );
 }
 
+/// A locked pointer that nears an edge is put back in the middle, so it never
+/// comes to rest against one.
+///
+/// Read after unlocking, by nudging it: a locked pointer reports no position.
+#[test]
+#[ignore = "needs an X server; run tests/run-x11-e2e.sh"]
+fn a_locked_pointer_near_an_edge_is_warped_back_to_the_middle() {
+    let mut session = Session::open();
+    let window = session.window(&desc("recentre"));
+    session.focus(window);
+    let size = session
+        .shell
+        .window_state(window)
+        .expect("state")
+        .size()
+        .expect("configured");
+    let width = i16::try_from(size.width).expect("a test window fits in an i16");
+    let height = i16::try_from(size.height).expect("a test window fits in an i16");
+    let moved = |session: &Session| {
+        session
+            .events
+            .iter()
+            .any(|event| matches!(event, ShellEvent::PointerMotion { .. }))
+    };
+
+    session
+        .shell
+        .set_pointer_mode(window, PointerMode::Locked)
+        .expect("the server had no other grab");
+    session.settle();
+    session.events.clear();
+    let (x, y) = session.point_in(window, width - 4, height / 2);
+    session.peer.motion(x, y);
+    session.pump_until("motion towards the edge", |session| moved(session));
+    // The event waited for is the raw one, while the recentring runs on the core
+    // `MotionNotify`, which can still be on its way. Unlocked before it arrives,
+    // it would be read as free motion and nothing would warp.
+    session.settle();
+
+    session
+        .shell
+        .set_pointer_mode(window, PointerMode::Free)
+        .expect("ungrab");
+    session.settle();
+    session.events.clear();
+    session.peer.nudge(1, 0);
+    // Waited for by its position: a raw event whose position query failed has
+    // none.
+    let position = |session: &Session| {
+        session.events.iter().find_map(|event| match event {
+            ShellEvent::PointerMotion { abs: Some(at), .. } => Some(*at),
+            _ => None,
+        })
+    };
+    session.pump_until("the nudged pointer's position", |session| {
+        position(session).is_some()
+    });
+    let landed = position(&session).expect("just waited for it");
+    let middle = f64::from(width / 2);
+    assert!(
+        (landed.x - middle - 1.0).abs() < 2.0,
+        "the pointer was left at {landed:?}, not warped to the middle ({middle})"
+    );
+}
+
 /// Warping moves the pointer — the capability Wayland deliberately lacks.
 #[test]
 #[ignore = "needs an X server; run tests/run-x11-e2e.sh"]

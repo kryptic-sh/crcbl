@@ -286,6 +286,9 @@ pub(crate) mod preedit;
 #[cfg(desktop_unix)]
 pub(crate) mod linux;
 
+#[cfg(any(desktop_unix, target_os = "windows"))]
+pub(crate) mod pointer_lock;
+
 #[cfg(desktop_unix)]
 pub(crate) mod wayland;
 
