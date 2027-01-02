@@ -232,10 +232,7 @@ pub const fn transparent_chrome(styles: Styles) -> Chrome {
 /// [`LogicalSize::to_physical`](crate::LogicalSize::to_physical), zero stays
 /// zero, which a margin needs.
 #[must_use]
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "clamped into i32's range before the cast, and a NaN casts to 0"
-)]
+// A NaN passes the clamp and casts to 0.
 pub fn pixels(logical: f64, scale: f64) -> i32 {
     (logical * scale).round().clamp(0.0, f64::from(i32::MAX)) as i32
 }

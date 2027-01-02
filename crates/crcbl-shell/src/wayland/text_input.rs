@@ -180,10 +180,7 @@ pub(super) fn logical_rect(area: PhysicalRect, scale: f64) -> [i32; 4] {
     let top = (f64::from(area.y) / scale).floor();
     let right = ((f64::from(area.x) + f64::from(area.width)) / scale).ceil();
     let bottom = ((f64::from(area.y) + f64::from(area.height)) / scale).ceil();
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "a window's own pixels over a positive scale, already whole"
-    )]
+    // A window's own pixels over a positive scale, already whole.
     [
         left as i32,
         top as i32,

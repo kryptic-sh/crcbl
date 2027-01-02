@@ -173,11 +173,8 @@ pub const fn pointer_button(evdev: u32) -> PointerButton {
         BTN_MIDDLE => PointerButton::Middle,
         BTN_SIDE => PointerButton::Back,
         BTN_EXTRA => PointerButton::Forward,
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "evdev button codes live in 0x100..0x200; the truncation \
-                      cannot be reached from a real device"
-        )]
+        // evdev button codes live in 0x100..0x200; the truncation cannot be
+        // reached from a real device.
         other => PointerButton::Other(other as u16),
     }
 }

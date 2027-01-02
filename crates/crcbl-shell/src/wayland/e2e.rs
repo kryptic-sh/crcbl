@@ -474,10 +474,7 @@ fn attach_shm_buffer(
     // what `wl_shm` validates and disconnects the client over. The pool and
     // buffer are intentionally not destroyed: this helper's connection is torn
     // down by the end of the test that called it.
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "the sizes come from a compositor configure and are far below i32::MAX"
-    )]
+    // The sizes come from a compositor configure and are far below `i32::MAX`.
     unsafe {
         let pool = wl_shm::create_pool(shm, fd, length as i32);
         (lib.proxy_add_dispatcher)(pool, ignore, ptr::null(), ptr::null_mut());

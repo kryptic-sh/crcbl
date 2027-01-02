@@ -155,13 +155,9 @@ impl PointerFrame {
             return None;
         }
         let detents = |raw: [f64; 2], divisor: f64| ScrollDelta::Lines {
-            #[expect(
-                clippy::cast_possible_truncation,
-                reason = "ScrollDelta::Lines is f32 by seam definition; a detent \
-                          count is a small integer"
-            )]
+            // `ScrollDelta::Lines` is `f32` by seam definition; a detent count is a
+            // small integer.
             x: (-raw[1] / divisor) as f32,
-            #[expect(clippy::cast_possible_truncation, reason = "as above")]
             y: (-raw[0] / divisor) as f32,
         };
         if self.value120 != [0.0, 0.0] {

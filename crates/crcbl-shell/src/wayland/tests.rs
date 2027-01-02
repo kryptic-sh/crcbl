@@ -51,10 +51,6 @@ fn wayland_timestamps_rebase_onto_the_engine_epoch() {
     // compositor stamps an event 1.25s later still.
     let epoch = 95_000_000_000; // engine epoch, in CLOCK_MONOTONIC nanos
     let now = 101_250_000_000;
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "the value fits by construction"
-    )]
     let stamp = (now / 1_000_000) as u32;
     assert_eq!(
         TimeBase::rebase(epoch, now, stamp),

@@ -165,12 +165,9 @@ unsafe impl Sync for WlInterface {}
 impl WlInterface {
     /// Builds an interface descriptor. Called only from generated code.
     #[must_use]
-    #[expect(
-        clippy::cast_possible_truncation,
-        clippy::cast_possible_wrap,
-        reason = "counts come from array lengths in generated code; the largest \
-                  interface in any Wayland protocol has fewer than 100 messages"
-    )]
+    // The versions are small numbers from the protocol XML, and the counts
+    // come from array lengths in generated code; the largest interface in any
+    // Wayland protocol has fewer than 100 messages.
     pub const fn new(
         name: &'static CStr,
         version: u32,

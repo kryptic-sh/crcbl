@@ -52,10 +52,6 @@ use super::{
 const WHOLE_DESKTOP: PhysicalRect = PhysicalRect::new(i32::MIN, i32::MIN, u32::MAX, u32::MAX);
 
 /// `logical` at `scale`, in whole pixels.
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "rounded and clamped into i32's range before the cast"
-)]
 fn pixels(logical: f64, scale: f64) -> i32 {
     (logical * scale)
         .round()

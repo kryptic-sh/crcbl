@@ -420,10 +420,7 @@ impl WaylandShell {
 
 /// A logical length as the whole number the protocols take: rounded, and
 /// clamped into `0..=i32::MAX`, with a non-finite value read as zero.
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "clamped into i32's range before the cast, and a NaN casts to 0"
-)]
+// A NaN passes the clamp and casts to 0.
 pub(super) fn round_logical(value: f64) -> i32 {
     value.round().clamp(0.0, f64::from(i32::MAX)) as i32
 }

@@ -523,10 +523,6 @@ pub(crate) fn popup_rect(
     );
     // Whole pixels in, whole pixels out: every input is an integer, so the
     // arithmetic is exact and the cast only narrows the range.
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "clamped into i32's range before the cast"
-    )]
     let narrow = |value: f64| value.clamp(f64::from(i32::MIN), f64::from(i32::MAX)) as i32;
     PhysicalRect::new(narrow(x), narrow(y), size.width, size.height)
 }

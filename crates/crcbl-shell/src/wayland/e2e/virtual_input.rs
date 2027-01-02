@@ -290,12 +290,9 @@ impl VirtualInput {
 
     /// A plausible, monotonically increasing event time in milliseconds.
     fn now(&self) -> u32 {
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "the compositor's own timestamps are 32-bit milliseconds too"
-        )]
-        let millis = (ffi::monotonic_nanos() / 1_000_000) as u32;
-        millis
+        // Truncated on purpose: the compositor's own timestamps are 32-bit
+        // milliseconds too.
+        (ffi::monotonic_nanos() / 1_000_000) as u32
     }
 
     fn flush(&self) {
@@ -486,10 +483,7 @@ impl Drop for VirtualInput {
 }
 
 /// An `f64` as the signed 24.8 fixed point the wire carries.
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "test-only input amounts are single-digit pixels"
-)]
+// Test-only input amounts are a few pixels, far inside `i32` once scaled.
 fn to_fixed(value: f64) -> i32 {
     (value * 256.0).round() as i32
 }

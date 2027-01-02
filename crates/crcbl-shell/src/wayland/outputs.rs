@@ -71,12 +71,6 @@ impl Output {
         }
     }
 
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "a desktop coordinate that overflows i32 after scaling would \
-                  need a monitor layout billions of pixels wide; the clamp \
-                  keeps it defined regardless"
-    )]
     pub(super) fn info(&self, is_primary: bool) -> MonitorInfo {
         let width = self.width.max(0).unsigned_abs();
         let height = self.height.max(0).unsigned_abs();
@@ -94,6 +88,8 @@ impl Output {
         // on the left.
         let (x, y) = if self.logical_width > 0 {
             let to_pixels = |value: i32| (f64::from(value) * scale).round();
+            // Only a monitor layout billions of pixels wide would leave `i32`
+            // after scaling; the clamp keeps even that defined.
             (
                 to_pixels(self.logical_x).clamp(f64::from(i32::MIN), f64::from(i32::MAX)) as i32,
                 to_pixels(self.logical_y).clamp(f64::from(i32::MIN), f64::from(i32::MAX)) as i32,

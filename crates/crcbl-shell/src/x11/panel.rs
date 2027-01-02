@@ -65,10 +65,6 @@ use super::{
 };
 
 /// `logical` at `scale`, in whole pixels, never negative.
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "rounded and clamped into i32's range before the cast"
-)]
 fn pixels(logical: f64, scale: f64) -> i32 {
     (logical * scale).round().clamp(0.0, f64::from(i32::MAX)) as i32
 }
