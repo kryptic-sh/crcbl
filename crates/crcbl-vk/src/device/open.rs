@@ -331,9 +331,8 @@ fn preflight(
     present_surface: Option<vk::SurfaceKHR>,
 ) -> Result<u32, HalError> {
     if !record.core_1_3.is_complete() {
-        // Stage 2's rule: "No fallback paths for missing
-        // features in MVP. If the device lacks them, error clearly and
-        // exit."
+        // No fallback paths for missing features in the MVP: a device that
+        // lacks them is refused with a clear error (`docs/backends.md`).
         return Err(HalError::Backend(format!(
             "adapter {:?} lacks Vulkan 1.3 {:?}, which crcbl-vk requires",
             record.info.name,

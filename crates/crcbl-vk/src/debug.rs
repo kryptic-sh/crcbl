@@ -1,12 +1,12 @@
 //! Validation layers, the debug-utils messenger, and the thing that makes
 //! "zero validation errors" a **test result** rather than an aspiration.
 //!
-//! Stage 2's P1 exit criteria say "zero validation
-//! errors/warnings". A messenger that only calls [`crcbl_core::log::error!`] cannot enforce
-//! that: CI captures stderr and nobody reads it, so the criterion quietly
-//! becomes a manual eyeball. So every message the layer emits is *also* counted
-//! and kept here, and [`ValidationReport::assert_clean`] turns the count into a
-//! failing assertion.
+//! The Vulkan backend's exit criteria ask for zero validation errors or
+//! warnings (`docs/backends.md`). A messenger that only calls
+//! [`crcbl_core::log::error!`] cannot enforce that: CI captures stderr and
+//! nobody reads it, so the criterion quietly becomes a manual eyeball. So every
+//! message the layer emits is *also* counted and kept here, and
+//! [`ValidationReport::assert_clean`] turns the count into a failing assertion.
 //!
 //! ```text
 //! VK_LAYER_KHRONOS_validation ──▶ messenger callback ──┬──▶ log::{error,warn,info,debug}
@@ -25,11 +25,10 @@
 //!
 //! # Synchronisation validation
 //!
-//! Stage 2 listed sync bugs as the stage's headline risk
-//! and names "validation layers with sync-validation enabled in CI runs" as the
-//! mitigation. It is off by default because it is expensive and noisy on WSI
-//! paths, and on with `CRCBL_VK_SYNC_VALIDATION=1`, which is what the e2e
-//! harness sets.
+//! Sync bugs were the Vulkan plan's headline risk, with sync validation in CI
+//! as the mitigation (`docs/backends.md`). It is off by default because it is
+//! expensive and noisy on WSI paths, and on with `CRCBL_VK_SYNC_VALIDATION=1`,
+//! which is what the e2e harness sets.
 //!
 //! # Failing the run on an error
 //!
@@ -532,8 +531,8 @@ fn parse_flag(value: &str) -> Option<bool> {
 
 /// The messenger's `pfnUserCallback`.
 ///
-/// Routes into `log` with severity mapping (§2.1 of the Vulkan plan) and into
-/// the sink that makes the P1 gate checkable.
+/// Routes into `log` with severity mapping and into the sink that makes the
+/// validation gate checkable.
 ///
 /// # Safety
 ///
@@ -694,9 +693,9 @@ pub(crate) fn messenger_create_info<'a>(
     vk::DebugUtilsMessengerCreateInfoEXT::default()
         // Errors and warnings only. `INFO` is where the *loader* narrates its
         // own manifest search — a hundred lines before `vkCreateInstance`
-        // returns — and none of it is about this engine. The P1 gate is "zero
-        // errors and warnings", so those are exactly the two severities worth
-        // routing, and `VK_LOADER_DEBUG=all` is the tool for the rest.
+        // returns — and none of it is about this engine. The validation gate is
+        // zero errors and warnings, so those are exactly the two severities
+        // worth routing, and `VK_LOADER_DEBUG=all` is the tool for the rest.
         .message_severity(
             vk::DebugUtilsMessageSeverityFlagsEXT::ERROR
                 | vk::DebugUtilsMessageSeverityFlagsEXT::WARNING,

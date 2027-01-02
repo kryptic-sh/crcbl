@@ -2,19 +2,17 @@
 //!
 //! # Why there is no suballocator yet
 //!
-//! Stage 2 §2.1 calls for `gpu-allocator` wrapped
-//! behind the seam's three [`MemoryLocation`]s. That is the right answer and it
-//! is **not** this slice: P1.1 is "device bring-up through a cleared window",
-//! and the only allocations a clear needs are the handful of images an
+//! The right answer is `gpu-allocator` wrapped behind the seam's three
+//! [`MemoryLocation`]s, and it is still owed
+//! (`docs/backlog/gpu-vulkan-suballocator.md`). It was not needed for device
+//! bring-up: the only allocations a clear needs are the handful of images an
 //! offscreen swapchain rings through plus the one staging buffer a readback
 //! reads. A dedicated `vkAllocateMemory` per resource is a dozen lines, has no
 //! fragmentation behaviour to get wrong, and is trivially replaced.
 //!
-//! What it must not do is become load-bearing. Real geometry and texture pools
-//! arrive with the render graph at P1.3, and `maxMemoryAllocationCount` is
+//! What it must not do is become load-bearing. `maxMemoryAllocationCount` is
 //! guaranteed to be only 4096 — so a per-resource allocation stops working at
-//! exactly the point the engine starts allocating per mesh. The suballocator
-//! lands there.
+//! exactly the point the engine starts allocating per mesh.
 //!
 //! # Selection is pure, so it is tested
 //!

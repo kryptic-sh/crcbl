@@ -1,9 +1,10 @@
-//! Topic 03 §3.5's mesh-shading geometry path,
+//! The mesh-shading geometry path (`docs/rendering.md`),
 //! at its smallest: one triangle emitted by a mesh stage, and the same triangle
 //! again through an amplification stage in front of it.
 //!
-//! Not meshlets and not cluster culling — those need a mesh asset system that
-//! does not exist yet. See `crates/crcbl-shaders/shaders/mesh_shader.slang`.
+//! Not meshlets and not cluster culling: those are the renderer's cluster path,
+//! over cooked cluster meshes, which `mesh` tests. This shader is
+//! `crates/crcbl-shaders/shaders/mesh_shader.slang`.
 //!
 //! Separate from `triangle` because the pipeline is a different object built on
 //! a different fixture. `Headless::open_for_mesh_shader` asks for
@@ -14,11 +15,10 @@
 //! absence is reported and the amplification test stands down, while the rest
 //! of the module still runs.
 //!
-//! Its golden is `tests/golden/mesh_shader_triangle.png`. Per
-//! topic 39 goldens are per
-//! `(GeometryPath, BindingModel, LightingPath)` combination a backend selects,
-//! and `GeometryPath::MeshShader` had none until this slice, because nothing
-//! could select it.
+//! Its golden is `tests/golden/mesh_shader_triangle.png`. Goldens are per
+//! `(GeometryPath, BindingModel, LightingPath)` combination a backend selects
+//! (`docs/backends.md`), and `GeometryPath::MeshShader` had none until this
+//! module, because nothing could select it.
 
 use crate::harness::{
     DeviceSlot,
@@ -209,7 +209,7 @@ impl MeshShaderResources {
         device.destroy_command_buffer(commands);
         device.destroy_buffer(staging);
 
-        // **The point of this slice.** `ShaderStages::MESH` is outside
+        // **The point of this module.** `ShaderStages::MESH` is outside
         // `GRAPHICS` and `ALL`, so it is named here explicitly — and a device
         // that did not report `MESH_SHADER` refuses this call rather than the
         // draw, which is what `Headless::open_for_mesh_shader` asserted about.
@@ -530,9 +530,9 @@ fn frame_corners() -> [(u32, u32); 4] {
     ]
 }
 
-/// §3.5's path, end to end and verified: a triangle whose vertices were emitted
-/// by a **mesh stage**, with no vertex stage, no vertex input and no index
-/// buffer anywhere in the pipeline.
+/// The mesh path, end to end and verified: a triangle whose vertices were
+/// emitted by a **mesh stage**, with no vertex stage, no vertex input and no
+/// index buffer anywhere in the pipeline.
 ///
 /// The assertions are about geometry rather than exact colour, exactly as the
 /// triangle suite's are: each corner of the triangle holds a different vertex's
@@ -657,9 +657,9 @@ fn an_amplification_stage_delivers_its_payload_to_the_mesh_stage() {
 
 /// The golden-image gate for the mesh-shading geometry path.
 ///
-/// Per topic 39, golden images are per
+/// Golden images are per
 /// `(GeometryPath, BindingModel, LightingPath)` combination a backend actually
-/// selects — and until this slice `GeometryPath::MeshShader` had none, because
+/// selects — and until this one `GeometryPath::MeshShader` had none, because
 /// nothing could select it. This is that image.
 ///
 /// The tolerance is the same [`Tolerance::RASTERISER`] every other golden here

@@ -7,7 +7,7 @@
 //! validation errors" into a slogan. So this module exists to commit deliberate
 //! violations and assert the layer noticed: one ordinary specification
 //! violation, one synchronisation hazard — a separate opt-in with a separate
-//! failure mode, silently doing nothing until P1.2 — and one that is committed
+//! failure mode, which once silently did nothing — and one that is committed
 //! by `crcbl-vk` itself, inside a frame loop, when
 //! `CRCBL_VK_VALIDATION_PROVOKE` asks for it, which is the only one of the
 //! three a *binary* can commit.
@@ -239,11 +239,11 @@ fn provoked_child() {
 ///
 /// `a_deliberate_violation_is_caught_by_the_layer` does this for ordinary
 /// validation. Sync validation is a separate opt-in with a separate failure
-/// mode, and stage 2 named sync bugs as that stage's
-/// headline risk and this layer as the mitigation — so "sync validation is on"
+/// mode, and sync bugs were the Vulkan plan's headline risk and this layer the
+/// mitigation (`docs/backends.md`) — so "sync validation is on"
 /// has to be a test result rather than an environment variable somebody set.
 ///
-/// It is worth its own test because it was **not** on. Until P1.2,
+/// It is worth its own test because it was **not** on. For a while,
 /// `CRCBL_VK_SYNC_VALIDATION=1` probed for `VK_EXT_validation_features` in the
 /// loader's implicit extension list, where it does not appear — it is a *layer*
 /// extension — so the flag bought a log line and no checking, here and in CI.

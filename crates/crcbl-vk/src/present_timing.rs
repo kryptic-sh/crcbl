@@ -19,7 +19,7 @@
 //!
 //! # What is transcribed and what is not
 //!
-//! Deliberately the smallest slice that answers the question:
+//! Deliberately the smallest part that answers the question:
 //!
 //! * [`Device::swapchain_timing`] — the one entry point,
 //!   `vkGetSwapchainTimingPropertiesEXT`, resolved through
@@ -92,7 +92,7 @@ pub(crate) struct PhysicalDevicePresentTimingFeaturesEXT {
     /// The bit this backend gates [`Features::PRESENT_TIMING`](crcbl_hal::Features::PRESENT_TIMING)
     /// on, and sets when it enables the extension.
     pub(crate) present_timing: vk::Bool32,
-    /// Presenting at a chosen absolute time. Read but unused: a later slice
+    /// Presenting at a chosen absolute time. Read but unused: later work
     /// that schedules presents needs it, and leaving the field out would make
     /// the structure the wrong size.
     pub(crate) present_at_absolute_time: vk::Bool32,
@@ -211,7 +211,7 @@ impl Default for PhysicalDevicePresentTimingFeaturesEXT {
 impl PhysicalDevicePresentTimingFeaturesEXT {
     /// The struct as it is handed to `vkCreateDevice`: asking for
     /// `presentTiming` and for neither scheduling feature, because nothing in
-    /// this slice schedules a present.
+    /// this backend schedules a present.
     pub(crate) fn enabling_timing() -> Self {
         Self {
             present_timing: vk::TRUE,
@@ -433,7 +433,7 @@ mod tests {
     }
 
     /// The two structs handed to `vkCreateDevice` ask for exactly the features
-    /// this slice uses: the extension's own bit and its dependency's, and
+    /// this module uses: the extension's own bit and its dependency's, and
     /// neither scheduling feature — asking for a feature nothing exercises is
     /// how a device fails to open on a driver that has the extension and not
     /// the extra.

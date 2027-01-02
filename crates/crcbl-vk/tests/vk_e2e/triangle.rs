@@ -1,4 +1,4 @@
-//! Milestone 2: a triangle whose vertices come out of a storage buffer, with
+//! A triangle whose vertices come out of a storage buffer, with
 //! **no vertex input state anywhere** in the pipeline.
 //!
 //! Two tests, and they are deliberately different kinds of evidence. The first
@@ -81,7 +81,7 @@ impl Headless {
     }
 }
 
-/// Everything milestone 2 needs, built through the seam.
+/// Everything the triangle needs, built through the seam.
 struct TriangleResources {
     vertices: crcbl_hal::BufferHandle,
     bind_group_layout: crcbl_hal::BindGroupLayoutHandle,
@@ -382,8 +382,8 @@ fn render_triangle(
         .expect("the readback is exactly one image")
 }
 
-/// Milestone 2, end to end and verified: a triangle whose vertices came out of a
-/// storage buffer, with **no vertex input state anywhere**.
+/// The triangle, end to end and verified: a triangle whose vertices came out of
+/// a storage buffer, with **no vertex input state anywhere**.
 ///
 /// The assertions are about geometry rather than exact colour, because that is
 /// what distinguishes "the triangle drew" from "something drew": each corner of
@@ -481,9 +481,9 @@ fn a_triangle_pulled_from_a_vulkan_storage_buffer_reaches_memory() {
 
 /// The golden-image gate: the rendered triangle against a checked-in reference.
 ///
-/// The testing plan (topic 12) scheduled this for P1 and specified the shape —
-/// "per-pixel tolerance + SSIM-style metric (rasterizers differ slightly);
-/// regenerate via `--bless` flag; diffs uploaded as CI artifacts on failure".
+/// `docs/process.md` asks golden images to "compare with per-pixel tolerance +
+/// SSIM-style metric (rasterizers differ slightly)", with "diffs uploaded as CI
+/// artifacts on failure"; blessing is `CRCBL_BLESS`.
 ///
 /// The tolerance is [`Tolerance::RASTERISER`], whose numbers were measured
 /// between radv and lavapipe rather than guessed; `crcbl-golden`'s crate docs

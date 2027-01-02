@@ -1,13 +1,13 @@
 //! [`VkCommandEncoder`]: command recording, `sync2` barriers, and the
-//! dynamic-rendering pass that makes milestone 1 a real clear.
+//! dynamic-rendering pass that makes a clear a real one.
 //!
 //! # A render pass, not `vkCmdClearColorImage`
 //!
-//! Stage 2's milestone ladder starts at "clear colour
-//! through the graph". A `vkCmdClearColorImage` would put the same pixels on the
-//! screen and prove almost nothing: it exercises no attachment, no load op, no
-//! layout transition into `COLOR_ATTACHMENT_OPTIMAL`, and none of the
-//! dynamic-rendering path every later milestone is built on. So
+//! The Vulkan backend's ladder starts at a clear colour through the graph
+//! (`docs/backends.md`). A `vkCmdClearColorImage` would put the same pixels on
+//! the screen and prove almost nothing: it exercises no attachment, no load op,
+//! no layout transition into `COLOR_ATTACHMENT_OPTIMAL`, and none of the
+//! dynamic-rendering path everything later is built on. So
 //! [`begin_render_pass`](crcbl_hal::CommandEncoder::begin_render_pass) really
 //! does open a `vkCmdBeginRendering` scope with
 //! [`LoadOp::Clear`](crcbl_hal::LoadOp), and the clear happens because the pass

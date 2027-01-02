@@ -20,11 +20,12 @@
 //!
 //! ## Where obligation 1 meets Vulkan
 //!
-//! Obligation 1 is about the *request*, and obligation 2 is what P1.1 added to
-//! it. `imageExtent` must lie within `minImageExtent..=maxImageExtent`, and on
-//! X11 the server reports `minImageExtent == maxImageExtent == currentExtent` —
-//! so when the shell's size and the server's disagree, **there is no legal
-//! swapchain at the shell's size**, and clamping is forced rather than chosen.
+//! Obligation 1 is about the *request*, and obligation 2 is what device
+//! bring-up added to it. `imageExtent` must lie within
+//! `minImageExtent..=maxImageExtent`, and on X11 the server reports
+//! `minImageExtent == maxImageExtent == currentExtent` — so when the shell's
+//! size and the server's disagree, **there is no legal swapchain at the shell's
+//! size**, and clamping is forced rather than chosen.
 //!
 //! This backend therefore clamps, logs loudly when clamping changed anything,
 //! and reports the extent it actually configured on every
@@ -36,7 +37,7 @@
 //! [`SurfaceTarget::Offscreen`](crcbl_core::SurfaceTarget::Offscreen) produces a
 //! surface with no `VkSurfaceKHR` at all, and its "swapchain" is a ring of plain
 //! images this module allocates. Acquire rotates the ring and present advances
-//! it. That is what makes `crcbl screenshot` and the P1 golden-image e2e run
+//! it. That is what makes `crcbl screenshot` and the golden-image e2e run
 //! through the *same* code path as a window, and it is the only Vulkan CI can
 //! run without a compositor.
 
@@ -453,7 +454,7 @@ pub(crate) fn swapchain_create_info<'a>(
         .image_array_layers(1)
         .image_usage(usage)
         // One queue family: the MVP submits everything to graphics
-        // (stage 2 §2.1, stated not assumed), so
+        // (stated, not assumed), so
         // `EXCLUSIVE` is correct and is the faster of the two.
         .image_sharing_mode(vk::SharingMode::EXCLUSIVE)
         .pre_transform(transform)

@@ -154,8 +154,8 @@ fn out_of_range_query_commands_fail_recording_not_the_driver() {
 /// `while self.label_depth > 0 { self.end_debug_label(); }`, and
 /// `end_debug_label` used to return early once anything had failed — so the
 /// first failing call inside a labelled pass produced an **infinite loop with
-/// no output**. `begin_render_pass` opens a label, and `push_constants` cannot
-/// succeed until P1.2, so those two lines are the whole reproduction.
+/// no output**. `begin_render_pass` opens a label, and `push_constants` could
+/// not succeed then, so those two lines were the whole reproduction.
 #[test]
 #[ignore = "needs a real Vulkan implementation; run tests/run-vk-e2e.sh"]
 fn a_failed_recording_finishes_with_an_error_rather_than_hanging() {

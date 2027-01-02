@@ -9,7 +9,7 @@
 //! is lie in the other direction: set
 //! `DESCRIPTOR_INDEXING` because the extension is present without checking that
 //! the specific sub-features the bindless model needs are. [`features_of`]
-//! therefore spells every sub-feature out, and the P1 CI matrix — radv on the
+//! therefore spells every sub-feature out, and the CI matrix — radv on the
 //! developer's machine, lavapipe in CI — is what proves the answer differs
 //! between implementations rather than being copied from one of them.
 //!
@@ -19,10 +19,9 @@
 //! has to map one onto the other, and [`QueueFamilies::select`] is where that
 //! happens: graphics+compute always, a compute-without-graphics family for
 //! [`Features::ASYNC_COMPUTE_QUEUE`], and a transfer-only family for
-//! [`Features::TRANSFER_QUEUE`]. The MVP submits everything to the first one
-//! (stage 2 §2.1), but the seam models queues plural
-//! from the start and reporting the other two honestly is what makes a later
-//! async-compute slice additive.
+//! [`Features::TRANSFER_QUEUE`]. The MVP submits everything to the first one,
+//! but the seam models queues plural from the start and reporting the other two
+//! honestly is what makes later async compute additive.
 
 use core::ffi::CStr;
 
@@ -394,7 +393,7 @@ fn device_type(raw: vk::PhysicalDeviceType) -> DeviceType {
     match raw {
         vk::PhysicalDeviceType::DISCRETE_GPU => DeviceType::Discrete,
         vk::PhysicalDeviceType::INTEGRATED_GPU => DeviceType::Integrated,
-        // lavapipe, swiftshader, WARP — the P1 golden-image CI target.
+        // lavapipe, swiftshader, WARP — the golden-image CI target.
         vk::PhysicalDeviceType::CPU => DeviceType::Cpu,
         vk::PhysicalDeviceType::VIRTUAL_GPU => DeviceType::Virtual,
         _ => DeviceType::Other,
@@ -566,8 +565,8 @@ pub(crate) fn features_of(
         features |= Features::RAY_TRACING_PIPELINE;
     }
     // SHADER_DEBUG_PRINTF needs the validation layer's printf feature wired to
-    // a message handler; it lands with the debug UI at P7 and is
-    // reported absent until it works, rather than claimed and dropped.
+    // a message handler; it is reported absent until it works, rather than
+    // claimed and dropped.
 
     features
 }
@@ -685,8 +684,8 @@ fn common_sample_count(limits: &vk::PhysicalDeviceLimits) -> u32 {
 
 /// Enumerates every physical device the instance can see.
 ///
-/// Openable devices first and discrete ahead of integrated among them (stage 2
-/// §2.1: "prefer discrete"), so the order is already the preference: the
+/// Openable devices first and discrete ahead of integrated among them, so the
+/// order is already the preference: the
 /// presenter's `Presenter::start_device` walks it and takes the first adapter
 /// that can present, and a caller with no surface to ask about gets the
 /// preferred adapter first.
@@ -1323,8 +1322,8 @@ mod tests {
 
     /// lavapipe's layout, and Intel's: one family that does everything. The MVP
     /// works fine — it submits everything to the graphics queue anyway — but the
-    /// backend must not *claim* async compute it does not have, or a later
-    /// slice keys off a lie.
+    /// backend must not *claim* async compute it does not have, or later work
+    /// keys off a lie.
     #[test]
     fn a_single_family_device_reports_no_async_compute_or_transfer_queue() {
         let families = QueueFamilies::select(&[family(GRAPHICS, 1)]);
@@ -1669,7 +1668,7 @@ mod tests {
         }
     }
 
-    /// The lavapipe-shaped case the P1 CI matrix exists to catch: a device
+    /// The lavapipe-shaped case the CI matrix exists to catch: a device
     /// without `drawIndirectCount` or `multiDrawIndirect` falls to the
     /// per-batch geometry path, and the gap is named rather than merely
     /// "unsupported".
@@ -1974,8 +1973,8 @@ mod tests {
     }
 
     /// What the flags are *for*. Reporting them is only worth anything if the
-    /// selectors move, and until this slice landed neither could leave its
-    /// floor on any device.
+    /// selectors move, and until these flags were reported neither could leave
+    /// its floor on any device.
     #[test]
     fn mesh_shading_and_ray_query_select_the_paths_they_gate() {
         let caps = |features| DeviceCaps {
@@ -2016,8 +2015,8 @@ mod tests {
         assert_eq!(caps(ray_only).lighting_path(), LightingPath::RayTraced);
         assert_eq!(caps(ray_only).geometry_path(), GeometryPath::IndirectCount);
 
-        // And the floor, which is what every device reported before this slice:
-        // nothing listed, nothing selected above the fallback.
+        // And the floor, which every device reported before these flags were
+        // read: nothing listed, nothing selected above the fallback.
         let neither = stage_report(
             StageExtensions::default(),
             &mesh_features(),

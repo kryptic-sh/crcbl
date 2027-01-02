@@ -67,9 +67,9 @@
 #                             distinction, and hardcodes its answer because its
 #                             pin accepts exactly one value.
 #   CRCBL_VK_SYNC_VALIDATION  `1` adds synchronisation validation. CI sets it;
-#                             stage 2 named sync bugs
-#                             as its headline risk and this as the
-#                             mitigation.
+#                             sync bugs were the Vulkan plan's
+#                             headline risk and this the mitigation
+#                             (`docs/backends.md`).
 #   CRCBL_BLESS               `1` regenerates golden images instead of comparing
 #                             against them. `--bless` sets it; see below.
 #
@@ -388,7 +388,7 @@ were in scope"
 esac
 
 # The sandbox's own frame, headless, against the same implementation. This is
-# the thing stage 2's milestone 1 is measured by — a
+# the thing the ladder's first rung is measured by — a
 # clear reaching the screen through the whole shell→HAL→swapchain join — and it
 # is the only part of that path a windowless CI runner can exercise.
 echo "crcbl vk e2e: running the sandbox headless against Vulkan"

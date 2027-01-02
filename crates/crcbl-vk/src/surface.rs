@@ -581,7 +581,7 @@ pub(crate) fn surface_formats(formats: &[vk::SurfaceFormatKHR]) -> Vec<Format> {
     let mut mapped: Vec<Format> = formats
         .iter()
         // Only the standard non-linear sRGB colour space: the engine tonemaps
-        // into a display-referred swapchain, and an HDR colour space is a P7
+        // into a display-referred swapchain, and an HDR colour space is a
         // decision with its own metadata, not something to pick up by accident.
         .filter(|format| format.color_space == vk::ColorSpaceKHR::SRGB_NONLINEAR)
         .filter_map(|format| conv::format_from_vk(format.format))
@@ -790,7 +790,7 @@ mod tests {
         assert_eq!(caps.formats, vec![Format::Bgra8UnormSrgb]);
     }
 
-    /// An HDR colour space is a P7 decision with its own metadata. Picking one
+    /// An HDR colour space is a decision with its own metadata. Picking one
     /// up by accident because the driver listed it would silently change what
     /// the tonemap pass is writing into.
     #[test]

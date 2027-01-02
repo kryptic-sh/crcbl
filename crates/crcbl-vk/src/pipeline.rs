@@ -1,15 +1,13 @@
-//! Shader modules, descriptor layouts, bind groups, samplers and pipelines —
-//! milestone 2 of stage 2's ladder.
+//! Shader modules, descriptor layouts, bind groups, samplers and pipelines.
 //!
 //! # No vertex input state, anywhere
 //!
 //! [`vk::PipelineVertexInputStateCreateInfo`] is created empty and stays empty.
 //! That is not a simplification: `crcbl-hal`'s pipeline module has no
 //! vertex-buffer layout and there is no `bind_vertex_buffer`, because **vertex
-//! pulling is the only geometry path** (topic 03
-//! §3.1: "Vertex pulling everywhere (established in stage 2): position/attr
-//! streams as storage buffers, no pipeline vertex-input state to vary per
-//! mesh"). A pipeline that varied with the mesh is the thing that stops ten
+//! pulling is the only geometry path**: position and attribute streams are
+//! storage buffers, and there is no pipeline vertex-input state to vary per
+//! mesh. A pipeline that varied with the mesh is the thing that stops ten
 //! objects and ten thousand objects recording the same commands.
 //!
 //! # Dynamic rendering, so there is no render pass to be compatible with
@@ -23,22 +21,22 @@
 //!
 //! # One descriptor pool per bind group
 //!
-//! Coarse, and deliberately so for P1.2. A `VkDescriptorPool` sized exactly for
-//! one set cannot fragment, cannot run out, and cannot be recycled wrong — and
-//! recycling is what stage 2 §2.2 wants ("Per-frame:
-//! … descriptor recycling"), which needs the frame ring the render graph will
-//! own at P1.3. Guessing that ring's shape here, to save a driver allocation on
-//! a path that runs a handful of times at startup, is the wrong trade. It is
-//! the same argument `command.rs` makes for one command pool per encoder.
+//! Coarse, and deliberately so. A `VkDescriptorPool` sized exactly for
+//! one set cannot fragment, cannot run out, and cannot be recycled wrong.
+//! Recycling per frame needs a frame ring, and guessing that ring's shape here,
+//! to save a driver allocation on a path that runs a handful of times at
+//! startup, is the wrong trade. It is the same argument `command.rs` makes for
+//! one command pool per encoder.
 //!
-//! # Bindless is declared here and exercised at P3
+//! # Bindless is declared here and not yet exercised at scale
 //!
 //! [`BindingFlags`] is translated in full —
 //! `PARTIALLY_BOUND`, `UPDATE_AFTER_BIND` and `VARIABLE_COUNT` all reach the
 //! driver — and a Tier B device **rejects** them rather than ignoring them,
 //! which is what the seam requires: "a bindless array quietly downgraded to a
 //! fixed one reads garbage at index 4097". What is not here is a bindless array
-//! at scale; that is topic 03's, at P3.
+//! at scale: `Bindless` has no implementation in the renderer
+//! (`docs/rendering.md`).
 //!
 //! # The driver compiles outside the device lock
 //!

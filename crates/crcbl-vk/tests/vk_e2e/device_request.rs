@@ -206,7 +206,8 @@ fn a_device_opens_with_whatever_mesh_and_ray_tracing_the_adapter_reports() {
     drop(device);
 
     // And a caller that asks for none of it gets a device with none of it —
-    // the guarantee that this slice changed device creation for nobody else.
+    // the guarantee that mesh and ray support changed device creation for
+    // nobody else.
     let plain = instance
         .create_device(&DeviceDesc {
             label: Some("no mesh, no rays"),

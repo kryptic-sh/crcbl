@@ -2,9 +2,8 @@
 //! rather than "the GPU is finished".
 //!
 //! `crcbl-hal`'s [`device`](crcbl_hal::device) module states the contract and
-//! leaves the mechanism to the backend, and
-//! stage 2 §2.2 names it: "deletion queue (resources
-//! retire N frames later)". Destroying a `VkImageView` the GPU is still reading
+//! leaves the mechanism to the backend; this is it, a deletion queue that
+//! retires resources later. Destroying a `VkImageView` the GPU is still reading
 //! is undefined behaviour, so the handle dies immediately — the generational
 //! [`Handle`](crcbl_core::Handle) sees to that — while the driver object is
 //! parked here until the submission that last touched it has completed.

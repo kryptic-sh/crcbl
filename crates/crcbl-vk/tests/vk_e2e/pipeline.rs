@@ -2,7 +2,7 @@
 //! and samplers.
 //!
 //! What these have in common — and why they are one module rather than parts of
-//! the milestones that use them — is that each is decided by `crcbl-vk` before
+//! the subjects that use them — is that each is decided by `crcbl-vk` before
 //! a driver object exists, and each is a refusal rather than a picture. A
 //! layout carrying `BindingFlags` must be *rejected* by a device without
 //! `DESCRIPTOR_INDEXING` instead of quietly downgraded, and an entry point the
@@ -231,8 +231,8 @@ fn a_missing_entry_point_is_named_before_the_driver_sees_it() {
     headless.finish();
 }
 
-/// Samplers, which land with the rest of the pipeline surface at P1.2 and are
-/// the one part of it milestone 2 does not otherwise exercise.
+/// Samplers: the one part of the pipeline surface the triangle does not
+/// otherwise exercise.
 #[test]
 #[ignore = "needs a real Vulkan implementation; run tests/run-vk-e2e.sh"]
 fn samplers_honour_the_seams_defaults_and_its_limits() {

@@ -349,11 +349,11 @@ pub fn subresource_layers(layers: crcbl_hal::ImageSubresourceLayers) -> vk::Imag
 
 // --- pipeline state ------------------------------------------------------
 //
-// Everything below is milestone 2's vocabulary. It is here rather than in
-// `pipeline.rs` for the reason the module docs give: these are *decisions*, and
-// keeping them beside the other decisions is what keeps them all unit-tested
-// against a table rather than spot-checked against whichever value a test
-// happened to use.
+// Everything below is the pipeline surface's vocabulary. It is here rather than
+// in `pipeline.rs` for the reason the module docs give: these are *decisions*,
+// and keeping them beside the other decisions is what keeps them all
+// unit-tested against a table rather than spot-checked against whichever value
+// a test happened to use.
 
 /// Maps a seam comparison onto a Vulkan one.
 ///
@@ -496,10 +496,10 @@ pub fn topology(topology: crcbl_hal::PrimitiveTopology) -> vk::PrimitiveTopology
 /// author geometry against.
 ///
 /// Flipping it here instead would make `FrontFace::Ccw` mean one thing on
-/// Vulkan and another everywhere else. It costs nothing at P1.2, where
-/// [`CullMode::None`](crcbl_hal::CullMode) is the default and nothing is
-/// discarded; it is the first thing to check when P1.3's depth-tested mesh
-/// renders inside-out.
+/// Vulkan and another everywhere else. It costs nothing under
+/// [`CullMode::None`](crcbl_hal::CullMode), the default, which discards
+/// nothing; it is the first thing to check when a culled mesh renders
+/// inside-out.
 #[must_use]
 pub fn front_face(face: crcbl_hal::FrontFace) -> vk::FrontFace {
     match face {
@@ -708,8 +708,8 @@ pub fn state_masks(state: ResourceState) -> StateMasks {
         ),
         // `FRAGMENT_SHADER` used to be in this mask with no shader access bit
         // beside it, which synchronises against a stage that cannot touch the
-        // resource: harmless over-sync, and wrong the day P7 samples the depth
-        // buffer, because the *right* answer then is `ShaderRead`, not a
+        // resource: harmless over-sync, and wrong for a pass that samples the
+        // depth buffer, because the *right* answer then is `ShaderRead`, not a
         // depth-attachment state with a shader stage bolted on.
         // **`DEPTH_STENCIL_ATTACHMENT_WRITE` used to be here too, and is not a
         // description of this backend.** It was one: an attachment in this
@@ -1411,7 +1411,7 @@ mod tests {
         ));
     }
     /// The locked decision, restated where it is actually consumed:
-    /// stage 2 locked reversed-Z with compare op
+    /// reversed-Z is locked (`docs/backends.md`) with compare op
     /// `GREATER`, and `crcbl-hal` makes it the default. If this mapping ever
     /// becomes anything else, every pipeline in the engine inverts its depth
     /// test at once and every golden image needs re-blessing.

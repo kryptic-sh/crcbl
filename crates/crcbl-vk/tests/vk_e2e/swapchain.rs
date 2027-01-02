@@ -6,7 +6,7 @@
 //! and present-wait and display-timing answer honestly when there is no
 //! `VkSwapchainKHR` behind them at all.
 //!
-//! **Milestone 1 itself is no longer here.** "Acquire an image, clear it through
+//! **The clear itself is no longer here.** "Acquire an image, clear it through
 //! a real render pass rather than a `vkCmdClearColorImage`, copy it out and
 //! check the bytes" was written once per backend — here, in `crcbl-wgpu`'s
 //! `wgpu_e2e.rs`, and inside `crcbl-mtl`'s and `crcbl-dx12`'s own `src/` — and

@@ -14,7 +14,7 @@
 //! Everything here runs **headless**, through
 //! [`SurfaceTarget::Offscreen`](crcbl_core::SurfaceTarget::Offscreen). That is
 //! deliberate: it is the only Vulkan CI can run without a compositor, it is the
-//! path `crcbl screenshot` and the P1 golden-image e2e need, and it goes through
+//! path `crcbl screenshot` and the golden-image e2e need, and it goes through
 //! the *same* acquire/present code as a window rather than a second,
 //! less-exercised one. The windowed paths are covered by the sandbox runs in
 //! `run-wayland-e2e.sh` and `run-x11-e2e.sh`.
@@ -24,7 +24,7 @@
 //! [`ValidationReport::assert_clean`] fails on any error *or* warning, and also
 //! fails when the layer was never loaded — so a green run means the layer looked
 //! and found nothing, not that nobody looked. That is what makes
-//! stage 2's "zero validation errors/warnings" exit
+//! the zero-validation-errors-or-warnings exit
 //! criterion a test result.
 
 #![cfg(feature = "vk-e2e")]

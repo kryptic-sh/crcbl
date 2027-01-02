@@ -5,7 +5,7 @@
 //! read-only depth attachment, a submit that fails, a readback whose wait
 //! semaphore is destroyed under it, a reconfigure between acquire and present.
 //! Each is something a real frame loop does and the offscreen suite never did,
-//! and none of them belongs to any one of the milestone modules.
+//! and none of them belongs to any one of the subject modules.
 //!
 //! Their failure modes are why they need a driver at all rather than the null
 //! backend: `a_read_only_depth_pass_uses_the_read_only_layout` asserts nothing

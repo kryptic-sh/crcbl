@@ -52,14 +52,14 @@ impl DeviceInner {
     /// on the submission timeline, and `vkQueuePresentKHR` is queue work that
     /// *no* timeline semaphore signals — so "the timeline reached N" says
     /// nothing about whether the presents on this swapchain have finished.
-    /// P1.1 found this the way it deserves to be found: validation reporting
+    /// This was found the way it deserves to be found: validation reporting
     /// `VUID-vkDestroySwapchainKHR-swapchain-01282` ("currently in use by
     /// VkQueue") on the first window resize under a real compositor, where the
     /// headless ring had never noticed.
     ///
     /// So this waits. A full device idle per resize is heavy and rare, and it
     /// is the boring correct answer; `VK_EXT_swapchain_maintenance1`'s present
-    /// fences are the surgical one, and belong with the frame ring at P1.3.
+    /// fences are the surgical one, and belong with a frame ring.
     ///
     /// # `vkDeviceWaitIdle` is not enough, and this is the sequence that proves
     /// it
@@ -889,7 +889,7 @@ impl VkDevice {
             .samples(vk::SampleCountFlags::TYPE_1)
             .tiling(vk::ImageTiling::OPTIMAL)
             // `TRANSFER_SRC` is what makes this a screenshot target;
-            // `SAMPLED` is what will make it a tonemap input at P1.3.
+            // `SAMPLED` is what lets it be a tonemap input.
             .usage(
                 vk::ImageUsageFlags::COLOR_ATTACHMENT
                     | vk::ImageUsageFlags::TRANSFER_SRC

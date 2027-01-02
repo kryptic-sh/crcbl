@@ -72,7 +72,7 @@ fn teardown(headless: Headless, renderer: ForwardRenderer, mut pool: TransientPo
 
 /// **Every `GeometryPath` draws the same frame, byte for byte.**
 ///
-/// Topic 03's design rule is that "the lesser path
+/// The design rule (`docs/rendering.md`) is that "the lesser path
 /// is a constraint on data layout, not a separate renderer", and the exit
 /// criterion is that every path renders the sandbox scene. This is that
 /// criterion, on real hardware, in one process: the same renderer, the same
@@ -92,8 +92,8 @@ fn teardown(headless: Headless, renderer: ForwardRenderer, mut pool: TransientPo
 /// one scene, so anything but identical output is a difference the three calls
 /// made. The mesh arm is the interesting one — it emits the same triangles from
 /// a mesh stage reading cluster records, where the other two read the index
-/// pool through a vertex stage — and it is exactly what §3.5 means by the
-/// fallback not being second-class.
+/// pool through a vertex stage — and it is exactly what it means for the
+/// fallback not to be second-class.
 #[test]
 #[ignore = "needs a real Vulkan implementation; run tests/run-vk-e2e.sh"]
 fn every_geometry_path_draws_the_same_frame() {

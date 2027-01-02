@@ -1,6 +1,6 @@
 //! Timestamp queries, and the per-pass GPU timers built on them.
 //!
-//! Stage 2 §2.4 asks for a GPU timestamp per pass,
+//! The render graph owes a GPU timestamp per pass (`docs/backends.md`),
 //! exposed as a frame-timing report. `crcbl-render`'s own tests cover the
 //! report's *shape* with no device in the room; this module is the half that
 //! needs a driver — that the numbers are non-zero, ordered, and attached to the
@@ -293,8 +293,8 @@ fn a_read_is_ordered_after_the_submission_that_rewrites_the_set() {
 
 /// Per-pass GPU timers, against a real clock.
 ///
-/// Stage 2 §2.4 asks for "GPU timestamp per pass,
-/// exposed as a frame-timing report". `crcbl-render`'s own tests cover the
+/// The render graph owes a GPU timestamp per pass,
+/// exposed as a frame-timing report. `crcbl-render`'s own tests cover the
 /// report's shape; this is the half that needs a driver — that the numbers are
 /// non-zero, ordered, and attached to the right pass names.
 #[test]
@@ -385,8 +385,8 @@ fn per_pass_gpu_timers_report_real_numbers() {
     let timings = timers.latest();
     eprintln!("vk e2e: {}", timings.report());
     // The camera's cull triple, then one per shadow cascade, then the shadow
-    // atlas's depth-only pass, topic 46's depth prepass
-    // and occlusion pair, and the two colour passes that follow them. Built from
+    // atlas's depth-only pass, the depth prepass and the ambient-occlusion
+    // pair, and the two colour passes that follow them. Built from
     // `crcbl_render::shadow::CASCADES` rather than written out, so a cascade
     // whose passes stopped being recorded is a failure here and not a shorter
     // HUD nobody counted.

@@ -7,10 +7,10 @@
 //! The seam takes `&self` everywhere so a device can be shared behind an `Arc`,
 //! which means a backend owes its own interior synchronisation. This one uses a
 //! single [`Mutex`] over every object table plus the queue. That is the coarsest
-//! possible answer and it is deliberate for P1.1: the call rate through it is a
+//! possible answer and it is deliberate: the call rate through it is a
 //! few dozen operations per frame, and a lock-per-table scheme has a
 //! deadlock-ordering problem to design before it has a contention problem to
-//! solve. P8's job system uploading from worker threads is the point at which
+//! solve. Worker threads uploading concurrently are the point at which
 //! that stops being true, and splitting the lock is a change confined to this
 //! module.
 //!
@@ -36,8 +36,8 @@
 //!
 //! The types and their tables are here. The `Device` impl is in `seam`, and each
 //! long body is in the child module named for what it does. Shader modules,
-//! descriptor layouts, bind groups, samplers and pipelines landed at P1.2 and
-//! their bodies are in [`crate::pipeline`]; the `Device` impl forwards to them
+//! descriptor layouts, bind groups, samplers and pipelines have their bodies
+//! in [`crate::pipeline`]; the `Device` impl forwards to them
 //! so it stays a readable index of the seam.
 
 use core::sync::atomic::{
@@ -417,9 +417,9 @@ pub(crate) struct DeviceState {
     command_buffers: Pool<CommandBufferEntry>,
     readbacks: Pool<ReadbackEntry>,
     pub(crate) swapchains: Pool<SwapchainEntry>,
-    // Milestone 2's tables. `pub(crate)` because `pipeline.rs` owns their
-    // creation logic; the older fields stay private because everything that
-    // touches them lives in this module and its children.
+    // The pipeline surface's tables. `pub(crate)` because `pipeline.rs` owns
+    // their creation logic; the older fields stay private because everything
+    // that touches them lives in this module and its children.
     pub(crate) shader_modules: Pool<ShaderModuleEntry>,
     pub(crate) bind_group_layouts: Pool<BindGroupLayoutEntryRecord>,
     pub(crate) bind_groups: Pool<BindGroupEntryRecord>,
@@ -429,7 +429,8 @@ pub(crate) struct DeviceState {
     trash: RetireQueue<Trash>,
     /// The modules and layouts a pipeline compile running outside this lock is
     /// reading; [`DeviceInner::poll_retire`] frees none of them. `pub(crate)`
-    /// for the same reason as the milestone 2 tables: `pipeline.rs` pins them.
+    /// for the same reason as the pipeline surface's tables: `pipeline.rs` pins
+    /// them.
     pub(crate) compile_pins: Pins,
     /// Command pools whose buffers were retired, waiting to be reset for the
     /// next encoder of their queue family.
@@ -631,8 +632,8 @@ impl DeviceInner {
 
     /// Attaches a debug name, if the instance has `VK_EXT_debug_utils`.
     ///
-    /// Stage 2 §2.1: "names show up in RenderDoc from
-    /// the first triangle onward". Wiring it at every creation site now costs
+    /// Names are meant to show up in RenderDoc from
+    /// the first triangle onward. Wiring it at every creation site now costs
     /// one line each and is invisible to add later only in the sense that
     /// nobody ever does.
     /// `vkDeviceWaitIdle` under the state lock, for `Device::wait_idle`'s
@@ -795,8 +796,7 @@ impl DeviceInner {
 
 /// The "this device cannot" answer, in one place so the message is uniform.
 ///
-/// P1.1 used this for the whole pipeline surface; P1.2 implemented it, so what
-/// is left are the genuine per-device capability refusals.
+/// What is refused through here are genuine per-device capability refusals.
 fn not_yet(what: &'static str) -> HalError {
     HalError::Unsupported {
         backend: BackendKind::Vulkan,

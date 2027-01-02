@@ -38,8 +38,8 @@ workspace = true
 # test a render graph against a real driver is to run the *real* graph, not a
 # second one that resembles it. The dependency direction stays clean — nothing
 # `crcbl-vk` ships depends on anything above the seam — and it is the reason the
-# backend registry deliberately did **not** move into `crcbl-render` at P1.3;
-# see that crate's docs.
+# backend registry deliberately did **not** move into `crcbl-render` when this
+# crate's suite came to depend on it; see that crate's docs.
 [dev-dependencies]
 crcbl-golden = { path = "../crcbl-golden" }
 crcbl-render = { path = "../crcbl-render" }

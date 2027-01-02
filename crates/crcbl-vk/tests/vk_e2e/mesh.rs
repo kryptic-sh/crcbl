@@ -1,5 +1,6 @@
-//! **§3.5's mesh-shader path and its amplification stage** — the half of the
-//! lit-mesh cluster that only a device reporting `VK_EXT_mesh_shader` can run.
+//! **The mesh-shader path and its amplification stage** (`docs/rendering.md`)
+//! — the half of the lit-mesh cluster that only a device reporting
+//! `VK_EXT_mesh_shader` can run.
 //!
 //! It is also the suite's shared scene, which is why it is one module rather
 //! than several: the modules beside it import its extent, camera, spin constant
@@ -116,7 +117,7 @@ pub(crate) const MESH_SECONDS: f32 = 0.35;
 /// with the handle that names it.
 ///
 /// **Insertion order is the caller's and it is load-bearing** — the slot an
-/// object lands in is topic 25's hysteresis key — so every scene in
+/// object lands in is the key of the LOD hysteresis history — so every scene in
 /// this suite places its objects in the order the frame has always held them:
 /// the cube first, then whatever stands beside it. That is what kept the goldens
 /// still when the five demo setters that used to do this were retired.
@@ -344,8 +345,8 @@ fn migrated_golden(name: &str) -> std::path::PathBuf {
 /// **The mesh-shader path draws the frame the indirect path's golden already
 /// pins** — the same reference file, not one of its own.
 ///
-/// Topic 03 §3.5 makes mesh shaders the primary
-/// geometry path and its own design rule is that "the lesser path is a
+/// Mesh shaders are the primary
+/// geometry path, and the design rule is that "the lesser path is a
 /// constraint on data layout, not a separate renderer". A second golden for
 /// this path would pass whatever the path happened to draw, which is the check
 /// that cannot fail; the whole claim is that the picture is the *same* one, so
@@ -444,7 +445,7 @@ struct OpenBoxFrame {
     /// The path the renderer **built**, which is the claim that matters — see
     /// [`the_mesh_shader_path_matches_the_indirect_path_s_golden`].
     path: crcbl_hal::GeometryPath,
-    /// Whether §3.5's amplification stage was in front of it.
+    /// Whether the amplification stage was in front of it.
     culls_clusters: bool,
     image: crcbl_golden::Image,
 }
@@ -524,7 +525,7 @@ const PATHS_AGREE: crcbl_golden::Tolerance = crcbl_golden::Tolerance {
 /// paths**, and the per-cluster cull in front of the mesh stage does not move
 /// it.
 ///
-/// Topic 03 §3.5's unit of work is a cluster, and
+/// The mesh path's unit of work is a cluster, and
 /// the open box is the only mesh in the demo scene with more than one of them:
 /// the cube is 24 vertices and the pyramid 16, against a bound of 64. So a mesh
 /// stage that ignored [`Meshlet::vertex_offset`] and
@@ -564,7 +565,7 @@ const PATHS_AGREE: crcbl_golden::Tolerance = crcbl_golden::Tolerance {
 ///   count, the same buffer sizes, a different picture.
 /// * **And the culled frame is the same picture.** A third arm asks for
 ///   `Features::TASK_SHADER` as well, which is what makes the renderer build
-///   §3.5's per-cluster cull — and from this camera that cull rejects two of
+///   the per-cluster cull — and from this camera that cull rejects two of
 ///   the box's five clusters. Both are walls seen from behind, so both were
 ///   contributing no pixels and the frame must come out identical. That is the
 ///   whole of requirement one: **culling on does not move the picture**, and
@@ -617,7 +618,7 @@ fn a_multi_cluster_mesh_draws_the_same_frame_through_both_geometry_paths() {
         paths.summary()
     );
 
-    // The third arm: the same frame with §3.5's per-cluster cull in front of
+    // The third arm: the same frame with the per-cluster cull in front of
     // it. Two of the box's five clusters are rejected from this camera and the
     // picture must not move by a single texel.
     let culled =
@@ -708,11 +709,11 @@ fn across_the_open_box_wall_camera() -> crcbl_render::Camera {
     }
 }
 
-/// Renders one frame and reads back how many clusters §3.5's amplification
+/// Renders one frame and reads back how many clusters the amplification
 /// stage kept.
 ///
-/// **The counter is `DrawGen::visible_count`'s cluster word**, which is topic 03
-/// §3.6's one permitted readback — the same buffer the instance survivor count
+/// **The counter is `DrawGen::visible_count`'s cluster word**, which is the
+/// one permitted readback — the same buffer the instance survivor count
 /// lives in, so this adds no second copy to the frame. It is zeroed by the
 /// clearing dispatch at the top of every frame, so the number is this frame's
 /// and not an accumulation.
@@ -737,7 +738,7 @@ fn surviving_clusters(
 /// One word of the frame's culling statistics, copied back after the frame that
 /// wrote it.
 ///
-/// Topic 03 §3.6's ring is one buffer with a counter per producer in it — the
+/// The culling-stats ring is one buffer with a counter per producer in it — the
 /// cull pass's survivors, the amplification stage's, and `light_cluster.slang`'s
 /// refused assignments — so reading any of them is the same copy with a
 /// different offset. One helper rather than one per counter, because the
@@ -800,7 +801,7 @@ pub(crate) fn read_stats_word(
     u32::from_le_bytes(bytes)
 }
 
-/// **§3.5's per-cluster cull, counted** — the check a golden image cannot make.
+/// **The per-cluster cull, counted** — the check a golden image cannot make.
 ///
 /// Culling that rejects nothing passes every golden, and so does culling that
 /// rejects exactly the clusters contributing no pixels, which is what this
@@ -821,8 +822,8 @@ pub(crate) fn read_stats_word(
 /// The second row is the cull doing work; the first is what catches an
 /// over-eager cone test, and it is the assertion most easily left out. The last
 /// is the same shape one step finer: it is the only count in this suite that
-/// moves if the cone rule loses its radius term, which is the correction this
-/// slice made. Which clusters go in each case is worked out in
+/// moves if the cone rule loses the radius term that a correction added to it.
+/// Which clusters go in each case is worked out in
 /// `crcbl_render::cull` — `the_open_box_loses_the_clusters_each_of_the_three_test_cameras_hides`
 /// and `the_radius_term_keeps_two_clusters_the_point_form_drops` — on the same
 /// geometry and the same aspect, because a total on its own does not say which.
@@ -1438,7 +1439,7 @@ fn the_mesh_dispatch_extent_is_the_culled_instance_count() {
 /// Where the camera stands for the dunes patch: at its near edge, a little way
 /// up, looking along the surface as it recedes.
 ///
-/// Topic 25's shape for per-cluster selection, and the arrangement
+/// The shape per-cluster selection needs, and the arrangement
 /// `crcbl_shaders::cluster_dag`'s `a_receding_patch_draws_its_near_end_finer
 /// _than_its_far_end` reads its histograms from: the patch is centred on the
 /// origin in `x` and `z` with its height on `y`, so an eye at negative `z` and a
@@ -1599,7 +1600,7 @@ fn dunes_distant_camera() -> crcbl_render::Camera {
     }
 }
 
-/// The host's copy of the state topic 25's hysteresis makes the GPU
+/// The host's copy of the state LOD hysteresis makes the GPU
 /// carry between frames.
 ///
 /// **The oracle stopped being a function of one camera when hysteresis landed**,
@@ -1682,7 +1683,7 @@ fn dunes_cut(
 /// **The GPU descends the DAG to the cut the host rule says**, and one cut of
 /// one mesh draws its near end finer than its far end.
 ///
-/// Topic 25's runtime selection, and the check a golden cannot
+/// Runtime LOD selection, and the check a golden cannot
 /// make: a frame whose every cluster came from one level is an entirely
 /// plausible picture and matches any golden blessed from it. So this reads back
 /// what the amplification stage actually chose and asserts three things about
@@ -1697,7 +1698,7 @@ fn dunes_cut(
 ///   floating point, but the decision itself compared over every group of the
 ///   DAG.
 /// * **The near third and the far third report different levels.** This is the
-///   observable the whole slice exists to produce, and the one thing that
+///   observable per-cluster selection exists to produce, and the one thing that
 ///   distinguishes per-cluster selection from a whole-mesh LOD.
 /// * **And both extremes collapse it**, which is what shows the mixing
 ///   assertion can fail: under a budget nothing satisfies the descent expands
@@ -2067,9 +2068,9 @@ fn the_gpu_descends_a_scaled_instance_at_the_size_it_draws() {
 /// **The shadow cascades descend to a coarser cut than the colour pass**, from
 /// one frame, read out of both passes' own buffers.
 ///
-/// Topic 25's "**Shadow LOD bias**: shadow-pass culling (topic 18,
-/// same shader) selects +1/+2 coarser levels — casters are cheap where it never
-/// shows." The bias is `crcbl_render::SHADOW_LOD_BIAS`, applied to both budgets
+/// **Shadow LOD bias**: shadow-pass culling, in the same shader, selects a
+/// coarser cut — casters are cheap where it never shows. The bias is
+/// `crcbl_render::SHADOW_LOD_BIAS`, applied to both budgets
 /// and to nothing else: the cascades select from the **camera's** eye at the
 /// camera's pixels per unit, so the only difference between the two cuts is the
 /// factor, and that is what makes "coarser by this much" a statement rather than
@@ -2423,14 +2424,14 @@ fn selected_dunes_level(
 }
 
 /// **The level the uniform cut picks is the finest level the per-cluster cut
-/// draws** — the two granularities of topic 25's runtime selection
+/// draws** — the two granularities of runtime LOD selection
 /// agreeing modulo detail, measured rather than argued.
 ///
-/// The plan gives the two indirect tails a uniform cut — "every cluster at one
-/// depth, which is exactly a whole-mesh level — drawn as ordinary index ranges.
-/// Same hierarchy, same error metric, one decision per instance instead of per
-/// cluster." The coarse decision has to be the fine one's floor, and this is
-/// that, on two real devices:
+/// The two indirect tails take a uniform cut (`docs/rendering.md`): every
+/// cluster at one depth, which is exactly a whole-mesh level, drawn as ordinary
+/// index ranges. Same hierarchy, same error metric, one decision per instance
+/// instead of per cluster. The coarse decision has to be the fine one's floor,
+/// and this is that, on two real devices:
 ///
 /// * The **mesh-shader arm** runs first, on a device opened with an
 ///   amplification stage, and reads back the per-cluster cut its descent chose —

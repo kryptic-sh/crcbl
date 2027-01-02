@@ -50,8 +50,8 @@ pub(crate) use crate::surface::{
 
 /// The Vulkan API version this backend targets.
 ///
-/// Stage 2's first goal: "Full HAL implementation on Vulkan 1.3
-/// (dynamic rendering, sync2, no legacy render passes)". Asking for 1.3 in
+/// The backend is the HAL on Vulkan 1.3, with dynamic rendering and `sync2`
+/// and no legacy render passes. Asking for 1.3 in
 /// `VkApplicationInfo` is what makes `vkCmdBeginRendering`,
 /// `vkCmdPipelineBarrier2` and `vkQueueSubmit2` core entry points rather than
 /// extension ones, so nothing below has to carry a promoted/unpromoted branch.
@@ -456,7 +456,7 @@ impl VkInstance {
 
     /// Everything the validation layer has said so far.
     ///
-    /// The P1 exit criterion "zero validation errors/warnings" is checked with
+    /// The requirement of zero validation errors or warnings is checked with
     /// [`ValidationReport::assert_clean`] on this, which is what turns it from
     /// a thing someone reads in a log into a thing that fails a test.
     #[must_use]
@@ -671,9 +671,9 @@ fn select_extensions(
     // the vacuous-gate failure `ValidationReport::assert_clean` exists to
     // prevent one level up.
     //
-    // Found at P1.2: stage 2 named sync bugs as
-    // this stage's headline risk and sync validation as the mitigation, and
-    // the mitigation had never run.
+    // Found while building the pipeline surface: sync bugs were the Vulkan
+    // plan's headline risk and sync validation the mitigation
+    // (`docs/backends.md`), and the mitigation had never run.
     let layer_extensions = if validation_enabled {
         // SAFETY: `entry` is valid and `VALIDATION_LAYER_C` is a NUL-
         // terminated name the loader just reported as available.
