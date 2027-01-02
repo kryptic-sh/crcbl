@@ -32,7 +32,6 @@ deletes its file and its line.
 
 ## Next
 
-- [Parked branch: `refactor/file-splits-shell`](parked-file-splits-shell.md)
 - [Code comments still cite plans by number](plan-names-without-numbers.md)
 - [Speed up CI: Pages sets the push cycle](ci-speed.md)
 - [lyr and pikr: standing requests and what is left](lyr-pikr-open-needs.md)

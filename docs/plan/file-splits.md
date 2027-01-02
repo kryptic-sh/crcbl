@@ -1,8 +1,9 @@
 # Files into modules
 
 **Status:** planned 2026-12-23, on the owner's request. In progress: the WebGPU,
-render, engine and native GPU splits are done. The rules are in `AGENTS.md`:
-"File size", "Finding a seam", "Splitting is a move", "Naming" and "Rust".
+render, engine, native GPU and shell splits are done. The rules are in
+`AGENTS.md`: "File size", "Finding a seam", "Splitting is a move", "Naming" and
+"Rust".
 
 The work is too large for one writer, so it is planned area by area. This file
 is the frame: what is measured, how the areas are ordered, and what holds for
@@ -14,7 +15,7 @@ all of them. Each area has its own file.
 | Render     | `crcbl-render`, `-frame`, `-shaders`, the render test suites    | done                                           |
 | Engine     | `crcbl`, `crcbl-app`, `-cli`, `-server`, `-client`              | done                                           |
 | Native GPU | `crcbl-hal`, `-vk`, `-mtl`, `-dx12`, `-dcomp`, the seam suite   | done                                           |
-| Shell      | `crcbl-shell`, `-x11`, `-wayland` and their probes and scanner  | [shell splits](file-splits-shell.md)           |
+| Shell      | `crcbl-shell`, `-x11`, `-wayland` and their probes and scanner  | done                                           |
 | Libraries  | the other crates: ui, scene, phys, input, image, sprite, and on | [library splits](file-splits-libraries.md)     |
 | Apps       | `apps/`                                                         | [apps splits](file-splits-apps.md)             |
 | Web and CI | the rest of `web/`, `.github/`, the rest of `tools/`            | [web and CI splits](file-splits-web-and-ci.md) |
@@ -156,31 +157,31 @@ functions and names are there.
 | `crates/crcbl-dx12/src/adapter.rs`                 |      1,068 |    664 | Native GPU | leave: describing an adapter          |
 | `crates/crcbl-vk/src/adapter.rs`                   |      1,067 |    967 | Native GPU | leave; a cut                          |
 | `crates/crcbl-dx12/src/debug.rs`                   |      1,025 |    524 | Native GPU | leave: device error reports           |
-| `crates/crcbl-shell/tests/wayland_e2e.rs`          |          0 |  5,349 | Shell      | by subject (S20)                      |
-| `crates/crcbl-shell/src/wayland.rs`                |      5,156 |    632 | Shell      | modules (S7)                          |
-| `crates/crcbl-shell/tests/x11_e2e.rs`              |          0 |  4,567 | Shell      | by subject (S21)                      |
-| `crates/crcbl-shell/tests/win32_e2e.rs`            |          0 |  4,027 | Shell      | by subject (S22)                      |
-| `crates/crcbl-shell/src/win32/shell/tests.rs`      |          0 |  3,495 | Shell      | by subject (S13)                      |
-| `crates/crcbl-shell/tests/appkit_session.rs`       |          0 |  3,149 | Shell      | by subject (S23)                      |
-| `crates/crcbl-x11/src/ffi.rs`                      |      2,805 |     97 | Shell      | split (S3)                            |
-| `crates/crcbl-shell/src/win32/shell.rs`            |      2,372 |      0 | Shell      | split (S12)                           |
-| `crates/crcbl-shell/src/headless.rs`               |      2,345 |  2,021 | Shell      | tests out, split (S10)                |
-| `crates/crcbl-shell/src/win32/ffi.rs`              |      2,147 |    506 | Shell      | split (S11)                           |
-| `crates/crcbl-shell/src/appkit/shell.rs`           |      2,108 |    281 | Shell      | tests out, split (S16)                |
-| `crates/crcbl-shell/src/x11/e2e.rs`                |      1,931 |      0 | Shell      | split (S6)                            |
-| `crates/crcbl-shell/src/wayland/e2e.rs`            |      1,564 |      0 | Shell      | split (S8)                            |
-| `crates/crcbl-shell/src/web.rs`                    |      1,554 |  1,161 | Shell      | tests out, `shim` (S2)                |
-| `crates/crcbl-shell/src/appkit/view.rs`            |      1,551 |    119 | Shell      | split (S17)                           |
+| `crates/crcbl-shell/tests/wayland_e2e.rs`          |          0 |  5,349 | Shell      | by subject                            |
+| `crates/crcbl-shell/src/wayland.rs`                |      5,156 |    632 | Shell      | modules                               |
+| `crates/crcbl-shell/tests/x11_e2e.rs`              |          0 |  4,567 | Shell      | by subject                            |
+| `crates/crcbl-shell/tests/win32_e2e.rs`            |          0 |  4,027 | Shell      | by subject                            |
+| `crates/crcbl-shell/src/win32/shell/tests.rs`      |          0 |  3,495 | Shell      | by subject                            |
+| `crates/crcbl-shell/tests/appkit_session.rs`       |          0 |  3,149 | Shell      | by subject                            |
+| `crates/crcbl-x11/src/ffi.rs`                      |      2,805 |     97 | Shell      | split                                 |
+| `crates/crcbl-shell/src/win32/shell.rs`            |      2,372 |      0 | Shell      | split                                 |
+| `crates/crcbl-shell/src/headless.rs`               |      2,345 |  2,021 | Shell      | tests out, split                      |
+| `crates/crcbl-shell/src/win32/ffi.rs`              |      2,147 |    506 | Shell      | split                                 |
+| `crates/crcbl-shell/src/appkit/shell.rs`           |      2,108 |    281 | Shell      | tests out, split                      |
+| `crates/crcbl-shell/src/x11/e2e.rs`                |      1,931 |      0 | Shell      | split                                 |
+| `crates/crcbl-shell/src/wayland/e2e.rs`            |      1,564 |      0 | Shell      | split                                 |
+| `crates/crcbl-shell/src/web.rs`                    |      1,554 |  1,161 | Shell      | tests out, `shim`                     |
+| `crates/crcbl-shell/src/appkit/view.rs`            |      1,551 |    119 | Shell      | split                                 |
 | `crates/crcbl-x11/src/randr.rs`                    |      1,383 |     57 | Shell      | leave: one extension                  |
-| `crates/crcbl-x11/src/connection.rs`               |      1,378 |    254 | Shell      | errors out (S4)                       |
-| `crates/crcbl-shell/src/win32/proc.rs`             |      1,338 |    463 | Shell      | split (S14)                           |
-| `crates/crcbl-shell/src/appkit/window.rs`          |      1,290 |     74 | Shell      | split (S18)                           |
+| `crates/crcbl-x11/src/connection.rs`               |      1,378 |    254 | Shell      | errors out                            |
+| `crates/crcbl-shell/src/win32/proc.rs`             |      1,338 |    463 | Shell      | split                                 |
+| `crates/crcbl-shell/src/appkit/window.rs`          |      1,290 |     74 | Shell      | split                                 |
 | `crates/crcbl-shell/src/lib.rs`                    |      1,276 |      0 | Shell      | leave: the `Shell` trait              |
-| `crates/crcbl-shell/src/x11.rs`                    |      1,177 |    115 | Shell      | split (S5)                            |
-| `crates/crcbl-shell/src/x11/shell.rs`              |      1,170 |      0 | Shell      | leave: the seam impl; a cut (S5)      |
-| `crates/crcbl-shell/src/win32/input.rs`            |      1,107 |      0 | Shell      | split (S15)                           |
+| `crates/crcbl-shell/src/x11.rs`                    |      1,177 |    115 | Shell      | split                                 |
+| `crates/crcbl-shell/src/x11/shell.rs`              |      1,170 |      0 | Shell      | leave: the seam impl; a cut           |
+| `crates/crcbl-shell/src/win32/input.rs`            |      1,107 |      0 | Shell      | split                                 |
 | `crates/crcbl-shell/src/appkit/ffi.rs`             |      1,054 |      0 | Shell      | leave: one set of bindings            |
-| `crates/crcbl-shell/src/linux/xkb.rs`              |      1,047 |    217 | Shell      | loading out (S9)                      |
+| `crates/crcbl-shell/src/linux/xkb.rs`              |      1,047 |    217 | Shell      | loading out                           |
 | `crates/crcbl-shell/src/appkit/session_support.rs` |      1,035 |      0 | Shell      | leave: one job                        |
 | `crates/crcbl-ui/src/menu.rs`                      |      2,661 |  2,483 | Libraries  | split                                 |
 | `crates/crcbl-phys/src/world.rs`                   |      2,472 |  1,484 | Libraries  | split                                 |
@@ -272,12 +273,11 @@ area. A plan that adds a stream command (a render feature, or the
 `gpu-replay.js`, so it waits for WebGPU's move slices or goes before them whole.
 
 Backlog notes each writer folds in: Native GPU's notes went with its retired
-plan, and the DX3 one is deleted from the backlog; Shell's `ffi.rs` note is
-folded into [shell splits](file-splits-shell.md) and deleted from the backlog;
-Engine's note is folded into the engine splits; Web and CI's note that
-`browser-e2e.mjs` had outgrown one file is folded into
-[web and CI splits](file-splits-web-and-ci.md) and deleted from the backlog;
-Render's `mesh.slang` note is answered in
+plan, and the DX3 one is deleted from the backlog; Shell's `ffi.rs` note was
+folded into its retired plan and deleted from the backlog; Engine's note is
+folded into the engine splits; Web and CI's note that `browser-e2e.mjs` had
+outgrown one file is folded into [web and CI splits](file-splits-web-and-ci.md)
+and deleted from the backlog; Render's `mesh.slang` note is answered in
 [the rendering record](../rendering.md): each build follows its conditionals, so
 the shader stays whole.
 
@@ -310,7 +310,7 @@ other tools set: the scripts stop reading them and do not refuse them. The two
 
 The expected-failure lists are already read under prefixed names. The `HYPR_*`
 and `SWAY_*` variables of the compositor scripts pass between sourced files and
-none is exported ([shell splits](file-splits-shell.md)), so none is renamed.
+none is exported, so none is renamed.
 
 ### CLI flags
 

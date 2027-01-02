@@ -426,15 +426,12 @@ the pull request does.
 ## Order against other work
 
 - The areas' order in the [frame](file-splits.md) puts this one last. C1 goes
-  before the [shell splits](file-splits-shell.md)' wayland moves and the
-  [library splits](file-splits-libraries.md)' L4, whose tests the miri filters
-  select.
+  before the [library splits](file-splits-libraries.md)' L4, whose tests the
+  miri filters select.
 - WebGPU splits: W13 edits `pages.yml`'s build job, which C2 does not move. W15
   and C17 both edit `run-render-harness-e2e.sh`, and W25 and C14 both edit
   `run-probe-e2e.sh`: the WebGPU splits go first.
-- [The shell splits](file-splits-shell.md) change the test filters of the Linux
-  suite scripts and checks the `input_method` filter; this plan does not. C17
-  edits `hyprland-ci.sh`.
+- C17 edits `hyprland-ci.sh`.
 - [Apps splits](file-splits-apps.md): A9 edits a comment in `browser-e2e.mjs`,
   so it goes before C3.
 

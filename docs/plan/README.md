@@ -102,14 +102,13 @@ Samples have [their own list](sample/README.md).
 ## File splits
 
 - [Files into modules: frame](file-splits.md): in progress; the WebGPU, render,
-  engine and native GPU splits done
+  engine, native GPU and shell splits done
 - Splits: WebGPU: done
 - Splits: render: done
 - Splits: engine: done
 - Splits: native GPU: done
-- [Splits: shell](file-splits-shell.md): not started; next in the frame's order;
-  owner decisions open in the plan
-- [Splits: libraries](file-splits-libraries.md): not started; queued in the
+- Splits: shell: done
+- [Splits: libraries](file-splits-libraries.md): not started; next in the
   frame's order; owner decisions open in the plan
 - [Splits: apps](file-splits-apps.md): not started; queued in the frame's order;
   owner decisions open in the plan
