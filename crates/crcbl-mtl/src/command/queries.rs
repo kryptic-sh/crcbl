@@ -207,17 +207,10 @@ impl MetalCommandEncoder {
         true
     }
 
-    /// Metal has no `vkCmdResetQueryPool`: that pool is a plain `MTLBuffer`
-    /// (`crate::query` says why) and a fresh allocation's contents are not
-    /// promised to be anything. So "reset so it can be written again" is a
-    /// `fillBuffer:range:value:` of zero — the same call `clear_buffer` makes.
-    /// An `MTLCounterSampleBuffer` is opaque — it has no contents a blit can
-    /// reach and no reset call of its own — and a sample index is written
-    /// wholesale by the pass that names it; an index no pass has written
-    /// resolves to `MTLCounterErrorValue`, which `Device::query_results`
-    /// already reports as zero. Recorded through the blit encoder;
-    /// `crcbl_hal::null`'s recorder puts `ResetQuerySet` through the same
-    /// `need_outside` check.
+    /// Metal has no `vkCmdResetQueryPool`, so the zeroing uses
+    /// `fillBuffer:range:value:` through the blit encoder — the same call
+    /// `clear_buffer` makes. An `MTLCounterSampleBuffer` is opaque: it has no
+    /// contents a blit can reach and no reset call of its own.
     pub(super) fn reset_query_set_impl(&mut self, set: QuerySetHandle, range: Range<u32>) {
         if !self.ok() {
             return;
@@ -270,14 +263,11 @@ impl MetalCommandEncoder {
     /// `crate::query`'s offsets. A counter sample buffer is opaque and its
     /// values come out through
     /// `resolveCounters:inRange:destinationBuffer:destinationOffset:`, which
-    /// writes the counter set's own structure per query — one `u64` for a
-    /// timestamp, a whole `MTLCounterResultStatistic` for a statistics query.
+    /// writes the counter set's own structure per query.
     ///
-    /// `crate::query`'s `check_destination` names the real stride in the error
-    /// rather than reporting a size mismatch. `crcbl_mtl::adapter` leaves the
-    /// minimum constant buffer alignment at the seam's floor; reading it
-    /// rather than spelling a constant is what keeps the check and the promise
-    /// the same number.
+    /// `crcbl_mtl::query`'s `check_destination` and `check_resolve_alignment`
+    /// make the bounds and alignment checks; the latter reads
+    /// `self.device.caps.limits.min_uniform_buffer_offset_alignment`.
     pub(super) fn resolve_query_set_impl(
         &mut self,
         set: QuerySetHandle,

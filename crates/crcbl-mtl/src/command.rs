@@ -740,8 +740,9 @@ impl CommandEncoder for MetalCommandEncoder {
     /// Records which buffer a later indexed draw reads, because Metal takes it
     /// at the draw rather than as encoder state.
     ///
-    /// This is legal outside a render pass, and the binding survives a pass
-    /// boundary the way Vulkan's does.
+    /// Both consequences are argued in `crcbl_mtl::draw`: this is legal outside
+    /// a render pass, and the binding survives a pass boundary the way Vulkan's
+    /// does.
     fn bind_index_buffer(&mut self, buffer: BufferHandle, offset: u64, format: IndexFormat) {
         autoreleasepool(|_| self.bind_index_buffer_impl(buffer, offset, format))
     }
@@ -899,8 +900,10 @@ impl CommandEncoder for MetalCommandEncoder {
     /// out-of-range reset is a mistake worth reporting whichever object is
     /// behind the handle.
     ///
-    /// Recorded outside a pass, like every other command, so that is the seam's
-    /// rule rather than Metal's.
+    /// Recorded outside a pass, like every other command that needs the blit
+    /// encoder; `crcbl_hal::null`'s recorder puts `ResetQuerySet` through the
+    /// same `need_outside` check, so that is the seam's rule rather than
+    /// Metal's.
     fn reset_query_set(&mut self, set: QuerySetHandle, range: Range<u32>) {
         autoreleasepool(|_| self.reset_query_set_impl(set, range))
     }
@@ -910,16 +913,16 @@ impl CommandEncoder for MetalCommandEncoder {
     /// statistics query.
     ///
     /// **The destination is bounds-checked at the kind's own width**, because
-    /// Metal checks neither call's bounds and an overrun raises rather than
-    /// failing — and because a caller that sized a buffer for one `u64` per query
-    /// is about to be written
+    /// Metal checks neither the blit copy's bounds nor the counter resolve's,
+    /// and either overrun raises rather than failing — and because a caller
+    /// that sized a buffer for one `u64` per query is about to be written
     /// [`STATISTIC_COUNTERS`](crate::query::STATISTIC_COUNTERS) times as far as
     /// it expected. The error names the real stride rather than reporting a size
     /// mismatch.
     ///
-    /// The counter resolve additionally has an **alignment** rule the copy does
-    /// not — `destinationOffset` "must be a multiple of the minimum constant
-    /// buffer alignment" — checked against
+    /// The counter resolve additionally has an **alignment** rule the blit copy
+    /// does not — `destinationOffset` "must be a multiple of the minimum
+    /// constant buffer alignment" — checked against
     /// [`Limits::min_uniform_buffer_offset_alignment`](crcbl_hal::Limits::min_uniform_buffer_offset_alignment).
     ///
     /// **Values land as the device wrote them**, unconverted, which is what this

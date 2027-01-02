@@ -99,19 +99,22 @@ Re-run only the failed job; treat a second failure on the same commit as real.
   every remaining resolved timer report after `wait_idle` (or wait for each
   frame's report before moving on), and tie each cull-stats sample to the path
   index that produced it so both rows average the same indices, or assert over
-  matched per-frame pairs. **Grass:** the early timestamp read was suspected and
-  is ruled out as the only cause: on the M3 Pro at `195f57f8d`, with that wait
-  in place, grass failed 3 of 10 full mesh suites (against 1 of 5 on each of N7
-  and N8; too few runs to compare rates). The failing near/far p50 pairs were
-  3.908333 and 14.938667, 7.895625 and 8.068416, and 3.513958 and 5.467791 ms.
-  The cause is open. **HYPOTHESIS, not proven:** other GPU tests in the suite
-  run at the same time (`.config/nextest.toml` lets 8 through), and their work
-  lands inside the timed passes. At pull request #106's `7582beec8`, grass
-  passed 20 of 20 runs alone and all five full mesh suites run one test at a
-  time passed (near p50 3.12–3.22 ms against far 1.05–1.07 ms); in ten full mesh
-  suites, run one after another with their tests in parallel, at pull request
-  #106's `195f57f8d`, it failed 3 and swung near 3.3–16.2 ms and far 1.1–14.9
-  ms. Since #110 `.config/nextest.toml` runs these two and the other price tests
+  matched per-frame pairs. Its cause is likely the same parallel GPU load as
+  grass: it also passed 24 of 24 alone on `4d20549c` and `f7628a86`, and every
+  serialized full mesh suite passed; it was not rerun alone at pull request
+  #106's `7582beec8`. **Grass:** other GPU tests running at the same time cause
+  it. At pull request #106's `7582beec8` on the M3 Pro it passed 20 of 20 alone
+  and passed all five full mesh suites run one test at a time (p50 near
+  3.12–3.22 ms, far 1.05–1.07 ms). Ten parallel full mesh suites at pull request
+  #106's `195f57f8d`, which includes the query-read wait, failed 3; near swung
+  3.3–16.2 ms and far 1.1–14.9 ms, and all 48 frames were reported in every row;
+  the message on run 8: "3.908333 ms with every blade near and 14.938667 ms with
+  every blade far" (run 9: 7.895625 / 8.068416; run 10: 3.513958 / 5.467791).
+  Medians swung about 5 to 13 times between runs, passing runs included, and
+  which tests overlapped did not separate pass from fail. Metal pass timings
+  from an offscreen loop cannot be trusted while other GPU work runs at the same
+  time; measurements are in [the Metal baseline](../metal-local-baseline.md).
+  Since #110 `.config/nextest.toml` runs these two and the other price tests
   alone; whether that ends the failures is still to be seen.
 - **Three price tests still run beside others:**
   `shadow_tiles::a_demoted_rig_costs_no_more_in_the_shadow_pass_than_a_whole_cell_one`,

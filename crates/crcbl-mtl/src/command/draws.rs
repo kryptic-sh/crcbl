@@ -140,10 +140,10 @@ impl MetalCommandEncoder {
         self.indirect_count(draw, true);
     }
 
-    /// The two *threadgroup sizes* Metal wants beside them are the ones the
-    /// bound pipeline was built with; `crcbl_mtl::pipeline` says why they have
-    /// to travel on the pipeline at all, and MSL declaring none is the whole
-    /// of it.
+    /// The two *threadgroup sizes* Metal wants beside `x`, `y` and `z` are the
+    /// ones the bound pipeline was built with; `crcbl_mtl::pipeline` says why
+    /// they have to travel on the pipeline at all, and MSL declaring none is
+    /// the whole of it.
     ///
     /// `threadsPerObjectThreadgroup` is passed whether or not there is an
     /// object stage, because Metal documents itself as ignoring it when there
