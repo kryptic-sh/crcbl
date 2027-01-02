@@ -5,9 +5,9 @@
 //! **Two suites pull this in with `#[path]`** — `tests/windowed_e2e.rs` and
 //! `tests/dx12_windowed_e2e.rs` — because both resize a window the way a user's
 //! drag does, by `SetWindowPos` on the `HWND`, and then check that a swapchain
-//! follows. `crates/crcbl-shell/tests/win32_e2e.rs` declares the same `user32`
-//! calls for the same reason: the shell's own FFI is private, and a test that
-//! resizes a window from outside the shell must not go through it.
+//! follows. `crates/crcbl-shell/tests/win32_e2e/desktop.rs` declares the same
+//! `user32` calls for the same reason: the shell's own FFI is private, and a
+//! test that resizes a window from outside the shell must not go through it.
 
 use core::ffi::c_void;
 
