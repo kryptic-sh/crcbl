@@ -3,8 +3,8 @@
 //! Two enums, split by who has to handle them:
 //!
 //! * [`HalError`] — something went wrong. Callers log it and usually give up;
-//!   stage 2 was explicit that the MVP has no fallback
-//!   paths ("error clearly and exit").
+//!   a device missing a required feature is refused with a clear error rather
+//!   than worked around.
 //! * [`SurfaceError`] — presentation-specific, and *routinely non-fatal*.
 //!   [`SurfaceError::OutOfDate`] happens on every window resize and is part of
 //!   the normal frame loop, not an exceptional condition.

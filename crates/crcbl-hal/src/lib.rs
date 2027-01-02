@@ -27,7 +27,8 @@
 //!   descriptor array where the device has descriptor indexing and a fixed
 //!   texture-array page where it does not.
 //! * **Indirect from day one.** [`CommandEncoder::draw_indexed_indirect_count`]
-//!   and friends are not bolted on for topic 03; they are the steady-state draw
+//!   and friends are not bolted on for GPU-driven rendering; they are the
+//!   steady-state draw
 //!   path, and [`CommandEncoder::draw`] exists mostly for full-screen triangles
 //!   and bring-up.
 //!
@@ -54,7 +55,7 @@
 //!    backends in a loop, so there is nothing for monomorphisation to specialise
 //!    across.
 //! 3. **Per-draw dispatch cost does not apply.** The dangerous case for `dyn`
-//!    would be a vtable call per object. This engine is GPU-driven (topic 03):
+//!    would be a vtable call per object. This engine is GPU-driven:
 //!    the steady-state frame is a fixed set of passes, each emitting one
 //!    [`draw_indexed_indirect_count`](CommandEncoder::draw_indexed_indirect_count)
 //!    whose draw count lives in a GPU buffer. Command count scales with pass and
@@ -70,7 +71,7 @@
 //!   `where Self: Sized`. That constraint is what drove resources to be handles
 //!   rather than associated types — see below. It is a real restriction, and the
 //!   seam is designed around it rather than fighting it.
-//! * If profiling at P7 ever shows encoder dispatch on the critical path, the
+//! * If profiling ever shows encoder dispatch on the critical path, the
 //!   escape hatch is a monomorphic fast path inside `crcbl-render` behind a
 //!   generic parameter. The traits do not have to change for that.
 //!
@@ -93,7 +94,7 @@
 //!
 //! [`null`] is a complete, recording implementation and is built
 //! unconditionally. A feature gate was considered and rejected: the backend is
-//! the substrate for the graph-compile suite that lands in *other* crates at P1
+//! the substrate for the graph-compile suite in *other* crates
 //! (`docs/process.md`), so the feature would have to be enabled from
 //! those crates' dev-dependencies — the classic unification footgun where
 //! `cargo test -p crcbl-render` passes and `cargo build -p crcbl-render` does
@@ -112,8 +113,8 @@
 //! the browser track most wants to ship to — the same mistake as a
 //! literal `acquire_next_image(semaphore)`. Both are solved the same way: make
 //! the portable shape the only shape. See [`readback`] for the argument and the
-//! per-backend mapping, and note that poll-shaped is also what makes topic 03's
-//! "N frames latent" debug readback expressible at all.
+//! per-backend mapping, and note that poll-shaped is also what makes the
+//! culling stats' N-frames-latent readback expressible at all.
 //!
 //! # Decision: device creation is polled too
 //!
@@ -145,7 +146,7 @@
 //! # Reversed-Z is locked
 //!
 //! The engine uses reversed depth everywhere: **1.0 at the near plane, 0.0 at
-//! infinity, infinite far plane** (locked in stage 2). The seam
+//! infinity, infinite far plane** (locked). The seam
 //! bakes that into its *defaults*, not into its vocabulary — [`CompareOp`] is
 //! named by comparison, so `Greater` means `Greater`. What changes is:
 //!
@@ -158,11 +159,11 @@
 //! * [`SamplerDesc::compare`] and [`DepthBias`] carry the same warning, because
 //!   shadow comparisons and polygon offset both flip sign under reversed-Z.
 //!
-//! # HDR from P1
+//! # HDR from the first lit mesh
 //!
 //! [`Format`] carries [`Rgba16Float`](Format::Rgba16Float) and friends because
-//! the renderer targets `RGBA16F` + tonemap from the first lit mesh, so P7's
-//! real HDR stack does not force a re-bless of every golden image.
+//! the renderer targets `RGBA16F` + tonemap from the first lit mesh, so that
+//! the later HDR stack did not force a re-bless of every golden image.
 //!
 //! # Where `SurfaceTarget` lives
 //!

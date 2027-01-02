@@ -1,6 +1,6 @@
 //! The seam, exercised the way a real consumer will exercise it.
 //!
-//! This file is the load-bearing half of the slice's test suite, and it is an
+//! This file is the load-bearing half of the crate's test suite, and it is an
 //! *integration* test rather than a unit test for one reason: an in-crate test
 //! can reach private items, so it cannot prove anything about what the crate
 //! exposes. This one compiles against `crcbl-hal`'s public API only.
@@ -21,7 +21,7 @@
 //! 3. **The recorded stream is what the frame asked for**, including pass order.
 //!
 //! It also runs the *same frame function* against both null presets, which is
-//! the property topic 39 depends on: one renderer, two
+//! the property capability-driven degradation depends on: one renderer, two
 //! [`GeometryPath`](crcbl_hal::GeometryPath) values, differing only in the draw
 //! tail.
 
@@ -315,7 +315,7 @@ fn setup(instance: &dyn Instance) -> Frame {
 }
 
 /// Records and submits one frame. Identical for both presets except the draw
-/// tail, which is exactly the split topic 03 specifies.
+/// tail, which is exactly the split GPU-driven rendering makes.
 fn render(frame: &Frame) {
     let device: &dyn Device = frame.device.as_ref();
     let acquired = device
@@ -565,7 +565,7 @@ fn the_seam_is_also_usable_generically() {
 
 /// A frame that creates transients and destroys them must leave the backend
 /// exactly as it found it. This is the leak assertion the graph's transient
-/// pool will lean on at P1.
+/// pool leans on.
 #[test]
 fn a_full_setup_and_teardown_leaks_nothing() {
     let recorder = Recorder::new();
@@ -623,8 +623,8 @@ fn errors_cross_the_seam_intact() {
     assert!(matches!(error, HalError::UnsupportedFeatures { .. }));
 }
 
-/// The `crcbl screenshot` shape, written the way topic 11's CLI and the P1
-/// golden-image e2e will write it: render, copy to a readable buffer, then
+/// The `crcbl screenshot` shape, written the way the CLI and the
+/// golden-image e2e write it: render, copy to a readable buffer, then
 /// **poll with a deadline** rather than block.
 ///
 /// This exact loop is what has to work in a browser, where a blocking read is
@@ -765,7 +765,7 @@ fn a_device_outlives_the_instance_that_made_it() {
 }
 
 // ---------------------------------------------------------------------------
-// Polled device creation (P5.4)
+// Polled device creation
 // ---------------------------------------------------------------------------
 
 /// The browser's start-up path, with no browser: request a device, get
@@ -887,7 +887,7 @@ fn what_can_fail_immediately_does_fail_immediately() {
 }
 
 /// The blocking wrapper is still the blocking wrapper: it drains the simulated
-/// latency for the caller, so every native call site is unchanged by P5.4.
+/// latency for the caller, so every native call site is unchanged by polling.
 #[test]
 fn create_device_still_blocks_through_the_latency() {
     let recorder = Recorder::new();

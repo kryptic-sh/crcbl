@@ -283,8 +283,8 @@ pub struct MultisampleState {
 }
 
 impl Default for MultisampleState {
-    /// No multisampling. The engine's AA plan is FXAA at P7 and TAA post-MVP
-    /// (topic 18), so MSAA is available but never the default.
+    /// No multisampling. The engine antialiases with a resolve filter (FXAA or
+    /// CMAA2), and MSAA is opt-in, never the default (`docs/rendering.md`).
     fn default() -> Self {
         Self {
             samples: 1,
@@ -414,7 +414,7 @@ bitflags::bitflags! {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ColorTargetState {
     /// Attachment format. For the engine's main pass this is
-    /// [`Format::Rgba16Float`] — HDR from P1.
+    /// [`Format::Rgba16Float`] — HDR.
     pub format: Format,
     /// Blend state; `None` disables blending.
     pub blend: Option<BlendState>,

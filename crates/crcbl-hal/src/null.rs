@@ -9,7 +9,7 @@
 //!    check (`docs/backends.md`).
 //! 2. **Be the substrate for the graph-compile suite.** `docs/process.md`
 //!    assigns `crcbl-hal`/`crcbl-vk`/`crcbl-webgpu` a "graph-compile unit suite on
-//!    NullBackend"; the render graph that lands at P1 compiles its pass list
+//!    NullBackend"; the render graph compiles its pass list
 //!    against this backend in CI, with no GPU and no window.
 //! 3. **Answer questions about a frame.** Every call is recorded, so a test can
 //!    assert which passes ran in which order, which barriers separated them,

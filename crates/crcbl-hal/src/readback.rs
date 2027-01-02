@@ -39,9 +39,9 @@
 //! # There is no blocking convenience wrapper
 //!
 //! Deliberately. A `read_buffer_blocking` documented as "native only" would
-//! become what `crcbl screenshot` and the P1 golden-image path were built on —
+//! become what `crcbl screenshot` and the golden-image path were built on —
 //! they are written on Linux, against `crcbl-vk`, and would work — and the
-//! breakage would surface at P5 when those exact paths are asked to run in a
+//! breakage would surface only when those exact paths were asked to run in a
 //! browser. One API that every backend implements is cheaper than two APIs and a
 //! rule nobody remembers. Callers that genuinely have nothing else to do
 //! ([`wait_idle`](crate::Device::wait_idle) at shutdown, a load-time asset
@@ -59,8 +59,8 @@
 //!
 //! # This is still the *one* permitted readback
 //!
-//! Topic 03 (§3.6) allows exactly one readback in
-//! the frame loop: culling stats, N frames latent, debug builds only. Making
+//! The GPU-driven rules (`docs/rendering.md`) allow exactly one readback in
+//! the frame loop: culling stats, N frames latent. Making
 //! readback poll-shaped is what makes "N frames latent" expressible at all — a
 //! blocking read has no way to be latent.
 

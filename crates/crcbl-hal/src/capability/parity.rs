@@ -34,8 +34,7 @@ pub enum DivergenceKind {
 
     /// The API allows it and this crate has not written it.
     ///
-    /// The reason says roughly what the work is, and by convention names the
-    /// slice that owes it.
+    /// The reason says roughly what the work is.
     Unwritten,
 
     /// The code is written and no device available here has executed it.

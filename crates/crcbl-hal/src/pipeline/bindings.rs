@@ -705,8 +705,8 @@ pub fn check_dynamic_offsets(
 ///
 /// # Decision: the name stays
 ///
-/// P0's seam review flagged "push constant" as Vulkan vocabulary. It is also
-/// DX12's concept under the name *root constants* and Metal's under
+/// The seam's design review flagged "push constant" as Vulkan vocabulary. It is
+/// also DX12's concept under the name *root constants* and Metal's under
 /// `setBytes`, so it is the common cross-API term rather than a vk-only one —
 /// and renaming it would not close the real gap, which is that WebGPU lacks the
 /// feature entirely. That gap is a **capability fact**, and it belongs in

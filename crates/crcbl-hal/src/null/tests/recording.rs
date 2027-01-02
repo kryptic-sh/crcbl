@@ -220,9 +220,8 @@ fn nested_passes_are_rejected() {
     );
 }
 
-/// A frame recorded exactly the way topic 03 describes: cull in compute, then
-/// draw indirect with a GPU-side count, then present. This is the shape the
-/// render graph's own suite will assert on at P1.
+/// A GPU-driven frame: cull in compute, then draw indirect with a GPU-side
+/// count, then present. This is the shape the render graph records.
 #[test]
 fn a_gpu_driven_frame_records_the_expected_stream() {
     /// Bytes the frame's argument buffer holds.

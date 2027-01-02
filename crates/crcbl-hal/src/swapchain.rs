@@ -2,10 +2,9 @@
 //!
 //! # The acquire shape, and why it is this one
 //!
-//! Stage 10 listed "swapchain acquire is implicit/async" as
-//! a constraint the HAL must already satisfy: *"HAL surface API shaped so
-//! 'acquire' can be trivial (WebGPU `getCurrentTexture`)"*. The two APIs to
-//! reconcile:
+//! The wasm constraints (`docs/browser.md`) include an implicit swapchain
+//! acquire: the HAL surface API has to let acquire be trivial (WebGPU's
+//! `getCurrentTexture`). The two APIs to reconcile:
 //!
 //! | | Vulkan | WebGPU |
 //! | --- | --- | --- |
@@ -38,8 +37,8 @@
 //! # The swapchain owns the views too
 //!
 //! [`AcquiredFrame::view`] is there for the same reason as the two semaphores,
-//! and it was added for the same reason: P1.1 found that *every* caller had to
-//! build the identical per-image view cache, because
+//! and it was added for the same reason: bringing up Vulkan showed that *every*
+//! caller had to build the identical per-image view cache, because
 //! [`CommandEncoder::begin_render_pass`](crate::CommandEncoder::begin_render_pass)
 //! needs an [`ImageViewHandle`] and acquire yielded only an [`ImageHandle`].
 //! That is duplicated bookkeeping in every consumer *and* an index-keyed
@@ -78,7 +77,7 @@
 //! `crcbl-vk` and a different one from `crcbl-webgpu`, and the bug would look
 //! like a window that renders at the wrong size on exactly one backend.
 //!
-//! ## What P1.1 changed, and why
+//! ## What bring-up changed, and why
 //!
 //! These obligations originally said the shell's size was simply what the
 //! swapchain *is* configured at, and that a backend "must not fail a create or
@@ -134,7 +133,7 @@
 //!
 //! [`SurfaceTarget::Offscreen`](crcbl_core::SurfaceTarget::Offscreen) produces a
 //! surface whose "swapchain" is a ring of plain images. `crcbl screenshot` and
-//! the P1 golden-image e2e therefore run through the *same* acquire/present
+//! the golden-image e2e therefore run through the *same* acquire/present
 //! path as a real window, instead of a second, less-exercised one.
 
 use std::time::Duration;
@@ -320,7 +319,8 @@ pub enum CompositeAlpha {
 ///
 /// # Decision: WSI vocabulary is correct here
 ///
-/// P0's seam review flagged [`min_image_count`](Self::min_image_count) /
+/// The seam's design review flagged
+/// [`min_image_count`](Self::min_image_count) /
 /// [`max_image_count`](Self::max_image_count) as Vulkan-shaped, since WebGPU
 /// has no notion of a swapchain image count. Recorded so it is not
 /// re-litigated: *surface capabilities are inherently a WSI concept* — this
@@ -403,7 +403,7 @@ pub struct SwapchainDesc<'a> {
     /// means "do not create a swapchain yet", not "pick something".
     ///
     /// In borderless mode this is the *native* surface size; render scale is a
-    /// renderer feature applied to an offscreen target (topic 15), not a
+    /// renderer feature applied to an offscreen target, not a
     /// smaller swapchain.
     pub extent: (u32, u32),
     /// Requested image count. The backend clamps to
@@ -525,8 +525,7 @@ impl SurfaceCaps {
     /// Picks the first available mode from `preferences`, falling back to
     /// [`PresentMode::Fifo`].
     ///
-    /// The `[Mailbox, Fifo]` preference from
-    /// stage 2 §2.2, expressed once here instead of
+    /// The `[Mailbox, Fifo]` preference, expressed once here instead of
     /// re-derived in every backend.
     #[must_use]
     pub fn choose_present_mode(&self, preferences: &[PresentMode]) -> PresentMode {

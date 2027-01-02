@@ -1,7 +1,8 @@
 //! Adapter identification and device capability reporting.
 //!
-//! This module is what makes topic 39's **capability-driven degradation**
-//! expressible. The renderer never asks "am I on Vulkan?" — it asks
+//! This module is what makes **capability-driven degradation** (the
+//! capabilities record in `docs/backends.md`) expressible. The renderer never
+//! asks "am I on Vulkan?" — it asks
 //! [`Features::contains`] or one of the derived path selectors, exactly as
 //! `crcbl-shell` exposes `ShellCaps` instead of letting anyone sniff for
 //! Wayland.
@@ -12,7 +13,7 @@
 //! RAY_QUERY, ACCELERATION_STRUCTURE  -> LightingPath
 //! ```
 //!
-//! Per topic 39, **a missing feature degrades by default**: each selector is
+//! **A missing feature degrades by default**: each selector is
 //! ordered best-first and resolves downward, every value consumes the same
 //! geometry pools, instance buffers and material tables, and only the
 //! draw-emission tail differs. A caller that genuinely cannot run without a
@@ -41,9 +42,9 @@ pub enum BackendKind {
     /// the two drew the frame; `crcbl-wgpu` was deleted once this one had
     /// replaced it everywhere.
     WebGpu,
-    /// `crcbl-mtl` — Metal (P14).
+    /// `crcbl-mtl` — Metal.
     Metal,
-    /// `crcbl-dx12` — Direct3D 12 (P14).
+    /// `crcbl-dx12` — Direct3D 12.
     Dx12,
     /// The in-crate recording no-op backend. See [`crate::null`].
     Null,
@@ -92,7 +93,7 @@ impl fmt::Display for BackendKind {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum DeviceType {
     /// Software rasteriser — lavapipe, WARP, swiftshader. Correct, slow; the
-    /// P1 golden-image CI target.
+    /// golden-image CI target.
     Cpu,
     /// A GPU integrated with the CPU package.
     Integrated,
@@ -188,7 +189,7 @@ bitflags::bitflags! {
         const INDIRECT_FIRST_INSTANCE = 1 << 4;
         /// Timestamp queries are supported. Optional and browser-dependent on
         /// WebGPU, which is why the profiler HUD must degrade rather than
-        /// break (topic 10 risk list).
+        /// break.
         const TIMESTAMP_QUERY = 1 << 5;
         /// Pipeline statistics queries (primitives generated, invocations).
         const PIPELINE_STATISTICS_QUERY = 1 << 6;
@@ -353,9 +354,10 @@ bitflags::bitflags! {
         /// [`optional_features`](crate::DeviceDesc::optional_features) bundle,
         /// so a caller enables whatever of it the adapter turns out to have.
         /// **Never a requirement of code that has to run on whatever device it
-        /// finds.** Demanding the whole set there is what topic 39 removed — it
-        /// refuses a device over one absent flag while it has the rest, which
-        /// is the opposite of degrading. What such a caller genuinely cannot
+        /// finds.** Demanding the whole set there is what the old `TIER_A`
+        /// composite did, and why it was removed: it refuses a device over one
+        /// absent flag while it has the rest, which is the opposite of
+        /// degrading. What such a caller genuinely cannot
         /// run without goes in
         /// [`required_features`](crate::DeviceDesc::required_features) by name.
         ///
@@ -369,8 +371,8 @@ bitflags::bitflags! {
         /// the adapter's features intersected against
         /// `required_features | optional_features`. Move it to the optional
         /// half and a preset that lost a flag opens as a lesser path with those
-        /// tests still green, which is the untested-fallback failure topic 39
-        /// names as its likeliest risk.
+        /// tests still green, which is the untested-fallback failure, the
+        /// likeliest risk of degrading by path.
         const GPU_DRIVEN = Self::DESCRIPTOR_INDEXING.bits()
             | Self::BUFFER_DEVICE_ADDRESS.bits()
             | Self::DRAW_INDIRECT_COUNT.bits()
@@ -628,8 +630,8 @@ impl BindingModel {
 /// How the renderer resolves indirect lighting, shadows and reflections.
 ///
 /// The raster path exists on every device and is what the browser and Apple
-/// targets get; see topic 39's worked example for why that is a capability
-/// answer and not a platform branch.
+/// targets get; see _No platform branch_ in `docs/backends.md` for why that is
+/// a capability answer and not a platform branch.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum LightingPath {
     /// Inline ray queries traced against an acceleration structure.
@@ -761,8 +763,8 @@ impl fmt::Display for Downgrade {
 /// Every optional feature a device declined, with the path each absence chose.
 ///
 /// From [`downgrades`], and **empty when the device granted everything asked
-/// for**. That is the property worth having: topic 39 wants one line at device
-/// creation and no line at all when nothing degraded, so silence means no
+/// for**. That is the property worth having: one line at device creation and
+/// no line at all when nothing degraded, so silence means no
 /// downgrade rather than meaning nobody looked.
 ///
 /// [`Display`](fmt::Display) renders the whole set as one comma-separated
@@ -836,10 +838,10 @@ impl fmt::Display for Downgrades {
 
 /// What `granted` did not deliver of the optional features `requested`.
 ///
-/// Topic 39: *"Every downgrade is logged once, at device creation, naming the
-/// feature and the path it selected."* This is that line's content, computed
-/// away from the call site so it can be checked without a device — the call
-/// site's only job is to log the result when it is not
+/// `docs/backends.md`: *"Every downgrade is logged once, at device creation,
+/// naming the feature and the path it selected"*. This is that line's content,
+/// computed away from the call site so it can be checked without a device —
+/// the call site's only job is to log the result when it is not
 /// [`empty`](Downgrades::is_empty).
 ///
 /// `requested` is the **optional** set and nothing else. A missing *required*
@@ -951,7 +953,7 @@ mod tests {
         assert_eq!(caps.lighting_path(), LightingPath::RayTraced);
     }
 
-    /// Topic 39's monotonicity rule: **no capability's arrival may select a
+    /// The monotonicity rule: **no capability's arrival may select a
     /// path that needs more than the one it replaced.** Ranked by a table
     /// written out here rather than by an `Ord` derived from declaration order,
     /// which would make the assertion circular with the thing it checks.
@@ -1283,7 +1285,7 @@ mod tests {
     }
 
     /// One absent feature names *that* feature and the selector it moved —
-    /// which is the whole of what topic 39 asks the line to say.
+    /// which is the whole of what the line is asked to say.
     ///
     /// Driven off the selectors' own inputs so every axis is covered, and the
     /// expected value is computed from the device rather than written out, so

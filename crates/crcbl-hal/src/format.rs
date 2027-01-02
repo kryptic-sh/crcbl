@@ -9,10 +9,10 @@
 //!
 //! # HDR
 //!
-//! [`Format::Rgba16Float`] and [`Format::R11g11b10Float`] exist from P0 because
-//! the renderer targets `RGBA16F` + tonemap from the first lit mesh
-//! (a stage-2 rule), so P7's real HDR stack does not force a
-//! wholesale re-bless of the golden images.
+//! [`Format::Rgba16Float`] and [`Format::R11g11b10Float`] exist from the start
+//! because the renderer targets `RGBA16F` + tonemap from the first lit mesh,
+//! so that the later HDR stack did not force a wholesale re-bless of the golden
+//! images.
 
 /// A texel format.
 ///
@@ -386,7 +386,7 @@ mod tests {
     }
 
     /// The HDR pipeline is specified in terms of `Rgba16Float`; if it ever
-    /// stops being classified as HDR-capable the P1 target selection is broken.
+    /// stops being classified as HDR-capable the HDR target selection is broken.
     #[test]
     fn hdr_target_format_is_available_and_classified() {
         assert!(Format::Rgba16Float.is_hdr_capable());

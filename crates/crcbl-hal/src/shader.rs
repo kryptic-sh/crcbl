@@ -9,14 +9,14 @@
 //! the rest.
 //!
 //! This replaces "the seam takes SPIR-V words and nothing else", which held
-//! from P0 to P5 on the premise that a backend which cannot consume SPIR-V
+//! on the premise that a backend which cannot consume SPIR-V
 //! cross-compiles it. `crcbl-wgpu` disproved the premise: `naga`, the only
 //! SPIR-V frontend a browser build can carry, does not implement
 //! `DrawParameters`, and every artifact this engine ships declares it because
 //! Slang lowers `SV_VertexID` to `gl_VertexIndex - gl_BaseVertex`. So
 //! `crcbl-wgpu` could not create a shader module on **any** target — the
 //! failure was not browser-specific — while `crcbl-shaders` had been emitting
-//! complete WGSL since P5.3 that the seam had no field to carry.
+//! complete WGSL that the seam had no field to carry.
 //!
 //! Recompiling the SPIR-V without `DrawParameters` would also have unblocked
 //! naga. It was rejected: it constrains the Vulkan backend, which wants vertex
@@ -25,14 +25,14 @@
 //!
 //! ## Why fields and not a `ShaderSource` enum
 //!
-//! An enum with a variant per language was rejected at P0 and is still
+//! An enum with a variant per language was rejected at the start and is still
 //! rejected, for the reason first written down then: it puts artifact-format
 //! *selection* above the seam, where the renderer would have to know which
 //! backend it was talking to in order to hand it the right bytes. Parallel
 //! fields keep the selection below the seam, which is the whole point — a
 //! caller says "here is the SPIR-V, here is the WGSL, here is the MSL", every
-//! backend sees the same descriptor, and P14's MSL cost exactly one field —
-//! not a variant every existing `match` had to grow an arm for. DX4's DXIL cost
+//! backend sees the same descriptor, and MSL cost exactly one field —
+//! not a variant every existing `match` had to grow an arm for. DXIL cost
 //! the same.
 //!
 //! ## The contract
@@ -104,7 +104,7 @@ bitflags::bitflags! {
     /// composite carrying the mesh bits would break every layout and every
     /// push-constant range in the engine on the majority of devices, to serve
     /// the one pipeline that wants them — the exact inversion of
-    /// topic 39's rule that a missing feature degrades
+    /// the rule that a missing feature degrades
     /// rather than failing.
     ///
     /// A caller therefore names [`MESH`](Self::MESH) explicitly, and only after
@@ -160,7 +160,7 @@ impl ShaderStages {
     /// at all does not even get that far: its stage mapping has no bit to map
     /// these onto and would simply drop them, leaving a layout quietly narrower
     /// than the one that was asked for — the failure
-    /// topic 39 requires to be loud.
+    /// the degradation rule requires to be loud.
     ///
     /// # Errors
     ///

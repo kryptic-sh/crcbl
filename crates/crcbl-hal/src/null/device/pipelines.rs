@@ -23,7 +23,7 @@ impl NullDevice {
         }
         // The SPIR-V magic number. Checking it costs nothing and catches the
         // classic "passed bytes where words were wanted" mistake, which
-        // otherwise surfaces as a driver error at P1. Only when SPIR-V was
+        // otherwise surfaces as a driver error. Only when SPIR-V was
         // offered at all: a WGSL-only module is legal and has no magic number.
         const SPIRV_MAGIC: u32 = 0x0723_0203;
         if let Some(&word) = desc.spirv.first()

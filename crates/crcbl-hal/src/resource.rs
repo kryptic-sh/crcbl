@@ -75,7 +75,7 @@ bitflags::bitflags! {
         const INDEX = 1 << 4;
         /// Holds indirect draw/dispatch arguments or an indirect count.
         ///
-        /// Not optional in this engine: topic 03's steady state is a compute
+        /// Not optional in this engine: the steady state is a compute
         /// pass writing draw arguments that the same frame consumes.
         const INDIRECT = 1 << 5;
         /// Its GPU address may be taken. Requires
@@ -111,9 +111,10 @@ bitflags::bitflags! {
 /// Where a resource's memory lives, and who can touch it.
 ///
 /// Three locations rather than a full heap-property matrix: these are the three
-/// `crcbl-vk` is to wrap `gpu-allocator` around (stage 2
-/// §2.1; still owed), and they are the three that map onto Metal's `private`/`shared` and
-/// DX12's `DEFAULT`/`UPLOAD`/`READBACK` without invention.
+/// `crcbl-vk` is to wrap `gpu-allocator` around (still owed:
+/// `docs/backlog/gpu-vulkan-suballocator.md`), and they are the three that map
+/// onto Metal's `private`/`shared` and DX12's `DEFAULT`/`UPLOAD`/`READBACK`
+/// without invention.
 ///
 /// # A buffer a shader writes must be [`DeviceLocal`](Self::DeviceLocal)
 ///
@@ -178,8 +179,7 @@ pub enum MemoryLocation {
     /// write-combined and never read it back.
     HostUpload,
     /// GPU-writable, CPU-readable and cached. Only for the delayed debug
-    /// readback ring (topic 03 §3.5) — the one readback the frame loop permits,
-    /// N frames latent, debug builds only.
+    /// readback ring — the one readback the frame loop permits, N frames latent.
     HostReadback,
 }
 

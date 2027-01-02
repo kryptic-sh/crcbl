@@ -5,8 +5,7 @@
 //! [`GraphicsPipelineDesc`] has no vertex-buffer layout, and there is no
 //! `bind_vertex_buffer`. **Vertex pulling is the only geometry path**: position
 //! and attribute streams live in storage buffers and the vertex shader indexes
-//! them (stage 2 §2.5, topic 03
-//! §3.1). That is what makes a mesh three integers and lets 10 objects and
+//! them. That is what makes a mesh three integers and lets 10 objects and
 //! 10 000 objects record the same commands.
 //!
 //! Index buffers *do* exist ([`bind_index_buffer`](crate::CommandEncoder::bind_index_buffer)),
@@ -21,8 +20,8 @@
 //! UPDATE_AFTER_BIND` into a runtime-sized descriptor array; one without it sees
 //! a fixed `count` and produces an ordinary texture array page. Same
 //! declaration, both [`BindingModel`](crate::BindingModel)s — which is the point
-//! of topic 03's "the lesser path is a constraint on data layout, not a separate
-//! renderer".
+//! of "the lesser path is a constraint on data layout, not a separate renderer"
+//! (`docs/rendering.md`).
 
 mod bindings;
 mod state;
@@ -130,8 +129,8 @@ pub struct GraphicsPipelineDesc<'a> {
 
 /// Creation parameters for a **mesh** pipeline — the primary geometry path.
 ///
-/// Topic 03 §3.5 makes mesh shading the geometry
-/// path the engine reaches for first, with the indirect draws in
+/// Mesh shading is the geometry path the engine reaches for first, with the
+/// indirect draws in
 /// [`GeometryPath`](crate::GeometryPath) as what a device without
 /// [`Features::MESH_SHADER`](crate::Features::MESH_SHADER) falls back to.
 ///
@@ -183,7 +182,7 @@ pub struct MeshPipelineDesc<'a> {
     /// Resource layout.
     pub layout: PipelineLayoutHandle,
     /// Task stage, if any. Runs first and chooses how many mesh workgroups to
-    /// launch, which is where per-cluster culling will live (§3.5).
+    /// launch, which is where per-cluster culling lives.
     ///
     /// Requires [`Features::TASK_SHADER`](crate::Features::TASK_SHADER) — a
     /// device may have the mesh stage without it, which is why the seam reports
@@ -397,7 +396,7 @@ mod tests {
         resource::BufferHandle,
     };
 
-    /// The locked decision from stage 2 (`docs/backends.md`). If this test
+    /// The locked depth convention (`docs/backends.md`). If this test
     /// fails, someone changed the depth convention — that invalidates every
     /// golden image in the repo, so it needs a deliberate re-bless, not a
     /// test edit.

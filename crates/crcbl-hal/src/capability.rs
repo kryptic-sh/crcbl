@@ -589,7 +589,7 @@ pub enum Support {
     /// device.
     ///
     /// The reason is written for whoever reads the failure, so it names the
-    /// obstacle — the API call that does not exist, the slice that has not
+    /// obstacle — the API call that does not exist, the work that has not
     /// landed — rather than restating the capability. `&'static str`, so asking
     /// costs no allocation.
     ///
@@ -1192,7 +1192,7 @@ mod tests {
     ///
     /// `crcbl-mtl` and `crcbl-dx12` were deferred on 2026-08-21 —
     /// `docs/backends.md` holds the state (_What the deleted
-    /// 09-backends-metal-dx12 plan left behind_) and the `DEFERRED` records.
+    /// backends-metal-dx12 plan left behind_) and the `DEFERRED` records.
     /// The crates and their CI jobs stay so a regression still shows; what
     /// stops is feature work on them.
     const DEFERRED_BACKENDS: &[BackendKind] = &[BackendKind::Metal, BackendKind::Dx12];
@@ -1340,8 +1340,8 @@ mod tests {
     /// `crcbl-mtl` learned to honour a GPU-side count, so the constant is now
     /// shared between that backend's `Device::supports` gate and the error its
     /// encoder refuses with — two places the compiler checks, and neither of
-    /// them a row. A row reappearing under it would mean the slice was reverted
-    /// without the entry being restored, which is the state
+    /// them a row. A row reappearing under it would mean the change was
+    /// reverted without the entry being restored, which is the state
     /// `the_parity_blockers_are_exactly_the_reviewed_list` fails on.
     #[test]
     fn a_shared_reason_is_the_reason_its_row_carries() {

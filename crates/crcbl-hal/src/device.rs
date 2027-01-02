@@ -75,7 +75,7 @@
 //! third trait object. Queues carry no state a caller can usefully hold, and
 //! `Device::submit(queue, …)` keeps the number of trait objects in the engine at
 //! three. The plurality that matters — async compute and a dedicated transfer
-//! queue, which stage 2 said must be *modelled* even
+//! queue, which are *modelled* even
 //! though the MVP uses one — is fully expressible: [`Device::queue`] returns a
 //! handle per [`QueueKind`], and [`QueueTransfer`](crate::QueueTransfer)
 //! already carries ownership transfers between them.
@@ -85,8 +85,8 @@
 //! Every method takes `&self`, so a `Device` can be shared behind an `Arc`
 //! across threads (the traits are `Send + Sync`). Backends provide their own
 //! interior synchronisation, which they need regardless: `vkCreateBuffer` is
-//! thread-safe but the underlying suballocator is not, and P8's job system will
-//! upload from worker threads. A `&mut self` seam would have forced an
+//! thread-safe but the underlying suballocator is not, and uploads may come
+//! from worker threads. A `&mut self` seam would have forced an
 //! engine-wide lock on the device just to create a buffer.
 //!
 //! Command *recording* is the exception, and it is expressed in the type: a
@@ -99,8 +99,8 @@
 //!
 //! `destroy_*` takes the handle by value and returns nothing. It means "this
 //! handle is dead now"; it does **not** promise the GPU is finished with the
-//! object. Deferring the real free until N frames later — the deletion queue
-//! from stage 2 §2.2 — is the backend's business.
+//! object. Deferring the real free until N frames later — a deletion queue —
+//! is the backend's business.
 //! Destroying a resource the GPU is still using is a caller bug that the graph's
 //! lifetime tracking is responsible for preventing, exactly as it is in Vulkan.
 //!
@@ -110,7 +110,7 @@
 //! the type system permits a `Device` to outlive the `Instance` that made it.
 //! In Vulkan that relationship is real and inverted: a `VkDevice` must not
 //! outlive its `VkInstance`, and a `VkSurfaceKHR` is instance-owned while the
-//! swapchain built from it is device-owned. Rather than leave the P1 backend
+//! swapchain built from it is device-owned. Rather than leave a backend
 //! author to guess, the seam states the rules here. **These are obligations on
 //! backends, not merely descriptions.**
 //!
@@ -284,8 +284,8 @@ pub struct DeviceDesc<'a> {
     /// [`HalError::UnsupportedFeatures`] naming the exact gap if the adapter
     /// lacks any of them.
     ///
-    /// Keep this to what the caller genuinely cannot render without. Per topic
-    /// 39 a missing feature degrades by default, and naming one here is how a
+    /// Keep this to what the caller genuinely cannot render without. A
+    /// missing feature degrades by default, and naming one here is how a
     /// caller opts out of that: a game whose whole look is ray traced puts
     /// [`Features::RAY_QUERY`] here and gets a named failure rather than a
     /// picture that is quietly a different game.
@@ -311,7 +311,8 @@ impl DeviceDesc<'_> {
     /// [`Features::GPU_DRIVEN`] on top as *optional*, so the device opens on
     /// whatever the adapter has and the selectors decide what to record. An
     /// earlier version required the whole bundle and refused a device over one
-    /// absent flag while it had the rest; topic 39 exists to replace that.
+    /// absent flag while it had the rest; optional features and the path
+    /// selectors replaced that.
     #[must_use]
     pub const fn for_adapter(adapter: AdapterId) -> Self {
         Self {
@@ -428,7 +429,7 @@ pub trait Instance: core::fmt::Debug + crate::threading::HalThreadSafe {
     ///
     /// # This `unsafe` no longer lands in application code
     ///
-    /// P0.7 drove the first shell→HAL join (`apps/sandbox`) and found the
+    /// The first shell→HAL join (`apps/sandbox`) found the
     /// ergonomic cost: obligation 2 above — "the window outlives the surface" —
     /// can only be discharged by code holding *both* the shell and the device,
     /// which was every game's own startup path, so every sample carried an
@@ -479,9 +480,9 @@ pub trait Instance: core::fmt::Debug + crate::threading::HalThreadSafe {
     /// adapter can present to a given window** — and the answer is routinely
     /// "no". A discrete GPU under an X server with no DRI3 cannot present to it
     /// while the software rasteriser beside it can; the same is true of the
-    /// second GPU in a hybrid laptop. P1.1 hit exactly that, and taking
-    /// `adapters()[0]` is therefore not a shortcut but a bug that only shows up
-    /// on someone else's machine.
+    /// second GPU in a hybrid laptop. Bringing up the Vulkan backend hit exactly
+    /// that, and taking `adapters()[0]` is therefore not a shortcut but a bug
+    /// that only shows up on someone else's machine.
     ///
     /// The contract, in both directions:
     ///
@@ -775,9 +776,9 @@ pub trait Device: core::fmt::Debug + crate::threading::HalThreadSafe {
     /// when this is called, or the completion point named by
     /// [`ReadbackDesc::after`].
     ///
-    /// This is still the *one* readback topic 03 (§3.6)
-    /// permits in the frame loop — culling stats, N frames latent, debug
-    /// builds only. Poll-shaped is what makes "N frames latent" expressible.
+    /// This is still the *one* readback permitted in the frame loop — culling
+    /// stats, N frames latent. Poll-shaped is what makes "N frames latent"
+    /// expressible.
     ///
     /// # Errors
     ///
@@ -961,8 +962,8 @@ pub trait Device: core::fmt::Debug + crate::threading::HalThreadSafe {
     /// [`BindingFlags::UPDATE_AFTER_BIND`](crate::BindingFlags::UPDATE_AFTER_BIND)
     /// this may be called while command buffers referencing the group are
     /// pending, which is what removes per-object descriptor updates from the
-    /// frame loop (topic 03's "zero per-frame descriptor writes in steady
-    /// state" is about the *steady* state; streaming a new texture in still
+    /// frame loop (the GPU-driven target of zero per-frame descriptor writes is
+    /// about the *steady* state; streaming a new texture in still
     /// writes one entry).
     ///
     /// # Errors
@@ -1037,8 +1038,7 @@ pub trait Device: core::fmt::Debug + crate::threading::HalThreadSafe {
         desc: &GraphicsPipelineDesc<'_>,
     ) -> Result<GraphicsPipelineHandle, HalError>;
 
-    /// Creates a **mesh** pipeline — the primary geometry path, per
-    /// topic 03 §3.5.
+    /// Creates a **mesh** pipeline — the primary geometry path.
     ///
     /// It produces a [`GraphicsPipelineHandle`], and is bound and destroyed
     /// exactly like one; [`MeshPipelineDesc`](crate::MeshPipelineDesc) explains
@@ -1053,8 +1053,8 @@ pub trait Device: core::fmt::Debug + crate::threading::HalThreadSafe {
     /// device without [`Features::TASK_SHADER`]. **Refusing here is the
     /// contract**, not an implementation detail: a backend that accepted the
     /// descriptor and failed at the draw would put the diagnosis a frame away
-    /// from the mistake, and topic 39 requires an absent
-    /// capability to be a named, loud failure rather than a quiet one.
+    /// from the mistake, and an absent capability the caller asked for is to be
+    /// a named, loud failure rather than a quiet one.
     ///
     /// Otherwise as [`Device::create_graphics_pipeline`].
     fn create_mesh_pipeline(
@@ -1561,7 +1561,7 @@ mod tests {
             Features::MESH_SHADER
         );
         // And a set with none of them is returned untouched, which is every
-        // caller that predates this slice.
+        // caller that predates those flags.
         assert_eq!(
             granted_on_everything(Features::GPU_DRIVEN),
             Features::GPU_DRIVEN

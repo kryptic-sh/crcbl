@@ -16,8 +16,8 @@
 //! **The HAL is stateless with respect to resource states.** It never infers a
 //! barrier, never tracks a layout, and never reorders a command. If the graph
 //! forgets a transition, the backend's validation layer says so — that is the
-//! intended failure mode, and it is why stage 2 demanded
-//! zero validation warnings as a P1 exit criterion.
+//! intended failure mode, and it is why the Vulkan backend is held to zero
+//! validation warnings.
 //!
 //! # Timeline semaphores are the primitive
 //!
@@ -25,8 +25,8 @@
 //! and event. A [`SemaphoreKind::Timeline`] semaphore is a monotonically
 //! increasing `u64` that both the GPU and the CPU can wait on. It replaces
 //! fences for frame pacing, replaces separate upload-tracking objects for the
-//! staging ring (topic 03 §3.1 waits on a timeline value before consuming a
-//! mesh), and maps directly onto DX12's `ID3D12Fence` and Metal's
+//! staging ring (a mesh upload is gated on a timeline value before it is
+//! consumed), and maps directly onto DX12's `ID3D12Fence` and Metal's
 //! `MTLSharedEvent`. Vulkan 1.3 with `timelineSemaphore` is a hard requirement
 //! for `crcbl-vk`, so there is no fallback path to design around.
 //!
@@ -35,9 +35,10 @@
 //! swapchain owns them and hands them out through
 //! [`AcquiredFrame`](crate::AcquiredFrame).
 //!
-//! P0's seam review asked whether "semaphore" is Vulkan-only vocabulary, since
-//! DX12 has fences and Metal has `MTLSharedEvent`. The answer recorded here so
-//! it is not re-litigated: **the name describes the thing.** `Timeline` maps
+//! The seam's design review asked whether "semaphore" is Vulkan-only
+//! vocabulary, since DX12 has fences and Metal has `MTLSharedEvent`. The answer
+//! recorded here so it is not re-litigated: **the name describes the thing.**
+//! `Timeline` maps
 //! one-for-one onto both of those, and `Binary` names a real object that WSI
 //! acquire genuinely needs — a one-shot GPU-only signal with no value to read.
 //! Renaming it "fence" would import DX12's noun for a concept DX12 does not

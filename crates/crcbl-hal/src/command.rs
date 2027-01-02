@@ -29,15 +29,15 @@
 //! not "I sample this in the fragment stage with `SHADER_STORAGE_READ`". The
 //! cost is some over-synchronisation on Vulkan where a state maps to a broader
 //! stage mask than strictly needed. That is the *known* place this seam gives up
-//! performance, and refining it is a P1-or-later change confined to
+//! performance, and refining it is a later change confined to
 //! [`ResourceState`] and its backend translation.
 //!
 //! # Indirect is the steady state
 //!
-//! [`CommandEncoder::draw_indexed_indirect_count`] is the normal path (topic 03:
-//! a compute pass writes the arguments and the count, the CPU never learns how
-//! many draws happen). [`CommandEncoder::draw`] exists for full-screen triangles
-//! and bring-up. A device with no count buffer uses
+//! [`CommandEncoder::draw_indexed_indirect_count`] is the normal path
+//! (GPU-driven: a compute pass writes the arguments and the count, the CPU never
+//! learns how many draws happen). [`CommandEncoder::draw`] exists for
+//! full-screen triangles and bring-up. A device with no count buffer uses
 //! [`CommandEncoder::draw_indexed_indirect`] once per bucket — hence
 //! [`DrawIndirect::draw_count`], so even that is one call per bucket rather than
 //! one per draw.
@@ -77,9 +77,9 @@ pub type CommandBufferHandle = Handle<CommandBuffer>;
 /// Reversed-Z depth constants.
 ///
 /// The engine's depth convention is **1.0 at the near plane, 0.0 at infinity,
-/// with an infinite far plane** (locked in stage 2; see `docs/backends.md`). A
+/// with an infinite far plane** (locked; see `docs/backends.md`). A
 /// sector-tiled world with 300 m+ sightlines z-fights immediately on a
-/// conventional `0..1` buffer, and retrofitting the convention after P1
+/// conventional `0..1` buffer, and retrofitting the convention later
 /// invalidates every blessed golden frame.
 ///
 /// These constants exist so no call site writes a bare `1.0` whose meaning
@@ -339,7 +339,7 @@ pub struct RenderPassDesc<'a> {
 ///
 /// Compute has no attachments, so this exists purely to give the pass a name
 /// and a timestamp boundary — which is exactly what the per-pass GPU timer
-/// report needs (topic 03 §3.5).
+/// report needs.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ComputePassDesc<'a> {
     /// Pass name; see [`RenderPassDesc::label`].
@@ -449,10 +449,10 @@ impl ResourceState {
 /// Queue-family ownership transfer attached to a barrier.
 ///
 /// MVP uploads share the graphics+compute queue, so this is `None` everywhere
-/// today. It exists from P0 because stage 2's design review required
-/// that "the render graph's barrier model must nonetheless represent
-/// queue-family acquire/release from the start so a dedicated transfer queue is
-/// additive later rather than a barrier-model rewrite".
+/// today. It has been in the seam from the start because the render graph's
+/// barrier model has to represent queue-family acquire and release, so that a
+/// dedicated transfer queue is additive later rather than a barrier-model
+/// rewrite (`docs/backends.md`).
 ///
 /// A transfer is expressed as **two** barriers with identical fields: a release
 /// recorded on `from`'s queue and an acquire recorded on `to`'s. The HAL relays
@@ -691,7 +691,7 @@ pub struct DrawIndirectCount {
 ///
 /// `Send + Sync` on native, through
 /// [`HalThreadSafe`](crate::threading::HalThreadSafe) — an encoder may be moved
-/// to a worker thread and recorded there, which the P8 job system will do.
+/// to a worker thread and recorded there, as a job system does.
 ///
 /// Vulkan's external-synchronisation rule for command buffers ("two threads may
 /// not record into one") is discharged by `&mut self` on every recording
@@ -709,8 +709,7 @@ pub trait CommandEncoder: core::fmt::Debug + crate::threading::HalThreadSafe {
     ///
     /// Accepted and dropped when
     /// [`Features::DEBUG_MARKERS`](crate::Features::DEBUG_MARKERS) is absent —
-    /// debug instrumentation degrades, it does not break the build (topic 10's
-    /// stated policy).
+    /// debug instrumentation degrades, it does not break the build.
     fn begin_debug_label(&mut self, label: &str);
 
     /// Closes the most recent [`begin_debug_label`](CommandEncoder::begin_debug_label).
