@@ -112,13 +112,13 @@
 //! genuinely wrong: **a warp is not an event.**
 //! `CGWarpMouseCursorPosition` moves the cursor and posts nothing, so a wait for
 //! "the pointer to be reported after a warp" is a wait for something that does
-//! not exist. It looked correct because [`macos::input`]'s warp crossed the
-//! window's edge and AppKit re-evaluates its tracking areas against where the
-//! cursor actually is — a `mouseEntered:`, not a report of the warp — while
-//! [`macos::injected_input`]'s warp stayed inside the window, crossed nothing
-//! and waited ten seconds. [`macos::wait_for_pointer`] now posts a real
-//! `kCGEventMouseMoved` to ask the question, and the warp is left to do only
-//! what it promises.
+//! not exist. It looked correct because [`macos::input::input`]'s warp crossed
+//! the window's edge and AppKit re-evaluates its tracking areas against where
+//! the cursor actually is — a `mouseEntered:`, not a report of the warp — while
+//! [`macos::input::injected_input`]'s warp stayed inside the window, crossed
+//! nothing and waited ten seconds. [`macos::input::wait_for_pointer`] now posts
+//! a real `kCGEventMouseMoved` to ask the question, and the warp is left to do
+//! only what it promises.
 //!
 //! **And a posted mouse event carries no delta unless the poster puts one on
 //! it.** `CGEventCreateMouseEvent` places an event at an absolute location and
