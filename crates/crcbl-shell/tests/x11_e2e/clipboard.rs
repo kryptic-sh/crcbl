@@ -165,7 +165,8 @@ fn a_stalled_transfer_answers_unavailable_rather_than_never() {
 
     // Pump the *shell* only: the peer is alive and owns the selection, and
     // simply never answers. That is a crashed clipboard owner, exactly.
-    let deadline = Instant::now() + WAIT;
+    let stalled_at = Instant::now();
+    let deadline = stalled_at + WAIT;
     let before = session.pumps;
     loop {
         let started = Instant::now();
@@ -181,8 +182,15 @@ fn a_stalled_transfer_answers_unavailable_rather_than_never() {
             break;
         }
         assert!(Instant::now() < deadline, "the read was never answered");
-        session.shell.wait_events(Some(Duration::from_millis(20)));
+        // A wait far longer than the transfer's deadline, as an editor idling
+        // at zero frames per second makes. The backend has to cut it short.
+        session.shell.wait_events(Some(Duration::from_secs(30)));
     }
+    assert!(
+        stalled_at.elapsed() < Duration::from_secs(8),
+        "the wait slept through the transfer's deadline: {:?}",
+        stalled_at.elapsed()
+    );
 
     let (_, content) = session.clipboard_answer(request);
     assert_eq!(

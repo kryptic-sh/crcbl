@@ -211,13 +211,6 @@ const POINTER_DEVICE: DeviceId = DeviceId(2);
 const DEFAULT_SCALE: f64 = 1.0;
 /// `Xft.dpi` is a DPI, and 96 is the number every toolkit calls 1×.
 const BASE_DPI: f64 = 96.0;
-/// The longest [`wait_events`](Shell::wait_events) may sleep while a selection
-/// transfer is outstanding.
-///
-/// The X socket is in the poll, so a peer that answers wakes the wait
-/// immediately; this bounds only the case where nothing happens at all, so that
-/// [`selection::TIMEOUT`] is reached instead of slept through.
-const TRANSFER_POLL: Duration = Duration::from_millis(50);
 /// How far from the centre a locked pointer may drift before it is warped back.
 ///
 /// A fraction of the window rather than a fixed margin, so the behaviour is the

@@ -41,18 +41,19 @@
 //!
 //! On Wayland the transfer is a pipe, so a peer that stops writing shows up as
 //! a descriptor that is never ready, and
-//! `wayland::fd::TIMEOUT` bounds it. On X11 there is no descriptor: a peer that
-//! stops answering simply stops sending `PropertyNotify`, which is
+//! [`TRANSFER_IDLE_TIMEOUT`] bounds it. On X11 there is no descriptor: a peer
+//! that stops answering simply stops sending `PropertyNotify`, which is
 //! indistinguishable from a peer that is slow. Worse,
 //! step 2 has the same problem — an owning client that has crashed *after*
 //! taking the selection never sends `SelectionNotify` at all, and the X server
 //! will not notice, because it never knew the conversation was happening.
 //!
-//! So every read carries [`TIMEOUT`] from the moment it was accepted, refreshed
-//! on every chunk that actually arrives. A read that reaches it answers
-//! [`Unavailable`](ClipboardContent::Unavailable) and is removed. Without this
-//! the backend would satisfy obligation 4 for well-behaved peers and violate it
-//! for exactly the peers a timeout exists for.
+//! So every read carries [`TRANSFER_IDLE_TIMEOUT`] from the moment it was
+//! accepted, refreshed on every chunk that actually arrives. A read that
+//! reaches it answers [`Unavailable`](ClipboardContent::Unavailable) and is
+//! removed. Without this the backend would satisfy obligation 4 for
+//! well-behaved peers and violate it for exactly the peers a timeout exists
+//! for.
 //!
 //! There is exactly **one** case where an accepted read is not answered: its
 //! window was destroyed. An answer names the window it was asked for, and
@@ -80,10 +81,12 @@
 //! and requestor make progress in the same loop because neither is ever inside
 //! the other.
 
-use core::time::Duration;
-
 use crcbl_core::EventTime;
 
+use crate::linux::transfer::{
+    TRANSFER_IDLE_TIMEOUT,
+    TRANSFER_MAX_BYTES,
+};
 use crate::{
     ClipboardContent,
     ClipboardRequestId,
@@ -91,44 +94,6 @@ use crate::{
     PhysicalPoint,
     WindowId,
 };
-
-/// How long a read may make no progress before it is abandoned.
-///
-/// Two seconds, matching `wayland::fd::TIMEOUT` so that the two Linux backends
-/// fail a stalled paste on the same schedule — a UI that tuned its "pasting…"
-/// spinner against one must not need retuning against the other.
-///
-/// Refreshed on progress rather than measured from the start, so a genuinely
-/// large `INCR` transfer over a slow connection is not cut off halfway.
-pub const TIMEOUT: Duration = Duration::from_secs(2);
-
-/// The most a single read may accumulate, in bytes.
-///
-/// The *peer* decides how much it sends and this process has to hold it. 64 MiB
-/// is far past any real clipboard payload and far short of a memory problem.
-/// The same number the Wayland backend caps a pipe at, and for the same reason:
-/// without it, another application chooses how much of this engine's address
-/// space it uses.
-pub const MAX_BYTES: usize = 64 << 20;
-
-/// The most `INCR` transfers one selection may be feeding at once.
-///
-/// Each holds a full copy of the offered bytes until the requestor has pulled
-/// the last chunk or [`TIMEOUT`] abandons it — and **the requestor decides how
-/// many to start**. One `ConvertSelection` costs a peer one request; a
-/// `MULTIPLE` whose `ATOM_PAIR` list repeats a single oversized target costs it
-/// one request for as many transfers as that list has pairs, and the list
-/// itself is bounded only by [`MAX_BYTES`]. Answering either faithfully
-/// multiplies this client's memory by a number another process picked. A real
-/// paste asks once per format.
-///
-/// Eight, the same number `wayland::fd::Writes::MAX_PENDING_WRITES` uses, so
-/// the two Linux backends refuse a storm at the same point. The **newest** is
-/// refused rather than the oldest evicted: the transfers already here are ones
-/// a peer is pulling, and abandoning one of those would truncate a paste that
-/// was arriving. The sibling bound is [`MAX_BYTES`], which bounds each payload
-/// rather than their number.
-pub const MAX_PENDING_WRITES: usize = 8;
 
 /// Where a read has got to.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -167,10 +132,11 @@ pub enum Step {
 /// Linux, and on X11 that is literally true: a drop's payload arrives through
 /// `ConvertSelection` on `XdndSelection` exactly as a paste arrives through
 /// `ConvertSelection` on `CLIPBOARD` — same `INCR` handshake, same
-/// [`TIMEOUT`], same [`MAX_BYTES`]. Only the last step differs, and this is
-/// that step. The Wayland backend's `Delivery` splits the same seam at the same
-/// place, for the same reason: two state machines would mean two copies of
-/// ICCCM's `INCR` protocol, and the deadline bounding only one of them.
+/// [`TRANSFER_IDLE_TIMEOUT`], same [`TRANSFER_MAX_BYTES`]. Only the last step
+/// differs, and this is that step. The Wayland backend's `Delivery` splits the
+/// same seam at the same place, for the same reason: two state machines would
+/// mean two copies of ICCCM's `INCR` protocol, and the deadline bounding only
+/// one of them.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Delivery {
     /// Answers one [`clipboard_request`](crate::Shell::clipboard_request) with
@@ -355,9 +321,9 @@ impl Read {
         if value.is_empty() {
             return Step::Done(ClipboardContent::Bytes(core::mem::take(&mut self.buffer)));
         }
-        if self.buffer.len().saturating_add(value.len()) > MAX_BYTES {
+        if self.buffer.len().saturating_add(value.len()) > TRANSFER_MAX_BYTES {
             crcbl_core::log::warn!(
-                "an X11 peer sent more than {MAX_BYTES} bytes for {:?}; abandoning",
+                "an X11 peer sent more than {TRANSFER_MAX_BYTES} bytes for {:?}; abandoning",
                 self.delivery
             );
             return Step::Done(ClipboardContent::Unavailable);
@@ -366,13 +332,13 @@ impl Read {
         Step::AcknowledgeChunk
     }
 
-    /// Whether this read has made no progress for [`TIMEOUT`].
+    /// Whether this read has made no progress for [`TRANSFER_IDLE_TIMEOUT`].
     ///
     /// The check that turns obligation 4 from an aspiration into a property.
     #[must_use]
     pub fn is_stalled(&self, now_nanos: u64) -> bool {
         let elapsed = now_nanos.saturating_sub(self.last_progress_nanos);
-        elapsed >= u64::try_from(TIMEOUT.as_nanos()).unwrap_or(u64::MAX)
+        elapsed >= u64::try_from(TRANSFER_IDLE_TIMEOUT.as_nanos()).unwrap_or(u64::MAX)
     }
 }
 
@@ -487,7 +453,7 @@ impl Write {
     #[must_use]
     pub fn is_stalled(&self, now_nanos: u64) -> bool {
         let elapsed = now_nanos.saturating_sub(self.last_progress_nanos);
-        elapsed >= u64::try_from(TIMEOUT.as_nanos()).unwrap_or(u64::MAX)
+        elapsed >= u64::try_from(TRANSFER_IDLE_TIMEOUT.as_nanos()).unwrap_or(u64::MAX)
     }
 }
 
@@ -629,15 +595,15 @@ mod tests {
         // at all, and the server never notices.
         let read = pending(1_000);
         assert!(!read.is_stalled(1_000));
-        assert!(!read.is_stalled(1_000 + TIMEOUT.as_nanos() as u64 - 1));
-        assert!(read.is_stalled(1_000 + TIMEOUT.as_nanos() as u64));
+        assert!(!read.is_stalled(1_000 + TRANSFER_IDLE_TIMEOUT.as_nanos() as u64 - 1));
+        assert!(read.is_stalled(1_000 + TRANSFER_IDLE_TIMEOUT.as_nanos() as u64));
 
         // Progress refreshes the deadline, so a slow-but-live transfer is not
         // cut off halfway.
         let mut slow = pending(0);
         let _ = slow.on_selection_notify(12, 11, true, &[], 0);
         for step in 1..=10u64 {
-            let now = step * (TIMEOUT.as_nanos() as u64 - 1);
+            let now = step * (TRANSFER_IDLE_TIMEOUT.as_nanos() as u64 - 1);
             assert!(!slow.is_stalled(now), "chunk {step}");
             assert_eq!(slow.on_chunk(b"x", now), Step::AcknowledgeChunk);
         }
@@ -647,7 +613,7 @@ mod tests {
     fn a_peer_that_sends_too_much_is_cut_off_rather_than_believed() {
         let mut read = pending(0);
         let _ = read.on_selection_notify(12, 11, true, &[], 0);
-        read.buffer = vec![0; MAX_BYTES - 1];
+        read.buffer = vec![0; TRANSFER_MAX_BYTES - 1];
         assert_eq!(
             read.on_chunk(&[1, 2, 3], 10),
             Step::Done(ClipboardContent::Unavailable)
@@ -757,7 +723,7 @@ mod tests {
         assert!(!write.is_stalled(1_000));
         let _ = write.next_chunk(2_000);
         assert!(!write.is_stalled(2_000));
-        assert!(write.is_stalled(2_000 + TIMEOUT.as_nanos() as u64));
+        assert!(write.is_stalled(2_000 + TRANSFER_IDLE_TIMEOUT.as_nanos() as u64));
         // A zero chunk size would be an infinite loop; the constructor floors
         // it at one byte.
         assert_eq!(Write::new(1, 2, 3, vec![7], 0, 0).chunk, 1);

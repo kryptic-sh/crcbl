@@ -7,10 +7,7 @@ use core::ffi::{
 use core::ptr;
 
 use super::super::ffi;
-use super::super::{
-    read_wire,
-    selection,
-};
+use super::super::read_wire;
 use super::{
     Offer,
     Peer,
@@ -20,9 +17,9 @@ use super::{
 ///
 /// The backend's bound, re-exported: the module that owns it is crate-private,
 /// and a test that spelled the number instead would go on passing against a cap
-/// that had moved. See `selection::MAX_PENDING_WRITES` for why there is one and
-/// why the **newest** conversion past it is the one refused.
-pub const MAX_PENDING_CLIPBOARD_WRITES: usize = selection::MAX_PENDING_WRITES;
+/// that had moved. See `linux::transfer::PENDING_WRITES_CAPACITY` for why there
+/// is one and why the **newest** conversion past it is the one refused.
+pub const MAX_PENDING_CLIPBOARD_WRITES: usize = crate::linux::transfer::PENDING_WRITES_CAPACITY;
 
 /// An `INCR` transfer the peer is feeding to the shell.
 pub(super) struct Outgoing {

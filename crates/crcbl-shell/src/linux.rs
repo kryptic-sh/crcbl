@@ -21,6 +21,8 @@
 //! * [`wake`] — the pipe a [`ShellWaker`](crate::ShellWaker) rings. Both
 //!   waits are a `poll`, so both are woken the same way: one more descriptor
 //!   in the poll set.
+//! * [`transfer`] — the limits on a clipboard transfer. The two move the bytes
+//!   differently and must give up on a peer at the same points.
 //!
 //! What is **not** here is anything protocol-shaped. `wayland/fd.rs` stays
 //! where it is even though descriptors are a Linux concept, because what it
@@ -60,5 +62,6 @@ pub(crate) type Nfds = core::ffi::c_uint;
 #[cfg(feature = "accesskit")]
 pub(crate) mod access;
 pub mod keymap;
+pub(crate) mod transfer;
 pub mod wake;
 pub mod xkb;

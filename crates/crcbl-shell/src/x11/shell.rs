@@ -26,7 +26,6 @@ use super::{
     ShellError,
     ShellEvent,
     SizeConstraints,
-    TRANSFER_POLL,
     WindowConfiguration,
     WindowDesc,
     WindowId,
@@ -35,6 +34,9 @@ use super::{
     XWindow,
     ffi,
 };
+#[cfg(doc)]
+use crate::linux::transfer::TRANSFER_IDLE_TIMEOUT;
+use crate::linux::transfer::TRANSFER_POLL_INTERVAL;
 use crate::{
     LogicalRect,
     LogicalSize,
@@ -724,7 +726,9 @@ impl Shell for X11Shell {
         }
         let mut deadline = timeout;
         if !self.reads.is_empty() || !self.writes.is_empty() {
-            deadline = Some(deadline.map_or(TRANSFER_POLL, |deadline| deadline.min(TRANSFER_POLL)));
+            deadline = Some(deadline.map_or(TRANSFER_POLL_INTERVAL, |deadline| {
+                deadline.min(TRANSFER_POLL_INTERVAL)
+            }));
         }
         let timeout_ms = deadline.map_or(-1, |deadline| {
             c_int::try_from(deadline.as_millis()).unwrap_or(c_int::MAX)
@@ -1075,7 +1079,7 @@ impl Shell for X11Shell {
     ///   selection — or recorded as a [`Read`](super::selection::Read) that is
     ///   removed from the list in the same expression that emits its answer.
     /// * **Within a bounded time** (also 4): every read carries
-    ///   [`selection::TIMEOUT`](super::selection::TIMEOUT), refreshed on
+    ///   [`TRANSFER_IDLE_TIMEOUT`], refreshed on
     ///   progress. This is the obligation X11 did **not** get for free — an
     ///   `INCR` transfer whose peer stops answering has no other end, because
     ///   there is no descriptor to notice and no protocol event for it.

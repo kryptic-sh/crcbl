@@ -618,8 +618,10 @@ impl WaylandShell {
     /// "pending" means for one whose peer is merely slow — so putting it in the
     /// poll would make every wait return immediately and turn an idle editor
     /// into a spin loop for the length of the transfer. Writes are covered by
-    /// [`TRANSFER_POLL`](super::TRANSFER_POLL) instead, which is a bound on the
-    /// sleep rather than an invitation to skip it.
+    /// [`TRANSFER_POLL_INTERVAL`] instead, which is a bound on the sleep rather
+    /// than an invitation to skip it.
+    ///
+    /// [`TRANSFER_POLL_INTERVAL`]: crate::linux::transfer::TRANSFER_POLL_INTERVAL
     pub(super) fn transfer_fds(&self) -> Vec<c_int> {
         self.transfers
             .iter()

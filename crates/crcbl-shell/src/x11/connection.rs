@@ -13,6 +13,7 @@ use core::ptr::{
 };
 
 use crate::PhysicalSize;
+use crate::linux::transfer::TRANSFER_MAX_BYTES;
 
 use super::atoms::Atoms;
 use super::ffi::{
@@ -20,7 +21,6 @@ use super::ffi::{
     Connection,
     Lib,
 };
-use super::selection;
 
 /// A 32-bit visual with alpha, and the colormap its windows share.
 #[derive(Clone, Copy, Debug)]
@@ -153,7 +153,7 @@ impl Conn {
     ///
     /// Returns `(type, format, bytes)`, or `None` when the property cannot be
     /// read at all: a null reply (the connection failed) or a property larger
-    /// than [`selection::MAX_BYTES`]. A type-less property — one the owner
+    /// than [`TRANSFER_MAX_BYTES`]. A type-less property — one the owner
     /// deleted, which ICCCM's `INCR` protocol uses as its transfer terminator —
     /// answers `Some((0, …))` and is a *value*, not an absence. A property that
     /// exists and is empty answers `Some` with an empty vector — the
@@ -164,7 +164,7 @@ impl Conn {
     /// Whoever wrote the property chose how big it is, and following
     /// `bytes_after` to exhaustion means this process allocates whatever a
     /// clipboard owner answered a `ConvertSelection` with — and then copies it
-    /// again. [`selection::MAX_BYTES`] used to be consulted only in
+    /// again. [`TRANSFER_MAX_BYTES`] used to be consulted only in
     /// `Read::on_chunk`, which is *after* the bytes are resident, and the
     /// non-`INCR` path had no check at all: one multi-gigabyte property was
     /// enough. A property past the cap reads as **absent**, because a truncated
@@ -174,7 +174,8 @@ impl Conn {
     /// `on_chunk` gives past the same cap.
     pub(super) fn get_property(&self, window: u32, property: u32) -> Option<(u32, u8, Vec<u8>)> {
         /// Words per `GetProperty`. 4 MiB, which is larger than any chunk a
-        /// peer may write (see [`selection::max_property_bytes`]) and so
+        /// peer may write (see
+        /// [`max_property_bytes`](super::selection::max_property_bytes)) and so
         /// normally reads everything in one request.
         const CHUNK_WORDS: u32 = 1 << 20;
 
@@ -227,11 +228,11 @@ impl Conn {
             type_ = reply_type;
             format = reply_format;
             let read = value.len();
-            if bytes.len().saturating_add(read) > selection::MAX_BYTES {
+            if bytes.len().saturating_add(read) > TRANSFER_MAX_BYTES {
                 crcbl_core::log::warn!(
                     "property {property} on window {window:#x} is larger than \
                      {} bytes; treating it as absent",
-                    selection::MAX_BYTES
+                    TRANSFER_MAX_BYTES
                 );
                 return None;
             }

@@ -56,6 +56,11 @@
 //! the deadline — where a claim that is ignored is worse than a claim that
 //! races.
 
+use crate::linux::transfer::{
+    PENDING_WRITES_CAPACITY,
+    TRANSFER_IDLE_TIMEOUT,
+};
+
 use super::{
     ClipboardContent,
     ClipboardRequestId,
@@ -216,7 +221,7 @@ impl X11Shell {
     /// request and by every pair of a [`MULTIPLE`](Self::answer_multiple).
     ///
     /// A conversion that would need an `INCR` transfer is refused once
-    /// [`selection::MAX_PENDING_WRITES`] of them are already running, because
+    /// [`PENDING_WRITES_CAPACITY`] of them are already running, because
     /// each one is a copy of the payload the requestor decided to ask for.
     /// Refusing is reported the way every other refusal here is — `false`, which
     /// the ordinary path turns into a `SelectionNotify` naming no property and
@@ -267,7 +272,7 @@ impl X11Shell {
         // never come, which is the failure this whole path exists to avoid. A
         // refusal here is an answer, and the requestor can ask again once its
         // other transfers have finished.
-        if self.writes.len() >= selection::MAX_PENDING_WRITES {
+        if self.writes.len() >= PENDING_WRITES_CAPACITY {
             crcbl_core::log::warn!(
                 "a requestor has more INCR clipboard transfers open than this \
                  client will feed at once; the newest was refused"
@@ -767,7 +772,7 @@ impl X11Shell {
                 crcbl_core::log::warn!(
                     "an X11 selection transfer for {:?} stalled for {:?}; giving up on it",
                     read.delivery,
-                    selection::TIMEOUT
+                    TRANSFER_IDLE_TIMEOUT
                 );
                 self.finish_read(&read, ClipboardContent::Unavailable);
                 continue;

@@ -43,6 +43,11 @@ use crate::{
     WindowState,
 };
 
+use crate::linux::transfer::{
+    TRANSFER_IDLE_TIMEOUT,
+    TRANSFER_POLL_INTERVAL,
+};
+
 use super::data::{
     self,
     Delivery,
@@ -72,19 +77,10 @@ use super::{
     PendingConfigure,
     WaylandShell,
     WlWindow,
-    fd,
     ffi,
     present,
     text_input,
 };
-
-/// The longest [`wait_events`](Shell::wait_events) may sleep while a clipboard
-/// transfer is in flight.
-///
-/// The descriptors are in the poll, so a peer that writes wakes the wait
-/// immediately; this bounds only the case where nothing happens at all, so that
-/// [`fd::TIMEOUT`] is reached instead of slept through.
-pub(super) const TRANSFER_POLL: Duration = Duration::from_millis(50);
 
 impl Shell for WaylandShell {
     fn backend(&self) -> ShellBackend {
@@ -512,7 +508,9 @@ impl Shell for WaylandShell {
         // sleep through a stalled paste's timeout and answer nothing.
         let mut aux = self.transfer_fds();
         if !aux.is_empty() || !self.writes.is_empty() || !self.held.is_empty() {
-            deadline = Some(deadline.map_or(TRANSFER_POLL, |deadline| deadline.min(TRANSFER_POLL)));
+            deadline = Some(deadline.map_or(TRANSFER_POLL_INTERVAL, |deadline| {
+                deadline.min(TRANSFER_POLL_INTERVAL)
+            }));
         }
         let timeout_ms = deadline.map_or(-1, |deadline| {
             c_int::try_from(deadline.as_millis()).unwrap_or(c_int::MAX)
@@ -809,8 +807,8 @@ impl Shell for WaylandShell {
     ///
     /// The answer arrives as [`ShellEvent::ClipboardData`] from a later
     /// [`pump`](Shell::pump) — never from this call, and never from a `read`
-    /// on the event-loop thread. See [`fd`] for the mechanism and for what
-    /// happens when the peer never writes.
+    /// on the event-loop thread. See [`fd`](super::fd) for the mechanism and
+    /// for what happens when the peer never writes.
     ///
     /// # There is nothing to read unless a window of ours has focus
     ///
@@ -823,7 +821,7 @@ impl Shell for WaylandShell {
     /// from a clipboard that really is empty and is what forced a retry loop
     /// into the end-to-end suite before this was fixed.
     ///
-    /// The wait is bounded by [`fd::TIMEOUT`], after which the answer is
+    /// The wait is bounded by [`TRANSFER_IDLE_TIMEOUT`], after which the answer is
     /// [`ClipboardContent::Unavailable`] — obligation 4 requires every accepted
     /// request to end. [`clipboard_readable`](Shell::clipboard_readable) is how
     /// a UI finds out in advance that the answer will not be immediate.
@@ -885,8 +883,9 @@ impl Shell for WaylandShell {
                 window,
                 request,
                 mime,
-                deadline_nanos: ffi::monotonic_nanos()
-                    .saturating_add(u64::try_from(fd::TIMEOUT.as_nanos()).unwrap_or(u64::MAX)),
+                deadline_nanos: ffi::monotonic_nanos().saturating_add(
+                    u64::try_from(TRANSFER_IDLE_TIMEOUT.as_nanos()).unwrap_or(u64::MAX),
+                ),
             }),
         }
         Ok(request)

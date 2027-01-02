@@ -624,9 +624,9 @@ pub fn sever(shell: &dyn Shell, window: WindowId) -> Result<(), ShellError> {
 ///
 /// The backend's bound, re-exported: the module that owns it is crate-private,
 /// and a test that spelled the number instead would go on passing against a cap
-/// that had moved. See `fd::Writes::MAX_PENDING_WRITES` for why there is one and
-/// why the **newest** request past it is the one refused.
-pub const MAX_PENDING_CLIPBOARD_WRITES: usize = super::fd::Writes::MAX_PENDING_WRITES;
+/// that had moved. See `linux::transfer::PENDING_WRITES_CAPACITY` for why there
+/// is one and why the **newest** request past it is the one refused.
+pub const MAX_PENDING_CLIPBOARD_WRITES: usize = crate::linux::transfer::PENDING_WRITES_CAPACITY;
 
 // ---------------------------------------------------------------------------
 // Virtual input devices

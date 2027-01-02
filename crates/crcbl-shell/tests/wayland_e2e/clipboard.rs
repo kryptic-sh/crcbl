@@ -407,17 +407,27 @@ fn a_peer_that_never_writes_does_not_block_the_event_loop() {
         .expect("clipboard capability");
 
     session.slowest_pump = Duration::ZERO;
-    let deadline = Instant::now() + Duration::from_secs(8);
+    let stalled_at = Instant::now();
+    let deadline = stalled_at + Duration::from_secs(8);
     while session.clipboard_answer(request).is_none() {
         session.pump();
+        // With nothing left in flight the wait below would be its full length.
+        if session.clipboard_answer(request).is_some() {
+            break;
+        }
         assert!(
             Instant::now() < deadline,
             "a stalled transfer must answer rather than staying outstanding forever"
         );
-        // A short blocking wait, which is what an editor idling at zero frames
-        // per second does. It must not swallow the transfer's deadline.
-        session.shell.wait_events(Some(Duration::from_millis(20)));
+        // A wait far longer than the transfer's deadline, as an editor idling
+        // at zero frames per second makes. The backend has to cut it short.
+        session.shell.wait_events(Some(Duration::from_secs(30)));
     }
+    assert!(
+        stalled_at.elapsed() < Duration::from_secs(8),
+        "the wait slept through the transfer's deadline: {:?}",
+        stalled_at.elapsed()
+    );
     assert!(
         session.slowest_pump < SLOWEST_PUMP,
         "no single pump may wait on the peer; the slowest took {:?}",

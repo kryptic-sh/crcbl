@@ -67,7 +67,8 @@
 //!
 //! Every transfer also carries a deadline. A peer that accepts the descriptor
 //! and never writes to it would otherwise be an entry in a list that is never
-//! removed and an answer the caller never receives; see [`TIMEOUT`].
+//! removed and an answer the caller never receives; see
+//! [`TRANSFER_IDLE_TIMEOUT`].
 
 use std::fs::File;
 use std::io::{
@@ -82,35 +83,11 @@ use std::os::fd::{
 };
 
 use super::ffi;
-
-/// How long a transfer may make no progress before it is abandoned.
-///
-/// The failure this bounds is a peer that takes the descriptor and never writes
-/// (or never reads). There is no protocol event for it — the transfer is
-/// outside Wayland entirely, over a pipe the compositor only brokered — so a
-/// timeout is the only way it can ever end.
-///
-/// It is an **idle** deadline, exactly as that sentence says: every byte that
-/// moves buys another `TIMEOUT`. Applied to the transfer as a whole instead, it
-/// would abandon a paste that is streaming perfectly well and merely happens to
-/// be larger than two seconds' worth of pipe — reporting
-/// [`Unavailable`](crate::ClipboardContent::Unavailable) for a clipboard that
-/// was being delivered.
-///
-/// Two seconds: long enough that a large paste from a busy application is not
-/// cut off, short enough that a paste which is never going to arrive answers
-/// while the user is still looking at the menu they picked it from. The answer
-/// is [`ClipboardData`](crate::ShellEvent::ClipboardData) with `data: None`,
-/// which that event already defines as "there is nothing to paste".
-pub const TIMEOUT: core::time::Duration = core::time::Duration::from_secs(2);
-
-/// The most a single transfer may accumulate, in bytes.
-///
-/// The peer decides how much it sends and this process has to hold it. 64 MiB
-/// is far past any real clipboard payload and far short of a memory problem;
-/// without a cap, an application on the other side of the pipe chooses how much
-/// of this engine's address space it uses.
-const MAX_BYTES: usize = 64 << 20;
+use crate::linux::transfer::{
+    PENDING_WRITES_CAPACITY,
+    TRANSFER_IDLE_TIMEOUT,
+    TRANSFER_MAX_BYTES,
+};
 
 /// Bytes per `write`, chosen so that a `POLLOUT` makes it non-blocking.
 ///
@@ -171,7 +148,7 @@ pub struct Reading {
     buffer: Vec<u8>,
     /// `CLOCK_MONOTONIC` nanoseconds after which this is abandoned **if
     /// nothing has moved since**. Pushed forward by every byte that arrives;
-    /// see [`TIMEOUT`].
+    /// see [`TRANSFER_IDLE_TIMEOUT`].
     idle_deadline_nanos: u64,
 }
 
@@ -213,9 +190,9 @@ impl Reading {
             match self.file.read(&mut chunk) {
                 Ok(0) => return (State::Done, moved),
                 Ok(read) => {
-                    if self.buffer.len().saturating_add(read) > MAX_BYTES {
+                    if self.buffer.len().saturating_add(read) > TRANSFER_MAX_BYTES {
                         crcbl_core::log::warn!(
-                            "a clipboard transfer exceeded {MAX_BYTES} bytes and was abandoned"
+                            "a clipboard transfer exceeded {TRANSFER_MAX_BYTES} bytes and was abandoned"
                         );
                         return (State::Failed, moved);
                     }
@@ -325,28 +302,16 @@ impl Writing {
 /// this process owes it the selection. Several at once is ordinary — a peer
 /// that wants two formats asks twice, and a paste of our own selection is one
 /// more — so this is a list; it is a *type* rather than a bare `Vec` because
-/// how many entries it may hold is part of what it is.
+/// how many entries it may hold is part of what it is: at most
+/// [`PENDING_WRITES_CAPACITY`]. The sibling bounds on the same conversation are
+/// [`Offer::MAX_OFFER_MIMES`](super::data::Offer::MAX_OFFER_MIMES) and
+/// [`Device::MAX_PENDING_OFFERS`](super::data::Device::MAX_PENDING_OFFERS).
 #[derive(Debug)]
 pub struct Writes {
     pending: Vec<Writing>,
 }
 
 impl Writes {
-    /// The most payloads one selection may have in flight at once.
-    ///
-    /// Each costs a full copy of the offered bytes, held until the peer
-    /// finishes reading or the transfer idles out — and **the peer decides how
-    /// many times to ask**. `wl_data_offer.receive` in a loop, answered
-    /// faithfully, multiplies the selection by that peer's descriptor limit,
-    /// which is a memory multiplier chosen by another process. A real paste
-    /// asks once per format.
-    ///
-    /// The sibling bounds on the same conversation are
-    /// [`Offer::MAX_OFFER_MIMES`](super::data::Offer::MAX_OFFER_MIMES),
-    /// [`Device::MAX_PENDING_OFFERS`](super::data::Device::MAX_PENDING_OFFERS)
-    /// and [`MAX_BYTES`], which bounds each payload rather than their number.
-    pub const MAX_PENDING_WRITES: usize = 8;
-
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -366,17 +331,14 @@ impl Writes {
         self.pending.len()
     }
 
-    /// Takes on one payload, or refuses it at
-    /// [`MAX_PENDING_WRITES`](Self::MAX_PENDING_WRITES).
+    /// Takes on one payload, or refuses it at [`PENDING_WRITES_CAPACITY`].
     ///
-    /// The **newest** is refused rather than the oldest evicted: the entries
-    /// already here are the ones a peer is reading, and abandoning one of those
-    /// would truncate a paste that was arriving. Dropping the refused
-    /// [`Writing`] closes its descriptor, which the peer reads as the end of an
-    /// empty payload — an answer, where a request left unanswered is a peer
-    /// blocked on a pipe until its own timeout.
+    /// The **newest** is refused, for the reason given there. Dropping the
+    /// refused [`Writing`] closes its descriptor, which the peer reads as the
+    /// end of an empty payload — an answer, where a request left unanswered is
+    /// a peer blocked on a pipe until its own timeout.
     pub fn push(&mut self, writing: Writing) {
-        if self.pending.len() >= Self::MAX_PENDING_WRITES {
+        if self.pending.len() >= PENDING_WRITES_CAPACITY {
             crcbl_core::log::warn!(
                 "a peer has more clipboard reads open than this client will \
                  hold at once; the newest was answered with nothing"
@@ -409,9 +371,9 @@ impl Writes {
     }
 }
 
-/// [`TIMEOUT`] in nanoseconds, saturating.
+/// [`TRANSFER_IDLE_TIMEOUT`] in nanoseconds, saturating.
 fn deadline_nanos() -> u64 {
-    u64::try_from(TIMEOUT.as_nanos()).unwrap_or(u64::MAX)
+    u64::try_from(TRANSFER_IDLE_TIMEOUT.as_nanos()).unwrap_or(u64::MAX)
 }
 
 /// Whether an I/O error means "try again later" rather than "this is over".
@@ -473,11 +435,21 @@ mod tests {
     }
 
     #[test]
+    fn a_peer_that_sends_too_much_is_cut_off_rather_than_believed() {
+        let (reader, mut writer) = std::io::pipe().expect("pipe");
+        let mut reading = Reading::new(File::from(std::os::fd::OwnedFd::from(reader)), now());
+        reading.buffer = vec![0; TRANSFER_MAX_BYTES - 1];
+        writer.write_all(b"ab").expect("write");
+        assert_eq!(reading.service(now()).0, State::Failed);
+        drop(writer);
+    }
+
+    #[test]
     fn a_transfer_that_keeps_moving_is_never_abandoned_for_being_slow() {
         // The deadline bounds *idleness*, which is what its own documentation
         // says. A whole-transfer deadline gave up on a paste that was streaming
-        // steadily and merely took longer than `TIMEOUT` in total, and answered
-        // `Unavailable` for a clipboard that was arriving.
+        // steadily and merely took longer than `TRANSFER_IDLE_TIMEOUT` in
+        // total, and answered `Unavailable` for a clipboard that was arriving.
         let (reader, mut writer) = std::io::pipe().expect("pipe");
         let mut reading = Reading::new(File::from(std::os::fd::OwnedFd::from(reader)), now());
 
@@ -491,7 +463,8 @@ mod tests {
             assert_eq!(state, State::Pending, "it is still arriving");
             assert!(moved);
         }
-        // Total elapsed is far past `TIMEOUT`, and nothing has been abandoned.
+        // Total elapsed is far past `TRANSFER_IDLE_TIMEOUT`, and nothing has
+        // been abandoned.
         assert_eq!(reading.buffer.len(), 25);
         // Stop feeding it, and the same deadline ends it.
         assert_eq!(
@@ -568,7 +541,7 @@ mod tests {
         let payload = b"crcbl selection".to_vec();
         let mut writes = Writes::new();
         let mut readers = Vec::new();
-        for _ in 0..Writes::MAX_PENDING_WRITES + 4 {
+        for _ in 0..PENDING_WRITES_CAPACITY + 4 {
             let (reader, writer) = std::io::pipe().expect("pipe");
             readers.push(Reading::new(
                 File::from(std::os::fd::OwnedFd::from(reader)),
@@ -582,14 +555,14 @@ mod tests {
         }
         assert_eq!(
             writes.len(),
-            Writes::MAX_PENDING_WRITES,
+            PENDING_WRITES_CAPACITY,
             "asking more times must not buy more copies"
         );
 
         // What a refused request gets: the descriptor closed, which the peer
         // reads as an empty payload. The alternative is a peer blocked on a
         // pipe nobody owns any more until its own timeout runs out.
-        let (state, moved) = readers[Writes::MAX_PENDING_WRITES].service(now());
+        let (state, moved) = readers[PENDING_WRITES_CAPACITY].service(now());
         assert_eq!(state, State::Done, "the refused peer was answered");
         assert!(!moved, "with nothing");
 

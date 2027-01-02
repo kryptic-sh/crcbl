@@ -282,8 +282,6 @@ use seat::{
     Seat,
     axis_slot,
 };
-#[cfg(doc)]
-use shell::TRANSFER_POLL;
 use time::TimeBase;
 use window::{
     PendingConfigure,
