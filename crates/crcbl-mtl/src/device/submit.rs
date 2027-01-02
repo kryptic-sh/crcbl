@@ -32,6 +32,7 @@ use super::{
     DeviceInner,
     DeviceState,
     MetalDevice,
+    QuerySetRaw,
     ResolvedWait,
     SemaphoreEntry,
 };
@@ -78,6 +79,13 @@ impl MetalDevice {
         // submission that fails halfway would leave some of its command buffers
         // running and some not, with no way to tell a caller which.
         let mut commands = Vec::with_capacity(submit.command_buffers.len());
+        // Every query set each command buffer names, with that command buffer,
+        // so each live set's `last_submission` moves to the last naming buffer
+        // of this submission once it is committed.
+        let mut named_query_sets: Vec<(
+            QuerySetRaw,
+            Retained<ProtocolObject<dyn MTLCommandBuffer>>,
+        )> = Vec::new();
         for handle in submit.command_buffers {
             let entry = lookup(
                 &state.command_buffers,
@@ -108,6 +116,9 @@ impl MetalDevice {
                 ));
             }
             commands.push(entry.raw.clone());
+            for raw in &entry.query_sets {
+                named_query_sets.push((raw.clone(), entry.raw.clone()));
+            }
         }
         let waits = self.resolve_waits(&state, submit)?;
         let signals = self.resolve_signals(&state, submit)?;
@@ -167,6 +178,13 @@ impl MetalDevice {
                 entry.committed = true;
             }
         }
+        for (named, command_buffer) in &named_query_sets {
+            for (_, set) in state.query_sets.iter_mut() {
+                if named.same_object(&set.raw) {
+                    set.last_submission = Some(command_buffer.clone());
+                }
+            }
+        }
         for (handle, _, value) in signals {
             if let Ok(local) = local_handle::<SemaphoreEntry, _>("semaphore", handle, &*self.inner)
                 && let Some(entry) = state.semaphores.get_mut(local)
@@ -216,10 +234,13 @@ impl MetalDevice {
                 // `Capability::TimelineWaitBeforeSignal` claims.
                 //
                 // A caller that submits such a wait and then never signals it
-                // stops this queue, silently — Metal reports nothing for that.
-                // So does Vulkan, for the same reason, and the seam does not
-                // pretend otherwise on either: ordering is the caller's, and
-                // that is what `SemaphoreWait` has always meant.
+                // would leave this queue stopped at the gate. On Metal the
+                // driver kills the leading wait command buffer after about 5 s,
+                // logs a GPU timeout and runs the work anyway; see
+                // `docs/backlog/gpu-metal-semaphore-waits-time-out.md`. Vulkan
+                // stops its queue instead, and the seam does not pretend
+                // otherwise on either: ordering is the caller's, and that is
+                // what `SemaphoreWait` has always meant.
                 wait.value
             } else {
                 entry.encoded

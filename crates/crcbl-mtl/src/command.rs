@@ -152,6 +152,7 @@ use crate::binding_mask::BindingMask;
 use crate::device::{
     CommandBufferEntry,
     DeviceInner,
+    QuerySetRaw,
 };
 
 mod bindings;
@@ -323,6 +324,15 @@ pub(crate) struct MetalCommandEncoder {
     // `impl Device for MetalDevice` doc in `crate::device::seam`, and this
     // type follows it. Calls that send a Metal message open one inside that
     // call; some wrappers also open one for calls that only record state.
+    /// Query sets this recording named, in first-use order, carried to
+    /// `finish` so submission can move their `last_submission`.
+    ///
+    /// Only calls that actually encode a GPU operation on the set are here:
+    /// a timestamped pass, a visibility reset, a resolve. A counter reset is
+    /// a no-op on Metal and names nothing. Identity is the Metal object's
+    /// address; `crcbl-dx12` tracks its heaps and `crcbl-vk` its query pools
+    /// the same way.
+    query_sets: Vec<QuerySetRaw>,
 }
 
 impl core::fmt::Debug for MetalCommandEncoder {
@@ -380,6 +390,7 @@ impl MetalCommandEncoder {
             binds: BindCache::default(),
             compute_mask: BindingMask::none(),
             compute_groups: Vec::new(),
+            query_sets: Vec::new(),
         };
         // The queue is checked before the command buffer is taken, so a handle
         // belonging to another device is reported as the crossing it is rather
@@ -962,6 +973,7 @@ impl CommandEncoder for MetalCommandEncoder {
             owner: device.id,
             raw,
             committed: false,
+            query_sets: core::mem::take(&mut self.query_sets),
         });
         Ok(device.stamp(handle))
     }

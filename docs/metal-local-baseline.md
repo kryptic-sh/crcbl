@@ -211,6 +211,52 @@ Hardware probes therefore retain a separate macOS 26 job, where all 72 offscreen
 tests passed; renderer coverage runs on macOS 15. No hardware probes are removed
 and neither job disables shader validation.
 
+## Metal query reads and offscreen price timing — 2026-12-27
+
+On an Apple M3 Pro, macOS 26.7.1 unless a row names another version.
+
+### Query reads before and after the wait
+
+At `19e89b97`, three runs of twelve early reads of each kind: 36 of 36 reads of
+a fresh timestamp set returned `[0, 0]`, and 36 of 36 reads of a reused set
+returned the previous job's values. All were `Ok`, and the marker readback
+polled just after each read was `Pending`.
+
+At pull request #106's `7582beec8`, the query read waits for the last command
+buffer that named the set. The fresh/reused regression holds the gate while the
+read waits, confirms the read has not returned after 250 ms, then opens the
+gate; both reads return the post-`wait_idle` values. A retired set read returns
+without waiting behind a later gated submission that never named it. CI's
+`Apple Paravirtual device` has no timestamp counter set, so its suite skips this
+test.
+
+At pull request #106's `7582beec8` a read behind a timeline gate nobody opens
+was run three times with API validation on and three times off: 5.01 s each,
+`Ok` with real ordered timestamps. `fault.rs` logged
+`Caused GPU Timeout Error (00000002:kIOGPUCommandBufferCallbackErrorTimeout)`.
+Other macOS versions and GPUs were not measured; the mechanism and measurements
+are in [the backlog item](backlog/gpu-metal-semaphore-waits-time-out.md).
+
+### Offscreen mesh price tests
+
+At pull request #106's `195f57f8d` (including the query wait), ten full parallel
+mesh suites at 256x192 reported all 48 frames in every row. Grass failed runs 8,
+9 and 10 (near/far p50: 3.908/14.939, 7.896/8.068 and 3.514/5.468 ms); the
+occlusion price test failed 0 of 10. Near p50 swung 3.3–16.2 ms and far 1.1–14.9
+ms across the ten runs. Medians swung about 5 to 13 times between runs, passing
+runs included, and the top four tests overlapping did not separate pass from
+fail.
+
+At pull request #106's `7582beec8`, grass passed 20 of 20 alone and passed all
+five full mesh suites run one test at a time (`--test-threads 1`). Across those
+25 runs, p50 was near 3.115–3.216 ms, far 1.045–1.069 ms and meadow 1.196–1.228
+ms; frame p50 was 4.72–4.82 ms near and 2.61–2.63 ms far, with p95 mostly within
+a few percent of p50 (worst 1.425 against 1.214). The occlusion price test was
+not rerun alone at pull request #106's `7582beec8`; it passed 24 of 24 alone on
+`4d20549c` and `f7628a86` earlier and passed the five serialized suites. Other
+GPU tests running at the same time therefore caused the grass failures and
+likely the occlusion failure.
+
 ## Metal autorelease pools — 2026-12-27
 
 On an Apple M3 Pro, macOS 26.7.1.

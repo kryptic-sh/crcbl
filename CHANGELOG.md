@@ -167,6 +167,13 @@ effect, test-only and docs-only changes, CI repairs — is deliberately left out
 - **A second `crcbl-webgpu` instance open is refused while another is alive.**
   The page reads one command stream, so the second open's questions were never
   sent and it stayed pending for ever.
+- **Metal query reads wait for the command buffer that named the set.** On
+  `crcbl-mtl`, `Device::query_results` could read a timestamp query set while
+  its command buffer was still running, returning zeros for a fresh set or the
+  previous frame's values for a reused one. It now waits until the last command
+  buffer that named the set has completed, so a read sees that work's values; an
+  offscreen loop that reads timings without pacing can now block, and a set no
+  submission named still reads without waiting.
 
 ### Security
 

@@ -114,6 +114,14 @@ impl PassSamples {
 }
 
 impl MetalCommandEncoder {
+    /// Records that this recording named `raw`, once, for `finish` to hand to
+    /// submission's query-wait tracking.
+    fn note_query_set(&mut self, raw: &QuerySetRaw) {
+        if !self.query_sets.iter().any(|held| held.same_object(raw)) {
+            self.query_sets.push(raw.clone());
+        }
+    }
+
     /// Resolves the sample buffer a pass's timestamps go into, or fails the
     /// encoder saying why.
     ///
@@ -159,6 +167,7 @@ impl MetalCommandEncoder {
             self.fail(error);
             return Err(());
         }
+        self.note_query_set(&resolved.raw);
         let QuerySetRaw::Counters(raw) = resolved.raw else {
             // Unreachable through `check_timestamp_pair`, which has just
             // established the kind is `Timestamp` and therefore that the object
@@ -243,6 +252,7 @@ impl MetalCommandEncoder {
         let Some(encoder) = self.blit() else {
             return;
         };
+        self.note_query_set(&resolved.raw);
         let queries = u64::from(range.end - range.start);
         let kind = resolved.kind;
         encoder.fillBuffer_range_value(
@@ -322,6 +332,7 @@ impl MetalCommandEncoder {
         let Some(encoder) = self.blit() else {
             return;
         };
+        self.note_query_set(&resolved.raw);
         match &resolved.raw {
             QuerySetRaw::Visibility(raw) => {
                 // SAFETY: `objc2` marks this unsafe because Metal bounds-checks

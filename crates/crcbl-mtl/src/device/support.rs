@@ -147,13 +147,17 @@ impl MetalDevice {
             // is the device's, and it is two questions rather than one — see
             // `crate::adapter`'s `features_of`.
             //
-            // **An M3 Pro executed it on 2026-09-10**, including render and
-            // compute boundaries and GPU-side resolves, so
-            // `crcbl_hal::DIVERGENCES` no longer carries a row for it. `Support`
-            // is the *device's* verdict: a device reporting the flag has
-            // answered both questions the code depends on. The Mac in CI reports
-            // neither flag and takes `NotOnThisDevice` through `gated`, which is
-            // the honest answer there.
+            // **It has run on hardware**, including render and compute
+            // boundaries, GPU-side resolves, gated submissions and fresh and
+            // reused sets; `docs/metal-local-baseline.md` records the evidence.
+            // `query_results` waits for the last command buffer that named the
+            // set. Of the two counter-sampled query kinds,
+            // `crcbl_hal::DIVERGENCES` has no timestamp row and keeps the
+            // pipeline-statistics row. `Support` is still the *device's*
+            // verdict: a device reporting the flag has answered
+            // both questions the code depends on. The Mac in CI reports neither
+            // flag and takes `NotOnThisDevice` through `gated`, which is the
+            // honest answer there.
             Capability::TimestampQuery => gated(
                 Features::TIMESTAMP_QUERY,
                 "this device reports no TIMESTAMP_QUERY, which takes asking for it on a \
@@ -161,8 +165,7 @@ impl MetalDevice {
                  and answers supportsCounterSampling: at a stage boundary, which is where a pass \
                  descriptor's sampleBufferAttachments take their samples",
             ),
-            // **This claims what the capability defines and no more**, exactly
-            // as `OcclusionQuery` above does and for the same reason.
+            // **This claims what the capability defines and no more.**
             // `Capability::PipelineStatisticsQuery` is "a
             // QueryKind::PipelineStatistics query set" and nothing else. The
             // seam's `PassStatisticsWrites` exists, but `crcbl_mtl::command`

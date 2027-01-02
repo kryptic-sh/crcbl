@@ -114,11 +114,11 @@ impl Device for MetalDevice {
             // buckets, so ordinary indirect draws avoid that extra GPU work.
             crcbl_hal::GeometryPath::IndirectCount => crcbl_hal::GeometryPath::IndirectPerBatch,
             // The mesh tail is reported and provable, but measured no faster
-            // than per-batch at 720p and 1080p on an M3 Pro, so the preference
-            // stays on the cheaper tail. The capability is not withheld — a
-            // caller can still select it exactly (the samples' `--force-geometry
-            // mesh-shader`), and `docs/metal-geometry-preference.md`
-            // carries the paired figures.
+            // than per-batch at 720p and 1080p, so the preference stays on the
+            // cheaper tail. The capability is not withheld — a caller can still
+            // select it exactly (the samples' `--force-geometry mesh-shader`),
+            // and `docs/metal-geometry-preference.md` carries the paired
+            // figures.
             crcbl_hal::GeometryPath::MeshShader => crcbl_hal::GeometryPath::IndirectPerBatch,
             path => path,
         }
@@ -430,14 +430,18 @@ impl Device for MetalDevice {
     /// [`Device::query_results`] refuses it on the width — see `device.rs`'s
     /// `STATISTICS_ARE_WIDER_THAN_A_U64`.
     ///
-    /// # Which proofs exist
+    /// # Where the counter path has run
     ///
-    /// Timestamp queries were proved on an M3 Pro on 2026-09-10, including
-    /// render and compute boundaries and GPU-side resolves, so their divergence
-    /// row is gone. Pipeline statistics is still `Unrun`: the Mac this backend's
-    /// CI runs on advertises `counterSets=0` and `AtStageBoundary=false`, so
+    /// On hardware it has run: timestamp queries at render and compute
+    /// boundaries and GPU-side resolves, gated submissions, and fresh and
+    /// reused sets; `docs/metal-local-baseline.md` records the evidence.
+    /// Pipeline statistics is still `Unrun`: the Mac this backend's CI runs on
+    /// advertises `counterSets=0` and `AtStageBoundary=false`, so
     /// `crate::adapter` reports neither feature there and every call takes the
-    /// refusal instead.
+    /// refusal instead. Of the two counter-sampled query kinds,
+    /// `crcbl_hal::DIVERGENCES` has no timestamp row and keeps the
+    /// pipeline-statistics row; timestamp queries are gated per device rather
+    /// than a backend divergence.
     ///
     /// # Errors
     ///
@@ -471,15 +475,18 @@ impl Device for MetalDevice {
     /// destination, it is `Shared` storage with a `contents` pointer, and there
     /// is nothing to resolve. A counter sample buffer is read with
     /// `resolveCounterRange:`, which is Metal's own device-side call for exactly
-    /// this and needs no encoder either. `crcbl-dx12` has to submit a command
-    /// list inside this call for the same read, because an `ID3D12QueryHeap` can
-    /// be neither mapped nor resolved without one.
+    /// this and needs no encoder either. `crcbl-dx12` resolves its query heap
+    /// into a readback buffer as each submission finishes and maps that buffer
+    /// here, without submitting a command list inside this call.
     ///
-    /// **A caller still has to have waited.** Metal makes a `Shared` allocation
-    /// coherent at command-buffer boundaries, so a read taken while the command
-    /// buffer that filled the pool is still running sees whatever was there
-    /// before — the same rule `Device::request_readback` is built around, and the
-    /// reason it exists rather than this call blocking.
+    /// The wait is [`Device::query_results`]'s: this backend waits for the last
+    /// command buffer that named the set, not the whole submission, and reports
+    /// a failed naming command buffer as [`HalError::DeviceLost`]. Timestamped
+    /// passes and counter resolves name a counter set, and visibility resets
+    /// and resolves name the visibility buffer. The blocking `waitUntilCompleted`
+    /// runs without the device lock and the handle is resolved again afterwards
+    /// because the set may have been destroyed meanwhile; the status and error
+    /// reads happen under it.
     ///
     /// # A timestamp comes back in nanoseconds, and Metal states no period
     ///
@@ -499,10 +506,11 @@ impl Device for MetalDevice {
     ///
     /// [`HalError::InvalidHandle`] or [`HalError::ForeignObject`] for a set this
     /// device did not create, [`HalError::InvalidDescriptor`] for a range that
-    /// exceeds the set, and [`HalError::Unsupported`] for a
+    /// exceeds the set, [`HalError::Unsupported`] for a
     /// [`QueryKind::PipelineStatistics`] set — see `device.rs`'s
     /// `STATISTICS_ARE_WIDER_THAN_A_U64`, which is the wall `crcbl-dx12` meets
-    /// from the same side.
+    /// from the same side — and [`HalError::DeviceLost`] if the command buffer
+    /// naming the set failed.
     fn query_results(
         &self,
         set: QuerySetHandle,
@@ -668,10 +676,12 @@ impl Device for MetalDevice {
     /// [`Device::signal_semaphore`] is where it comes from now, and the refusal
     /// is gone with it — which is what [`Capability::TimelineWaitBeforeSignal`]
     /// claims on this backend. A caller that submits such a wait and never
-    /// signals the value still stops this queue, exactly as the same mistake
-    /// stops a Vulkan queue; the seam's own use avoids it by construction,
-    /// since a frames-in-flight timeline waits on the value the *previous*
-    /// frame signalled.
+    /// signals the value would leave this queue stopped at the gate; on Metal
+    /// the driver kills the wait after about 5 s and runs the work anyway
+    /// (`docs/backlog/gpu-metal-semaphore-waits-time-out.md`), while Vulkan
+    /// stops the queue. The seam's own use avoids it by construction, since a
+    /// frames-in-flight timeline waits on the value the *previous* frame
+    /// signalled.
     ///
     /// # Timeline values may not go backwards
     ///
