@@ -228,7 +228,8 @@ pub const fn transparent_chrome(styles: Styles) -> Chrome {
 }
 
 /// A logical length in whole pixels at `scale`: rounded, and clamped into
-/// `0..=i32::MAX`, with a non-finite length read as zero. Unlike
+/// `0..=i32::MAX`, so a product of positive infinity reads as `i32::MAX`, and
+/// one that is NaN or negative as zero. Unlike
 /// [`LogicalSize::to_physical`](crate::LogicalSize::to_physical), zero stays
 /// zero, which a margin needs.
 #[must_use]
