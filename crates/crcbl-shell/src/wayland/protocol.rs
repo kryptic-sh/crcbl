@@ -19,11 +19,11 @@
 //! call. See `crcbl-wl-scanner`'s docs for the shape and the tests that pin the
 //! signature strings and type tables.
 
-// The generator emits every interface in every vendored XML, which is what
-// makes P0.5b's `wl_seat` and P0.5c's `wl_data_device` free. Most of it is
-// unused in this slice by design, and `wl_shm`/`wl_shell` will stay unused
-// forever — the engine presents through Vulkan, not through shared memory.
-#![allow(dead_code)]
+#![expect(
+    dead_code,
+    reason = "the generator emits every interface in every vendored XML, and \
+              the backend uses only part of them"
+)]
 // Event variants are upstream's names, which the generator does not rename:
 // `zwp_tablet_seat_v2`'s are `tablet_added`, `tool_added` and `pad_added`.
 // `expect` rather than `allow`, so dropping the tablet XML says so here.

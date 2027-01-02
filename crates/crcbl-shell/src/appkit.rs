@@ -223,10 +223,17 @@ pub mod pointer;
 // host, so that the coordinate flip and the points-to-pixels conversion are
 // exercised by `cargo test` on the Linux machine this engine is developed on —
 // see `lib.rs`, and see `ffi` for why the `extern` blocks inside it are the one
-// part that cannot be. The allowance is scoped to the non-macOS build: on macOS
-// an unused declaration is still an error, which is what keeps this module
-// "audited by use" rather than a table of everything `AppKit.h` has.
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+// part that cannot be.
+#[cfg_attr(
+    not(target_os = "macos"),
+    expect(
+        dead_code,
+        reason = "only tests compile this off macOS, and they use part of it; on \
+                  macOS an unused declaration still warns, which keeps this \
+                  module audited by use rather than a table of everything \
+                  `AppKit.h` has"
+    )
+)]
 pub mod ffi;
 
 #[cfg(target_os = "macos")]

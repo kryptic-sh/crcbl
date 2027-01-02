@@ -71,12 +71,6 @@ macro_rules! atom_table {
         /// this short but is handled as "the feature is off" rather than as a
         /// panic.
         #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-        #[allow(
-            missing_docs,
-            reason = "each field is named by the wire string it holds, which is \
-                      in the table below and in the module docs; a doc comment \
-                      per field would restate the literal"
-        )]
         pub struct Atoms {
             $(pub $field: u32,)+
         }
@@ -88,7 +82,7 @@ macro_rules! atom_table {
             /// Fills the struct from replies in the same order as [`NAMES`].
             fn from_values(values: &[u32]) -> Self {
                 let mut index = 0;
-                #[allow(unused_assignments, reason = "the last increment is dead by construction")]
+                #[expect(unused_assignments, reason = "the last increment is dead by construction")]
                 Self {
                     $($field: { let value = values.get(index).copied().unwrap_or(0); index += 1; value },)+
                 }

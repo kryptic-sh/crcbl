@@ -59,8 +59,6 @@
 //! | `AddClipboardFormatListener` | a "the clipboard changed" event | the seam has no such event, and a backend that invented one would be the only implementation of it |
 //! | `SetTimer` | a frame during a modal resize loop | see the `win32` module docs — it needs a callback the seam does not have |
 
-#![allow(non_snake_case)]
-
 use core::ffi::c_void;
 
 mod functions;

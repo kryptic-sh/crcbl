@@ -229,11 +229,17 @@ pub mod proc;
 
 // The ABI declarations are compiled on every host so that the structure sizes
 // and the pure helpers over them are checked by `cargo test` here — see
-// `lib.rs` — but only the Windows build has callers for most of them. The
-// allowance is therefore scoped to the host build: on Windows an unused
-// declaration is still an error, which is what keeps this module "audited by
-// use" rather than a table of everything `winuser.h` has.
-#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+// `lib.rs`.
+#[cfg_attr(
+    not(target_os = "windows"),
+    expect(
+        dead_code,
+        reason = "only the Windows build has callers for most declarations; \
+                  there an unused one still warns, which keeps this module \
+                  audited by use rather than a table of everything `winuser.h` \
+                  has"
+    )
+)]
 pub mod ffi;
 
 #[cfg(all(target_os = "windows", feature = "accesskit"))]

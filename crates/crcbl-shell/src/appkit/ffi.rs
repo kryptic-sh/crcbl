@@ -73,9 +73,6 @@
 //! | `CGDisplayModeGetRefreshRate`'s `CGDisplayModeGetRefreshRateRational` twin | an exact 60000/1001 | it does not exist; the `double` this one returns already expresses 59.94, which is more than Win32's integer hertz can do |
 //! | `NSApplication`'s delegate slot | screen-parameter changes | taking it would displace a host application's own delegate. `NSNotificationCenter` is the polite form and is what [`app`](super::app) uses |
 
-#![allow(non_snake_case)]
-#![allow(non_upper_case_globals)]
-
 use core::ffi::c_void;
 
 // Only the macOS half sends messages or builds strings; on every other host this

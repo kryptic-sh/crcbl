@@ -12,7 +12,7 @@
 #[cfg(desktop_unix)]
 mod outputs;
 #[cfg(desktop_unix)]
-#[allow(
+#[expect(
     dead_code,
     reason = "every interface in the XML is generated; the probe uses a few"
 )]

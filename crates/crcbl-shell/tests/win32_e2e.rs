@@ -90,9 +90,15 @@ mod load;
 #[path = "win32_e2e/window.rs"]
 mod window;
 
-// `Witnessed` is read only by a `nested` row, and the only ones here are
-// `CompositionForm`'s, which is behind the input-method feature.
-#[cfg_attr(not(feature = "win32-ime-e2e"), allow(dead_code))]
+#[cfg_attr(
+    not(feature = "win32-ime-e2e"),
+    expect(
+        dead_code,
+        reason = "`Witnessed` is read only by a `nested` row, and the only ones \
+                  here are `CompositionForm`'s, which is behind the \
+                  input-method feature"
+    )
+)]
 #[path = "../src/win32/sdk_witness.rs"]
 mod sdk_witness;
 
