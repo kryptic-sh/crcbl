@@ -3173,6 +3173,17 @@ Record; what is uncovered is in
 - **A live resize drag freezes the window**, on the same terms as the Win32
   modal loop and with the same unavailable fix.
 
+## Two paths a green pull request does not show tested
+
+Record, for a change to `crcbl-shell`:
+
+- **Win32 input methods.** The composition test of `win32_e2e` needs the
+  `win32-ime-e2e` feature, which only the weekly `win32-ime` job of `cron.yml`
+  enables. Dispatch `cron.yml` on the branch for such a change.
+- **AppKit injected input.** A hosted macOS runner can refuse it. Then
+  `appkit_session` prints `INJECTED INPUT WAS NOT EXERCISED` and passes, so read
+  the job log before calling such a change tested.
+
 ## This machine's validation layer cannot see the two-submission hazard
 
 Record; the measurement and what it costs are in

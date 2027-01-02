@@ -28,6 +28,7 @@ deletes its file and its line.
 - [`curve25519-dalek` 5.1.0 does not build on its avx512 backend](dependency-curve25519-avx512.md)
 - [The plan list is not in build order](plan-list-build-order.md)
 - [Web: should `create_window` refuse an absent monitor?](shell-web-create-window-monitor.md)
+- [Renames left from the shell splits: `crcbl-x11` and headless names](shell-and-x11-renames.md)
 
 ## Next
 
