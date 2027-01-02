@@ -530,6 +530,20 @@ impl Recorder {
         self.lock().device_request_fails = true;
     }
 
+    /// Makes the next `submit` fail with
+    /// [`HalError::OutOfDeviceMemory`](crate::HalError::OutOfDeviceMemory) on a
+    /// device that is otherwise healthy, as a driver that cannot queue the batch
+    /// does. A refused submission records nothing and signals nothing.
+    pub fn fail_next_submit(&self) {
+        self.lock().submit_fails = true;
+    }
+
+    /// Consumes an owed submit failure. The backend's half of
+    /// [`fail_next_submit`](Self::fail_next_submit).
+    pub(super) fn take_submit_failure(&self) -> bool {
+        core::mem::take(&mut self.lock().submit_fails)
+    }
+
     /// Queues an error for [`Device::take_error`](crate::Device::take_error) to
     /// report, as if the driver had raised it outside any call.
     ///

@@ -12,7 +12,7 @@ use harness::*;
 // The backend walk past a backend that refuses the window.
 mod backend_walk;
 
-// Opens and read-backs that fail part way leave nothing alive.
+// Opens, submits and read-backs that fail part way leave nothing alive.
 mod failed_open;
 
 // The present-feedback start-up lines.

@@ -1352,7 +1352,17 @@ pub trait Device: core::fmt::Debug + crate::threading::HalThreadSafe {
     ///
     /// # Errors
     ///
-    /// [`HalError::InvalidHandle`] or [`HalError::DeviceLost`].
+    /// [`HalError::InvalidHandle`], [`HalError::ForeignObject`],
+    /// [`HalError::InvalidDescriptor`], [`HalError::DeviceLost`], or the
+    /// driver's refusal to queue the batch, such as
+    /// [`HalError::OutOfDeviceMemory`].
+    ///
+    /// A call that returns an error has started none of the command buffers,
+    /// unless the device is lost, so the caller may
+    /// [destroy](Self::destroy_command_buffer) at once any that no earlier
+    /// submission is still running. A backend that has handed work to its
+    /// queue reports a later failure as [`HalError::DeviceLost`], on which
+    /// everything may be destroyed.
     fn submit(&self, queue: QueueHandle, submit: &SubmitInfo<'_>) -> Result<(), HalError>;
 
     // --- presentation ---

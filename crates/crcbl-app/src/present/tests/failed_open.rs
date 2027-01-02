@@ -1,5 +1,5 @@
-//! An open or a read-back that fails part way leaves nothing alive: no
-//! surface, swapchain, semaphore or buffer, at each place it can fail.
+//! An open, a submit or a read-back that fails part way leaves nothing alive:
+//! no surface, swapchain, semaphore or buffer, at each place it can fail.
 
 use super::*;
 
@@ -225,6 +225,63 @@ fn a_failed_read_back_leaves_no_buffers() {
         ),
         "{error}"
     );
+    assert_eq!(recorder.live_objects(ObjectKind::Buffer), 0);
+    assert_eq!(recorder.live_objects(ObjectKind::CommandBuffer), 0);
+    gpu.destroy().expect("teardown");
+}
+
+/// An empty command buffer on `gpu`'s queue, as a frame hands one over.
+fn empty_commands(gpu: &Presenter) -> CommandBufferHandle {
+    gpu.device()
+        .create_command_encoder(&crcbl_hal::CommandEncoderDesc {
+            label: Some("failed frame"),
+            queue: gpu.queue(),
+        })
+        .finish()
+        .expect("an empty command buffer")
+}
+
+#[test]
+fn a_failed_submit_destroys_the_frame_s_command_buffer_alone() {
+    let recorder = Recorder::new();
+    let (_shell, _window, mut gpu) = first_window(&recorder);
+    let frame = gpu
+        .acquire()
+        .expect("acquire")
+        .expect("an image is available");
+    let commands = empty_commands(&gpu);
+    let also = empty_commands(&gpu);
+    recorder.fail_next_submit();
+    let error = gpu
+        .submit_and_present_with::<PresentError>(&frame, commands, &[also], |_, _| Ok(()))
+        .expect_err("the submit fails");
+    assert!(
+        matches!(error, PresentError::Hal(HalError::OutOfDeviceMemory)),
+        "{error}"
+    );
+    assert_eq!(
+        recorder.live_objects(ObjectKind::CommandBuffer),
+        1,
+        "what rides with the frame stays the caller's"
+    );
+    gpu.device().destroy_command_buffer(also);
+    gpu.destroy().expect("teardown");
+    assert_eq!(recorder.total_live_objects(), 0);
+}
+
+#[test]
+fn a_read_back_refused_before_its_submit_destroys_the_command_buffer() {
+    let recorder = Recorder::new();
+    let (_shell, _window, mut gpu) = first_window(&recorder);
+    let frame = gpu
+        .acquire()
+        .expect("acquire")
+        .expect("an image is available");
+    let commands = empty_commands(&gpu);
+    // The staging buffer is the first creation.
+    recorder.fail_create_after(0);
+    gpu.submit_present_and_read_back(&frame, commands)
+        .expect_err("the staging buffer fails");
     assert_eq!(recorder.live_objects(ObjectKind::Buffer), 0);
     assert_eq!(recorder.live_objects(ObjectKind::CommandBuffer), 0);
     gpu.destroy().expect("teardown");

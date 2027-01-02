@@ -192,6 +192,8 @@ pub(in crate::null) struct State {
     /// Whether the next device request fails when polled. See
     /// [`Recorder::fail_next_device_request`].
     pub(in crate::null) device_request_fails: bool,
+    /// Whether the next `submit` fails. See [`Recorder::fail_next_submit`].
+    pub(in crate::null) submit_fails: bool,
     /// One entry per `create_shader_module`, surviving the module's
     /// destruction. See [`Recorder::shader_modules_created`].
     pub(in crate::null) shader_modules_created: Vec<(Option<String>, ShaderSources)>,
@@ -266,6 +268,7 @@ impl State {
             readback_latency: 0,
             device_latency: 0,
             device_request_fails: false,
+            submit_fails: false,
             shader_modules_created: Vec::new(),
             bind_group_layouts_created: Vec::new(),
             bind_group_updates: 0,

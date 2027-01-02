@@ -189,6 +189,9 @@ impl Presenter {
     /// thread that runs the window's shell, as the hook requires: on Wayland a
     /// present from another thread loses the window its frame-matched sizes.
     ///
+    /// `command_buffer` is the presenter's from this call on, whatever it
+    /// returns: a failed submit destroys it.
+    ///
     /// # Errors
     ///
     /// [`PresentError`] if the submit, the present or the retire failed. A
@@ -211,7 +214,9 @@ impl Presenter {
     /// that drew it, because submission order is what puts the copy's barrier
     /// after the frame's last pass, and a second submit would be a second batch
     /// with nothing ordering it against the first. `also` is the caller's to
-    /// destroy; only `command_buffer` joins the ring of frames in flight.
+    /// destroy, after a failed submit too; `command_buffer` is the presenter's
+    /// from this call on, and joins the ring of frames in flight or, where the
+    /// submit fails, is destroyed.
     ///
     /// `after_present` is handed the device and what the present did:
     ///
@@ -264,16 +269,20 @@ impl Presenter {
         self.batch.push(command_buffer);
         self.batch.extend_from_slice(also);
 
-        self.device
-            .submit(
-                self.queue,
-                &SubmitInfo {
-                    command_buffers: &self.batch,
-                    waits: &self.waits,
-                    signals: &self.signals,
-                },
-            )
-            .map_err(PresentError::from)?;
+        let submitted = self.device.submit(
+            self.queue,
+            &SubmitInfo {
+                command_buffers: &self.batch,
+                waits: &self.waits,
+                signals: &self.signals,
+            },
+        );
+        if let Err(error) = submitted {
+            // Nothing else will ever name it, and `Device::submit` leaves a
+            // refused batch free to destroy.
+            self.device.destroy_command_buffer(command_buffer);
+            return Err(PresentError::from(error).into());
+        }
         self.in_flight.push_back((value, command_buffer));
         // One frame left executing, not the whole ring: the next frame records
         // into the per-frame ring slot this wait frees, and the ring is
@@ -351,6 +360,10 @@ impl Presenter {
     ///
     /// Not on `wasm32`, whose readbacks are a promise.
     ///
+    /// `command_buffer` is the presenter's from this call on, as for
+    /// [`submit_and_present`](Self::submit_and_present): a call refused before
+    /// its submit destroys it.
+    ///
     /// # Errors
     ///
     /// [`ReadbackError::UnsupportedFormat`] for a swapchain format that is not
@@ -364,31 +377,15 @@ impl Presenter {
         command_buffer: CommandBufferHandle,
     ) -> Result<Rgba8Frame, ReadbackError> {
         let format = self.format();
-        to_rgba8(format, &mut [])?;
-        let (width, height) = acquired.extent;
-        let layout = ReadbackLayout::for_extent(acquired.extent)
-            .ok_or(ReadbackError::TooLarge { width, height })?;
-        let device = self.device.as_ref();
-        let mut encoder = device.create_command_encoder(&crcbl_hal::CommandEncoderDesc {
-            label: Some("presenter read-back"),
-            queue: self.queue,
-        });
-        let staging = record_image_readback(
-            device,
-            encoder.as_mut(),
-            acquired.image,
-            format,
-            acquired.extent,
-            &layout,
-            "presenter read-back",
-        )?;
-        let copy = match encoder.finish() {
-            Ok(copy) => copy,
+        let (layout, staging, copy) = match self.record_read_back(acquired) {
+            Ok(recorded) => recorded,
             Err(error) => {
-                device.destroy_buffer(staging);
-                return Err(error.into());
+                // Never submitted, and handed over: nothing else will.
+                self.device.destroy_command_buffer(command_buffer);
+                return Err(error);
             }
         };
+        let (width, height) = acquired.extent;
 
         let mut pixels = None;
         let submitted = self.submit_and_present_with(
@@ -432,6 +429,41 @@ impl Presenter {
             format,
             pixels,
         })
+    }
+
+    /// The copy that reads `acquired`'s image back: its staging layout, the
+    /// staging buffer and the command buffer that fills it.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn record_read_back(
+        &self,
+        acquired: &AcquiredFrame,
+    ) -> Result<(ReadbackLayout, BufferHandle, CommandBufferHandle), ReadbackError> {
+        let format = self.format();
+        to_rgba8(format, &mut [])?;
+        let (width, height) = acquired.extent;
+        let layout = ReadbackLayout::for_extent(acquired.extent)
+            .ok_or(ReadbackError::TooLarge { width, height })?;
+        let device = self.device.as_ref();
+        let mut encoder = device.create_command_encoder(&crcbl_hal::CommandEncoderDesc {
+            label: Some("presenter read-back"),
+            queue: self.queue,
+        });
+        let staging = record_image_readback(
+            device,
+            encoder.as_mut(),
+            acquired.image,
+            format,
+            acquired.extent,
+            &layout,
+            "presenter read-back",
+        )?;
+        match encoder.finish() {
+            Ok(copy) => Ok((layout, staging, copy)),
+            Err(error) => {
+                device.destroy_buffer(staging);
+                Err(error.into())
+            }
+        }
     }
 
     /// Waits for and destroys command buffers until at most `keep` are in

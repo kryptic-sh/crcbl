@@ -114,6 +114,8 @@ use std::collections::VecDeque;
 use std::sync::Arc;
 use std::time::Duration;
 
+#[cfg(not(target_arch = "wasm32"))]
+use crcbl_hal::BufferHandle;
 use crcbl_hal::{
     AcquiredFrame,
     CommandBufferHandle,

@@ -93,6 +93,9 @@ impl NullDevice {
                 "semaphore",
             )?;
         }
+        if self.recorder.take_submit_failure() {
+            return Err(HalError::OutOfDeviceMemory);
+        }
         let mut state = self.recorder.lock();
         // Resolved and checked first, so a refused submission records nothing
         // and changes nothing — the order `reconfigure_swapchain` puts its own

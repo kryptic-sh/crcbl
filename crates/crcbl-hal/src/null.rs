@@ -32,7 +32,8 @@
 //! so a caller's *error* paths would never run either.
 //! [`report_device_error`](Recorder::report_device_error) queues an out-of-band
 //! failure, [`fail_next_reconfigures`](Recorder::fail_next_reconfigures) refuses
-//! a swapchain rebuild, [`fail_create_after`](Recorder::fail_create_after)
+//! a swapchain rebuild, [`fail_next_submit`](Recorder::fail_next_submit)
+//! refuses a batch, [`fail_create_after`](Recorder::fail_create_after)
 //! fails one object creation part way through a constructor,
 //! [`fail_next_device_request`](Recorder::fail_next_device_request) rejects a
 //! device request after accepting it,
