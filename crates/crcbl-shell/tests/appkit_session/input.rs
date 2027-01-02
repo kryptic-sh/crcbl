@@ -482,6 +482,18 @@ pub(super) fn injected_input(shell: &mut Box<dyn Shell>, window: WindowId, size:
          {before:?}"
     );
 
+    injected_keys(shell);
+    injected_pointer_motion(shell, window, size);
+    injected_click_and_scroll(shell);
+
+    println!(
+        "crcbl appkit session: the window server's own keyboard, text, pointer, click and \
+         scroll all arrived"
+    );
+}
+
+/// A printable key with the text it commits, and a key that is no character.
+fn injected_keys(shell: &mut Box<dyn Shell>) {
     // --- a printable key, and the text it commits ---
     quartz::tap_key(VK_A);
     let typed = collect_until(shell, "the injected 'a' and its release", |seen| {
@@ -550,7 +562,10 @@ pub(super) fn injected_input(shell: &mut Box<dyn Shell>, window: WindowId, size:
          here: {:?}",
         names(&arrow)
     );
+}
 
+/// A posted move: the position it reaches and the raw delta beside it.
+fn injected_pointer_motion(shell: &mut Box<dyn Shell>, window: WindowId, size: PhysicalSize) {
     // --- the pointer, moved by the window server ---
     //
     // Parked inside the window with the seam's own warp first, because a
@@ -646,7 +661,10 @@ pub(super) fn injected_input(shell: &mut Box<dyn Shell>, window: WindowId, size:
          and {delta:?} came back, a ratio of {got} where {asked} was asked for. The signs \
          are right, so this is one axis being scaled and the other not"
     );
+}
 
+/// One click and one wheel notch, wherever the cursor now is.
+fn injected_click_and_scroll(shell: &mut Box<dyn Shell>) {
     // --- a click, and a scroll ---
     let at = quartz::cursor();
     quartz::click(at.x, at.y);
@@ -713,10 +731,6 @@ pub(super) fn injected_input(shell: &mut Box<dyn Shell>, window: WindowId, size:
             names(&scrolled)
         ),
     }
-    println!(
-        "crcbl appkit session: the window server's own keyboard, text, pointer, click and \
-         scroll all arrived"
-    );
 }
 
 /// Every key event in `events`, flattened for assertion.
