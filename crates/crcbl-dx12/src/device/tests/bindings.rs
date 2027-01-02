@@ -221,7 +221,7 @@ fn a_root_signature_over_the_budget_is_refused_at_pipeline_layout_creation() {
 /// would produce.
 ///
 /// The accepted arm is what stops this passing against a backend that
-/// refused every range — which is exactly what it did before this slice. The
+/// refused every range — which is exactly what it once did. The
 /// whole-budget arm is the one the reported limit makes reachable: the seam
 /// has no way to say "shared with your bind groups", so a caller may ask for
 /// all of `max_push_constant_size` and a table besides, and that has to be a

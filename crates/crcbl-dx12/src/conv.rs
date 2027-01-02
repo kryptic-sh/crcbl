@@ -563,7 +563,7 @@ pub(crate) fn buffer_flags(usage: BufferUsage, memory: MemoryLocation) -> D3D12_
 /// descriptor rather than a second view.
 ///
 /// [`ImageUsage::PRESENT`] maps to nothing: a presentable image in D3D12 belongs
-/// to the DXGI swapchain, which allocates it. The swapchain slice owns that
+/// to the DXGI swapchain, which allocates it. [`crate::swapchain`] owns that
 /// path.
 pub(crate) fn image_flags(usage: ImageUsage) -> D3D12_RESOURCE_FLAGS {
     let mut flags = D3D12_RESOURCE_FLAG_NONE;
@@ -863,7 +863,7 @@ pub(crate) const fn descriptor_range_type(
 /// # The two mesh stages have their own values, and had to get them here
 ///
 /// [`ShaderStages::MESH`] and [`ShaderStages::TASK`] are
-/// `D3D12_SHADER_VISIBILITY_MESH` and `_AMPLIFICATION`. Before the mesh slice
+/// `D3D12_SHADER_VISIBILITY_MESH` and `_AMPLIFICATION`. Before mesh shading
 /// they fell into the `ALL` arm, which was sound only in the sense that nothing
 /// could reach it: `crcbl_dx12::binding`'s `plan_layout` runs
 /// [`ShaderStages::check_supported`](crcbl_hal::ShaderStages::check_supported)
@@ -1860,8 +1860,8 @@ mod tests {
     /// device removal, where a wider one only costs the driver an optimisation.
     ///
     /// **Every stage the seam has is named, and each maps to a different D3D12
-    /// value.** The two mesh ones are the arms that did not exist before the
-    /// mesh slice, and the falsifying edit is deleting either: the stage falls
+    /// value.** The two mesh ones are the arms that did not exist before mesh
+    /// shading, and the falsifying edit is deleting either: the stage falls
     /// into `ALL`, the root signature still serialises, and nothing anywhere
     /// says the parameter is visible to five stages the caller did not ask for.
     #[test]

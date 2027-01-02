@@ -90,9 +90,9 @@
 //! `crate::pipeline` builds the `D3D12_ROOT_PARAMETER` array and
 //! `crate::device` sets arguments against it by index. If the two derive the
 //! order separately they will one day derive it differently, and the register
-//! numbering the compute slice got wrong is the same class of bug. So [`place`]
-//! answers **both** questions from one pass: [`RootLayout::slots`] is the
-//! parameter array's own order, and [`RootLayout::sets`] and
+//! numbering the compute pipeline once got wrong is the same class of bug. So
+//! [`place`] answers **both** questions from one pass: [`RootLayout::slots`] is
+//! the parameter array's own order, and [`RootLayout::sets`] and
 //! [`RootLayout::push_constants`] are what a bind and a
 //! [`push_constants`](crcbl_hal::CommandEncoder::push_constants) read.
 //! `crate::pipeline` iterates the first rather than rebuilding it, so the two
@@ -1031,7 +1031,7 @@ mod tests {
         assert!(text.contains("32 dynamic binding(s)"), "{text}");
 
         // Tables alone can overflow it too, which is the arm that has nothing to
-        // do with this slice's own feature and still has to hold.
+        // do with push constants and still has to hold.
         let many = vec![shape(true, true, 0); 33];
         assert!(place(&many, None).is_err(), "66 tables is over the budget");
         assert!(
@@ -1154,7 +1154,7 @@ mod tests {
         );
 
         // And no range at all is not a refusal, which is every pipeline layout
-        // this backend built before this slice.
+        // this backend built before push constants.
         assert_eq!(
             plan_push_constants(None, &caps()).expect("nothing to plan"),
             None
@@ -1347,7 +1347,7 @@ mod tests {
     }
 
     /// No dynamic bindings and no offsets is not an error, which is every set
-    /// this backend bound before this slice.
+    /// this backend bound before dynamic bindings.
     #[test]
     fn a_set_with_no_dynamic_bindings_takes_no_offsets() {
         assert_eq!(

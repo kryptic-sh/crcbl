@@ -32,7 +32,8 @@
 //! means the same thing on every backend. This module keeps [`PIN_VAR`] rather
 //! than deferring to it, because the direction of the dependency forbids sharing
 //! — `crcbl` depends on `crcbl-dx12`, so a shared resolver would have to sit in
-//! `crcbl-hal`, which is "traits plus POD descriptors" and frozen at P5 exit.
+//! `crcbl-hal`, which is "traits plus POD descriptors" (its crate docs) and
+//! frozen.
 //! The two are read by different processes (`tests/run-dx12-e2e.sh` against this
 //! crate's suite, `crates/crcbl/tests/run-render-e2e.sh` against the engine's),
 //! and their vocabularies differ — `warp` against a device class — so neither

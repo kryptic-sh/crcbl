@@ -87,8 +87,8 @@ fn a_resize_is_refused_naming_the_command_buffer_that_holds_a_back_buffer() {
 /// **Every presentation entry point refuses a handle nothing issued as a
 /// dead handle, and never as `OutOfDate` or `Lost`.**
 ///
-/// This is what the slice's four refusals were protecting, restated for a
-/// slice that has landed. The refusals themselves are gone — the calls
+/// This is what four refusals were protecting before presentation was written,
+/// restated now that it is. The refusals themselves are gone — the calls
 /// work now — but the property underneath them was never about `Unsupported`
 /// as such. It was that **the refusal has to arrive before any handle is
 /// resolved into a real object, and it must not be a surface condition**:

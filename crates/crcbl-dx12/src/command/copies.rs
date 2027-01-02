@@ -108,9 +108,9 @@ fn release_location(location: &mut D3D12_TEXTURE_COPY_LOCATION) {
 
 /// The one buffer↔image copy D3D12 has no expression for, refused by name.
 ///
-/// A *permanent* refusal and deliberately not an unwritten slice's voice, for
+/// A *permanent* refusal and deliberately not the voice of unwritten work, for
 /// the reason `crate::instance::create_surface` gives about the window-system
-/// targets: no slice of work makes it arrive. No fully typed
+/// targets: no amount of work makes it arrive. No fully typed
 /// single-plane DXGI format has 24-bit unorm elements, so nothing can describe
 /// the buffer side of this copy — [`conv::copy_footprint_format`] carries the
 /// enumeration, and `wgpu-hal` and WebGPU both withhold the same pair.

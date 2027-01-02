@@ -14,16 +14,11 @@ use super::DeviceInner;
 impl Dx12Device {
     /// What this backend does with each seam behaviour.
     ///
-    /// **This is the backend mid-build, and the reasons say so.** D3D12 has
-    /// every capability below; what is missing is this crate's expression of it,
-    /// and each refusal names the slice that owes it. The buffer clear is not
-    /// one of them: it lands as a copy out of [`DeviceInner::zero`], and the two
-    /// *valued* fills this backend once declined left with the seam verb's
-    /// `value`.
-    ///
-    /// The honest reading of this list is that `crcbl-dx12` is the furthest from
-    /// parity of the five, and the point of writing it down is that the number
-    /// is now visible instead of being spread across twenty-six refusal sites.
+    /// Each capability is a `Yes`, or follows a flag in this device's caps, or,
+    /// for `OcclusionQuery`, is refused because the seam has no verb for it.
+    /// The buffer clear is a `Yes`: it lands as a copy out of
+    /// [`DeviceInner::zero`], and the two *valued* fills this backend once
+    /// declined left with the seam verb's `value`.
     ///
     /// Exhaustive with no wildcard arm, and `deny`-ed as such.
     #[deny(

@@ -42,7 +42,7 @@ use super::{
 /// reachable from this module's own tests, which have no D3D12 device to open.
 ///
 /// (This used to add that [`conv::shader_visibility`] would otherwise widen a
-/// mesh stage to `D3D12_SHADER_VISIBILITY_ALL` and say nothing. The mesh slice
+/// mesh stage to `D3D12_SHADER_VISIBILITY_ALL` and say nothing. Mesh shading
 /// took that reason away: `shader_visibility` now answers
 /// `D3D12_SHADER_VISIBILITY_MESH` and `_AMPLIFICATION`, so the check above is
 /// the seam's rule being enforced and no longer this backend covering for a

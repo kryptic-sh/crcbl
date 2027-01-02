@@ -74,8 +74,8 @@ pub(crate) fn next_owner_id() -> u64 {
 }
 
 // **There is no `not_yet` constructor here any more, and its absence is the
-// point.** It built the `HalError::Unsupported` a slice that had not arrived
-// handed back, and the buffer fill was its last caller — so every refusal this
+// point.** It built the `HalError::Unsupported` for work not yet written, and
+// the buffer fill was its last caller — so every refusal this
 // crate still makes is one it *chose*, written out at the site that makes it
 // with the reason attached. See `crate::command::draws`'s `NO_DISPATCH_MESH`; the
 // buffer fill's own refusal went when the seam's valued fill did.
@@ -186,13 +186,12 @@ impl AdapterRecord {
             driver = self.info.driver,
         )
     }
-    /// One line carrying everything this slice was written to measure.
+    /// One line carrying everything these probes were written to measure.
     ///
     /// The "does WARP clear the GPU-driven set?" question is answered by
-    /// `sm66-dynamic-resources`, **not** by the selected paths: those sit at the
-    /// floor on every adapter in this slice because four of the bundle's flags
-    /// wait on calls this crate does not make yet, so they say how much of the
-    /// backend is written and nothing about the hardware. See the crate docs.
+    /// `sm66-dynamic-resources`, **not** by the selected paths: those depend
+    /// as well on which calls this crate makes, so they say something about
+    /// the backend and not only about the hardware. See the crate docs.
     ///
     /// Every test that can fail on an adapter carries this string in its
     /// message, so a red run publishes the measurement whether or not a green
@@ -724,12 +723,12 @@ impl Instance for Dx12Instance {
     ///
     /// # The window-system targets are refused permanently
     ///
-    /// The four are [`HalError::Unsupported`] naming the absence rather than a
-    /// slice to wait for: D3D12's
+    /// The four are [`HalError::Unsupported`] naming the absence rather than
+    /// work to wait for: D3D12's
     /// only window-system target is an `HWND` (a `CoreWindow` and a composition
     /// surface handle are the other two DXGI accepts, and neither is a variant
     /// of this enum; a transparent window's composition swapchain is still
-    /// shown on an `HWND`), so no slice will ever make them work.
+    /// shown on an `HWND`), so no work will ever make them work.
     unsafe fn create_surface(&self, target: &SurfaceTarget) -> Result<SurfaceHandle, HalError> {
         // SAFETY: forwarded verbatim — this function adds no assumption of its
         // own, and the callee enforces the same caller contract the trait does.
@@ -865,7 +864,7 @@ pub(crate) mod tests {
     /// on a machine where D3D12 opens nothing must fail the suite, because a
     /// suite that skips itself into green is how "compile-verified only"
     /// backends happen — the trap `docs/backends.md` names under _What
-    /// the deleted 09-backends-metal-dx12 plan left behind_. WARP ships in
+    /// the deleted backends-metal-dx12 plan left behind_. WARP ships in
     /// Windows, so there is always something.
     ///
     /// It is also where the process gets a logger, for the reason
@@ -901,12 +900,9 @@ pub(crate) mod tests {
         crate::pin::resolve(pin.as_deref(), &adapters).unwrap_or_else(|why| panic!("{why}"))
     }
 
-    /// A device request this backend can actually satisfy today.
-    ///
-    /// [`DeviceDesc::for_adapter`] requires compute and a timeline semaphore,
-    /// and this backend reports the first but not the second until the command
-    /// slice lands — see `the_default_device_desc_is_refused_for_the_gap` below,
-    /// which is the test that pins that.
+    /// The device request these tests open with: nothing required and every
+    /// feature asked for optionally, where [`DeviceDesc::for_adapter`] requires
+    /// compute and a timeline semaphore.
     pub(crate) fn desc(adapter: AdapterId) -> DeviceDesc<'static> {
         DeviceDesc {
             label: Some("crcbl-dx12 test device"),
@@ -1172,7 +1168,7 @@ pub(crate) mod tests {
         }
     }
 
-    /// **The question this slice exists to answer.**
+    /// **The question this backend's first probes existed to answer.**
     ///
     /// WARP is asked for by name, so its absence here means
     /// `IDXGIFactory4::EnumWarpAdapter` failed or D3D12 would not open what it
@@ -1592,7 +1588,7 @@ pub(crate) mod tests {
     /// offscreen one is not among them.**
     ///
     /// The four window-system targets are not D3D12's at all, so each names the
-    /// backend that owns it and none of them reads as an unwritten slice — a
+    /// backend that owns it and none of them reads as unwritten work — a
     /// caller has to be able to tell "this backend will never do that" from
     /// "that has not been written yet", because only the second is worth
     /// waiting for.
@@ -1609,7 +1605,8 @@ pub(crate) mod tests {
     /// `crcbl_dx12::swapchain`'s tests, which make a real window instead.
     ///
     /// Red when a refusal loses the backend's name, when a permanent refusal
-    /// starts naming a slice, and when `Offscreen` stops resolving.
+    /// starts reading as work still to come, and when `Offscreen` stops
+    /// resolving.
     /// **An offscreen surface is on no display, and a dead handle is
     /// refused** rather than answered for. A real window's answer is held
     /// against Vulkan's in `crcbl-app`'s backend tests, which can open both.

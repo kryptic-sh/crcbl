@@ -27,12 +27,12 @@
 //! shader-visible heap is the one a root signature binds and the one SM6.6's
 //! `ResourceDescriptorHeap` indexes, and there may be only one of each type
 //! bound at a time — so it is a *frame* resource with a residency and
-//! versioning scheme attached, and it belongs to the bind-group slice that has
-//! a root signature to bind it against. What this slice needs is a staging
+//! versioning scheme attached, and it belongs to `crcbl_dx12::binding`, which
+//! has a root signature to bind it against. What this module needs is a staging
 //! home for a descriptor that outlives the call that made it, and that is
 //! exactly a non-shader-visible heap. Copying a range of them into a
-//! shader-visible heap is `CopyDescriptorsSimple`, which is the call that slice
-//! will make.
+//! shader-visible heap is `CopyDescriptorsSimple`, which is the call that
+//! module makes.
 //!
 //! # Chunks, not one big heap
 //!

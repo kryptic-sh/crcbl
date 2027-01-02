@@ -15,8 +15,8 @@ const OTHER_TEXEL: [u8; 4] = [0xCC, 0xBB, 0xAA, 0xFF];
 ///
 /// # What makes each assertion able to fail
 ///
-/// * **A corner is still the clear colour.** The clear already worked before
-///   any of these slices, so a draw that covered the whole target — the
+/// * **A corner is still the clear colour.** The clear works without any
+///   draw, so a draw that covered the whole target — the
 ///   shape a full-screen fallback or an ignored viewport produces — fails
 ///   here.
 /// * **The centre is not the clear colour.** A draw that recorded nothing,
@@ -118,8 +118,7 @@ fn assert_nothing_drawn(bytes: &[u8], what: &str) {
     }
 }
 
-/// **The deliverable of DX4: a triangle WARP actually drew, read back and
-/// asserted texel by texel.**
+/// **A triangle WARP actually drew, read back and asserted texel by texel.**
 ///
 /// Everything in the chain is real and none of it is this crate's own
 /// bookkeeping: two DXIL containers from `crcbl-shaders`, a root signature
@@ -130,8 +129,8 @@ fn assert_nothing_drawn(bytes: &[u8], what: &str) {
 ///
 /// # What makes each assertion able to fail
 ///
-/// * **A corner is still the clear colour.** The clear already worked before
-///   this slice, so a draw that covered the whole target — the shape a
+/// * **A corner is still the clear colour.** The clear works without any
+///   draw, so a draw that covered the whole target — the shape a
 ///   full-screen fallback or an ignored viewport produces — fails here.
 /// * **The centre is not the clear colour.** A draw that recorded nothing,
 ///   or a pipeline bound but never used, leaves the clear behind.

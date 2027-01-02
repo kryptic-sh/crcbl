@@ -2,9 +2,8 @@
 //! a root signature binds against.
 //!
 //! `crcbl_dx12::descriptor` owns the CPU-visible heaps every view and sampler is
-//! written into, and says in its own docs that a shader-visible heap "belongs to
-//! the bind-group slice that has a root signature to bind it against". This is
-//! that slice.
+//! written into; the shader-visible heaps, which a root signature binds, are
+//! this module's.
 //!
 //! # A bind group is a contiguous run of descriptors, and that is what makes it
 //! bindable
@@ -28,7 +27,7 @@
 //! Only one shader-visible heap of each type may be bound at a time, and a bind
 //! group's GPU handle is an address inside the heap it was allocated from — so
 //! growing means reallocating, re-writing every live descriptor and invalidating
-//! every handle already recorded into an unsubmitted command list. This slice
+//! every handle already recorded into an unsubmitted command list. This module
 //! does not do that. It allocates one heap of each type at [`VIEW_DESCRIPTORS`]
 //! / [`SAMPLER_DESCRIPTORS`] and fails
 //! [`create_bind_group`](crcbl_hal::Device::create_bind_group) with
@@ -39,7 +38,7 @@
 //! size**. Nothing coalesces, so a device that allocated many differently-sized
 //! groups and freed them would fragment; a frame loop rebuilding one set of
 //! groups per size — which is every caller this backend has — never does. The
-//! alternative is a real suballocator, which is a slice of its own.
+//! alternative is a real suballocator, which is a piece of work of its own.
 //!
 //! # Descriptors are written straight into the shader-visible heap
 //!
@@ -64,10 +63,10 @@
 //!
 //! `crcbl_dx12::adapter` reports
 //! [`Features::DESCRIPTOR_INDEXING`](crcbl_hal::Features::DESCRIPTOR_INDEXING)
-//! from a real `ResourceBindingTier`/`HighestShaderModel` pair and says the
-//! bind-group slice owns the flag — "if `create_bind_group_layout` cannot honour
-//! [`BindingFlags`] on a descriptor heap, it must come off, exactly as it came
-//! off Metal". It does honour them, and each for a reason that is D3D12's rather
+//! from a real `ResourceBindingTier`/`HighestShaderModel` pair, and the flag
+//! rests on this module: if `create_bind_group_layout` could not honour
+//! [`BindingFlags`] on a descriptor heap, it would have to come off, as it came
+//! off Metal. It does honour them, and each for a reason that is D3D12's rather
 //! than this crate's:
 //!
 //! * [`BindingFlags::VARIABLE_COUNT`] — the range's `NumDescriptors` becomes

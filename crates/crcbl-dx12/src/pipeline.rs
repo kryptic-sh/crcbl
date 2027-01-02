@@ -1,4 +1,4 @@
-//! Shader modules, root signatures and pipeline state objects — the rung that
+//! Shader modules, root signatures and pipeline state objects — the step that
 //! turns a clear into a triangle.
 //!
 //! # A shader module is a set of *signed DXIL containers*, one per entry point
@@ -690,7 +690,7 @@ fn release_root_signature(state: &mut D3D12_GRAPHICS_PIPELINE_STATE_DESC) {
 }
 
 /// A *permanent* refusal on a Windows old enough to have no stream path, and
-/// deliberately not an unwritten slice's voice: no slice of work in this
+/// deliberately not the voice of unwritten work: nothing written in this
 /// repository makes `ID3D12Device2` appear on a runtime that predates it.
 ///
 /// It is separately worth naming because the interface arrived in Windows 10

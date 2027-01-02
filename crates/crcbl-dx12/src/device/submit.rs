@@ -79,7 +79,7 @@ impl DeviceInner {
         // the list being asked for, and no list has been created from it yet —
         // D3D12 permits one recording list per allocator at a time. The initial
         // pipeline state is `None`, which is legal and means "no PSO bound";
-        // nothing in this slice draws, and a draw is what would need one.
+        // nothing here draws, and a draw is what would need one.
         let list: ID3D12GraphicsCommandList = unsafe {
             self.raw
                 .CreateCommandList(FIRST_NODE, D3D12_COMMAND_LIST_TYPE_DIRECT, &allocator, None)

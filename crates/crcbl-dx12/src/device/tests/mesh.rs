@@ -13,14 +13,10 @@ use super::*;
 ///
 /// # The bind group is `ShaderStages::ALL`, not `MESH`
 ///
-/// `mesh_shader.slang` declares its geometry buffer mesh-visible, and this
-/// backend reports no
-/// [`Features::MESH_SHADER`](crcbl_hal::Features::MESH_SHADER) yet — so
-/// [`ShaderStages::check_supported`](crcbl_hal::ShaderStages::check_supported)
-/// refuses a layout naming that bit, and rightly. `ALL` is
-/// `D3D12_SHADER_VISIBILITY_ALL`, which does reach the amplification and
-/// mesh stages; the slice that reports the flag is what lets this say `MESH`
-/// and get `D3D12_SHADER_VISIBILITY_MESH` instead.
+/// Every binding in the set is `ALL`, which is `D3D12_SHADER_VISIBILITY_ALL`
+/// and so reaches the amplification and mesh stages both. One visibility then
+/// serves the probes whose amplification stage writes and those where only the
+/// mesh stage reads.
 ///
 /// [`IndexedTriangle`]: super::raster::IndexedTriangle
 struct MeshProbe {

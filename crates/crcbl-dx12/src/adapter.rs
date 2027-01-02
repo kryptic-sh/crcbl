@@ -35,7 +35,7 @@
 //! entry point behind it refusing. `crcbl-mtl` reached the same conclusion and
 //! states it the same way.
 //!
-//! A flag moves when the call behind it lands, and the resource slice moved two:
+//! A flag moves when the call behind it lands, and resource creation moved two:
 //! `TEXTURE_COMPRESSION_BC`, now that `create_image` creates BC images, and
 //! `SAMPLER_ANISOTROPY`, now that `create_sampler` fills in a `MaxAnisotropy`.
 //! Every reported flag, and every withheld one, is argued on [`features_of`].
@@ -206,6 +206,14 @@ pub(crate) struct RawCaps {
 }
 
 impl RawCaps {
+    /// Whether this adapter runs the amplification and mesh stages: mesh shader
+    /// tier 1 ([`D3D12_MESH_SHADER_TIER_1`]) and shader model 6.6
+    /// ([`D3D_SHADER_MODEL_6_6`]), both of them.
+    pub(crate) fn mesh_shading(self) -> bool {
+        self.mesh_shader_tier.0 >= D3D12_MESH_SHADER_TIER_1.0
+            && self.shader_model.0 >= D3D_SHADER_MODEL_6_6.0
+    }
+
     /// Whether this adapter builds acceleration structures and runs a
     /// ray-tracing pipeline: [`D3D12_RAYTRACING_TIER_1_0`] and the shader model
     /// DXR's library shaders were introduced at.
@@ -214,11 +222,6 @@ impl RawCaps {
     /// the tier is what the driver can do and the shader model is what the
     /// runtime will compile a ray-tracing stage for, and a driver can report the
     /// one without the other.
-    pub(crate) fn mesh_shading(self) -> bool {
-        self.mesh_shader_tier.0 >= D3D12_MESH_SHADER_TIER_1.0
-            && self.shader_model.0 >= D3D_SHADER_MODEL_6_6.0
-    }
-
     pub(crate) fn raytracing(self) -> bool {
         self.raytracing_tier.0 >= D3D12_RAYTRACING_TIER_1_0.0
             && self.shader_model.0 >= D3D_SHADER_MODEL_6_3.0
@@ -561,8 +564,8 @@ fn device_type_of(software: bool, integrated: Option<bool>) -> DeviceType {
 ///   design called a near-direct fit (a shader-visible heap with SM6.6 dynamic
 ///   resources) and the one that had to be measured on WARP.
 ///
-///   `crcbl-mtl` reported this flag from `argumentBuffersSupport` in its first
-///   slice and had to *withdraw* it when its bind groups turned out to bind
+///   `crcbl-mtl` at first reported this flag from `argumentBuffersSupport`
+///   and had to *withdraw* it when its bind groups turned out to bind
 ///   flat argument tables with no runtime-sized array. Here the call behind it
 ///   exists: `create_bind_group_layout` honours
 ///   [`BindingFlags`](crcbl_hal::BindingFlags), turning a `VARIABLE_COUNT`
@@ -854,9 +857,8 @@ fn features_of(raw: &RawCaps) -> Features {
 ///   sides rather than being pre-empted by a smaller limit that would also
 ///   refuse layouts D3D12 accepts.
 ///
-///   (This bullet used to say the pipeline-layout slice would decide it. That
-///   slice landed — `place` is what does the deciding, and it decides per
-///   layout rather than once.)
+///   (`place` is what does the deciding, and it decides per layout rather than
+///   once.)
 /// * `max_sample_count` — `CheckFeatureSupport(D3D12_FEATURE_MULTISAMPLE_QUALITY_LEVELS)`
 ///   answers it **per format**, so it needs a format table. The floor is
 ///   WebGPU's downlevel guarantee and D3D12 clears it everywhere.
@@ -1132,12 +1134,12 @@ mod tests {
 
     /// The nibble decoding really is the encoding the constants use.
     ///
-    /// [`shader_model_name`] is what puts `"6.6"` in the line this slice exists
-    /// to publish, so a decoding bug would misreport the exact number
-    /// `docs/backends.md` records. Checked against the bindings' own
-    /// constants rather than against the prose on the function, and against the
-    /// two ends of the range as well as the middle — a decoder that dropped the
-    /// shift would pass on `6.6` alone, since both nibbles are the same digit.
+    /// [`shader_model_name`] is what puts `"6.6"` in the adapter line the
+    /// probes publish, so a decoding bug would misreport the exact number
+    /// `docs/backends.md` records. Checked against the bindings' own constants
+    /// rather than against the prose on the function, and against the two ends
+    /// of the range as well as the middle — a decoder that dropped the shift
+    /// would pass on `6.6` alone, since both nibbles are the same digit.
     #[test]
     fn the_shader_model_decoding_matches_the_constants_it_decodes() {
         assert_eq!(shader_model_name(D3D_SHADER_MODEL_5_1), "5.1");
@@ -1148,7 +1150,7 @@ mod tests {
     }
 
     /// The probe list is ordered newest-first and includes the model the whole
-    /// slice turns on.
+    /// backend turns on.
     ///
     /// [`highest_shader_model`] returns the **first** probe that succeeds, so an
     /// out-of-order entry would report a lower model than the device supports on
@@ -1178,8 +1180,8 @@ mod tests {
     /// only the shader model reports bindless on tier 2 hardware, and one that
     /// checks only the binding tier reports it on a device whose compiler cannot
     /// spell `ResourceDescriptorHeap`. Both would put `DESCRIPTOR_INDEXING` on
-    /// an adapter that cannot honour it — and both would change the answer this
-    /// slice publishes about WARP.
+    /// an adapter that cannot honour it — and both would change the answer the
+    /// adapter line publishes about WARP.
     #[test]
     fn dynamic_resources_need_the_binding_tier_and_the_shader_model_together() {
         let base = RawCaps {
@@ -1571,19 +1573,16 @@ mod tests {
         }
     }
 
-    /// **The measurement that decides whether this backend's two mesh rows can
-    /// ever be _proved_ here** —
+    /// **What this backend's two mesh capabilities rest on** —
     /// [`Capability::MeshShading`](crcbl_hal::Capability::MeshShading) and
-    /// [`TaskShaderStage`](crcbl_hal::Capability::TaskShaderStage), which
-    /// `crcbl_hal::DIVERGENCES` records for [`BackendKind::Dx12`] as
-    /// [`DivergenceKind::Unwritten`](crcbl_hal::DivergenceKind::Unwritten).
+    /// [`TaskShaderStage`](crcbl_hal::Capability::TaskShaderStage).
     ///
     /// # What it checks
     ///
-    /// Those rows are gone since 2026-10-27: [`features_of`] reports both
-    /// stages from `MeshShaderTier` and the shader model. This probe asks
-    /// D3D12 the same questions afresh and holds the adapter's reported flags
-    /// to the answer, so a rule that drifted from the measurement fails here.
+    /// [`features_of`] reports both stages from `MeshShaderTier` and the shader
+    /// model. This probe asks D3D12 the same questions afresh and holds the
+    /// adapter's reported flags to the answer, so a rule that drifted from the
+    /// measurement fails here.
     ///
     /// It creates nothing and submits nothing. It asserts that the queries ran
     /// and that the flags match them. It **prints**, and the CI log is the artifact — the same
@@ -1597,16 +1596,12 @@ mod tests {
     /// enough on its own, exactly as [`RawCaps::dynamic_resources`] needs both a
     /// tier and a model:
     ///
-    /// * `TIER_1` **and** at least [`D3D_SHADER_MODEL_6_6`] — the two rows are
-    ///   ordinary `Unwritten` work, provable on this CI, and the mesh slice is
-    ///   worth planning.
-    /// * `NOT_SUPPORTED` — the rows can be implemented and **never proved
-    ///   here**, because CI has this adapter and no other. That turns the
-    ///   deletion question from "finish the work" into "accept an unproven state
-    ///   or buy a runner", which is a decision rather than a task.
-    /// * A tier with a model below 6.6 — the committed DXIL cannot load whatever
-    ///   the hardware can do, because `crcbl-shaders`' manifest ships
-    ///   `dxil-model = 6_6`. Different problem, different fix.
+    /// * `TIER_1` **and** at least [`D3D_SHADER_MODEL_6_6`] — both flags are
+    ///   reported.
+    /// * `NOT_SUPPORTED` — neither flag is reported.
+    /// * A tier with a model below 6.6 — neither flag is reported: the
+    ///   committed DXIL cannot load whatever the hardware can do, because
+    ///   `crcbl-shaders`' manifest ships `dxil-model = 6_6`.
     ///
     /// **`SamplerFeedbackTier`** comes back in the same struct and costs nothing
     /// extra, so it is printed rather than discarded.

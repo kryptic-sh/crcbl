@@ -119,7 +119,7 @@ impl Device for Dx12Device {
     /// `ID3D12Heap`, which is what `gpu-allocator` is to `crcbl-vk`, and picking
     /// one is a decision with a lifetime and defragmentation story attached.
     /// **Committed is correct and slower**, which is the right direction for a
-    /// slice with no frame loop to be slow in.
+    /// backend with no frame loop of its own to be slow in.
     ///
     /// There is no [`BufferUsage::DEVICE_ADDRESS`](crcbl_hal::BufferUsage::DEVICE_ADDRESS)
     /// check, and that is not an omission: every D3D12 buffer answers
@@ -140,8 +140,8 @@ impl Device for Dx12Device {
     ///
     /// A [`MemoryLocation::DeviceLocal`] buffer lives on the default heap, which
     /// `ID3D12Resource::Map` rejects — D3D12's only route into one is a copy
-    /// from a buffer on the upload heap, and the copy command list is the DX12
-    /// command slice. So this refuses with [`HalError::InvalidDescriptor`]
+    /// from a buffer on the upload heap, and recording that copy is the command
+    /// encoder's job. So this refuses with [`HalError::InvalidDescriptor`]
     /// naming the location, which is both what the seam documents ("
     /// `InvalidDescriptor` … if the buffer is not host-visible") and what
     /// `crcbl-vk` and `crcbl-mtl` answer for the same call, so the backends

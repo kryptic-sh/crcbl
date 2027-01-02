@@ -34,7 +34,7 @@ workspace = true
 
 # The Win32 bindings, and only on the platform that has the ABI behind them. The
 # rule this satisfies, in `docs/backends.md` (_What the deleted
-# 15-windowing plan left behind_): *bindings, not frameworks* — `windows-rs` is
+# windowing plan left behind_): *bindings, not frameworks* — `windows-rs` is
 # a thin binding to an ABI the OS requires, in the same class as `ash` and
 # `objc2`.
 #
@@ -117,7 +117,7 @@ workspace = true
 #   `Instance::display_adapter` matches the monitor a window is on against
 #   each adapter's outputs.
 #
-# A slice that needs more adds it here.
+# Work that needs more adds it here.
 [target.'cfg(target_os = "windows")'.dependencies]
 windows = { version = "0.62.2", default-features = false, features = [
   "std",

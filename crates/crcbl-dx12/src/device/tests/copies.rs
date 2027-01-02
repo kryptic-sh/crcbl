@@ -172,7 +172,7 @@ fn a_copy_d3d12_cannot_place_is_refused_by_name() {
 /// which reads the destination back and compares it texel for texel — so
 /// what is left uncovered, and what this covers, is every pair the seam lets
 /// a caller write and `CopyTextureRegion` would either reject or perform
-/// wrongly. Each is a caller bug rather than a missing slice, so each is
+/// wrongly. Each is a caller bug rather than a missing feature, so each is
 /// [`HalError::InvalidDescriptor`] naming the rule it broke.
 ///
 /// **Nothing here reaches the debug layer**, unlike

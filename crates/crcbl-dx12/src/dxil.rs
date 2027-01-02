@@ -772,8 +772,8 @@ mod tests {
         assert_eq!(vertex.numthreads(), None);
     }
 
-    /// A descriptor with no DXIL says which formats it had, rather than which
-    /// slice is missing — the seam's own message, so it reads the same on every
+    /// A descriptor with no DXIL says which formats it had, rather than what
+    /// work is missing — the seam's own message, so it reads the same on every
     /// backend.
     #[test]
     fn a_module_without_dxil_names_the_formats_it_was_given() {

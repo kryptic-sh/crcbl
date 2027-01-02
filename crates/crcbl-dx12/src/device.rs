@@ -1,10 +1,10 @@
-//! [`Dx12Device`]: one `ID3D12Device`, its queue, and the resource tables this
-//! slice fills.
+//! [`Dx12Device`]: one `ID3D12Device`, its queue, and the resource tables it
+//! fills.
 //!
 //! The types and their tables are declared here. [`Device`] is implemented
 //! in `seam`, and the longer bodies it calls live in the other modules below.
 //!
-//! # What this slice implements, and what it still refuses
+//! # What this implements, and what it still refuses
 //!
 //! Buffers, images, image views, samplers, command buffers and readbacks —
 //! created, destroyed, and looked up through generational handles — plus
@@ -16,8 +16,8 @@
 //! deadline wait — the query block: heaps of all three kinds, and both of the
 //! seam's ways of reading one back — and the presentation block: swapchains,
 //! acquire, present and
-//! the present wait. **No entry point here refuses for want of a slice any
-//! more** — the mesh pipeline was the last, and the valued buffer fill that had
+//! the present wait. **No entry point here refuses for want of work still to
+//! come** — the mesh pipeline was the last, and the valued buffer fill that had
 //! moved to the encoder left with the seam verb's `value`. What still answers
 //! [`HalError::Unsupported`] is what D3D12 has no object for: a binary
 //! semaphore's CPU-side value and wait, a statistics query set read back
@@ -56,13 +56,13 @@
 //!
 //! # No `unsafe` marker impl, and this time the crate docs were right
 //!
-//! `crcbl-mtl` had to add one in its device slice, because `MTLBuffer` and
+//! `crcbl-mtl` had to add one for its device, because `MTLBuffer` and
 //! `MTLTexture` inherit from `MTLResource`, which objc2 leaves unmarked.
 //! `windows-rs` declares `Send` **and** `Sync` for every interface this module
 //! holds — `ID3D12Device`, `ID3D12CommandQueue`, `ID3D12Resource`,
 //! `ID3D12DescriptorHeap` and `ID3D12Fence` — so the markers come from the
 //! compiler rather than from an assertion written here, exactly as
-//! `crcbl_dx12`'s crate docs predicted for this slice. The one Win32 type that
+//! `crcbl_dx12`'s crate docs predicted for this module. The one Win32 type that
 //! is *not* `Send` is the event `HANDLE` a fence wait uses, and
 //! [`Device::wait_idle`] creates and closes it inside the call rather than
 //! storing it, so it never becomes this struct's problem.
@@ -71,7 +71,7 @@
 //!
 //! A D3D12 command list does **not** retain the resources it references, so
 //! releasing the last reference to one with work in flight is a use-after-free
-//! in the driver — the gap DX2's docs said the command slice owed. It is
+//! in the driver — the gap command recording had to close. It is
 //! discharged in [`crate::retire`], and the shape it took is *not* `crcbl-vk`'s:
 //!
 //! `crcbl_dx12::command`'s encoder takes its own reference to every resource it
@@ -617,7 +617,7 @@ pub(crate) struct DeviceInner {
     /// state — the DXGI factory, the enumerated adapters and the surface table
     /// — is kept alive here rather than borrowed. See [`InstanceInner`].
     ///
-    /// Read as well as held, since the swapchain slice: obligation 2 makes a
+    /// Read as well as held, for the swapchains' sake: obligation 2 makes a
     /// surface instance-scoped, so `create_swapchain` resolves its handle
     /// through here rather than through any table of its own.
     pub(crate) instance: Arc<InstanceInner>,
@@ -770,8 +770,8 @@ pub(crate) struct BoundCompute {
 pub(crate) struct BoundGroup {
     /// The shader-visible heaps that must be bound before the table is. Set on
     /// every `bind_group` rather than once, because a command list's heaps are
-    /// state a later `Reset` clears and this slice has no frame loop to hang the
-    /// one call on.
+    /// state a later `Reset` clears and this backend has no frame loop to hang
+    /// the one call on.
     pub(crate) heaps: Vec<Option<ID3D12DescriptorHeap>>,
     /// `(root parameter index, table base)` for the CBV/SRV/UAV table.
     pub(crate) views: Option<(u32, D3D12_GPU_DESCRIPTOR_HANDLE)>,

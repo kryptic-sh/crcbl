@@ -34,7 +34,7 @@ use super::Dx12CommandEncoder;
 use super::copies::NO_D24_DEPTH_FOOTPRINT;
 
 /// A *permanent* refusal, on the same terms as [`NO_D24_DEPTH_FOOTPRINT`] and
-/// [`crate::pipeline`]'s `NO_PIPELINE_STATE_STREAM`: no slice of work makes
+/// [`crate::pipeline`]'s `NO_PIPELINE_STATE_STREAM`: no amount of work makes
 /// `ID3D12GraphicsCommandList6` appear on a runtime that predates it.
 ///
 /// Written out rather than left to an `expect` because a `QueryInterface` that

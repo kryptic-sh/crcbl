@@ -23,7 +23,7 @@
 //! **fails the encoder** rather than
 //! recording nothing, so `finish` returns the refusal instead of a command
 //! buffer that submits and draws nothing. That is `crcbl-mtl`'s rule in its
-//! command slice, and it is the failure
+//! command encoder, and it is the failure
 //! [`Device::take_error`](crcbl_hal::Device::take_error) exists to catch on
 //! WebGPU.
 //!
@@ -63,7 +63,7 @@
 //!
 //! # A render pass, not a blit clear
 //!
-//! The deliverable of this slice is a *cleared pixel read back*, and the cheap
+//! What this has to show is a *cleared pixel read back*, and the cheap
 //! way to fake it would be a copy that fills a texture from a host buffer. A
 //! pass opened and immediately closed is the real thing: `OMSetRenderTargets`
 //! binds the attachments, `ClearRenderTargetView` clears them, and the output
@@ -81,8 +81,8 @@
 //! requiring that interface and handling its absence. So
 //! [`StoreOp::Discard`](crcbl_hal::StoreOp::Discard) writes the attachment out
 //! like every other. Storing when the caller said it did not need to is slower
-//! and never wrong, which is the direction a slice with no frame loop should
-//! err in; `docs/backlog/gpu-d3d12-backend-gaps.md` carries it.
+//! and never wrong, which is the direction to err in without a frame loop;
+//! `docs/backlog/gpu-d3d12-backend-gaps.md` carries it.
 
 use core::ops::Range;
 use std::collections::{
@@ -181,7 +181,7 @@ pub(crate) struct Dx12CommandEncoder {
     /// The allocator the list records into. One per encoder: an allocator's
     /// memory cannot be reset while any list recorded from it is in flight, so
     /// sharing one across encoders needs the reset schedule a frame loop has and
-    /// this slice does not.
+    /// this backend does not have.
     allocator: Option<ID3D12CommandAllocator>,
     /// `None` only when construction failed, in which case `failed` says why.
     list: Option<ID3D12GraphicsCommandList>,

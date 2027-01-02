@@ -7,7 +7,7 @@ use super::*;
 ///
 /// `create_command_encoder` returns a bare `Box`, so this is the deferred
 /// failure path end to end — and the error is `ForeignObject` rather than a
-/// missing slice, because the caller crossed two devices.
+/// missing feature, because the caller crossed two devices.
 #[test]
 #[ignore = "needs a real D3D12 device; run tests/run-dx12-e2e.sh"]
 fn a_d3d12_encoder_built_on_a_foreign_queue_refuses_at_finish() {

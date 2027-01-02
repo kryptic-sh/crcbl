@@ -11,11 +11,11 @@
 //!
 //! `DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT` is a **creation** flag:
 //! a swapchain made without it has no `GetFrameLatencyWaitableObject` to hand
-//! out, and the only way to add one is to build a new swapchain. So a slice
-//! that landed the swapchain and left present feedback for later would have
-//! built exactly the object the next slice replaced. The same argument covers
-//! `DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING`, which is why it is set whenever the
-//! factory reports tearing rather than only when the caller asked for
+//! out, and the only way to add one is to build a new swapchain. So building
+//! the swapchain and leaving present feedback for later would have built
+//! exactly the object that the later work had to replace. The same argument
+//! covers `DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING`, which is why it is set whenever
+//! the factory reports tearing rather than only when the caller asked for
 //! [`PresentMode::Immediate`] — a reconfigure into that mode would otherwise
 //! need a new swapchain, and `reconfigure_swapchain`'s whole promise is that
 //! the handle survives.
@@ -1056,7 +1056,7 @@ mod tests {
         presented
     }
 
-    /// **The whole slice, against a real window: a surface, its capabilities, a
+    /// **The whole path, against a real window: a surface, its capabilities, a
     /// flip-model swapchain, four numbered frames, a pacing wait, a resize, and
     /// a teardown in the order obligation 2 requires.**
     ///
@@ -1840,7 +1840,7 @@ mod tests {
         }
     }
 
-    /// **The offscreen slice end to end: a surface with no window, a ring of
+    /// **The offscreen path end to end: a surface with no window, a ring of
     /// plain images, a frame cleared into each and read back texel by texel,
     /// and the ring coming round to the first image again.**
     ///

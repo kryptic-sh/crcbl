@@ -6,7 +6,7 @@
 //! `crcbl-vk`, which is the same code reaching a different loader, so this
 //! backend is never a replacement for it. What it is for is the Xbox door,
 //! first-class Windows GPU tooling (PIX, DRED), robustness against a missing
-//! vendor ICD — and one thing this slice exists to *measure* rather than
+//! vendor ICD — and one thing this backend was written to *measure* rather than
 //! assume.
 //!
 //! # A debug build turns the D3D12 debug layer on
@@ -62,18 +62,17 @@
 //!
 //! **Nothing in this crate is a stub that reports success** — a draw recorded
 //! into an encoder *fails the encoder*, so `finish` hands back the refusal
-//! rather than a command buffer that submits and draws nothing. **No slice is
-//! outstanding**: the buffer clear was the last one, and it landed as a copy out
-//! of the device's zeroed resource, so every remaining
-//! [`HalError::Unsupported`](crcbl_hal::HalError::Unsupported) is a refusal this
-//! backend *chose* or one D3D12 makes for it, and each names what it is about
-//! rather than a slice to wait for. The
-//! refusals that are *permanent* name the absence: a Wayland, XCB, AppKit or
-//! canvas surface names the backend that owns it, because D3D12 presents to an
-//! `HWND` and nothing else, and a buffer copy of a `D24UnormS8Uint` image's
-//! depth plane names the DXGI format table, which has no fully typed
-//! single-plane spelling for 24-bit unorm elements to lay a footprint out with.
-//! What is **not** folded into either refusal is
+//! rather than a command buffer that submits and draws nothing. **No entry
+//! point is left unwritten**: the buffer clear was the last one, and it landed
+//! as a copy out of the device's zeroed resource, so every remaining
+//! [`HalError::Unsupported`](crcbl_hal::HalError::Unsupported) is a refusal
+//! this backend *chose* or one D3D12 makes for it, and each names what it is
+//! about rather than work to wait for. The refusals that are *permanent* name
+//! the absence: a Wayland, XCB, AppKit or canvas surface names the backend that
+//! owns it, because D3D12 presents to an `HWND` and nothing else, and a buffer
+//! copy of a `D24UnormS8Uint` image's depth plane names the DXGI format table,
+//! which has no fully typed single-plane spelling for 24-bit unorm elements to
+//! lay a footprint out with. What is **not** folded into either refusal is
 //! anything the backend can genuinely diagnose: an out-of-range adapter is
 //! [`NoSuchAdapter`](crcbl_hal::HalError::NoSuchAdapter), a stale handle is
 //! [`InvalidHandle`](crcbl_hal::HalError::InvalidHandle), one from another
@@ -96,12 +95,12 @@
 //!
 //! **One capability of the seam is refused rather than implemented**, and it is
 //! called out here because it is a divergence from `crcbl-mtl` rather than a
-//! missing slice: an [`ImageViewDesc`](crcbl_hal::ImageViewDesc) whose `format`
+//! missing piece: an [`ImageViewDesc`](crcbl_hal::ImageViewDesc) whose `format`
 //! differs from its image's — the sRGB reinterpretation the seam documents — is
 //! an error on this backend. D3D12 allows the cast only from a *typeless*
 //! resource, or where an optional casting capability is reported, and
 //! `crcbl_dx12::device`'s `create_image_view` argues why neither is the right
-//! trade for this slice.
+//! trade here.
 //!
 //! The question was whether WARP clears the bindless bar, and
 //! `docs/backends.md` records the measured answer. Every
@@ -198,10 +197,10 @@
 //! [`INDIRECT_FIRST_INSTANCE`](crcbl_hal::Features::INDIRECT_FIRST_INSTANCE)
 //! and finally
 //! [`TIMELINE_SEMAPHORE`](crcbl_hal::Features::TIMELINE_SEMAPHORE) each left
-//! that list on the slice that made its calls and read the result back in this
-//! crate's own tests — the last of them when `Device::create_semaphore` began
-//! handing an `ID3D12Fence` out and `Device::submit` began consuming it through
-//! `ID3D12CommandQueue::Wait` and `Signal`. So
+//! that list with the change that made its calls and read the result back in
+//! this crate's own tests — the last of them when `Device::create_semaphore`
+//! began handing an `ID3D12Fence` out and `Device::submit` began consuming it
+//! through `ID3D12CommandQueue::Wait` and `Signal`. So
 //! [`DeviceDesc::for_adapter`](crcbl_hal::DeviceDesc::for_adapter) opens a
 //! device here rather than reporting a gap, and what is left between an adapter
 //! and the whole bundle is
@@ -293,7 +292,7 @@
 //!
 //! That is worth stating because `crcbl-mtl` could not do it: `MTLBuffer` and
 //! `MTLTexture` inherit from `MTLResource`, which objc2 leaves unmarked, so its
-//! device slice had to write the impl and justify it. The Win32 types here that
+//! device code had to write the impl and justify it. The Win32 types here that
 //! are **not** `Send` are all raw pointers — `HANDLE` and `HWND` — and none of
 //! them is stored as one:
 //!

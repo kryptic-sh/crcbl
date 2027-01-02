@@ -296,15 +296,14 @@ fn the_entry_points_that_landed_never_answer_unsupported_again() {
     }
 }
 
-/// **A handle that cannot resolve is not the same answer as a slice that has
+/// **A handle that cannot resolve is not the same answer as work that has
 /// not landed**, and these are the two entry points that say so.
 ///
 /// The crate docs draw the line: `Unsupported` for a call this backend has
 /// not written, and [`HalError::InvalidHandle`] for anything it can genuinely
 /// diagnose. `query_results` and `semaphore_value` are on the far side of it
 /// — they take a handle nothing issued, so "you handed me something that
-/// never resolved" is both true and more useful than "the query slice is not
-/// here".
+/// never resolved" is both true and more useful than "queries are not here".
 ///
 /// Asserted beside `create_pipeline_layout`, which refuses the other way,
 /// because the claim is about the difference: a backend that answered
@@ -315,7 +314,7 @@ fn the_entry_points_that_landed_never_answer_unsupported_again() {
 /// become a rule about one call each.
 ///
 /// **The `Unsupported` half of that contrast is no longer a `Device` call.**
-/// `create_mesh_pipeline` was the last one and the mesh slice took it: it now
+/// `create_mesh_pipeline` was the last one and mesh shading took it: it now
 /// resolves its descriptor, so it is asserted below as a *handle* diagnosis
 /// like the two above. What still answers `Unsupported` is the encoder's
 /// buffer fill with a **non-zero** value — the zero fill lands — and
@@ -350,8 +349,8 @@ fn a_query_set_and_a_semaphore_handle_refuse_as_unresolvable_not_as_unimplemente
         "{error:?}"
     );
 
-    // **This block used to assert the opposite, and the mesh slice is why it
-    // changed.** It read `create_mesh_pipeline` as the unarrived-slice side
+    // **This block used to assert the opposite, and mesh shading is why it
+    // changed.** It read `create_mesh_pipeline` as the unarrived side
     // of the contrast — `Unsupported` rather than blaming the caller's
     // handle — and said in as many words that "a backend that resolved them
     // first would answer `InvalidHandle` and fail this". That is now the
@@ -428,7 +427,7 @@ fn a_query_set_and_a_semaphore_handle_refuse_as_unresolvable_not_as_unimplemente
     // **The three entry points that now take a semaphore they cannot get.**
     // `submit` and `request_readback` both work, so neither may answer
     // `Unsupported` — the caller handed over a handle, and no device issued
-    // it. Answering "the semaphore slice is not here" would send a reader
+    // it. Answering "semaphores are not here" would send a reader
     // looking for a missing feature instead of a dead handle.
     let queue = device
         .queue(QueueKind::Graphics)
