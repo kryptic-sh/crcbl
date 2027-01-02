@@ -709,13 +709,12 @@ impl Device for Dx12Device {
     /// runs; signals happen after all of them complete".
     ///
     /// **A wait on a value nothing has signalled is accepted**, which is
-    /// [`Capability::TimelineWaitBeforeSignal`] and where this backend parts
-    /// company with `crcbl-mtl`. An `ID3D12Fence` is a real object with a
-    /// CPU-side `Signal` of its own, so a queue wait blocks until *somebody*
-    /// signals rather than until an earlier submission on this queue does —
-    /// exactly `crcbl-vk`'s reading of a `VkSemaphore`. Metal has to refuse
-    /// because a wait it cannot satisfy stops the queue with no diagnostic
-    /// anywhere.
+    /// [`Capability::TimelineWaitBeforeSignal`]. An `ID3D12Fence` is a real
+    /// object with a CPU-side `Signal` of its own, so a queue wait blocks until
+    /// *somebody* signals rather than until an earlier submission on this queue
+    /// does — exactly `crcbl-vk`'s reading of a `VkSemaphore`. `crcbl-mtl`
+    /// accepts it too, and holds the submission on the CPU until the signal, as
+    /// Metal gives up on a GPU-side wait.
     ///
     /// A **timeline** signal must exceed everything already submitted onto that
     /// semaphore, including an earlier signal in this same

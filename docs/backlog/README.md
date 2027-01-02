@@ -108,6 +108,7 @@ deletes its file and its line.
 - [D3D12 backend: limits, store ops and untested paths](gpu-d3d12-backend-gaps.md)
 - [D3D12 on hardware: what is unsettled](gpu-d3d12-hardware-gaps.md)
 - [D3D12 is held against a golden only, never a live render](gpu-dx12-golden-only.md)
+- [D3D12 refuses a host signal below a pending one](gpu-dx12-host-signal-refused.md)
 - [Lost devices: what is unchecked](gpu-lost-device-gaps.md)
 - [Metal held submissions: limits and what no Mac has measured](gpu-metal-held-submissions.md)
 - [Metal objects used across threads: the assumptions behind DeviceInner](gpu-metal-thread-safety-assumptions.md)
