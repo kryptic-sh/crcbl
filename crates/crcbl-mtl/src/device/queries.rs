@@ -43,6 +43,7 @@ use crate::handle::{
 
 use super::{
     DeviceInner,
+    DeviceState,
     MetalDevice,
     QuerySetEntry,
     QuerySetRaw,
@@ -146,7 +147,7 @@ impl MetalDevice {
                 // visibility arm holds it around `contents`; no call below
                 // takes it again.
                 let state = self.state();
-                self.resolve_counters_into(&resolved, raw, first_query, out);
+                self.resolve_counters_into(&state, &resolved, raw, first_query, out);
                 drop(state);
             }
         }
@@ -266,10 +267,13 @@ impl MetalDevice {
     /// rather than failing. The one caller's mistakes (a bad handle, a range past
     /// the end, a set too wide to read at all) have already been refused by
     /// [`Device::query_results`], which is also what bounds the range below.
-    /// Called with the state lock held, so `resolveCounterRange:` runs under it
-    /// as the visibility pool's `contents` copy does.
+    ///
+    /// `_locked` is the proof that the caller holds the state lock, so
+    /// `resolveCounterRange:` runs under it as the visibility pool's `contents`
+    /// copy does. Nothing here may take that lock again: it is not reentrant.
     fn resolve_counters_into(
         &self,
+        _locked: &DeviceState,
         resolved: &ResolvedQuerySet,
         raw: &ProtocolObject<dyn MTLCounterSampleBuffer>,
         first_query: u32,
