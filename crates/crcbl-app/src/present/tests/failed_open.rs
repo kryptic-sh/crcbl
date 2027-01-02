@@ -3,6 +3,11 @@
 
 use super::*;
 
+use crate::readback::{
+    ReadbackError,
+    ReadbackLayout,
+    wait_for_readback,
+};
 use crcbl_hal::null::{
     Event,
     NullInstance,
@@ -219,10 +224,7 @@ fn a_failed_read_back_leaves_no_buffers() {
         .submit_present_and_read_back(&frame, commands)
         .expect_err("the read-back request fails");
     assert!(
-        matches!(
-            error,
-            crate::readback::ReadbackError::Hal(HalError::OutOfDeviceMemory)
-        ),
+        matches!(error, ReadbackError::Hal(HalError::OutOfDeviceMemory)),
         "{error}"
     );
     assert_eq!(recorder.live_objects(ObjectKind::Buffer), 0);
@@ -284,5 +286,32 @@ fn a_read_back_refused_before_its_submit_destroys_the_command_buffer() {
         .expect_err("the staging buffer fails");
     assert_eq!(recorder.live_objects(ObjectKind::Buffer), 0);
     assert_eq!(recorder.live_objects(ObjectKind::CommandBuffer), 0);
+    gpu.destroy().expect("teardown");
+}
+
+#[test]
+fn a_failed_poll_destroys_the_read_back() {
+    let recorder = Recorder::new();
+    let (_shell, _window, gpu) = first_window(&recorder);
+    let device = gpu.device();
+    let mut layout = ReadbackLayout::for_extent((4, 4)).expect("fits");
+    let staging = device
+        .create_buffer(&crcbl_hal::BufferDesc {
+            label: None,
+            size: layout.byte_count,
+            usage: crcbl_hal::BufferUsage::TRANSFER_DST,
+            memory: crcbl_hal::MemoryLocation::HostReadback,
+        })
+        .expect("a staging buffer");
+    // The poll is refused for a destination of the wrong length.
+    layout.staged_capacity -= 1;
+    let error =
+        wait_for_readback(device, staging, &layout, "failed poll").expect_err("the poll fails");
+    assert!(
+        matches!(error, ReadbackError::Hal(HalError::InvalidDescriptor(_))),
+        "{error}"
+    );
+    assert_eq!(recorder.live_objects(ObjectKind::Readback), 0);
+    device.destroy_buffer(staging);
     gpu.destroy().expect("teardown");
 }

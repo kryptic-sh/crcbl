@@ -138,6 +138,8 @@ effect, test-only and docs-only changes, CI repairs — is deliberately left out
   destroy it, and so does a `submit_present_and_read_back` refused before it
   submits. `crcbl_hal::null::Recorder` gains `fail_next_submit` to test such a
   path.
+- **A failed read-back poll no longer leaks the read-back.** `crcbl_app`'s
+  `wait_for_readback` destroys it when `poll_readback` errors.
 - **`crcbl-dx12` refuses a draw the device was not granted.**
   `draw_indirect_count` and `draw_indexed_indirect_count` without
   `Features::DRAW_INDIRECT_COUNT`, and `draw_mesh_tasks` and

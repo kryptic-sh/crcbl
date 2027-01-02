@@ -152,8 +152,8 @@ pub fn to_rgba8(format: Format, pixels: &mut [u8]) -> Result<(), ReadbackError> 
 /// # Errors
 ///
 /// [`ReadbackError::Hal`] if the read failed, or [`ReadbackError::Timeout`].
-/// On a timeout the read is left alone, since the GPU may still be writing it,
-/// and goes with the device.
+/// `staging` stays the caller's either way. On a timeout the read is left
+/// alone, since the GPU may still be writing it, and goes with the device.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn wait_for_readback(
     device: &dyn Device,
@@ -170,10 +170,15 @@ pub fn wait_for_readback(
     })?;
     let mut staged = vec![0u8; layout.staged_capacity];
     let started = std::time::Instant::now();
-    while !matches!(
-        device.poll_readback(readback, &mut staged)?,
-        crcbl_hal::ReadbackState::Ready
-    ) {
+    loop {
+        match device.poll_readback(readback, &mut staged) {
+            Ok(crcbl_hal::ReadbackState::Ready) => break,
+            Ok(crcbl_hal::ReadbackState::Pending) => {}
+            Err(error) => {
+                device.destroy_readback(readback);
+                return Err(error.into());
+            }
+        }
         if started.elapsed() > READBACK_DEADLINE {
             return Err(ReadbackError::Timeout(READBACK_DEADLINE));
         }
