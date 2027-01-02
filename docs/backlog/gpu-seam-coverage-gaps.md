@@ -35,8 +35,10 @@
   `MTLTexture::newTextureViewWithPixelFormat:textureType:levels:slices:`, where
   Metal raises. Fixing it takes passing the image's `ImageType` into
   `ImageViewDesc::check` and validating `view_type` against `image_type` and the
-  slice count (`Cube` needing `D2` and 6 slices, `CubeArray` a multiple of 6,
-  `D3` needing `D3`, `D1` needing `D1`).
+  view's resolved layer count (`range.layer_count`, with `ALL` taken from
+  `base_layer` on, as `check` already computes it), not the image's slice count:
+  `Cube` needing `D2` and 6 layers, `CubeArray` a multiple of 6, `D3` needing
+  `D3`, `D1` needing `D1`.
 - **`ImageDesc::check` permits mipmapped `D1` images:** it bounds `mip_levels`
   with `full_mip_levels`, which allows `mip_levels > 1` on `ImageType::D1` (for
   example 3 for width 4), while Metal has no mipmapped 1D textures. Decide
