@@ -15,15 +15,18 @@
   kind, and does not reach the counter resolve. No test covers: a later command
   buffer in the same submission that does not name the set; the `DeviceLost`
   path of a failed naming command buffer; or a set destroyed during the wait.
-  Measurements of the read before and after the fix are in
+  Since the rebase of pull request #106, neither the timestamp regression test
+  nor the counter resolve under the lock has run on a Mac that samples
+  timestamps; drop this sentence once such a run is in. Measurements of the read
+  before and after the fix are in
   [the Metal baseline](../metal-local-baseline.md).
 - **Metal timeline waits are killed after about five seconds.** A query read
   behind an unsignalled gate returned `Ok` with ordered timestamps after 5.01 s
   instead of blocking forever; see
   [Metal timeline waits time out](gpu-metal-semaphore-waits-time-out.md). Do not
   trust Metal pass timings from an offscreen loop while other GPU work runs at
-  the same time: other tests are the likely cause of the grass price flake (see
-  [the flaky tests](ci-flaky-tests.md) and
+  the same time. The cause of the grass price flake is open; other tests on the
+  GPU are a hypothesis, not proven (see [the flaky tests](ci-flaky-tests.md) and
   [the baseline](../metal-local-baseline.md)).
 - The vk barrier after `vkCmdCopyQueryPoolResults` rests on one AMD driver; see
   [known issues](../known-issues.md#amd-windows-vulkan-does-not-show-a-query-copy-to-a-transfer-barrier).

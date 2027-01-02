@@ -254,9 +254,9 @@ ms; frame p50 was 4.72–4.82 ms near and 2.61–2.63 ms far, with p95 mostly wi
 a few percent of p50 (worst 1.425 against 1.214). The occlusion price test was
 not rerun alone at pull request #106's `7582beec8`; it passed 24 of 24 alone on
 pull request #103's `4d20549c` and pull request #104's `f7628a86` earlier and
-passed the five serialized suites. Other GPU tests running at the same time are
-therefore the likely cause of the grass failures and perhaps of the occlusion
-failure; it is not proven.
+passed the five serialized suites. The cause of both failures is open.
+**HYPOTHESIS, not proven:** other GPU tests running at the same time cause the
+grass failures, and perhaps the occlusion failure.
 
 ## Metal autorelease pools — 2026-12-27
 

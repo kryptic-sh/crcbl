@@ -615,10 +615,11 @@ pub(crate) struct DeviceInner {
 // the allocation and a binding cannot know what a user will do with it. This
 // crate keeps that pointer under the state `Mutex`: `write_buffer`, readback
 // polling, the visibility query read, the bindless table refill and the
-// tests that read or poison a buffer all use `contents` with the lock held,
-// and the pointer never escapes. `create_buffer_impl` and
-// `create_image_impl` build and label each object locally before inserting it
-// into the state. Retained clones taken under the lock then leave it for
+// tests that read or poison a buffer in the state all use `contents` with
+// the lock held, and the pointer never escapes. Bind group resolution and the
+// table refill call `gpuAddress` with the lock held too. `create_buffer_impl`
+// and `create_image_impl` build and label each object locally before inserting
+// it into the state. Retained clones taken under the lock then leave it for
 // encoder arguments (`set*Buffer:*`, `set*Texture:*`, pass attachments,
 // `useResource:...`, copy and fill calls), for `MTLBuffer::length`, and for
 // texture dimension, slice and kind getters in command recording and swapchain
@@ -679,9 +680,9 @@ pub(crate) struct DeviceInner {
 // * **`CAMetalLayer`** lives in `InstanceInner`'s surface table and every
 //   swapchain entry. A clone is taken under the instance or state lock and
 //   then `nextDrawable` — which can block — is called on it with the lock
-//   released. `surface_caps_impl` calls `layer_surface_caps` on an existing
-//   surface, which reads `drawableSize`, while holding the instance
-//   `surfaces` lock rather than the state `Mutex`. Configuring the layer
+//   released. `layer_surface_caps` reads `drawableSize` without the state
+//   `Mutex`: `surface_caps_impl` calls it under the instance `surfaces` lock,
+//   and `build_swapchain` calls it with no lock. Configuring the layer
 //   (`setDevice:`, pixel format, framebuffer-only, opacity, drawable count,
 //   display sync, size, name) happens before the swapchain is inserted or
 //   rebuilt, outside the state lock too.

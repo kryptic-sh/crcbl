@@ -320,10 +320,6 @@ pub(crate) struct MetalCommandEncoder {
     /// the recorded command, because there is no recording: `bind_group`
     /// resolves them, encodes them and would otherwise drop them.
     compute_groups: Vec<(u32, Vec<crate::binding::BoundBinding>, BindingMask)>,
-    // No autorelease pool is stored here: the lifetime rule is on the
-    // `impl Device for MetalDevice` doc in `crate::device::seam`, and this
-    // type follows it. Calls that send a Metal message open one inside that
-    // call; some wrappers also open one for calls that only record state.
     /// Query sets this recording named, in first-use order, carried to
     /// `finish` so submission can move their `last_submission`.
     ///
@@ -333,6 +329,10 @@ pub(crate) struct MetalCommandEncoder {
     /// address; `crcbl-dx12` tracks its heaps and `crcbl-vk` its query pools
     /// the same way.
     query_sets: Vec<QuerySetRaw>,
+    // No autorelease pool is stored here: the lifetime rule is on the
+    // `impl Device for MetalDevice` doc in `crate::device::seam`, and this
+    // type follows it. Calls that send a Metal message open one inside that
+    // call; some wrappers also open one for calls that only record state.
 }
 
 impl core::fmt::Debug for MetalCommandEncoder {
