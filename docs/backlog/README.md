@@ -278,7 +278,6 @@ deletes its file and its line.
 - [Horde: the default enemy cap and the browser scale number](horde-scale-gaps.md)
 - [Simulation and sample draws: unpriced candidates](perf-candidates-sim-samples.md)
 - [Puppet: rig weights, the camera and what no check reads](puppet-gaps.md)
-- [Blessing Quarry's goldens writes one over another](quarry-bless-overwrites-golden.md)
 - [Quarry: verdicts, a browser budget and views nothing has checked](quarry-exit-criteria.md)
 - [Samples: missing goldens and determinism scripts, rule exemptions](samples-golden-and-rules-gaps.md)
 - [Horde and asteroids: gameplay gaps left in the samples](samples-horde-and-asteroids-play-gaps.md)

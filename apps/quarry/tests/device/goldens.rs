@@ -446,18 +446,34 @@ fn golden_path(tag: &str, stop: &str) -> std::path::PathBuf {
 /// be asserting the paths are the same mechanism, which they are not.
 #[test]
 fn the_three_paths_committed_goldens_agree_at_both_dolly_stops() {
+    let load = |path: &std::path::Path| {
+        crcbl_golden::Image::load_png(path).unwrap_or_else(|error| {
+            panic!(
+                "the committed golden {} is not a readable PNG: {error}",
+                path.display()
+            )
+        })
+    };
     for stop in ["start", "end"] {
-        let reference = golden_path("mesh-shader", stop);
+        let reference_path = golden_path("mesh-shader", stop);
+        let reference = load(&reference_path);
         for tag in ["indirect-count", "indirect-per-batch"] {
-            let actual = crcbl_golden::Image::load_png(golden_path(tag, stop))
-                .expect("the committed golden is a readable PNG");
-            let outcome = crcbl_golden::Golden::new(&reference)
-                .with_tolerance(crcbl_golden::Tolerance::RASTERISER)
-                .check(&actual)
-                .expect("the reference is readable");
-            let comparison = outcome.into_result().unwrap_or_else(|message| {
-                panic!("mesh-shader against {tag} at the dolly {stop}: {message}")
-            });
+            let actual_path = golden_path(tag, stop);
+            // `compare` rather than `Golden::check`: both sides are committed,
+            // and under `CRCBL_BLESS` a check writes the second over the first.
+            let comparison = crcbl_golden::compare(
+                &reference,
+                &load(&actual_path),
+                &crcbl_golden::Tolerance::RASTERISER,
+            );
+            assert!(
+                comparison.is_match(),
+                "mesh-shader against {tag} at the dolly {stop}: {}\n  mesh-shader: {}\n  \
+                 {tag}: {}",
+                comparison.summary(),
+                reference_path.display(),
+                actual_path.display(),
+            );
             // Printed on success: the numbers *are* the recorded comparison, and
             // a run that passes silently records nothing.
             eprintln!(
